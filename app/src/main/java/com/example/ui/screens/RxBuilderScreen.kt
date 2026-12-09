@@ -1,0 +1,873 @@
+package com.example.ui.screens
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.outlined.Air
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.Notes
+import androidx.compose.material.icons.outlined.PersonOutline
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Scale
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.data.model.AgeUnit
+import com.example.data.model.ClinicProfile
+import com.example.data.model.Gender
+import com.example.data.model.MedicineItem
+import com.example.data.model.RxAutoGenerator
+import com.example.data.model.RxCatalog
+import com.example.data.model.RxQuickTemplate
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.example.ui.components.ClinicHeaderCard
+import com.example.ui.components.MedicineRowEditor
+import com.example.ui.theme.EditBannerContainerDark
+import com.example.ui.theme.EditBannerContainerLight
+import com.example.ui.theme.EditBannerTextDark
+import com.example.ui.theme.EditBannerTextLight
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.SourceSerifFontFamily
+import com.example.ui.viewmodel.RxFormState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RxBuilderScreen(
+    clinicProfile: ClinicProfile,
+    formState: RxFormState,
+    onEditClinicClick: () -> Unit,
+    onRxIdChange: (String) -> Unit,
+    onDateIsoChange: (String) -> Unit,
+    onPatientNameChange: (String) -> Unit,
+    onAgeValueChange: (String) -> Unit,
+    onAgeUnitChange: (AgeUnit) -> Unit,
+    onGenderChange: (Gender) -> Unit,
+    onPhoneChange: (String) -> Unit,
+    onAddressChange: (String) -> Unit,
+    onBloodPressureChange: (String) -> Unit,
+    onWeightChange: (String) -> Unit,
+    onPulseChange: (String) -> Unit,
+    onSpo2Change: (String) -> Unit,
+    onDiagnosisChange: (String) -> Unit,
+    onAddMedicine: () -> Unit,
+    onRemoveMedicine: (String) -> Unit,
+    onUpdateMedicine: (String, (MedicineItem) -> MedicineItem) -> Unit,
+    onApplyQuickTemplate: (RxQuickTemplate) -> Unit,
+    onAutoGenerateRx: (String?) -> Unit,
+    onRegenerateRxId: () -> Unit,
+    onSaveClick: () -> Unit,
+    onSaveAndPrintClick: () -> Unit,
+    onResetClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showDatePicker by remember { mutableStateOf(false) }
+
+    if (showDatePicker) {
+        val pickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pickerState.selectedDateMillis?.let { millis ->
+                            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                                timeZone = TimeZone.getTimeZone("UTC")
+                            }
+                            onDateIsoChange(sdf.format(Date(millis)))
+                        }
+                        showDatePicker = false
+                    },
+                ) {
+                    Text("Select")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        ) {
+            DatePicker(state = pickerState)
+        }
+    }
+
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        val isWide = maxWidth >= 600.dp
+
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 820.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            // 1. Clinic Header Card
+            item(key = "clinic_header") {
+                ClinicHeaderCard(
+                    profile = clinicProfile,
+                    onEditClick = onEditClinicClick,
+                )
+            }
+
+            // 2. Editing Mode Indicator Banner
+            item(key = "editing_banner") {
+                val isDark = isSystemInDarkTheme()
+                AnimatedVisibility(
+                    visible = formState.isEditing,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    Surface(
+                        color = if (isDark) EditBannerContainerDark else EditBannerContainerLight,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(
+                            1.dp,
+                            (if (isDark) EditBannerTextDark else EditBannerTextLight).copy(alpha = 0.35f),
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("editing_mode_banner"),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.EditNote,
+                                    contentDescription = null,
+                                    tint = if (isDark) EditBannerTextDark else EditBannerTextLight,
+                                )
+                                Column {
+                                    Text(
+                                        text = "${stringResource(R.string.editing_mode_banner)} · ${formState.rxId}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = if (isDark) EditBannerTextDark else EditBannerTextLight,
+                                    )
+                                    Text(
+                                        text = "Saving will update this existing patient prescription.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = (if (isDark) EditBannerTextDark else EditBannerTextLight).copy(alpha = 0.85f),
+                                    )
+                                }
+                            }
+                            TextButton(
+                                onClick = onResetClick,
+                                modifier = Modifier.testTag("cancel_edit_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(stringResource(R.string.cancel_edit))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Auto-Generated Rx ID & Date Card
+            item(key = "rx_meta_card") {
+                SectionCard(title = "Prescription Info") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = formState.rxId,
+                            onValueChange = onRxIdChange,
+                            label = { Text(stringResource(R.string.rx_id_label)) },
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                fontFamily = JetBrainsMonoFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            trailingIcon = {
+                                if (!formState.isEditing) {
+                                    IconButton(
+                                        onClick = onRegenerateRxId,
+                                        modifier = Modifier.testTag("regenerate_rx_id_button"),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Refresh,
+                                            contentDescription = "Auto-generate next Rx ID",
+                                            tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("rx_id_input"),
+                        )
+
+                        OutlinedTextField(
+                            value = formState.dateIso,
+                            onValueChange = onDateIsoChange,
+                            label = { Text(stringResource(R.string.rx_date_label)) },
+                            placeholder = { Text("YYYY-MM-DD") },
+                            singleLine = true,
+                            trailingIcon = {
+                                IconButton(
+                                    onClick = { showDatePicker = true },
+                                    modifier = Modifier.testTag("pick_date_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.CalendarMonth,
+                                        contentDescription = stringResource(R.string.cd_pick_date),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("rx_date_input"),
+                        )
+                    }
+                }
+            }
+
+            // 4. Patient Details Card
+            item(key = "patient_details_card") {
+                SectionCard(title = stringResource(R.string.section_patient_details)) {
+                    OutlinedTextField(
+                        value = formState.patientName,
+                        onValueChange = onPatientNameChange,
+                        label = { Text(stringResource(R.string.patient_name_label)) },
+                        leadingIcon = { Icon(Icons.Outlined.PersonOutline, contentDescription = null) },
+                        isError = formState.patientNameError,
+                        supportingText = if (formState.patientNameError) {
+                            { Text(stringResource(R.string.patient_name_required)) }
+                        } else null,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("patient_name_input"),
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Age + Years/Months selector
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = formState.ageValue,
+                            onValueChange = onAgeValueChange,
+                            label = { Text(stringResource(R.string.age_label)) },
+                            placeholder = { Text("34") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("patient_age_input"),
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            AgeUnit.entries.forEach { unit ->
+                                FilterChip(
+                                    selected = formState.ageUnit == unit,
+                                    onClick = { onAgeUnitChange(unit) },
+                                    label = { Text(unit.label) },
+                                    modifier = Modifier.testTag("age_unit_${unit.name.lowercase()}"),
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Gender selector chips
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = stringResource(R.string.gender_label),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Gender.entries.forEach { gender ->
+                                FilterChip(
+                                    selected = formState.gender == gender,
+                                    onClick = { onGenderChange(gender) },
+                                    label = { Text(gender.label) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("gender_chip_${gender.name.lowercase()}"),
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = formState.phone,
+                        onValueChange = onPhoneChange,
+                        label = { Text(stringResource(R.string.phone_label)) },
+                        placeholder = { Text("Optional — for quick search") },
+                        leadingIcon = { Icon(Icons.Outlined.Phone, contentDescription = null) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("patient_phone_input"),
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    OutlinedTextField(
+                        value = formState.address,
+                        onValueChange = onAddressChange,
+                        label = { Text(stringResource(R.string.address_label)) },
+                        leadingIcon = { Icon(Icons.Outlined.Home, contentDescription = null) },
+                        maxLines = 2,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("patient_address_input"),
+                    )
+                }
+            }
+
+            // 5. Vitals Section (Responsive 4-Column on wide screens / 2x2 Grid on compact phones)
+            item(key = "vitals_card") {
+                SectionCard(title = stringResource(R.string.section_vitals)) {
+                    if (isWide) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            VitalField(
+                                value = formState.bloodPressure,
+                                onValueChange = onBloodPressureChange,
+                                label = stringResource(R.string.vital_bp_label),
+                                placeholder = "120/80 mmHg",
+                                icon = Icons.Outlined.MonitorHeart,
+                                testTag = "vital_bp_input",
+                                modifier = Modifier.weight(1f),
+                            )
+                            VitalField(
+                                value = formState.weight,
+                                onValueChange = onWeightChange,
+                                label = stringResource(R.string.vital_weight_label),
+                                placeholder = "65 kg",
+                                icon = Icons.Outlined.Scale,
+                                testTag = "vital_weight_input",
+                                modifier = Modifier.weight(1f),
+                            )
+                            VitalField(
+                                value = formState.pulse,
+                                onValueChange = onPulseChange,
+                                label = stringResource(R.string.vital_pulse_label),
+                                placeholder = "78 bpm",
+                                icon = Icons.Outlined.FavoriteBorder,
+                                testTag = "vital_pulse_input",
+                                modifier = Modifier.weight(1f),
+                            )
+                            VitalField(
+                                value = formState.spo2,
+                                onValueChange = onSpo2Change,
+                                label = stringResource(R.string.vital_spo2_label),
+                                placeholder = "99%",
+                                icon = Icons.Outlined.Air,
+                                testTag = "vital_spo2_input",
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                VitalField(
+                                    value = formState.bloodPressure,
+                                    onValueChange = onBloodPressureChange,
+                                    label = stringResource(R.string.vital_bp_label),
+                                    placeholder = "120/80 mmHg",
+                                    icon = Icons.Outlined.MonitorHeart,
+                                    testTag = "vital_bp_input",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                VitalField(
+                                    value = formState.weight,
+                                    onValueChange = onWeightChange,
+                                    label = stringResource(R.string.vital_weight_label),
+                                    placeholder = "65 kg",
+                                    icon = Icons.Outlined.Scale,
+                                    testTag = "vital_weight_input",
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                VitalField(
+                                    value = formState.pulse,
+                                    onValueChange = onPulseChange,
+                                    label = stringResource(R.string.vital_pulse_label),
+                                    placeholder = "78 bpm",
+                                    icon = Icons.Outlined.FavoriteBorder,
+                                    testTag = "vital_pulse_input",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                VitalField(
+                                    value = formState.spo2,
+                                    onValueChange = onSpo2Change,
+                                    label = stringResource(R.string.vital_spo2_label),
+                                    placeholder = "99%",
+                                    icon = Icons.Outlined.Air,
+                                    testTag = "vital_spo2_input",
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 6. Diagnosis / Chief Complaints Card + Smart Auto-Generate Rx
+            item(key = "diagnosis_card") {
+                var showConditionMenu by remember { mutableStateOf(false) }
+                val isPediatric = remember(formState.ageValue, formState.ageUnit) {
+                    RxAutoGenerator.isPediatricPatient(formState.ageValue, formState.ageUnit)
+                }
+
+                SectionCard(title = stringResource(R.string.section_diagnosis)) {
+                    OutlinedTextField(
+                        value = formState.diagnosis,
+                        onValueChange = onDiagnosisChange,
+                        placeholder = { Text("Type symptoms e.g. fever, cough, acidity, bp, allergy...") },
+                        leadingIcon = { Icon(Icons.Outlined.Notes, contentDescription = null) },
+                        minLines = 2,
+                        maxLines = 4,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("diagnosis_input"),
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Button(
+                            onClick = { onAutoGenerateRx(null) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("auto_generate_rx_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AutoFixHigh,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (isPediatric) "Auto-Generate Pediatric Rx" else "Auto-Generate Rx",
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                            )
+                        }
+
+                        Box {
+                            FilledTonalButton(
+                                onClick = { showConditionMenu = true },
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("condition_picker_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text("Conditions", style = MaterialTheme.typography.labelMedium)
+                                Icon(
+                                    imageVector = Icons.Filled.ExpandMore,
+                                    contentDescription = "Choose clinical condition",
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = showConditionMenu,
+                                onDismissRequest = { showConditionMenu = false },
+                            ) {
+                                RxAutoGenerator.availableConditions.forEach { condition ->
+                                    DropdownMenuItem(
+                                        text = { Text(condition, style = MaterialTheme.typography.bodyMedium) },
+                                        onClick = {
+                                            showConditionMenu = false
+                                            onAutoGenerateRx(condition)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 7. Medicines Header
+            item(key = "medicines_header") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "℞",
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontFamily = SourceSerifFontFamily,
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(R.string.section_medicines),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                            )
+                            Text(
+                                text = "Tap a dosage form or type for smart drug suggestions",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text(
+                            text = "${formState.medicines.size} row${if (formState.medicines.size == 1) "" else "s"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
+
+            // 7b. 1-Tap Fast Rx Presets
+            item(key = "quick_templates_row") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RxCatalog.quickTemplates.forEach { template ->
+                        AssistChip(
+                            onClick = { onApplyQuickTemplate(template) },
+                            label = {
+                                Text(
+                                    text = template.title,
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Bolt,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                            ),
+                            modifier = Modifier.testTag("quick_template_${template.title.lowercase().replace(" ", "_")}"),
+                        )
+                    }
+                }
+            }
+
+            // 8. Dynamic Medicine Rows
+            itemsIndexed(
+                items = formState.medicines,
+                key = { _, item -> item.id },
+            ) { index, medicine ->
+                MedicineRowEditor(
+                    index = index,
+                    item = medicine,
+                    canDelete = formState.medicines.size > 1,
+                    onUpdate = { transform -> onUpdateMedicine(medicine.id, transform) },
+                    onDelete = { onRemoveMedicine(medicine.id) },
+                )
+            }
+
+            // 9. Add Medicine Button
+            item(key = "add_medicine_action") {
+                FilledTonalButton(
+                    onClick = onAddMedicine,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                        .testTag("add_medicine_button"),
+                    shape = RoundedCornerShape(14.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.add_medicine),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+
+            // 10. Action Buttons Footer Card
+            item(key = "form_actions_card") {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    tonalElevation = 1.dp,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Button(
+                            onClick = onSaveAndPrintClick,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("save_and_print_button"),
+                            shape = RoundedCornerShape(14.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Print,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.save_and_print),
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            FilledTonalButton(
+                                onClick = onSaveClick,
+                                modifier = Modifier
+                                    .weight(1.2f)
+                                    .height(48.dp)
+                                    .testTag("save_prescription_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Save,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(
+                                        if (formState.isEditing) R.string.update_prescription
+                                        else R.string.save_prescription
+                                    ),
+                                    maxLines = 1,
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = onResetClick,
+                                modifier = Modifier
+                                    .weight(0.8f)
+                                    .height(48.dp)
+                                    .testTag("clear_reset_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.clear_reset_form),
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "bottom_spacer") {
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionCard(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun VitalField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    icon: ImageVector,
+    testTag: String,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label, maxLines = 1) },
+        placeholder = { Text(placeholder, maxLines = 1) },
+        leadingIcon = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+        },
+        textStyle = MaterialTheme.typography.bodyMedium.copy(
+            fontFamily = JetBrainsMonoFontFamily,
+            fontWeight = FontWeight.Medium,
+        ),
+        singleLine = true,
+        modifier = modifier.testTag(testTag),
+    )
+}

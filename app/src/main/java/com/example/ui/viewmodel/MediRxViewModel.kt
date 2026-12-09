@@ -1,0 +1,418 @@
+package com.example.ui.viewmodel
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.local.MediRxDatabase
+import com.example.data.model.AgeUnit
+import com.example.data.model.ClinicProfile
+import com.example.data.model.Gender
+import com.example.data.model.MedicineItem
+import com.example.data.model.PrescriptionRecord
+import com.example.data.repository.ClinicRepository
+import com.example.util.RxPrintHelper
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.util.Calendar
+import java.util.UUID
+
+enum class MediRxTab {
+    RX_BUILDER,
+    SAVED_RECORDS,
+}
+
+enum class RecordDateFilter(val label: String) {
+    ALL("All"),
+    TODAY("Today"),
+    THIS_WEEK("7 Days"),
+}
+
+data class RxFormState(
+    val editingLocalId: Long? = null,
+    val editingCreatedAtMillis: Long = 0L,
+    val rxId: String = "RX-2026-001",
+    val dateIso: String = RxPrintHelper.todayIso(),
+    val patientName: String = "",
+    val patientNameError: Boolean = false,
+    val ageValue: String = "",
+    val ageUnit: AgeUnit = AgeUnit.YEARS,
+    val gender: Gender = Gender.MALE,
+    val phone: String = "",
+    val address: String = "",
+    val bloodPressure: String = "",
+    val weight: String = "",
+    val pulse: String = "",
+    val spo2: String = "",
+    val diagnosis: String = "",
+    val medicines: List<MedicineItem> = listOf(MedicineItem()),
+) {
+    val isEditing: Boolean get() = editingLocalId != null
+}
+
+class MediRxViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository: ClinicRepository = ClinicRepository(
+        MediRxDatabase.getInstance(application).clinicDao()
+    )
+
+    val clinicProfile: StateFlow<ClinicProfile> = repository.clinicProfile.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = ClinicProfile(),
+    )
+
+    val allPrescriptions: StateFlow<List<PrescriptionRecord>> = repository.prescriptions.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList(),
+    )
+
+    private val _activeTab = MutableStateFlow(MediRxTab.RX_BUILDER)
+    val activeTab: StateFlow<MediRxTab> = _activeTab.asStateFlow()
+
+    private val _formState = MutableStateFlow(RxFormState())
+    val formState: StateFlow<RxFormState> = _formState.asStateFlow()
+
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _dateFilter = MutableStateFlow(RecordDateFilter.ALL)
+    val dateFilter: StateFlow<RecordDateFilter> = _dateFilter.asStateFlow()
+
+    private val _previewRecord = MutableStateFlow<PrescriptionRecord?>(null)
+    val previewRecord: StateFlow<PrescriptionRecord?> = _previewRecord.asStateFlow()
+
+    private val _isClinicEditorOpen = MutableStateFlow(false)
+    val isClinicEditorOpen: StateFlow<Boolean> = _isClinicEditorOpen.asStateFlow()
+
+    private val _snackbarEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val snackbarEvents: SharedFlow<String> = _snackbarEvents.asSharedFlow()
+
+    val filteredPrescriptions: StateFlow<List<PrescriptionRecord>> = combine(
+        allPrescriptions,
+        _searchQuery,
+        _dateFilter,
+    ) { records, query, filter ->
+        val today = RxPrintHelper.todayIso()
+        val weekCutoffMillis = System.currentTimeMillis() - 7L * 24L * 60L * 60L * 1000L
+        val q = query.trim()
+
+        records.filter { rec ->
+            val matchesFilter = when (filter) {
+                RecordDateFilter.ALL -> true
+                RecordDateFilter.TODAY -> rec.dateIso == today
+                RecordDateFilter.THIS_WEEK -> rec.updatedAtMillis >= weekCutoffMillis || rec.dateIso == today
+            }
+            val matchesQuery = if (q.isEmpty()) {
+                true
+            } else {
+                rec.patientName.contains(q, ignoreCase = true) ||
+                    rec.rxId.contains(q, ignoreCase = true) ||
+                    rec.phone.contains(q, ignoreCase = true) ||
+                    rec.dateIso.contains(q, ignoreCase = true) ||
+                    RxPrintHelper.formatDisplayDate(rec.dateIso).contains(q, ignoreCase = true) ||
+                    rec.diagnosis.contains(q, ignoreCase = true)
+            }
+            matchesFilter && matchesQuery
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList(),
+    )
+
+    init {
+        refreshAutoGeneratedRxId()
+    }
+
+    private fun refreshAutoGeneratedRxId() {
+        viewModelScope.launch {
+            val nextId = repository.generateNextRxId(Calendar.getInstance().get(Calendar.YEAR))
+            _formState.update { current ->
+                if (!current.isEditing) current.copy(rxId = nextId) else current
+            }
+        }
+    }
+
+    fun selectTab(tab: MediRxTab) {
+        _activeTab.value = tab
+    }
+
+    fun openClinicEditor() {
+        _isClinicEditorOpen.value = true
+    }
+
+    fun closeClinicEditor() {
+        _isClinicEditorOpen.value = false
+    }
+
+    fun saveClinicProfile(updated: ClinicProfile) {
+        viewModelScope.launch {
+            repository.saveClinicProfile(updated)
+            _isClinicEditorOpen.value = false
+            _snackbarEvents.tryEmit("Clinic letterhead updated")
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _searchQuery.value = query
+    }
+
+    fun updateDateFilter(filter: RecordDateFilter) {
+        _dateFilter.value = filter
+    }
+
+    fun openPrintPreview(record: PrescriptionRecord) {
+        _previewRecord.value = record
+    }
+
+    fun closePrintPreview() {
+        _previewRecord.value = null
+    }
+
+    // Form field updaters
+    fun updateRxId(value: String) = _formState.update { it.copy(rxId = value) }
+    fun updateDateIso(value: String) = _formState.update { it.copy(dateIso = value) }
+    fun updatePatientName(value: String) = _formState.update {
+        it.copy(patientName = value, patientNameError = false)
+    }
+    fun updateAgeValue(value: String) = _formState.update { it.copy(ageValue = value) }
+    fun updateAgeUnit(unit: AgeUnit) = _formState.update { it.copy(ageUnit = unit) }
+    fun updateGender(gender: Gender) = _formState.update { it.copy(gender = gender) }
+    fun updatePhone(value: String) = _formState.update { it.copy(phone = value) }
+    fun updateAddress(value: String) = _formState.update { it.copy(address = value) }
+    fun updateBloodPressure(value: String) = _formState.update { it.copy(bloodPressure = value) }
+    fun updateWeight(value: String) = _formState.update { it.copy(weight = value) }
+    fun updatePulse(value: String) = _formState.update { it.copy(pulse = value) }
+    fun updateSpo2(value: String) = _formState.update { it.copy(spo2 = value) }
+    fun updateDiagnosis(value: String) = _formState.update { it.copy(diagnosis = value) }
+
+    fun addMedicineRow() {
+        _formState.update { state ->
+            state.copy(medicines = state.medicines + MedicineItem())
+        }
+    }
+
+    fun removeMedicineRow(id: String) {
+        _formState.update { state ->
+            val remaining = state.medicines.filterNot { it.id == id }
+            state.copy(medicines = remaining.ifEmpty { listOf(MedicineItem()) })
+        }
+    }
+
+    fun updateMedicine(id: String, transform: (MedicineItem) -> MedicineItem) {
+        _formState.update { state ->
+            state.copy(
+                medicines = state.medicines.map { item ->
+                    if (item.id == id) transform(item) else item
+                }
+            )
+        }
+    }
+
+    fun applyQuickTemplate(template: com.example.data.model.RxQuickTemplate) {
+        _formState.update { state ->
+            val existingFilled = state.medicines.filter { it.name.isNotBlank() }
+            val freshTemplateRows = template.medicines.map {
+                it.copy(id = UUID.randomUUID().toString())
+            }
+            state.copy(
+                diagnosis = state.diagnosis.ifBlank { template.diagnosis },
+                medicines = existingFilled + freshTemplateRows,
+            )
+        }
+        _snackbarEvents.tryEmit("Applied '${template.title}' fast Rx preset")
+    }
+
+    fun autoGeneratePrescription(conditionOverride: String? = null) {
+        val current = _formState.value
+        val result = if (conditionOverride != null) {
+            com.example.data.model.RxAutoGenerator.generateForCondition(
+                conditionLabel = conditionOverride,
+                ageValue = current.ageValue,
+                ageUnit = current.ageUnit,
+                bloodPressure = current.bloodPressure,
+                spo2 = current.spo2,
+            )
+        } else {
+            com.example.data.model.RxAutoGenerator.generate(
+                diagnosisInput = current.diagnosis,
+                ageValue = current.ageValue,
+                ageUnit = current.ageUnit,
+                bloodPressure = current.bloodPressure,
+                spo2 = current.spo2,
+            )
+        }
+
+        _formState.update { state ->
+            state.copy(
+                diagnosis = if (conditionOverride != null || state.diagnosis.isBlank()) {
+                    result.suggestedDiagnosis
+                } else {
+                    result.suggestedDiagnosis
+                },
+                medicines = result.medicines.ifEmpty { listOf(MedicineItem()) },
+            )
+        }
+        val modeLabel = if (result.isPediatric) "Pediatric" else "Adult"
+        _snackbarEvents.tryEmit(
+            "Auto-generated $modeLabel Rx (${result.matchedConditions.joinToString(", ")})"
+        )
+    }
+
+    fun regenerateRxId() {
+        viewModelScope.launch {
+            val nextId = repository.generateNextRxId(Calendar.getInstance().get(Calendar.YEAR))
+            _formState.update { it.copy(rxId = nextId) }
+            _snackbarEvents.tryEmit("Auto-generated Rx ID: $nextId")
+        }
+    }
+
+    fun savePrescription(openPrintPreviewAfterSave: Boolean) {
+        val current = _formState.value
+        val trimmedName = current.patientName.trim()
+        if (trimmedName.isEmpty()) {
+            _formState.update { it.copy(patientNameError = true) }
+            _snackbarEvents.tryEmit("Please enter the patient's name")
+            return
+        }
+
+        val cleanedMedicines = current.medicines
+            .map {
+                it.copy(
+                    name = it.name.trim(),
+                    doseFrequency = it.doseFrequency.trim(),
+                    timingInstructions = it.timingInstructions.trim(),
+                    duration = it.duration.trim(),
+                )
+            }
+            .filter { it.name.isNotEmpty() }
+
+        val wasEditing = current.isEditing
+        val recordToSave = PrescriptionRecord(
+            localId = current.editingLocalId ?: 0L,
+            rxId = current.rxId.trim().ifEmpty { "RX-${Calendar.getInstance().get(Calendar.YEAR)}-001" },
+            dateIso = current.dateIso.trim().ifEmpty { RxPrintHelper.todayIso() },
+            patientName = trimmedName,
+            ageValue = current.ageValue.trim(),
+            ageUnit = current.ageUnit,
+            gender = current.gender,
+            phone = current.phone.trim(),
+            address = current.address.trim(),
+            bloodPressure = current.bloodPressure.trim(),
+            weight = current.weight.trim(),
+            pulse = current.pulse.trim(),
+            spo2 = current.spo2.trim(),
+            diagnosis = current.diagnosis.trim(),
+            medicines = cleanedMedicines,
+            createdAtMillis = current.editingCreatedAtMillis,
+            updatedAtMillis = System.currentTimeMillis(),
+        )
+
+        viewModelScope.launch {
+            val saved = repository.savePrescription(recordToSave)
+            val nextId = repository.generateNextRxId(Calendar.getInstance().get(Calendar.YEAR))
+            _formState.value = RxFormState(
+                rxId = nextId,
+                dateIso = RxPrintHelper.todayIso(),
+                medicines = listOf(MedicineItem()),
+            )
+            _snackbarEvents.tryEmit(
+                if (wasEditing) "Updated prescription ${saved.rxId}"
+                else "Saved prescription ${saved.rxId}"
+            )
+            if (openPrintPreviewAfterSave) {
+                _previewRecord.value = saved
+            }
+        }
+    }
+
+    fun resetForm() {
+        viewModelScope.launch {
+            val nextId = repository.generateNextRxId(Calendar.getInstance().get(Calendar.YEAR))
+            _formState.value = RxFormState(
+                rxId = nextId,
+                dateIso = RxPrintHelper.todayIso(),
+                medicines = listOf(MedicineItem()),
+            )
+            _snackbarEvents.tryEmit("Form cleared — ready for new prescription")
+        }
+    }
+
+    fun editRecord(record: PrescriptionRecord) {
+        _formState.value = RxFormState(
+            editingLocalId = record.localId,
+            editingCreatedAtMillis = record.createdAtMillis,
+            rxId = record.rxId,
+            dateIso = record.dateIso,
+            patientName = record.patientName,
+            patientNameError = false,
+            ageValue = record.ageValue,
+            ageUnit = record.ageUnit,
+            gender = record.gender,
+            phone = record.phone,
+            address = record.address,
+            bloodPressure = record.bloodPressure,
+            weight = record.weight,
+            pulse = record.pulse,
+            spo2 = record.spo2,
+            diagnosis = record.diagnosis,
+            medicines = record.medicines.ifEmpty { listOf(MedicineItem()) },
+        )
+        _activeTab.value = MediRxTab.RX_BUILDER
+        _snackbarEvents.tryEmit("Editing ${record.rxId} (${record.patientName})")
+    }
+
+    fun duplicateForFollowUp(record: PrescriptionRecord) {
+        viewModelScope.launch {
+            val nextId = repository.generateNextRxId(Calendar.getInstance().get(Calendar.YEAR))
+            val copiedMedicines = record.medicines.map { med ->
+                med.copy(id = UUID.randomUUID().toString())
+            }.ifEmpty { listOf(MedicineItem()) }
+
+            _formState.value = RxFormState(
+                editingLocalId = null,
+                editingCreatedAtMillis = 0L,
+                rxId = nextId,
+                dateIso = RxPrintHelper.todayIso(),
+                patientName = record.patientName,
+                patientNameError = false,
+                ageValue = record.ageValue,
+                ageUnit = record.ageUnit,
+                gender = record.gender,
+                phone = record.phone,
+                address = record.address,
+                bloodPressure = record.bloodPressure,
+                weight = record.weight,
+                pulse = record.pulse,
+                spo2 = record.spo2,
+                diagnosis = record.diagnosis,
+                medicines = copiedMedicines,
+            )
+            _activeTab.value = MediRxTab.RX_BUILDER
+            _snackbarEvents.tryEmit("Follow-up Rx $nextId pre-filled for ${record.patientName}")
+        }
+    }
+
+    fun deleteRecord(localId: Long) {
+        viewModelScope.launch {
+            repository.deletePrescription(localId)
+            if (_formState.value.editingLocalId == localId) {
+                resetForm()
+            }
+            if (_previewRecord.value?.localId == localId) {
+                _previewRecord.value = null
+            }
+            _snackbarEvents.tryEmit("Prescription deleted")
+        }
+    }
+}

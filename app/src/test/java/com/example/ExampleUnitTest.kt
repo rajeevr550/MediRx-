@@ -1,0 +1,101 @@
+package com.example
+
+import com.example.data.model.AgeUnit
+import com.example.data.model.ClinicProfile
+import com.example.data.model.Gender
+import com.example.data.model.MedicineItem
+import com.example.data.model.PrescriptionRecord
+import com.example.data.model.RxAutoGenerator
+import com.example.data.model.RxCatalog
+import com.example.util.RxPrintHelper
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ExampleUnitTest {
+
+    @Test
+    fun autocompleteSuggestsMatchingClinicalDrugs() {
+        val suggestions = RxCatalog.suggestMedicines("Paracetamol")
+        assertTrue(suggestions.any { it.contains("Paracetamol", ignoreCase = true) })
+    }
+
+    @Test
+    fun formatDisplayDateFormatsIsoDates() {
+        assertEquals("09 Dec 2026", RxPrintHelper.formatDisplayDate("2026-12-09"))
+    }
+
+    @Test
+    fun autoGeneratorSelectsAdultTabletsForAdultFeverAndCough() {
+        val result = RxAutoGenerator.generate(
+            diagnosisInput = "High fever with cough",
+            ageValue = "32",
+            ageUnit = AgeUnit.YEARS,
+        )
+        assertFalse(result.isPediatric)
+        assertTrue(result.medicines.any { it.name.contains("Paracetamol", ignoreCase = true) })
+        assertTrue(result.medicines.any { it.name.contains("Azithromycin", ignoreCase = true) })
+    }
+
+    @Test
+    fun autoGeneratorSelectsPediatricSyrupsForChildren() {
+        val result = RxAutoGenerator.generate(
+            diagnosisInput = "Fever",
+            ageValue = "5",
+            ageUnit = AgeUnit.YEARS,
+        )
+        assertTrue(result.isPediatric)
+        assertTrue(result.medicines.any { it.name.startsWith("Syp.", ignoreCase = true) })
+    }
+
+    @Test
+    fun autoGeneratorDetectsElevatedBpAndLowSpo2() {
+        val result = RxAutoGenerator.generate(
+            diagnosisInput = "Headache",
+            ageValue = "55",
+            ageUnit = AgeUnit.YEARS,
+            bloodPressure = "160/100 mmHg",
+            spo2 = "92%",
+        )
+        assertTrue(result.medicines.any { it.name.contains("Amlodipine", ignoreCase = true) })
+        assertTrue(result.suggestedDiagnosis.contains("Low SpO2"))
+    }
+
+    @Test
+    fun a4HtmlIncludesLetterheadPatientVitalsAndMedicines() {
+        val clinic = ClinicProfile(clinicName = "Greenleaf Clinic", doctorName = "Dr. Patel")
+        val record = PrescriptionRecord(
+            localId = 1L,
+            rxId = "RX-2026-001",
+            dateIso = "2026-12-09",
+            patientName = "Rohan Mehta",
+            ageValue = "42",
+            ageUnit = AgeUnit.YEARS,
+            gender = Gender.MALE,
+            phone = "9876543210",
+            address = "12 Oak Street",
+            bloodPressure = "120/80 mmHg",
+            weight = "72 kg",
+            pulse = "76 bpm",
+            spo2 = "99%",
+            diagnosis = "Seasonal viral fever",
+            medicines = listOf(
+                MedicineItem(
+                    name = "Tab. Paracetamol 500mg",
+                    doseFrequency = "1-1-1 (TDS)",
+                    timingInstructions = "After Food",
+                    duration = "5 Days",
+                )
+            ),
+            createdAtMillis = 1L,
+            updatedAtMillis = 1L,
+        )
+        val html = RxPrintHelper.buildA4PrescriptionHtml(clinic, record)
+        assertTrue(html.contains("Greenleaf Clinic"))
+        assertTrue(html.contains("RX-2026-001"))
+        assertTrue(html.contains("Rohan Mehta"))
+        assertTrue(html.contains("120/80 mmHg"))
+        assertTrue(html.contains("Tab. Paracetamol 500mg"))
+    }
+}

@@ -1,0 +1,591 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
+import com.example.data.model.ClinicProfile
+import com.example.data.model.PrescriptionRecord
+import com.example.ui.theme.HairlineSlate
+import com.example.ui.theme.InkCharcoal
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import com.example.ui.theme.MutedSlate
+import com.example.ui.theme.SourceSerifFontFamily
+import com.example.ui.theme.SurgicalTeal
+import com.example.util.RxPrintHelper
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RxPrintPreviewScreen(
+    clinicProfile: ClinicProfile,
+    record: PrescriptionRecord,
+    onClose: () -> Unit,
+    onPrintError: (String) -> Unit,
+) {
+    val context = LocalContext.current
+
+    BackHandler(onBack = onClose)
+
+    Scaffold(
+        contentWindowInsets = WindowInsets.safeDrawing,
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = "A4 Prescription Preview",
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            text = "${record.rxId} · ${record.patientName}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier.testTag("preview_back_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            RxPrintHelper.sharePrescriptionSummary(context, clinicProfile, record)
+                        },
+                        modifier = Modifier.testTag("share_rx_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Share,
+                            contentDescription = stringResource(R.string.share_rx_summary),
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
+            )
+        },
+        bottomBar = {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 4.dp,
+                shadowElevation = 6.dp,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Button(
+                        onClick = {
+                            RxPrintHelper.printPrescriptionA4(
+                                context = context,
+                                clinic = clinicProfile,
+                                record = record,
+                                onError = onPrintError,
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .widthIn(max = 520.dp)
+                            .height(52.dp)
+                            .testTag("launch_a4_print_button"),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Print,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.print_rx_pdf),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            // Crisp Paper-White A4 Prescription Sheet Preview
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 680.dp)
+                    .testTag("a4_prescription_sheet"),
+                shape = RoundedCornerShape(12.dp),
+                color = Color.White,
+                shadowElevation = 6.dp,
+                border = BorderStroke(1.dp, HairlineSlate),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp),
+                ) {
+                    // 1. Clinic Letterhead
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(modifier = Modifier.weight(1.2f)) {
+                            Text(
+                                text = clinicProfile.clinicName,
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontFamily = SourceSerifFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = SurgicalTeal,
+                            )
+                            if (clinicProfile.address.isNotBlank()) {
+                                Text(
+                                    text = clinicProfile.address,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MutedSlate,
+                                )
+                            }
+                            if (clinicProfile.contactNumber.isNotBlank()) {
+                                Text(
+                                    text = "Tel: ${clinicProfile.contactNumber}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MutedSlate,
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(12.dp))
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.End,
+                        ) {
+                            Text(
+                                text = clinicProfile.doctorName,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = InkCharcoal,
+                                textAlign = TextAlign.End,
+                            )
+                            if (clinicProfile.qualification.isNotBlank()) {
+                                Text(
+                                    text = clinicProfile.qualification,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = SurgicalTeal,
+                                    textAlign = TextAlign.End,
+                                )
+                            }
+                            if (clinicProfile.registrationNo.isNotBlank()) {
+                                Text(
+                                    text = clinicProfile.registrationNo,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MutedSlate,
+                                    textAlign = TextAlign.End,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .background(SurgicalTeal)
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // 2. Rx ID & Date Strip
+                    Surface(
+                        color = Color(0xFFF3F7F7),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, HairlineSlate),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Rx ID: ${record.rxId}",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = SurgicalTeal,
+                            )
+                            Text(
+                                text = "Date: ${RxPrintHelper.formatDisplayDate(record.dateIso)}",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = InkCharcoal,
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // 3. Patient Demographics
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        PaperField("PATIENT NAME", record.patientName, Modifier.weight(1.4f))
+                        PaperField("AGE / GENDER", "${record.formattedAge} / ${record.gender.label}", Modifier.weight(1f))
+                    }
+                    if (record.phone.isNotBlank() || record.address.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (record.phone.isNotBlank()) {
+                                PaperField("PHONE", record.phone, Modifier.weight(1f))
+                            }
+                            if (record.address.isNotBlank()) {
+                                PaperField("ADDRESS", record.address, Modifier.weight(1.4f))
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // 4. Vitals 4-Column Bar
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        PaperVitalBox("BP", record.bloodPressure.ifBlank { "—" }, Modifier.weight(1f))
+                        PaperVitalBox("WEIGHT", record.weight.ifBlank { "—" }, Modifier.weight(1f))
+                        PaperVitalBox("PULSE", record.pulse.ifBlank { "—" }, Modifier.weight(1f))
+                        PaperVitalBox("SpO2", record.spo2.ifBlank { "—" }, Modifier.weight(1f))
+                    }
+
+                    // 5. Diagnosis
+                    if (record.diagnosis.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Surface(
+                            color = Color(0xFFF8FAFA),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, HairlineSlate),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                Text(
+                                    text = "DIAGNOSIS / CHIEF COMPLAINTS",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = SurgicalTeal,
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = record.diagnosis,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = InkCharcoal,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    // 6. Rx Symbol + Prescribed Medicines Table
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = "℞",
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontFamily = SourceSerifFontFamily,
+                                fontSize = 34.sp,
+                            ),
+                            color = SurgicalTeal,
+                        )
+                        Text(
+                            text = "PRESCRIBED MEDICINES",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 1.sp,
+                            ),
+                            color = MutedSlate,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Table Header
+                    Surface(
+                        color = SurgicalTeal,
+                        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                text = "#",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                modifier = Modifier.width(22.dp),
+                            )
+                            Text(
+                                text = "MEDICINE",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                modifier = Modifier.weight(1.7f),
+                            )
+                            Text(
+                                text = "DOSE / TIMING",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                modifier = Modifier.weight(1.2f),
+                            )
+                            Text(
+                                text = "DAYS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                textAlign = TextAlign.End,
+                                modifier = Modifier.weight(0.7f),
+                            )
+                        }
+                    }
+
+                    if (record.medicines.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 20.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = "No medicines listed",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MutedSlate,
+                            )
+                        }
+                    } else {
+                        record.medicines.forEachIndexed { idx, med ->
+                            val rowBg = if (idx % 2 == 1) Color(0xFFFAFCFC) else Color.White
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(rowBg)
+                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Text(
+                                    text = "${idx + 1}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MutedSlate,
+                                    modifier = Modifier.width(22.dp),
+                                )
+                                Text(
+                                    text = med.name,
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = InkCharcoal,
+                                    modifier = Modifier
+                                        .weight(1.7f)
+                                        .padding(end = 6.dp),
+                                )
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1.2f)
+                                        .padding(end = 6.dp),
+                                ) {
+                                    if (med.doseFrequency.isNotBlank()) {
+                                        Text(
+                                            text = med.doseFrequency,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontFamily = JetBrainsMonoFontFamily,
+                                                fontWeight = FontWeight.Bold,
+                                            ),
+                                            color = SurgicalTeal,
+                                        )
+                                    }
+                                    if (med.timingInstructions.isNotBlank()) {
+                                        Text(
+                                            text = med.timingInstructions,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MutedSlate,
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = med.duration.ifBlank { "—" },
+                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                                    color = InkCharcoal,
+                                    textAlign = TextAlign.End,
+                                    modifier = Modifier.weight(0.7f),
+                                )
+                            }
+                            HorizontalDivider(color = Color(0xFFE6EFEF))
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(34.dp))
+
+                    // 7. Doctor Signature Footer
+                    HorizontalDivider(color = HairlineSlate)
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Text(
+                            text = "Generated digitally via MediRx Pro.\nBring this prescription on follow-up.",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp),
+                            color = MutedSlate,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            modifier = Modifier.widthIn(min = 140.dp),
+                        ) {
+                            Spacer(modifier = Modifier.height(18.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(140.dp)
+                                    .height(1.2.dp)
+                                    .background(InkCharcoal)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = clinicProfile.doctorName,
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = InkCharcoal,
+                            )
+                            if (clinicProfile.registrationNo.isNotBlank()) {
+                                Text(
+                                    text = clinicProfile.registrationNo,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = MutedSlate,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaperField(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+            color = MutedSlate,
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = InkCharcoal,
+        )
+    }
+}
+
+@Composable
+private fun PaperVitalBox(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        color = Color(0xFFF9FBFB),
+        shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, HairlineSlate),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                color = MutedSlate,
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold,
+                ),
+                color = InkCharcoal,
+                maxLines = 1,
+            )
+        }
+    }
+}

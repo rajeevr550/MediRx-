@@ -1,0 +1,441 @@
+package com.example.util
+
+import android.content.Context
+import android.content.Intent
+import android.print.PrintAttributes
+import android.print.PrintManager
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import com.example.data.model.ClinicProfile
+import com.example.data.model.PrescriptionRecord
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+object RxPrintHelper {
+
+    fun todayIso(): String =
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    fun formatDisplayDate(isoDate: String): String {
+        return try {
+            val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val formatter = SimpleDateFormat("dd MMM yyyy", Locale.US)
+            val parsed = parser.parse(isoDate)
+            if (parsed != null) formatter.format(parsed) else isoDate
+        } catch (_: Exception) {
+            isoDate
+        }
+    }
+
+    fun printPrescriptionA4(
+        context: Context,
+        clinic: ClinicProfile,
+        record: PrescriptionRecord,
+        onError: (String) -> Unit = {},
+    ) {
+        try {
+            val webView = WebView(context)
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): Boolean = false
+
+                override fun onPageFinished(view: WebView, url: String?) {
+                    val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                    if (printManager == null) {
+                        onError("Print service is unavailable on this device.")
+                        return
+                    }
+                    val safeName = record.rxId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+                    val jobName = "MediRx_${safeName}_${record.patientName.take(20)}"
+                    val adapter = view.createPrintDocumentAdapter(jobName)
+                    val attributes = PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                        .build()
+                    printManager.print(jobName, adapter, attributes)
+                }
+            }
+            val html = buildA4PrescriptionHtml(clinic, record)
+            webView.loadDataWithBaseURL(null, html, "text/HTML", "UTF-8", null)
+        } catch (e: Exception) {
+            onError(e.localizedMessage ?: "Unable to launch print preview.")
+        }
+    }
+
+    fun sharePrescriptionSummary(
+        context: Context,
+        clinic: ClinicProfile,
+        record: PrescriptionRecord,
+    ) {
+        val text = buildString {
+            appendLine(clinic.clinicName.uppercase(Locale.US))
+            appendLine("${clinic.doctorName} (${clinic.qualification})")
+            if (clinic.registrationNo.isNotBlank()) appendLine(clinic.registrationNo)
+            if (clinic.contactNumber.isNotBlank()) appendLine("Tel: ${clinic.contactNumber}")
+            appendLine("--------------------------------")
+            appendLine("Rx ID: ${record.rxId} | Date: ${formatDisplayDate(record.dateIso)}")
+            appendLine("Patient: ${record.patientName} (${record.formattedAge}, ${record.gender.label})")
+            if (record.phone.isNotBlank()) appendLine("Phone: ${record.phone}")
+            val vitals = buildList {
+                if (record.bloodPressure.isNotBlank()) add("BP: ${record.bloodPressure}")
+                if (record.weight.isNotBlank()) add("Wt: ${record.weight}")
+                if (record.pulse.isNotBlank()) add("Pulse: ${record.pulse}")
+                if (record.spo2.isNotBlank()) add("SpO2: ${record.spo2}")
+            }
+            if (vitals.isNotEmpty()) appendLine("Vitals: ${vitals.joinToString(" | ")}")
+            if (record.diagnosis.isNotBlank()) {
+                appendLine()
+                appendLine("Diagnosis / Notes: ${record.diagnosis}")
+            }
+            appendLine()
+            appendLine("Rx Medicines:")
+            if (record.medicines.isEmpty()) {
+                appendLine("  (No medicines listed)")
+            } else {
+                record.medicines.forEachIndexed { index, med ->
+                    val details = listOf(med.doseFrequency, med.timingInstructions, med.duration)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" • ")
+                    appendLine("${index + 1}. ${med.name}")
+                    if (details.isNotBlank()) appendLine("   $details")
+                }
+            }
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Prescription ${record.rxId} - ${record.patientName}")
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        context.startActivity(Intent.createChooser(intent, "Share Prescription"))
+    }
+
+    fun buildA4PrescriptionHtml(clinic: ClinicProfile, record: PrescriptionRecord): String {
+        val vitalsCells = listOf(
+            "BP" to record.bloodPressure.ifBlank { "—" },
+            "Weight" to record.weight.ifBlank { "—" },
+            "Pulse" to record.pulse.ifBlank { "—" },
+            "SpO2" to record.spo2.ifBlank { "—" },
+        ).joinToString("") { (label, value) ->
+            """
+            <div class="vital-box">
+              <div class="vital-label">${escapeHtml(label)}</div>
+              <div class="vital-val">${escapeHtml(value)}</div>
+            </div>
+            """.trimIndent()
+        }
+
+        val medicineRows = if (record.medicines.isEmpty()) {
+            """<tr><td colspan="5" style="text-align:center;color:#64748b;padding:18px;">No medicines prescribed</td></tr>"""
+        } else {
+            record.medicines.mapIndexed { idx, med ->
+                """
+                <tr>
+                  <td class="col-num">${idx + 1}</td>
+                  <td class="col-drug">${escapeHtml(med.name)}</td>
+                  <td class="col-dose">${escapeHtml(med.doseFrequency.ifBlank { "—" })}</td>
+                  <td class="col-timing">${escapeHtml(med.timingInstructions.ifBlank { "—" })}</td>
+                  <td class="col-days">${escapeHtml(med.duration.ifBlank { "—" })}</td>
+                </tr>
+                """.trimIndent()
+            }.joinToString("\n")
+        }
+
+        val diagnosisBlock = if (record.diagnosis.isNotBlank()) {
+            """
+            <div class="diagnosis-card">
+              <div class="section-label">DIAGNOSIS / CHIEF COMPLAINTS</div>
+              <div class="diagnosis-text">${escapeHtml(record.diagnosis).replace("\n", "<br/>")}</div>
+            </div>
+            """.trimIndent()
+        } else ""
+
+        return """
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8" />
+          <style>
+            @page { size: A4; margin: 14mm; }
+            @media print {
+              body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            }
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+              color: #0f2020;
+              background: #ffffff;
+              padding: 18px 22px;
+              line-height: 1.45;
+            }
+            .header {
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-start;
+              border-bottom: 3px solid #0b5e5b;
+              padding-bottom: 14px;
+              margin-bottom: 16px;
+            }
+            .clinic-name {
+              font-family: Georgia, "Times New Roman", serif;
+              font-size: 24px;
+              font-weight: 700;
+              color: #0b5e5b;
+              letter-spacing: -0.3px;
+            }
+            .clinic-meta {
+              font-size: 11.5px;
+              color: #475569;
+              margin-top: 4px;
+            }
+            .doc-block { text-align: right; }
+            .doc-name {
+              font-size: 16px;
+              font-weight: 700;
+              color: #0f2020;
+            }
+            .doc-qual {
+              font-size: 12px;
+              color: #0b5e5b;
+              font-weight: 600;
+              margin-top: 2px;
+            }
+            .doc-reg {
+              font-size: 11px;
+              color: #64748b;
+              margin-top: 2px;
+            }
+            .rx-meta-bar {
+              display: flex;
+              justify-content: space-between;
+              background: #f3f7f7;
+              border: 1px solid #d0dfdf;
+              border-radius: 6px;
+              padding: 10px 14px;
+              margin-bottom: 14px;
+              font-size: 12.5px;
+            }
+            .rx-id {
+              font-family: "Courier New", monospace;
+              font-weight: 700;
+              color: #0b5e5b;
+              font-size: 13px;
+            }
+            .patient-grid {
+              display: grid;
+              grid-template-columns: 2fr 1fr 1fr;
+              gap: 8px 16px;
+              margin-bottom: 14px;
+              font-size: 12.5px;
+            }
+            .field-label {
+              font-size: 10px;
+              text-transform: uppercase;
+              letter-spacing: 0.6px;
+              color: #64748b;
+              font-weight: 600;
+            }
+            .field-val {
+              font-weight: 600;
+              color: #0f2020;
+              margin-top: 2px;
+            }
+            .vitals-row {
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              gap: 8px;
+              margin-bottom: 16px;
+            }
+            .vital-box {
+              border: 1px solid #d0dfdf;
+              border-radius: 6px;
+              padding: 7px 10px;
+              background: #f9fbfb;
+            }
+            .vital-label {
+              font-size: 9.5px;
+              text-transform: uppercase;
+              color: #4b6262;
+              font-weight: 700;
+              letter-spacing: 0.5px;
+            }
+            .vital-val {
+              font-family: "Courier New", monospace;
+              font-size: 13px;
+              font-weight: 700;
+              color: #0f2020;
+              margin-top: 2px;
+            }
+            .diagnosis-card {
+              border-left: 3px solid #0b5e5b;
+              background: #f8fafa;
+              padding: 10px 14px;
+              margin-bottom: 18px;
+              border-radius: 0 6px 6px 0;
+            }
+            .section-label {
+              font-size: 10px;
+              text-transform: uppercase;
+              letter-spacing: 0.8px;
+              color: #0b5e5b;
+              font-weight: 700;
+              margin-bottom: 4px;
+            }
+            .diagnosis-text { font-size: 12.5px; color: #1e293b; }
+            .rx-heading {
+              display: flex;
+              align-items: baseline;
+              gap: 8px;
+              margin-bottom: 8px;
+            }
+            .rx-symbol {
+              font-family: Georgia, "Times New Roman", serif;
+              font-size: 32px;
+              font-weight: 700;
+              color: #0b5e5b;
+              line-height: 1;
+            }
+            .rx-title {
+              font-size: 12px;
+              text-transform: uppercase;
+              letter-spacing: 1px;
+              color: #4b6262;
+              font-weight: 700;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin-bottom: 36px;
+              font-size: 12.5px;
+            }
+            th {
+              background: #0b5e5b;
+              color: #ffffff;
+              text-align: left;
+              padding: 9px 10px;
+              font-size: 11px;
+              text-transform: uppercase;
+              letter-spacing: 0.5px;
+            }
+            td {
+              padding: 10px;
+              border-bottom: 1px solid #e2ecec;
+              vertical-align: top;
+            }
+            tr:nth-child(even) td { background: #fafcfc; }
+            .col-num { width: 32px; color: #64748b; font-weight: 700; }
+            .col-drug { font-weight: 700; color: #0f2020; }
+            .col-dose { font-family: "Courier New", monospace; font-weight: 600; color: #0b5e5b; }
+            .footer {
+              margin-top: 48px;
+              display: flex;
+              justify-content: space-between;
+              align-items: flex-end;
+              border-top: 1px solid #d0dfdf;
+              padding-top: 16px;
+            }
+            .footer-note { font-size: 10.5px; color: #64748b; max-width: 55%; }
+            .sig-block { text-align: right; min-width: 180px; }
+            .sig-line {
+              border-top: 1.5px solid #0f2020;
+              margin-bottom: 6px;
+              padding-top: 6px;
+              font-size: 12.5px;
+              font-weight: 700;
+            }
+            .sig-sub { font-size: 10.5px; color: #4b6262; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div>
+              <div class="clinic-name">${escapeHtml(clinic.clinicName)}</div>
+              <div class="clinic-meta">${escapeHtml(clinic.address)}</div>
+              <div class="clinic-meta">Contact: ${escapeHtml(clinic.contactNumber)}</div>
+            </div>
+            <div class="doc-block">
+              <div class="doc-name">${escapeHtml(clinic.doctorName)}</div>
+              <div class="doc-qual">${escapeHtml(clinic.qualification)}</div>
+              <div class="doc-reg">${escapeHtml(clinic.registrationNo)}</div>
+            </div>
+          </div>
+
+          <div class="rx-meta-bar">
+            <div><span class="field-label">Prescription ID: </span><span class="rx-id">${escapeHtml(record.rxId)}</span></div>
+            <div><span class="field-label">Date: </span><strong>${escapeHtml(formatDisplayDate(record.dateIso))}</strong></div>
+          </div>
+
+          <div class="patient-grid">
+            <div>
+              <div class="field-label">Patient Name</div>
+              <div class="field-val">${escapeHtml(record.patientName)}</div>
+            </div>
+            <div>
+              <div class="field-label">Age / Gender</div>
+              <div class="field-val">${escapeHtml(record.formattedAge)} / ${escapeHtml(record.gender.label)}</div>
+            </div>
+            <div>
+              <div class="field-label">Phone</div>
+              <div class="field-val">${escapeHtml(record.phone.ifBlank { "—" })}</div>
+            </div>
+            ${if (record.address.isNotBlank()) """
+            <div style="grid-column: span 3;">
+              <div class="field-label">Address</div>
+              <div class="field-val">${escapeHtml(record.address)}</div>
+            </div>
+            """ else ""}
+          </div>
+
+          <div class="vitals-row">
+            $vitalsCells
+          </div>
+
+          $diagnosisBlock
+
+          <div class="rx-heading">
+            <span class="rx-symbol">&#8478;</span>
+            <span class="rx-title">Prescribed Medicines</span>
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Medicine Name</th>
+                <th>Dose / Frequency</th>
+                <th>Timing / Instructions</th>
+                <th>Duration</th>
+              </tr>
+            </thead>
+            <tbody>
+              $medicineRows
+            </tbody>
+          </table>
+
+          <div class="footer">
+            <div class="footer-note">
+              Generated digitally via MediRx Pro.<br/>
+              Please bring this prescription on your next follow-up visit.
+            </div>
+            <div class="sig-block">
+              <div class="sig-line">${escapeHtml(clinic.doctorName)}</div>
+              <div class="sig-sub">${escapeHtml(clinic.qualification)}</div>
+              <div class="sig-sub">${escapeHtml(clinic.registrationNo)}</div>
+            </div>
+          </div>
+        </body>
+        </html>
+        """.trimIndent()
+    }
+
+    private fun escapeHtml(input: String): String =
+        input
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#39;")
+}

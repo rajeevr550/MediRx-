@@ -1,0 +1,146 @@
+package com.example.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import com.example.data.model.AgeUnit
+import com.example.data.model.ClinicProfile
+import com.example.data.model.Gender
+import com.example.data.model.MedicineItem
+import com.example.data.model.PrescriptionRecord
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.UUID
+
+@Entity(tableName = "clinic_profile")
+data class ClinicProfileEntity(
+    @PrimaryKey val id: Int = SINGLETON_ID,
+    val clinicName: String,
+    val doctorName: String,
+    val qualification: String,
+    val registrationNo: String,
+    val address: String,
+    val contactNumber: String,
+) {
+    fun toDomain(): ClinicProfile = ClinicProfile(
+        clinicName = clinicName,
+        doctorName = doctorName,
+        qualification = qualification,
+        registrationNo = registrationNo,
+        address = address,
+        contactNumber = contactNumber,
+    )
+
+    companion object {
+        const val SINGLETON_ID = 1
+
+        fun fromDomain(profile: ClinicProfile): ClinicProfileEntity = ClinicProfileEntity(
+            id = SINGLETON_ID,
+            clinicName = profile.clinicName,
+            doctorName = profile.doctorName,
+            qualification = profile.qualification,
+            registrationNo = profile.registrationNo,
+            address = profile.address,
+            contactNumber = profile.contactNumber,
+        )
+    }
+}
+
+@Entity(tableName = "prescriptions")
+data class PrescriptionEntity(
+    @PrimaryKey(autoGenerate = true) val localId: Long = 0L,
+    val rxId: String,
+    val dateIso: String,
+    val patientName: String,
+    val ageValue: String,
+    val ageUnit: String,
+    val gender: String,
+    val phone: String,
+    val address: String,
+    val bloodPressure: String,
+    val weight: String,
+    val pulse: String,
+    val spo2: String,
+    val diagnosis: String,
+    val medicinesJson: String,
+    val createdAtMillis: Long,
+    val updatedAtMillis: Long,
+) {
+    fun toDomain(): PrescriptionRecord = PrescriptionRecord(
+        localId = localId,
+        rxId = rxId,
+        dateIso = dateIso,
+        patientName = patientName,
+        ageValue = ageValue,
+        ageUnit = AgeUnit.fromName(ageUnit),
+        gender = Gender.fromName(gender),
+        phone = phone,
+        address = address,
+        bloodPressure = bloodPressure,
+        weight = weight,
+        pulse = pulse,
+        spo2 = spo2,
+        diagnosis = diagnosis,
+        medicines = decodeMedicines(medicinesJson),
+        createdAtMillis = createdAtMillis,
+        updatedAtMillis = updatedAtMillis,
+    )
+
+    companion object {
+        fun fromDomain(record: PrescriptionRecord): PrescriptionEntity = PrescriptionEntity(
+            localId = record.localId,
+            rxId = record.rxId,
+            dateIso = record.dateIso,
+            patientName = record.patientName,
+            ageValue = record.ageValue,
+            ageUnit = record.ageUnit.name,
+            gender = record.gender.name,
+            phone = record.phone,
+            address = record.address,
+            bloodPressure = record.bloodPressure,
+            weight = record.weight,
+            pulse = record.pulse,
+            spo2 = record.spo2,
+            diagnosis = record.diagnosis,
+            medicinesJson = encodeMedicines(record.medicines),
+            createdAtMillis = record.createdAtMillis,
+            updatedAtMillis = record.updatedAtMillis,
+        )
+
+        fun encodeMedicines(items: List<MedicineItem>): String {
+            val array = JSONArray()
+            items.forEach { item ->
+                val obj = JSONObject()
+                obj.put("id", item.id)
+                obj.put("name", item.name)
+                obj.put("doseFrequency", item.doseFrequency)
+                obj.put("timingInstructions", item.timingInstructions)
+                obj.put("duration", item.duration)
+                array.put(obj)
+            }
+            return array.toString()
+        }
+
+        fun decodeMedicines(rawJson: String): List<MedicineItem> {
+            if (rawJson.isBlank()) return emptyList()
+            return try {
+                val array = JSONArray(rawJson)
+                buildList {
+                    for (i in 0 until array.length()) {
+                        val obj = array.optJSONObject(i) ?: continue
+                        add(
+                            MedicineItem(
+                                id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
+                                name = obj.optString("name", ""),
+                                doseFrequency = obj.optString("doseFrequency", ""),
+                                timingInstructions = obj.optString("timingInstructions", ""),
+                                duration = obj.optString("duration", ""),
+                            )
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+}

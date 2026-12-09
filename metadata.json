@@ -1,0 +1,6 @@
+{
+  "name": "MediRx Pro",
+  "description": "Digital Prescription & Clinic Manager for creating, saving, searching, duplicating, and A4-printing patient prescriptions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

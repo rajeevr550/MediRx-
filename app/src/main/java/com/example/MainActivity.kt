@@ -1,0 +1,326 @@
+package com.example
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FolderShared
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.FolderShared
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.ui.components.ClinicProfileEditorSheet
+import com.example.ui.screens.RxBuilderScreen
+import com.example.ui.screens.RxPrintPreviewScreen
+import com.example.ui.screens.SavedRecordsScreen
+import com.example.ui.theme.MediRxTheme
+import com.example.ui.viewmodel.MediRxTab
+import com.example.ui.viewmodel.MediRxViewModel
+import com.example.util.RxPrintHelper
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MediRxTheme {
+                MediRxApp()
+            }
+        }
+    }
+}
+
+@Composable
+fun MediRxApp(
+    viewModel: MediRxViewModel = viewModel(),
+) {
+    val clinicProfile by viewModel.clinicProfile.collectAsStateWithLifecycle()
+    val allPrescriptions by viewModel.allPrescriptions.collectAsStateWithLifecycle()
+    val filteredPrescriptions by viewModel.filteredPrescriptions.collectAsStateWithLifecycle()
+    val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
+    val formState by viewModel.formState.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val dateFilter by viewModel.dateFilter.collectAsStateWithLifecycle()
+    val previewRecord by viewModel.previewRecord.collectAsStateWithLifecycle()
+    val isClinicEditorOpen by viewModel.isClinicEditorOpen.collectAsStateWithLifecycle()
+
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        viewModel.snackbarEvents.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    val todayIso = remember { RxPrintHelper.todayIso() }
+    val todayCount = remember(allPrescriptions, todayIso) {
+        allPrescriptions.count { it.dateIso == todayIso }
+    }
+
+    // Full-screen A4 Print Preview overlay
+    val currentPreview = previewRecord
+    if (currentPreview != null) {
+        RxPrintPreviewScreen(
+            clinicProfile = clinicProfile,
+            record = currentPreview,
+            onClose = viewModel::closePrintPreview,
+            onPrintError = { err ->
+                coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+            },
+        )
+        return
+    }
+
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val useSplitPane = maxWidth >= 900.dp
+        val useNavigationRail = maxWidth >= 600.dp && !useSplitPane
+
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets.safeDrawing,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            bottomBar = {
+                if (!useNavigationRail && !useSplitPane) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 2.dp,
+                    ) {
+                        NavigationBarItem(
+                            selected = activeTab == MediRxTab.RX_BUILDER,
+                            onClick = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (activeTab == MediRxTab.RX_BUILDER) {
+                                        Icons.Filled.EditNote
+                                    } else {
+                                        Icons.Outlined.EditNote
+                                    },
+                                    contentDescription = stringResource(R.string.nav_rx_builder),
+                                )
+                            },
+                            label = { Text(stringResource(R.string.nav_rx_builder)) },
+                            modifier = Modifier.testTag("nav_tab_rx_builder"),
+                        )
+                        NavigationBarItem(
+                            selected = activeTab == MediRxTab.SAVED_RECORDS,
+                            onClick = { viewModel.selectTab(MediRxTab.SAVED_RECORDS) },
+                            icon = {
+                                BadgedBox(
+                                    badge = {
+                                        if (allPrescriptions.isNotEmpty()) {
+                                            Badge { Text(allPrescriptions.size.toString()) }
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = if (activeTab == MediRxTab.SAVED_RECORDS) {
+                                            Icons.Filled.FolderShared
+                                        } else {
+                                            Icons.Outlined.FolderShared
+                                        },
+                                        contentDescription = stringResource(R.string.nav_saved_records),
+                                    )
+                                }
+                            },
+                            label = { Text(stringResource(R.string.nav_saved_records)) },
+                            modifier = Modifier.testTag("nav_tab_saved_records"),
+                        )
+                    }
+                }
+            },
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                if (useNavigationRail) {
+                    NavigationRail(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ) {
+                        NavigationRailItem(
+                            selected = activeTab == MediRxTab.RX_BUILDER,
+                            onClick = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (activeTab == MediRxTab.RX_BUILDER) {
+                                        Icons.Filled.EditNote
+                                    } else {
+                                        Icons.Outlined.EditNote
+                                    },
+                                    contentDescription = stringResource(R.string.nav_rx_builder),
+                                )
+                            },
+                            label = { Text(stringResource(R.string.nav_rx_builder)) },
+                            modifier = Modifier.testTag("nav_rail_rx_builder"),
+                        )
+                        NavigationRailItem(
+                            selected = activeTab == MediRxTab.SAVED_RECORDS,
+                            onClick = { viewModel.selectTab(MediRxTab.SAVED_RECORDS) },
+                            icon = {
+                                BadgedBox(
+                                    badge = {
+                                        if (allPrescriptions.isNotEmpty()) {
+                                            Badge { Text(allPrescriptions.size.toString()) }
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = if (activeTab == MediRxTab.SAVED_RECORDS) {
+                                            Icons.Filled.FolderShared
+                                        } else {
+                                            Icons.Outlined.FolderShared
+                                        },
+                                        contentDescription = stringResource(R.string.nav_saved_records),
+                                    )
+                                }
+                            },
+                            label = { Text(stringResource(R.string.nav_saved_records)) },
+                            modifier = Modifier.testTag("nav_rail_saved_records"),
+                        )
+                    }
+                }
+
+                if (useSplitPane) {
+                    Box(modifier = Modifier.weight(1.35f)) {
+                        RxBuilderScreen(
+                            clinicProfile = clinicProfile,
+                            formState = formState,
+                            onEditClinicClick = viewModel::openClinicEditor,
+                            onRxIdChange = viewModel::updateRxId,
+                            onDateIsoChange = viewModel::updateDateIso,
+                            onPatientNameChange = viewModel::updatePatientName,
+                            onAgeValueChange = viewModel::updateAgeValue,
+                            onAgeUnitChange = viewModel::updateAgeUnit,
+                            onGenderChange = viewModel::updateGender,
+                            onPhoneChange = viewModel::updatePhone,
+                            onAddressChange = viewModel::updateAddress,
+                            onBloodPressureChange = viewModel::updateBloodPressure,
+                            onWeightChange = viewModel::updateWeight,
+                            onPulseChange = viewModel::updatePulse,
+                            onSpo2Change = viewModel::updateSpo2,
+                            onDiagnosisChange = viewModel::updateDiagnosis,
+                            onAddMedicine = viewModel::addMedicineRow,
+                            onRemoveMedicine = viewModel::removeMedicineRow,
+                            onUpdateMedicine = viewModel::updateMedicine,
+                            onApplyQuickTemplate = viewModel::applyQuickTemplate,
+                            onAutoGenerateRx = viewModel::autoGeneratePrescription,
+                            onRegenerateRxId = viewModel::regenerateRxId,
+                            onSaveClick = { viewModel.savePrescription(openPrintPreviewAfterSave = false) },
+                            onSaveAndPrintClick = { viewModel.savePrescription(openPrintPreviewAfterSave = true) },
+                            onResetClick = viewModel::resetForm,
+                        )
+                    }
+                    Box(modifier = Modifier.weight(1f)) {
+                        SavedRecordsScreen(
+                            allCount = allPrescriptions.size,
+                            todayCount = todayCount,
+                            records = filteredPrescriptions,
+                            searchQuery = searchQuery,
+                            dateFilter = dateFilter,
+                            onSearchQueryChange = viewModel::updateSearchQuery,
+                            onDateFilterChange = viewModel::updateDateFilter,
+                            onEditRecord = viewModel::editRecord,
+                            onPrintViewRecord = viewModel::openPrintPreview,
+                            onDuplicateRecord = viewModel::duplicateForFollowUp,
+                            onDeleteRecord = viewModel::deleteRecord,
+                            onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
+                        )
+                    }
+                } else {
+                    Box(modifier = Modifier.weight(1f)) {
+                        when (activeTab) {
+                            MediRxTab.RX_BUILDER -> {
+                                RxBuilderScreen(
+                                    clinicProfile = clinicProfile,
+                                    formState = formState,
+                                    onEditClinicClick = viewModel::openClinicEditor,
+                                    onRxIdChange = viewModel::updateRxId,
+                                    onDateIsoChange = viewModel::updateDateIso,
+                                    onPatientNameChange = viewModel::updatePatientName,
+                                    onAgeValueChange = viewModel::updateAgeValue,
+                                    onAgeUnitChange = viewModel::updateAgeUnit,
+                                    onGenderChange = viewModel::updateGender,
+                                    onPhoneChange = viewModel::updatePhone,
+                                    onAddressChange = viewModel::updateAddress,
+                                    onBloodPressureChange = viewModel::updateBloodPressure,
+                                    onWeightChange = viewModel::updateWeight,
+                                    onPulseChange = viewModel::updatePulse,
+                                    onSpo2Change = viewModel::updateSpo2,
+                                    onDiagnosisChange = viewModel::updateDiagnosis,
+                                    onAddMedicine = viewModel::addMedicineRow,
+                                    onRemoveMedicine = viewModel::removeMedicineRow,
+                                    onUpdateMedicine = viewModel::updateMedicine,
+                                    onApplyQuickTemplate = viewModel::applyQuickTemplate,
+                                    onAutoGenerateRx = viewModel::autoGeneratePrescription,
+                                    onRegenerateRxId = viewModel::regenerateRxId,
+                                    onSaveClick = { viewModel.savePrescription(openPrintPreviewAfterSave = false) },
+                                    onSaveAndPrintClick = { viewModel.savePrescription(openPrintPreviewAfterSave = true) },
+                                    onResetClick = viewModel::resetForm,
+                                )
+                            }
+
+                            MediRxTab.SAVED_RECORDS -> {
+                                SavedRecordsScreen(
+                                    allCount = allPrescriptions.size,
+                                    todayCount = todayCount,
+                                    records = filteredPrescriptions,
+                                    searchQuery = searchQuery,
+                                    dateFilter = dateFilter,
+                                    onSearchQueryChange = viewModel::updateSearchQuery,
+                                    onDateFilterChange = viewModel::updateDateFilter,
+                                    onEditRecord = viewModel::editRecord,
+                                    onPrintViewRecord = viewModel::openPrintPreview,
+                                    onDuplicateRecord = viewModel::duplicateForFollowUp,
+                                    onDeleteRecord = viewModel::deleteRecord,
+                                    onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (isClinicEditorOpen) {
+        ClinicProfileEditorSheet(
+            currentProfile = clinicProfile,
+            onDismiss = viewModel::closeClinicEditor,
+            onSave = viewModel::saveClinicProfile,
+        )
+    }
+}

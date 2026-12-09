@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediRx Pro — Digital Prescription &amp; Clinic Manager</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            serif: ['"Source Serif 4"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            tealx: {
+              50: '#eef8f7',
+              100: '#d4f1ec',
+              200: '#a8e2d9',
+              500: '#127a75',
+              600: '#0b5e5b',
+              700: '#074341',
+              900: '#052b29',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background: #f2f6f6; color: #0f2020; }
+    .glass-header {
+      background: linear-gradient(125deg, #074341 0%, #0b5e5b 55%, #127a75 100%);
+    }
+    .bento-card {
+      background: #ffffff;
+      border: 1px solid #d5e2e2;
+      box-shadow: 0 1px 2px rgba(7, 67, 65, 0.04);
+    }
+    .input-clean {
+      transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+    }
+    .input-clean:focus {
+      outline: none;
+      border-color: #0b5e5b;
+      box-shadow: 0 0 0 3px rgba(11, 94, 91, 0.14);
+      background-color: #ffffff;
+    }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbdada; border-radius: 999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #9db7b7; }
+
+    /* Dedicated A4 Print Layout */
+    #print-sheet-container { display: none; }
+    @page { size: A4; margin: 12mm; }
+    @media print {
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      #app-shell, #clinic-modal, #print-preview-modal, #toast-container { display: none !important; }
+      #print-sheet-container {
+        display: block !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-tealx-100 selection:text-tealx-900">
+
+  <!-- MAIN DESKTOP SHELL -->
+  <div id="app-shell" class="min-h-screen flex flex-col">
+
+    <!-- STICKY MODERN CLINIC HEADER -->
+    <header class="glass-header text-white sticky top-0 z-30 shadow-md">
+      <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
+            <span class="font-serif text-2xl font-bold tracking-tight text-white leading-none">℞</span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h1 id="hdr-clinic-name" class="font-serif text-xl sm:text-2xl font-bold tracking-tight truncate">MediRx Care Clinic</h1>
+              <span id="hdr-reg-no" class="font-mono text-[11px] bg-white/15 border border-white/20 px-2 py-0.5 rounded-md text-tealx-100">Reg. No. MCI-2026-4812</span>
+            </div>
+            <p class="text-xs sm:text-sm text-tealx-100/90 truncate mt-0.5">
+              <span id="hdr-doctor-name" class="font-semibold text-white">Dr. Ananya Sharma</span>
+              <span> &middot; </span>
+              <span id="hdr-qualification">MBBS, MD (General Medicine)</span>
+              <span class="hidden md:inline"> &middot; <span id="hdr-contact">+1 (555) 234-8910</span></span>
+            </p>
+            <p id="hdr-address" class="hidden lg:block text-[11.5px] text-tealx-100/75 truncate">204 Health Plaza, Park Avenue, Central District</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="hidden xl:flex items-center gap-2 text-[11px] text-tealx-100/80 bg-black/15 px-3 py-1.5 rounded-lg border border-white/10 mr-1">
+            <span class="font-mono bg-white/15 px-1.5 py-0.5 rounded text-white">Ctrl+S</span> Save
+            <span class="opacity-40">|</span>
+            <span class="font-mono bg-white/15 px-1.5 py-0.5 rounded text-white">Ctrl+P</span> Print
+            <span class="opacity-40">|</span>
+            <span class="font-mono bg-white/15 px-1.5 py-0.5 rounded text-white">Alt+M</span> +Med
+          </div>
+          <button type="button" id="btn-export-backup" title="Export JSON Backup"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Backup</span>
+          </button>
+          <label title="Import JSON Backup"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Restore</span>
+            <input type="file" id="input-import-backup" accept=".json" class="hidden" />
+          </label>
+          <button type="button" id="btn-open-clinic-modal"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-tealx-700 hover:bg-tealx-50 text-xs sm:text-sm font-bold shadow-sm transition">
+            <i data-lucide="building-2" class="w-4 h-4"></i>
+            <span>Edit Clinic Info</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- MOBILE/TABLET TAB SWITCHER (hidden on xl desktop where split-pane shows both!) -->
+    <div class="xl:hidden bg-white border-b border-slate-200 px-4 py-2 flex gap-2 sticky top-[72px] z-20">
+      <button type="button" id="tab-btn-builder"
+        class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-tealx-600 text-white flex items-center justify-center gap-2 transition">
+        <i data-lucide="file-plus-2" class="w-4 h-4"></i> Rx Builder
+      </button>
+      <button type="button" id="tab-btn-records"
+        class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 flex items-center justify-center gap-2 transition">
+        <i data-lucide="folder-heart" class="w-4 h-4"></i> Saved Records
+        <span id="mobile-record-badge" class="font-mono text-xs bg-tealx-100 text-tealx-900 px-1.5 py-0.5 rounded-full">0</span>
+      </button>
+    </div>
+
+    <!-- SPLIT-PANE DESKTOP WORKSPACE -->
+    <main class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN (7/12): RX BUILDER -->
+      <section id="panel-builder" class="xl:col-span-7 2xl:col-span-8 space-y-4">
+
+        <!-- EDITING MODE BANNER -->
+        <div id="editing-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-300 px-4 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-amber-200/70 text-amber-900 flex items-center justify-center shrink-0">
+              <i data-lucide="pencil-line" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-amber-900">Editing Mode &middot; <span id="editing-rx-label" class="font-mono"></span></div>
+              <div class="text-xs text-amber-800/80">Saving will update this existing patient prescription record.</div>
+            </div>
+          </div>
+          <button type="button" id="btn-cancel-edit"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 text-xs font-semibold transition">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i> Cancel Edit
+          </button>
+        </div>
+
+        <form id="rx-form" autocomplete="off" class="space-y-4">
+
+          <!-- CARD 1: RX META & PATIENT DETAILS -->
+          <div class="bento-card rounded-2xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-slate-100">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-6 rounded-full bg-tealx-600"></span>
+                <h2 class="text-base font-bold text-slate-900">Patient Details &amp; Rx Info</h2>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1.5 bg-tealx-50 border border-tealx-200 rounded-xl px-2.5 py-1">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-tealx-700">Rx ID</span>
+                  <input type="text" id="rx-id"
+                    class="w-32 bg-transparent font-mono text-sm font-bold text-tealx-900 focus:outline-none" />
+                </div>
+                <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1">
+                  <i data-lucide="calendar" class="w-3.5 h-3.5 text-tealx-600"></i>
+                  <input type="date" id="rx-date"
+                    class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none" />
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5">
+              <div class="md:col-span-5">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Patient Full Name <span class="text-rose-600">*</span></label>
+                <input type="text" id="patient-name" required placeholder="e.g., Rohan Mehta"
+                  class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-sm font-medium" />
+              </div>
+
+              <div class="md:col-span-3">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Age</label>
+                <div class="flex">
+                  <input type="number" id="patient-age" min="0" max="150" placeholder="34"
+                    class="input-clean w-full px-3 py-2.5 rounded-l-xl border border-r-0 border-slate-200 bg-slate-50/60 text-sm font-medium" />
+                  <select id="patient-age-unit"
+                    class="input-clean px-2.5 py-2.5 rounded-r-xl border border-slate-200 bg-slate-100 text-xs font-semibold text-slate-700">
+                    <option value="Years">Yrs</option>
+                    <option value="Months">Mos</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="md:col-span-4">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Gender</label>
+                <div class="grid grid-cols-3 gap-1.5" id="gender-group">
+                  <button type="button" data-gender="Male" class="gender-btn py-2.5 rounded-xl border text-xs font-semibold transition">Male</button>
+                  <button type="button" data-gender="Female" class="gender-btn py-2.5 rounded-xl border text-xs font-semibold transition">Female</button>
+                  <button type="button" data-gender="Other" class="gender-btn py-2.5 rounded-xl border text-xs font-semibold transition">Other</button>
+                </div>
+              </div>
+
+              <div class="md:col-span-5">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number <span class="text-slate-400 font-normal">(Optional)</span></label>
+                <input type="tel" id="patient-phone" placeholder="For instant record lookup"
+                  class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-sm" />
+              </div>
+
+              <div class="md:col-span-7">
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Address</label>
+                <input type="text" id="patient-address" placeholder="Street, locality, city"
+                  class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <!-- CARD 2: COMPACT 4-COLUMN VITALS & DIAGNOSIS -->
+          <div class="bento-card rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-6 rounded-full bg-tealx-600"></span>
+                <h2 class="text-base font-bold text-slate-900">Clinical Vitals &amp; Diagnosis</h2>
+              </div>
+              <span class="text-[11px] font-medium text-slate-400">4-Column Compact Strip</span>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5">
+                <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">
+                  <i data-lucide="activity" class="w-3.5 h-3.5"></i> BP
+                </label>
+                <input type="text" id="vital-bp" placeholder="120/80 mmHg"
+                  class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+              </div>
+              <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5">
+                <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">
+                  <i data-lucide="scale" class="w-3.5 h-3.5"></i> Weight
+                </label>
+                <input type="text" id="vital-weight" placeholder="65 kg"
+                  class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+              </div>
+              <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5">
+                <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">
+                  <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i> Pulse
+                </label>
+                <input type="text" id="vital-pulse" placeholder="78 bpm"
+                  class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+              </div>
+              <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5">
+                <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">
+                  <i data-lucide="wind" class="w-3.5 h-3.5"></i> SpO2
+                </label>
+                <input type="text" id="vital-spo2" placeholder="99%"
+                  class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label class="block text-xs font-semibold text-slate-600">Diagnosis / Chief Complaints <span class="text-slate-400 font-normal">(Type symptoms for smart Auto-Generate)</span></label>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <select id="auto-condition-select"
+                    class="input-clean px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
+                    <option value="">Choose Condition...</option>
+                  </select>
+                  <button type="button" id="btn-auto-generate-rx" title="Auto-generate prescription from symptoms, age &amp; vitals (Alt+G)"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span id="auto-gen-btn-label">Auto-Generate Rx</span>
+                  </button>
+                </div>
+              </div>
+              <textarea id="rx-diagnosis" rows="2" placeholder="Type symptoms e.g., fever, cough, acidity, headache, bp, allergy, loose motion, uti..."
+                class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-sm resize-y"></textarea>
+            </div>
+          </div>
+
+          <!-- CARD 3: DYNAMIC RX MEDICINES TABLE -->
+          <div class="bento-card rounded-2xl p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+              <div class="flex items-center gap-2.5">
+                <span class="font-serif text-3xl font-bold text-tealx-600 leading-none">℞</span>
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Prescribed Medicines</h2>
+                  <p class="text-xs text-slate-500">Smart drug autocomplete, dosage chips, and 1-click presets</p>
+                </div>
+              </div>
+              <button type="button" id="btn-add-med"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-tealx-50 hover:bg-tealx-100 text-tealx-700 border border-tealx-200 text-xs font-bold transition">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Medicine
+              </button>
+            </div>
+
+            <!-- 1-CLICK FAST PRESETS -->
+            <div class="flex flex-wrap items-center gap-2 pb-4 mb-4 border-b border-slate-100">
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                <i data-lucide="zap" class="w-3.5 h-3.5 text-tealx-600"></i> Fast Rx:
+              </span>
+              <div id="quick-presets-container" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- MEDICINE ROWS -->
+            <div id="medicines-container" class="space-y-2.5"></div>
+
+            <!-- DATALISTS FOR INSTANT NATIVE DESKTOP AUTOCOMPLETE -->
+            <datalist id="drug-suggestions"></datalist>
+            <datalist id="dose-suggestions">
+              <option value="1-0-1 (BD)"></option>
+              <option value="1-1-1 (TDS)"></option>
+              <option value="1-0-0 (OD)"></option>
+              <option value="0-0-1 (HS)"></option>
+              <option value="0-1-0"></option>
+              <option value="1-0-1-1 (QID)"></option>
+              <option value="SOS"></option>
+              <option value="Stat"></option>
+            </datalist>
+            <datalist id="timing-suggestions">
+              <option value="After Food"></option>
+              <option value="Before Food"></option>
+              <option value="Empty Stomach"></option>
+              <option value="With Warm Water"></option>
+              <option value="At Bedtime"></option>
+              <option value="Apply Locally"></option>
+            </datalist>
+            <datalist id="duration-suggestions">
+              <option value="3 Days"></option>
+              <option value="5 Days"></option>
+              <option value="7 Days"></option>
+              <option value="10 Days"></option>
+              <option value="15 Days"></option>
+              <option value="1 Month"></option>
+              <option value="Continue"></option>
+            </datalist>
+          </div>
+
+          <!-- ACTION BAR -->
+          <div class="bento-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 sticky bottom-3 z-20 shadow-lg">
+            <button type="button" id="btn-reset-form"
+              class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Clear / Reset
+            </button>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" id="btn-save-rx"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-tealx-100 hover:bg-tealx-200/80 text-tealx-900 text-sm font-bold transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span id="save-rx-label">Save Prescription</span>
+              </button>
+              <button type="button" id="btn-save-print-rx"
+                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Save &amp; Print Rx</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- RIGHT COLUMN (5/12): LIVE SAVED PATIENT RECORDS -->
+      <aside id="panel-records" class="hidden xl:block xl:col-span-5 2xl:col-span-4 xl:sticky xl:top-[92px]">
+        <div class="bento-card rounded-2xl overflow-hidden flex flex-col xl:max-h-[calc(100vh-112px)]">
+          <div class="p-4 border-b border-slate-100 space-y-3 bg-white">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Saved Patient Records</h2>
+                <p class="text-xs text-slate-500">Stored safely in browser localStorage</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="text-center bg-tealx-50 border border-tealx-200 rounded-xl px-3 py-1">
+                  <div id="stat-total" class="font-mono text-sm font-bold text-tealx-900 leading-tight">0</div>
+                  <div class="text-[10px] font-semibold text-tealx-700 uppercase">Total</div>
+                </div>
+                <div class="text-center bg-slate-50 border border-slate-200 rounded-xl px-3 py-1">
+                  <div id="stat-today" class="font-mono text-sm font-bold text-slate-800 leading-tight">0</div>
+                  <div class="text-[10px] font-semibold text-slate-500 uppercase">Today</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- INSTANT SEARCH -->
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-tealx-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input type="text" id="search-records" placeholder="Search Name, Rx ID, Phone, or Date... (Press /)"
+                class="input-clean w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm" />
+              <button type="button" id="btn-clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <!-- FILTER PILLS -->
+            <div class="flex items-center gap-1.5" id="filter-pills">
+              <button type="button" data-filter="ALL" class="filter-pill px-3 py-1 rounded-lg text-xs font-semibold transition">All</button>
+              <button type="button" data-filter="TODAY" class="filter-pill px-3 py-1 rounded-lg text-xs font-semibold transition">Today</button>
+              <button type="button" data-filter="WEEK" class="filter-pill px-3 py-1 rounded-lg text-xs font-semibold transition">Last 7 Days</button>
+            </div>
+          </div>
+
+          <div id="records-list" class="p-3.5 space-y-3 overflow-y-auto custom-scroll flex-1 bg-slate-50/50 min-h-[320px]"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- EDIT CLINIC HEADER MODAL -->
+  <div id="clinic-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-tealx-700 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold">Edit Clinic &amp; Doctor Letterhead</h3>
+          <p class="text-xs text-tealx-100/85">Saved permanently and printed on every A4 prescription</p>
+        </div>
+        <button type="button" id="btn-close-clinic-modal" class="p-1.5 rounded-lg hover:bg-white/15">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="clinic-form" class="p-6 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Clinic / Hospital Name</label>
+          <input type="text" id="cf-clinic-name" required class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Doctor Name</label>
+            <input type="text" id="cf-doctor-name" required class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Qualification</label>
+            <input type="text" id="cf-qualification" class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Registration No.</label>
+            <input type="text" id="cf-reg-no" class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Contact Number</label>
+            <input type="text" id="cf-contact" class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Clinic Address</label>
+          <input type="text" id="cf-address" class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" id="btn-cancel-clinic-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm">Save Clinic Info</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- A4 PRINT PREVIEW MODAL -->
+  <div id="print-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-slate-100 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="file-check-2" class="w-5 h-5 text-tealx-600"></i>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">A4 Prescription Print Preview</h3>
+            <p id="preview-meta-sub" class="text-xs text-slate-500"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-print-now"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            <i data-lucide="printer" class="w-4 h-4"></i> Print / Save A4 PDF
+          </button>
+          <button type="button" id="btn-close-preview" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div class="p-5 sm:p-8 overflow-y-auto custom-scroll flex-1">
+        <div id="preview-paper-target" class="bg-white max-w-[794px] mx-auto p-8 sm:p-10 rounded-lg shadow-lg border border-slate-200"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED PRINT-ONLY A4 TARGET -->
+  <div id="print-sheet-container"></div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_CLINIC = 'medirx_pro_clinic_v1';
+      const STORAGE_RECORDS = 'medirx_pro_records_v1';
+
+      const DEFAULT_CLINIC = {
+        clinicName: 'MediRx Care Clinic',
+        doctorName: 'Dr. Ananya Sharma',
+        qualification: 'MBBS, MD (General Medicine)',
+        registrationNo: 'Reg. No. MCI-2026-4812',
+        address: '204 Health Plaza, Park Avenue, Central District',
+        contactNumber: '+1 (555) 234-8910',
+      };
+
+      const DOSAGE_PREFIXES = ['Tab. ', 'Cap. ', 'Syp. ', 'Inj. ', 'Oint. ', 'Drops ', 'Inh. '];
+
+      const COMMON_DRUGS = [
+        'Tab. Paracetamol 500mg', 'Tab. Paracetamol 650mg', 'Tab. Amoxicillin + Clavulanate 625mg',
+        'Cap. Amoxicillin 500mg', 'Tab. Azithromycin 500mg', 'Tab. Cefixime 200mg',
+        'Cap. Omeprazole 20mg', 'Tab. Pantoprazole 40mg', 'Cap. Rabeprazole + Domperidone',
+        'Tab. Cetirizine 10mg', 'Tab. Levocetirizine 5mg', 'Tab. Montelukast + Levocetirizine',
+        'Tab. Ibuprofen 400mg', 'Tab. Aceclofenac + Paracetamol', 'Tab. Diclofenac Sodium 50mg',
+        'Tab. Metformin 500mg', 'Tab. Amlodipine 5mg', 'Tab. Telmisartan 40mg',
+        'Tab. Atorvastatin 10mg', 'Tab. Aspirin 75mg', 'Tab. Ondansetron 4mg',
+        'Tab. Vitamin D3 60,000 IU', 'Cap. B-Complex + Zinc', 'Syp. Ambroxol + Guaifenesin',
+        'Syp. Dextromethorphan + CPM', 'Syp. Paracetamol 250mg/5ml', 'Syp. Antacid + Simethicone',
+        'Inj. Diclofenac 75mg IM', 'Inj. Ceftriaxone 1g IV', 'Inj. Pantoprazole 40mg IV',
+        'Oint. Mupirocin 2%', 'Oint. Betamethasone + Neomycin', 'Oint. Diclofenac Gel',
+        'Drops Moxifloxacin Eye 0.5%', 'Drops Xylometazoline Nasal', 'Inh. Salbutamol 100mcg MDI'
+      ];
+
+      const QUICK_PRESETS = [
+        {
+          title: 'Viral Fever',
+          diagnosis: 'Acute viral pyrexia with mild body ache',
+          medicines: [
+            { name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days' },
+          ]
+        },
+        {
+          title: 'URTI / Cough',
+          diagnosis: 'Upper respiratory tract infection with cough',
+          medicines: [
+            { name: 'Tab. Azithromycin 500mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Syp. Ambroxol + Guaifenesin', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' },
+            { name: 'Tab. Levocetirizine 5mg', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days' },
+          ]
+        },
+        {
+          title: 'Gastritis / GERD',
+          diagnosis: 'Acid peptic disease / epigastric discomfort',
+          medicines: [
+            { name: 'Cap. Rabeprazole + Domperidone', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '10 Days' },
+            { name: 'Syp. Antacid + Simethicone', dose: '1-0-1 (BD)', timing: 'After Food', duration: '7 Days' },
+          ]
+        },
+        {
+          title: 'Allergy / Rhinitis',
+          diagnosis: 'Allergic rhinitis with sneezing and congestion',
+          medicines: [
+            { name: 'Tab. Montelukast + Levocetirizine', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '7 Days' },
+            { name: 'Drops Xylometazoline Nasal', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '5 Days' },
+          ]
+        }
+      ];
+
+      const AUTO_RX_RULES = [
+        {
+          label: 'Fever / Pyrexia',
+          keywords: ['fever', 'bukhar', 'pyrexia', 'viral', 'chills', 'temp', 'body ache', 'bodyache'],
+          diagnosis: 'Acute viral pyrexia with generalized body ache. Advise adequate hydration & rest.',
+          adult: [
+            { name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Paracetamol 250mg/5ml', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Drops Multivitamin Pediatric', dose: '1-0-0 (OD)', timing: 'After Food', duration: '7 Days' },
+          ]
+        },
+        {
+          label: 'Cough / Cold / URTI',
+          keywords: ['cough', 'khansi', 'cold', 'jukam', 'urti', 'throat', 'sore throat', 'flu', 'phlegm', 'congestion'],
+          diagnosis: 'Upper respiratory tract infection (URTI) with cough & throat irritation.',
+          adult: [
+            { name: 'Tab. Azithromycin 500mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Syp. Ambroxol + Guaifenesin', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' },
+            { name: 'Tab. Levocetirizine 5mg', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Ambroxol + Guaifenesin', dose: '1-0-1 (BD)', timing: 'With Warm Water', duration: '5 Days' },
+            { name: 'Syp. Cetirizine 5mg/5ml', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days' },
+            { name: 'Drops Saline Nasal', dose: '1-1-1 (TDS)', timing: 'Apply Locally', duration: '5 Days' },
+          ]
+        },
+        {
+          label: 'Gastritis / Acidity',
+          keywords: ['gas', 'acidity', 'gastritis', 'gerd', 'reflux', 'heartburn', 'stomach', 'abdomen', 'pet dard', 'indigestion'],
+          diagnosis: 'Acid peptic disease / acute gastritis. Avoid spicy & oily food.',
+          adult: [
+            { name: 'Cap. Rabeprazole + Domperidone', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '10 Days' },
+            { name: 'Syp. Antacid + Simethicone', dose: '1-0-1 (BD)', timing: 'After Food', duration: '7 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Antacid + Simethicone', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+          ]
+        },
+        {
+          label: 'Allergy / Rhinitis',
+          keywords: ['allergy', 'rhinitis', 'sneezing', 'itching', 'urticaria', 'hives', 'dust'],
+          diagnosis: 'Allergic rhinitis / hypersensitivity reaction.',
+          adult: [
+            { name: 'Tab. Montelukast + Levocetirizine', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '7 Days' },
+            { name: 'Drops Xylometazoline Nasal', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Montelukast + Levocetirizine', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '7 Days' },
+          ]
+        },
+        {
+          label: 'Pain / Headache / Back Pain',
+          keywords: ['pain', 'dard', 'headache', 'sir dard', 'migraine', 'joint', 'back', 'sprain', 'muscle', 'tooth', 'dental'],
+          diagnosis: 'Acute musculoskeletal pain / cephalalgia.',
+          adult: [
+            { name: 'Tab. Aceclofenac + Paracetamol', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days' },
+            { name: 'Oint. Diclofenac Gel', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Paracetamol 250mg/5ml', dose: '1-0-1 (BD)', timing: 'After Food', duration: '3 Days' },
+          ]
+        },
+        {
+          label: 'Diarrhea / Gastroenteritis',
+          keywords: ['diarrhea', 'diarrhoea', 'loose motion', 'dast', 'dysentery', 'gastroenteritis', 'stool'],
+          diagnosis: 'Acute gastroenteritis. Advise ORS hydration after every loose stool.',
+          adult: [
+            { name: 'Tab. Ofloxacin + Ornidazole', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Cap. Pre + Probiotic', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Sachet ORS Electrolyte', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '3 Days' },
+          ],
+          pediatric: [
+            { name: 'Sachet ORS Electrolyte', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Syp. Zinc Sulfate 20mg/5ml', dose: '1-0-0 (OD)', timing: 'After Food', duration: '14 Days' },
+            { name: 'Sachet Pediatric Probiotic', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+          ]
+        },
+        {
+          label: 'Nausea / Vomiting',
+          keywords: ['vomit', 'vomiting', 'nausea', 'ulti'],
+          diagnosis: 'Acute nausea / emesis. Advise small sips of oral fluids.',
+          adult: [
+            { name: 'Tab. Ondansetron 4mg', dose: '1-0-1 (BD)', timing: 'Before Food', duration: '3 Days' },
+            { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Ondansetron 2mg/5ml', dose: '1-0-1 (BD)', timing: 'Before Food', duration: '2 Days' },
+          ]
+        },
+        {
+          label: 'Hypertension / High BP',
+          keywords: ['hypertension', 'htn', 'high bp', 'blood pressure', 'bp high'],
+          diagnosis: 'Essential hypertension. Advise low-salt diet & regular BP monitoring.',
+          adult: [
+            { name: 'Tab. Amlodipine 5mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+            { name: 'Tab. Telmisartan 40mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+          ],
+          pediatric: []
+        },
+        {
+          label: 'Diabetes Management',
+          keywords: ['diabetes', 'sugar', 'dm', 'hyperglycemia', 't2dm'],
+          diagnosis: 'Type 2 Diabetes Mellitus review. Advise diabetic diet & daily walk.',
+          adult: [
+            { name: 'Tab. Metformin 500mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '1 Month' },
+            { name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+          ],
+          pediatric: []
+        },
+        {
+          label: 'UTI / Urinary Infection',
+          keywords: ['uti', 'urine', 'burning micturition', 'urinary'],
+          diagnosis: 'Uncomplicated urinary tract infection. Advise plenty of oral water intake.',
+          adult: [
+            { name: 'Tab. Cefixime 200mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Syp. Disodium Hydrogen Citrate', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Cefixime 50mg/5ml', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+          ]
+        },
+        {
+          label: 'Skin Infection / Rash',
+          keywords: ['skin', 'rash', 'wound', 'cut', 'boil', 'fungal', 'dermatitis', 'eczema'],
+          diagnosis: 'Localized skin infection / dermatitis. Keep affected area clean & dry.',
+          adult: [
+            { name: 'Oint. Mupirocin 2%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+            { name: 'Tab. Cetirizine 10mg', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Oint. Mupirocin 2%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+            { name: 'Syp. Cetirizine 5mg/5ml', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days' },
+          ]
+        },
+        {
+          label: 'General Weakness / Vitamin',
+          keywords: ['weakness', 'fatigue', 'kamzori', 'tired', 'vitamin', 'anemia', 'appetite'],
+          diagnosis: 'General debility / nutritional deficiency. Advise balanced protein-rich diet.',
+          adult: [
+            { name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
+            { name: 'Tab. Vitamin D3 60,000 IU', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+          ],
+          pediatric: [
+            { name: 'Syp. Multivitamin + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
+          ]
+        }
+      ];
+
+      // State
+      let clinic = loadClinic();
+      let records = loadRecords();
+      let editingId = null;
+      let selectedGender = 'Male';
+      let currentFilter = 'ALL';
+      let searchQuery = '';
+      let activeMobileTab = 'builder';
+      let currentPreviewRecord = null;
+      let medicineRows = [createEmptyMed()];
+
+      // Helpers
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+      function todayIso() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+      function formatDate(iso) {
+        if (!iso) return '—';
+        const parts = iso.split('-');
+        if (parts.length !== 3) return iso;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+      }
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+      function createEmptyMed() {
+        return { id: uid(), name: '', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' };
+      }
+      function loadClinic() {
+        try {
+          const raw = localStorage.getItem(STORAGE_CLINIC);
+          return raw ? { ...DEFAULT_CLINIC, ...JSON.parse(raw) } : { ...DEFAULT_CLINIC };
+        } catch {
+          return { ...DEFAULT_CLINIC };
+        }
+      }
+      function saveClinicStorage() {
+        localStorage.setItem(STORAGE_CLINIC, JSON.stringify(clinic));
+      }
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_RECORDS);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+      function saveRecordsStorage() {
+        localStorage.setItem(STORAGE_RECORDS, JSON.stringify(records));
+      }
+      function generateNextRxId() {
+        const year = new Date().getFullYear();
+        const prefix = `RX-${year}-`;
+        let maxSeq = 0;
+        for (const r of records) {
+          if (typeof r.rxId === 'string' && r.rxId.startsWith(prefix)) {
+            const num = parseInt(r.rxId.slice(prefix.length), 10);
+            if (!isNaN(num) && num > maxSeq) maxSeq = num;
+          }
+        }
+        return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+      }
+      function showToast(msg, type = 'teal') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-700 text-white'
+          : type === 'amber'
+            ? 'bg-amber-600 text-white'
+            : 'bg-tealx-700 text-white';
+        el.className = `${colors} px-4 py-2.5 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2 pointer-events-auto transition-all duration-200 translate-y-2 opacity-0`;
+        el.textContent = msg;
+        container.appendChild(el);
+        requestAnimationFrame(() => {
+          el.classList.remove('translate-y-2', 'opacity-0');
+        });
+        setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => el.remove(), 220);
+        }, 2600);
+      }
+
+      // Render Clinic Header
+      function renderClinicHeader() {
+        document.getElementById('hdr-clinic-name').textContent = clinic.clinicName || 'MediRx Care Clinic';
+        document.getElementById('hdr-doctor-name').textContent = clinic.doctorName || 'Doctor';
+        document.getElementById('hdr-qualification').textContent = clinic.qualification || '';
+        document.getElementById('hdr-reg-no').textContent = clinic.registrationNo || '';
+        document.getElementById('hdr-reg-no').classList.toggle('hidden', !clinic.registrationNo);
+        document.getElementById('hdr-contact').textContent = clinic.contactNumber || '';
+        document.getElementById('hdr-address').textContent = clinic.address || '';
+      }
+
+      function renderGenderButtons() {
+        document.querySelectorAll('.gender-btn').forEach((btn) => {
+          const active = btn.dataset.gender === selectedGender;
+          btn.className = `gender-btn py-2.5 rounded-xl border text-xs font-semibold transition ${
+            active
+              ? 'bg-tealx-600 text-white border-tealx-600 shadow-xs'
+              : 'bg-slate-50/70 text-slate-600 border-slate-200 hover:bg-slate-100'
+          }`;
+        });
+      }
+
+      function renderFilterPills() {
+        document.querySelectorAll('.filter-pill').forEach((btn) => {
+          const active = btn.dataset.filter === currentFilter;
+          btn.className = `filter-pill px-3 py-1 rounded-lg text-xs font-semibold transition ${
+            active
+              ? 'bg-tealx-600 text-white'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`;
+        });
+      }
+
+      function renderQuickPresets() {
+        const container = document.getElementById('quick-presets-container');
+        container.innerHTML = QUICK_PRESETS.map((p, idx) => `
+          <button type="button" data-preset="${idx}"
+            class="preset-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-tealx-50 border border-slate-200 hover:border-tealx-300 text-xs font-semibold text-slate-700 hover:text-tealx-800 transition">
+            + ${esc(p.title)}
+          </button>
+        `).join('');
+        container.querySelectorAll('.preset-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = QUICK_PRESETS[Number(btn.dataset.preset)];
+            const diagEl = document.getElementById('rx-diagnosis');
+            if (!diagEl.value.trim()) diagEl.value = preset.diagnosis;
+            const filled = medicineRows.filter((m) => m.name.trim() !== '');
+            const added = preset.medicines.map((m) => ({ id: uid(), ...m }));
+            medicineRows = [...filled, ...added];
+            renderMedicines();
+            showToast(`Added "${preset.title}" preset`);
+          });
+        });
+      }
+
+      function renderMedicines() {
+        const container = document.getElementById('medicines-container');
+        container.innerHTML = medicineRows.map((med, idx) => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2" data-med-id="${esc(med.id)}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-mono text-[11px] font-bold bg-tealx-100 text-tealx-900 px-2 py-0.5 rounded-md">Rx #${idx + 1}</span>
+                ${DOSAGE_PREFIXES.map((pref) => {
+                  const active = med.name.toLowerCase().startsWith(pref.toLowerCase());
+                  return `<button type="button" data-prefix="${esc(pref)}" data-med-id="${esc(med.id)}"
+                    class="prefix-btn px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ${
+                      active ? 'bg-tealx-600 text-white border-tealx-600' : 'bg-white text-slate-600 border-slate-200 hover:border-tealx-400'
+                    }">${esc(pref.trim())}</button>`;
+                }).join('')}
+              </div>
+              <button type="button" data-remove-id="${esc(med.id)}" title="Remove Medicine"
+                class="remove-med-btn p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
+              <div class="md:col-span-5">
+                <input type="text" list="drug-suggestions" data-field="name" data-med-id="${esc(med.id)}"
+                  value="${esc(med.name)}" placeholder="Drug / Medicine Name (e.g. Tab. Paracetamol 500mg)"
+                  class="med-input input-clean w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold" />
+              </div>
+              <div class="md:col-span-3">
+                <input type="text" list="dose-suggestions" data-field="dose" data-med-id="${esc(med.id)}"
+                  value="${esc(med.dose)}" placeholder="Dose (1-0-1 BD)"
+                  class="med-input input-clean w-full px-3 py-2 rounded-lg border border-slate-200 bg-white font-mono text-xs font-semibold text-tealx-800" />
+              </div>
+              <div class="md:col-span-2">
+                <input type="text" list="timing-suggestions" data-field="timing" data-med-id="${esc(med.id)}"
+                  value="${esc(med.timing)}" placeholder="Timing"
+                  class="med-input input-clean w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium" />
+              </div>
+              <div class="md:col-span-2">
+                <input type="text" list="duration-suggestions" data-field="duration" data-med-id="${esc(med.id)}"
+                  value="${esc(med.duration)}" placeholder="Days"
+                  class="med-input input-clean w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium" />
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.med-input').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const id = e.target.dataset.medId;
+            const field = e.target.dataset.field;
+            const target = medicineRows.find((m) => m.id === id);
+            if (target) target[field] = e.target.value;
+          });
+        });
+
+        container.querySelectorAll('.prefix-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.medId;
+            const pref = btn.dataset.prefix;
+            const target = medicineRows.find((m) => m.id === id);
+            if (!target) return;
+            let base = target.name;
+            for (const p of DOSAGE_PREFIXES) {
+              if (base.toLowerCase().startsWith(p.toLowerCase())) {
+                base = base.slice(p.length);
+                break;
+              }
+            }
+            target.name = pref + base.trimStart();
+            renderMedicines();
+            const focusEl = container.querySelector(`input[data-med-id="${id}"][data-field="name"]`);
+            if (focusEl) { focusEl.focus(); focusEl.setSelectionRange(focusEl.value.length, focusEl.value.length); }
+          });
+        });
+
+        container.querySelectorAll('.remove-med-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.removeId;
+            medicineRows = medicineRows.filter((m) => m.id !== id);
+            if (medicineRows.length === 0) medicineRows = [createEmptyMed()];
+            renderMedicines();
+          });
+        });
+
+        lucide.createIcons();
+      }
+
+      function renderRecords() {
+        const today = todayIso();
+        const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+        const q = searchQuery.trim().toLowerCase();
+
+        document.getElementById('stat-total').textContent = records.length;
+        document.getElementById('stat-today').textContent = records.filter((r) => r.dateIso === today).length;
+        document.getElementById('mobile-record-badge').textContent = records.length;
+
+        const filtered = records.filter((r) => {
+          if (currentFilter === 'TODAY' && r.dateIso !== today) return false;
+          if (currentFilter === 'WEEK' && (r.updatedAt < weekAgo && r.dateIso !== today)) return false;
+          if (!q) return true;
+          return (
+            (r.patientName || '').toLowerCase().includes(q) ||
+            (r.rxId || '').toLowerCase().includes(q) ||
+            (r.phone || '').toLowerCase().includes(q) ||
+            (r.dateIso || '').toLowerCase().includes(q) ||
+            formatDate(r.dateIso).toLowerCase().includes(q) ||
+            (r.diagnosis || '').toLowerCase().includes(q)
+          );
+        });
+
+        const list = document.getElementById('records-list');
+        if (records.length === 0) {
+          list.innerHTML = `
+            <div class="text-center py-12 px-4">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-tealx-50 text-tealx-600 flex items-center justify-center mb-3">
+                <i data-lucide="clipboard-plus" class="w-7 h-7"></i>
+              </div>
+              <h3 class="text-sm font-bold text-slate-800">No Saved Prescriptions Yet</h3>
+              <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto">Save a prescription in the Rx Builder — all records stay safely stored locally on this browser.</p>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        if (filtered.length === 0) {
+          list.innerHTML = `
+            <div class="text-center py-12 px-4">
+              <i data-lucide="search-x" class="w-8 h-8 mx-auto text-slate-400 mb-2"></i>
+              <p class="text-sm font-semibold text-slate-700">No matching records found</p>
+              <p class="text-xs text-slate-500 mt-1">Try another name, Rx ID, phone, or date.</p>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        list.innerHTML = filtered.map((rec) => {
+          const ageLabel = rec.ageValue ? `${rec.ageValue} ${rec.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
+          const vitals = [
+            rec.bp ? `BP ${rec.bp}` : '',
+            rec.weight ? `Wt ${rec.weight}` : '',
+            rec.pulse ? `Pulse ${rec.pulse}` : '',
+            rec.spo2 ? `SpO2 ${rec.spo2}` : ''
+          ].filter(Boolean);
+          const medNames = (rec.medicines || []).slice(0, 2).map((m) => m.name).join(', ');
+          const extraCount = Math.max(0, (rec.medicines || []).length - 2);
+
+          return `
+            <article class="bg-white rounded-xl border ${editingId === rec.id ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'} p-3.5 shadow-2xs space-y-2.5 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-mono text-[11px] font-bold bg-tealx-100 text-tealx-900 px-2 py-0.5 rounded-md">${esc(rec.rxId)}</span>
+                    <span class="text-[11px] font-medium text-slate-500">${esc(formatDate(rec.dateIso))}</span>
+                  </div>
+                  <h3 class="text-sm font-bold text-slate-900 truncate mt-1">${esc(rec.patientName)}</h3>
+                  <p class="text-xs text-slate-500">${esc(ageLabel)} &middot; ${esc(rec.gender || 'Male')}${rec.phone ? ` &middot; ${esc(rec.phone)}` : ''}</p>
+                </div>
+                <button type="button" data-action="delete" data-id="${esc(rec.id)}" title="Delete Record"
+                  class="record-action p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              ${vitals.length ? `
+                <div class="flex flex-wrap gap-1">
+                  ${vitals.map((v) => `<span class="font-mono text-[10.5px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${esc(v)}</span>`).join('')}
+                </div>` : ''}
+
+              ${rec.diagnosis ? `<p class="text-xs text-slate-600 line-clamp-2"><span class="font-semibold text-slate-800">Dx:</span> ${esc(rec.diagnosis)}</p>` : ''}
+
+              <div class="text-xs font-medium text-tealx-700 truncate flex items-center gap-1.5">
+                <i data-lucide="pill" class="w-3.5 h-3.5 shrink-0"></i>
+                <span class="truncate">${medNames ? `${esc(medNames)}${extraCount ? ` +${extraCount} more` : ''}` : 'No medicines listed'}</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100">
+                <button type="button" data-action="print" data-id="${esc(rec.id)}"
+                  class="record-action inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-semibold transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print / View
+                </button>
+                <button type="button" data-action="edit" data-id="${esc(rec.id)}"
+                  class="record-action inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-xs font-semibold transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
+                </button>
+                <button type="button" data-action="duplicate" data-id="${esc(rec.id)}"
+                  class="record-action inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Follow-up
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.record-action').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.id;
+            const action = btn.dataset.action;
+            const record = records.find((r) => r.id === id);
+            if (!record) return;
+            if (action === 'print') openPrintPreview(record);
+            else if (action === 'edit') loadRecordIntoForm(record, true);
+            else if (action === 'duplicate') loadRecordIntoForm(record, false);
+            else if (action === 'delete') deleteRecord(record);
+          });
+        });
+
+        lucide.createIcons();
+      }
+
+      function buildA4Html(rec) {
+        const ageLabel = rec.ageValue ? `${rec.ageValue} ${rec.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
+        const medsHtml = (rec.medicines && rec.medicines.length)
+          ? rec.medicines.map((m, i) => `
+              <tr class="${i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'} border-b border-slate-200">
+                <td class="py-2.5 px-3 font-bold text-slate-500 w-9">${i + 1}</td>
+                <td class="py-2.5 px-3 font-bold text-slate-900">${esc(m.name)}</td>
+                <td class="py-2.5 px-3 font-mono font-semibold text-tealx-700">${esc(m.dose || '—')}</td>
+                <td class="py-2.5 px-3 text-slate-700">${esc(m.timing || '—')}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-slate-800">${esc(m.duration || '—')}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="5" class="py-6 text-center text-slate-400">No medicines prescribed</td></tr>`;
+
+        return `
+          <div class="text-slate-900">
+            <div class="flex justify-between items-start gap-6 pb-4 border-b-[3px] border-tealx-600">
+              <div>
+                <h1 class="font-serif text-2xl font-bold text-tealx-700">${esc(clinic.clinicName)}</h1>
+                ${clinic.address ? `<p class="text-xs text-slate-600 mt-1">${esc(clinic.address)}</p>` : ''}
+                ${clinic.contactNumber ? `<p class="text-xs text-slate-600">Contact: ${esc(clinic.contactNumber)}</p>` : ''}
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-base font-bold text-slate-900">${esc(clinic.doctorName)}</div>
+                ${clinic.qualification ? `<div class="text-xs font-semibold text-tealx-700">${esc(clinic.qualification)}</div>` : ''}
+                ${clinic.registrationNo ? `<div class="text-[11px] font-mono text-slate-500 mt-0.5">${esc(clinic.registrationNo)}</div>` : ''}
+              </div>
+            </div>
+
+            <div class="mt-4 flex justify-between items-center bg-tealx-50/70 border border-tealx-200 rounded-lg px-4 py-2 text-xs">
+              <div><span class="uppercase tracking-wider text-slate-500 font-semibold">Prescription ID: </span><span class="font-mono font-bold text-tealx-900 text-sm">${esc(rec.rxId)}</span></div>
+              <div><span class="uppercase tracking-wider text-slate-500 font-semibold">Date: </span><span class="font-bold text-slate-900">${esc(formatDate(rec.dateIso))}</span></div>
+            </div>
+
+            <div class="mt-4 grid grid-cols-3 gap-4 text-xs">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Patient Name</div>
+                <div class="text-sm font-bold text-slate-900 mt-0.5">${esc(rec.patientName)}</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Age / Gender</div>
+                <div class="text-sm font-semibold text-slate-900 mt-0.5">${esc(ageLabel)} / ${esc(rec.gender || 'Male')}</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Phone</div>
+                <div class="text-sm font-semibold text-slate-900 mt-0.5">${esc(rec.phone || '—')}</div>
+              </div>
+              ${rec.address ? `
+                <div class="col-span-3">
+                  <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Address</div>
+                  <div class="text-xs font-medium text-slate-800 mt-0.5">${esc(rec.address)}</div>
+                </div>` : ''}
+            </div>
+
+            <div class="mt-4 grid grid-cols-4 gap-2.5">
+              ${[
+                ['BP', rec.bp || '—'],
+                ['Weight', rec.weight || '—'],
+                ['Pulse', rec.pulse || '—'],
+                ['SpO2', rec.spo2 || '—']
+              ].map(([k, v]) => `
+                <div class="border border-slate-200 rounded-lg px-3 py-2 bg-slate-50/60">
+                  <div class="text-[9.5px] uppercase tracking-wider font-bold text-slate-500">${k}</div>
+                  <div class="font-mono text-xs font-bold text-slate-900 mt-0.5">${esc(v)}</div>
+                </div>
+              `).join('')}
+            </div>
+
+            ${rec.diagnosis ? `
+              <div class="mt-4 border-l-[3px] border-tealx-600 bg-slate-50 px-4 py-2.5 rounded-r-lg">
+                <div class="text-[10px] uppercase tracking-wider font-bold text-tealx-700">Diagnosis / Chief Complaints</div>
+                <div class="text-xs text-slate-800 mt-1 whitespace-pre-line">${esc(rec.diagnosis)}</div>
+              </div>` : ''}
+
+            <div class="mt-6 flex items-baseline gap-2">
+              <span class="font-serif text-3xl font-bold text-tealx-700 leading-none">℞</span>
+              <span class="text-xs uppercase tracking-widest font-bold text-slate-500">Prescribed Medicines</span>
+            </div>
+
+            <table class="w-full mt-2 border-collapse text-xs">
+              <thead>
+                <tr class="bg-tealx-700 text-white">
+                  <th class="py-2.5 px-3 text-left font-bold uppercase tracking-wider">#</th>
+                  <th class="py-2.5 px-3 text-left font-bold uppercase tracking-wider">Medicine Name</th>
+                  <th class="py-2.5 px-3 text-left font-bold uppercase tracking-wider">Dose / Freq</th>
+                  <th class="py-2.5 px-3 text-left font-bold uppercase tracking-wider">Timing</th>
+                  <th class="py-2.5 px-3 text-right font-bold uppercase tracking-wider">Duration</th>
+                </tr>
+              </thead>
+              <tbody>${medsHtml}</tbody>
+            </table>
+
+            <div class="mt-14 pt-5 border-t border-slate-200 flex justify-between items-end">
+              <div class="text-[10.5px] text-slate-500 max-w-xs">
+                Generated digitally via MediRx Pro.<br />
+                Please carry this prescription during your next follow-up visit.
+              </div>
+              <div class="text-right min-w-[190px]">
+                <div class="border-t border-slate-900 pt-1.5 text-xs font-bold text-slate-900">${esc(clinic.doctorName)}</div>
+                ${clinic.qualification ? `<div class="text-[10.5px] text-slate-600">${esc(clinic.qualification)}</div>` : ''}
+                ${clinic.registrationNo ? `<div class="text-[10px] font-mono text-slate-500">${esc(clinic.registrationNo)}</div>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function openPrintPreview(record) {
+        currentPreviewRecord = record;
+        const html = buildA4Html(record);
+        document.getElementById('preview-meta-sub').textContent = `${record.rxId} · ${record.patientName} · ${formatDate(record.dateIso)}`;
+        document.getElementById('preview-paper-target').innerHTML = html;
+        document.getElementById('print-sheet-container').innerHTML = html;
+        document.getElementById('print-preview-modal').classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closePrintPreview() {
+        document.getElementById('print-preview-modal').classList.add('hidden');
+      }
+
+      function resetForm(silent = false) {
+        editingId = null;
+        document.getElementById('editing-banner').classList.add('hidden');
+        document.getElementById('save-rx-label').textContent = 'Save Prescription';
+        document.getElementById('rx-id').value = generateNextRxId();
+        document.getElementById('rx-date').value = todayIso();
+        document.getElementById('patient-name').value = '';
+        document.getElementById('patient-age').value = '';
+        document.getElementById('patient-age-unit').value = 'Years';
+        selectedGender = 'Male';
+        renderGenderButtons();
+        document.getElementById('patient-phone').value = '';
+        document.getElementById('patient-address').value = '';
+        document.getElementById('vital-bp').value = '';
+        document.getElementById('vital-weight').value = '';
+        document.getElementById('vital-pulse').value = '';
+        document.getElementById('vital-spo2').value = '';
+        document.getElementById('rx-diagnosis').value = '';
+        medicineRows = [createEmptyMed()];
+        renderMedicines();
+        renderRecords();
+        if (!silent) showToast('Form reset — ready for new prescription');
+      }
+
+      function loadRecordIntoForm(record, isEditMode) {
+        if (isEditMode) {
+          editingId = record.id;
+          document.getElementById('editing-rx-label').textContent = record.rxId;
+          document.getElementById('editing-banner').classList.remove('hidden');
+          document.getElementById('save-rx-label').textContent = 'Update Prescription';
+          document.getElementById('rx-id').value = record.rxId;
+          document.getElementById('rx-date').value = record.dateIso || todayIso();
+        } else {
+          editingId = null;
+          document.getElementById('editing-banner').classList.add('hidden');
+          document.getElementById('save-rx-label').textContent = 'Save Prescription';
+          document.getElementById('rx-id').value = generateNextRxId();
+          document.getElementById('rx-date').value = todayIso();
+        }
+
+        document.getElementById('patient-name').value = record.patientName || '';
+        document.getElementById('patient-age').value = record.ageValue || '';
+        document.getElementById('patient-age-unit').value = record.ageUnit || 'Years';
+        selectedGender = record.gender || 'Male';
+        renderGenderButtons();
+        document.getElementById('patient-phone').value = record.phone || '';
+        document.getElementById('patient-address').value = record.address || '';
+        document.getElementById('vital-bp').value = record.bp || '';
+        document.getElementById('vital-weight').value = record.weight || '';
+        document.getElementById('vital-pulse').value = record.pulse || '';
+        document.getElementById('vital-spo2').value = record.spo2 || '';
+        document.getElementById('rx-diagnosis').value = record.diagnosis || '';
+        medicineRows = (record.medicines && record.medicines.length)
+          ? record.medicines.map((m) => ({ id: uid(), name: m.name || '', dose: m.dose || '', timing: m.timing || '', duration: m.duration || '' }))
+          : [createEmptyMed()];
+        renderMedicines();
+        renderRecords();
+        switchMobileTab('builder');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(
+          isEditMode ? `Editing ${record.rxId} (${record.patientName})` : `Follow-up Rx ready for ${record.patientName}`,
+          isEditMode ? 'amber' : 'teal'
+        );
+      }
+
+      function savePrescription(openPrintAfter) {
+        const nameInput = document.getElementById('patient-name');
+        const patientName = nameInput.value.trim();
+        if (!patientName) {
+          nameInput.focus();
+          showToast('Patient Name is required', 'error');
+          return;
+        }
+
+        const cleanedMeds = medicineRows
+          .map((m) => ({
+            name: (m.name || '').trim(),
+            dose: (m.dose || '').trim(),
+            timing: (m.timing || '').trim(),
+            duration: (m.duration || '').trim(),
+          }))
+          .filter((m) => m.name !== '');
+
+        const now = Date.now();
+        const isUpdating = editingId !== null;
+        const payload = {
+          id: isUpdating ? editingId : uid(),
+          rxId: document.getElementById('rx-id').value.trim() || generateNextRxId(),
+          dateIso: document.getElementById('rx-date').value || todayIso(),
+          patientName,
+          ageValue: document.getElementById('patient-age').value.trim(),
+          ageUnit: document.getElementById('patient-age-unit').value,
+          gender: selectedGender,
+          phone: document.getElementById('patient-phone').value.trim(),
+          address: document.getElementById('patient-address').value.trim(),
+          bp: document.getElementById('vital-bp').value.trim(),
+          weight: document.getElementById('vital-weight').value.trim(),
+          pulse: document.getElementById('vital-pulse').value.trim(),
+          spo2: document.getElementById('vital-spo2').value.trim(),
+          diagnosis: document.getElementById('rx-diagnosis').value.trim(),
+          medicines: cleanedMeds,
+          updatedAt: now,
+        };
+
+        if (isUpdating) {
+          const idx = records.findIndex((r) => r.id === editingId);
+          if (idx !== -1) {
+            records[idx] = { ...records[idx], ...payload };
+          } else {
+            records.unshift({ ...payload, createdAt: now });
+          }
+        } else {
+          records.unshift({ ...payload, createdAt: now });
+        }
+
+        records.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        saveRecordsStorage();
+        resetForm(true);
+        showToast(isUpdating ? `Updated ${payload.rxId}` : `Saved ${payload.rxId}`);
+
+        if (openPrintAfter) {
+          openPrintPreview(payload);
+        }
+      }
+
+      function deleteRecord(record) {
+        if (!confirm(`Delete prescription ${record.rxId} for ${record.patientName}?`)) return;
+        records = records.filter((r) => r.id !== record.id);
+        saveRecordsStorage();
+        if (editingId === record.id) resetForm(true);
+        else renderRecords();
+        showToast(`Deleted ${record.rxId}`);
+      }
+
+      function switchMobileTab(tab) {
+        activeMobileTab = tab;
+        const builder = document.getElementById('panel-builder');
+        const recPanel = document.getElementById('panel-records');
+        const btnB = document.getElementById('tab-btn-builder');
+        const btnR = document.getElementById('tab-btn-records');
+
+        if (tab === 'builder') {
+          builder.classList.remove('hidden');
+          recPanel.classList.add('hidden');
+          btnB.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-tealx-600 text-white flex items-center justify-center gap-2 transition';
+          btnR.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 flex items-center justify-center gap-2 transition';
+        } else {
+          builder.classList.add('hidden');
+          recPanel.classList.remove('hidden');
+          btnR.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-tealx-600 text-white flex items-center justify-center gap-2 transition';
+          btnB.className = 'flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 flex items-center justify-center gap-2 transition';
+        }
+      }
+
+      function isPediatricPatient() {
+        const ageVal = parseInt(document.getElementById('patient-age').value, 10);
+        const unit = document.getElementById('patient-age-unit').value;
+        if (isNaN(ageVal)) return false;
+        return unit === 'Months' || ageVal < 12;
+      }
+
+      function updateAutoGenLabel() {
+        const lbl = document.getElementById('auto-gen-btn-label');
+        if (lbl) lbl.textContent = isPediatricPatient() ? 'Auto-Generate Pediatric Rx' : 'Auto-Generate Rx';
+      }
+
+      function autoGenerateRx(conditionOverride = null) {
+        const diagEl = document.getElementById('rx-diagnosis');
+        const rawInput = (conditionOverride || diagEl.value || '').trim();
+        const normalized = rawInput.toLowerCase();
+        const pediatric = isPediatricPatient();
+
+        let matched = normalized
+          ? AUTO_RX_RULES.filter((r) =>
+              r.keywords.some((kw) => normalized.includes(kw)) ||
+              normalized.includes(r.label.toLowerCase())
+            )
+          : [];
+
+        const bpStr = document.getElementById('vital-bp').value.trim();
+        const bpMatch = bpStr.match(/(\d{2,3})\s*\/\s*(\d{2,3})/);
+        if (!pediatric && bpMatch && Number(bpMatch[1]) >= 145) {
+          const htn = AUTO_RX_RULES.find((r) => r.label.startsWith('Hypertension'));
+          if (htn && !matched.includes(htn)) matched.push(htn);
+        }
+
+        if (matched.length === 0) matched = [AUTO_RX_RULES[0]];
+
+        const seen = new Set();
+        const generated = [];
+        for (const rule of matched) {
+          const list = (pediatric && rule.pediatric.length) ? rule.pediatric : rule.adult;
+          for (const m of list) {
+            const key = m.name.toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              generated.push({ id: uid(), ...m });
+            }
+          }
+        }
+
+        if (!diagEl.value.trim() || conditionOverride) {
+          diagEl.value = matched.map((r) => r.diagnosis).join(' ');
+        }
+
+        const spo2Str = document.getElementById('vital-spo2').value.trim();
+        const spo2Match = spo2Str.match(/(\d{2,3})/);
+        if (spo2Match && Number(spo2Match[1]) >= 50 && Number(spo2Match[1]) <= 94 && !diagEl.value.includes('SpO2')) {
+          diagEl.value += `\nNote: Low SpO2 (${spo2Str}) recorded — advise urgent evaluation & monitoring.`;
+        }
+
+        medicineRows = generated.length ? generated : [createEmptyMed()];
+        renderMedicines();
+        showToast(`Auto-generated ${pediatric ? 'Pediatric' : 'Adult'} Rx (${matched.map((r) => r.label).join(', ')})`);
+      }
+
+      // Wire events
+      function init() {
+        // Populate drug datalist & condition select
+        document.getElementById('drug-suggestions').innerHTML = COMMON_DRUGS
+          .map((d) => `<option value="${esc(d)}"></option>`).join('');
+        const condSelect = document.getElementById('auto-condition-select');
+        condSelect.innerHTML = `<option value="">Choose Condition...</option>` +
+          AUTO_RX_RULES.map((r) => `<option value="${esc(r.label)}">${esc(r.label)}</option>`).join('');
+
+        condSelect.addEventListener('change', () => {
+          if (condSelect.value) {
+            autoGenerateRx(condSelect.value);
+            condSelect.value = '';
+          }
+        });
+        document.getElementById('btn-auto-generate-rx').addEventListener('click', () => autoGenerateRx(null));
+        document.getElementById('patient-age').addEventListener('input', updateAutoGenLabel);
+        document.getElementById('patient-age-unit').addEventListener('change', updateAutoGenLabel);
+
+        renderClinicHeader();
+        renderQuickPresets();
+        renderFilterPills();
+        resetForm(true);
+
+        // Gender buttons
+        document.querySelectorAll('.gender-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedGender = btn.dataset.gender;
+            renderGenderButtons();
+          });
+        });
+
+        // Filter pills
+        document.querySelectorAll('.filter-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            currentFilter = btn.dataset.filter;
+            renderFilterPills();
+            renderRecords();
+          });
+        });
+
+        // Search
+        const searchEl = document.getElementById('search-records');
+        const clearSearchBtn = document.getElementById('btn-clear-search');
+        searchEl.addEventListener('input', () => {
+          searchQuery = searchEl.value;
+          clearSearchBtn.classList.toggle('hidden', !searchQuery);
+          renderRecords();
+        });
+        clearSearchBtn.addEventListener('click', () => {
+          searchEl.value = '';
+          searchQuery = '';
+          clearSearchBtn.classList.add('hidden');
+          renderRecords();
+        });
+
+        // Rx Form buttons
+        document.getElementById('btn-add-med').addEventListener('click', () => {
+          medicineRows.push(createEmptyMed());
+          renderMedicines();
+          const last = medicineRows[medicineRows.length - 1];
+          const el = document.querySelector(`input[data-med-id="${last.id}"][data-field="name"]`);
+          if (el) el.focus();
+        });
+        document.getElementById('btn-save-rx').addEventListener('click', () => savePrescription(false));
+        document.getElementById('btn-save-print-rx').addEventListener('click', () => savePrescription(true));
+        document.getElementById('btn-reset-form').addEventListener('click', () => resetForm(false));
+        document.getElementById('btn-cancel-edit').addEventListener('click', () => resetForm(false));
+
+        // Mobile tabs
+        document.getElementById('tab-btn-builder').addEventListener('click', () => switchMobileTab('builder'));
+        document.getElementById('tab-btn-records').addEventListener('click', () => switchMobileTab('records'));
+
+        // Clinic Modal
+        const openClinic = () => {
+          document.getElementById('cf-clinic-name').value = clinic.clinicName;
+          document.getElementById('cf-doctor-name').value = clinic.doctorName;
+          document.getElementById('cf-qualification').value = clinic.qualification;
+          document.getElementById('cf-reg-no').value = clinic.registrationNo;
+          document.getElementById('cf-contact').value = clinic.contactNumber;
+          document.getElementById('cf-address').value = clinic.address;
+          document.getElementById('clinic-modal').classList.remove('hidden');
+        };
+        const closeClinic = () => document.getElementById('clinic-modal').classList.add('hidden');
+        document.getElementById('btn-open-clinic-modal').addEventListener('click', openClinic);
+        document.getElementById('btn-close-clinic-modal').addEventListener('click', closeClinic);
+        document.getElementById('btn-cancel-clinic-modal').addEventListener('click', closeClinic);
+        document.getElementById('clinic-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          clinic = {
+            clinicName: document.getElementById('cf-clinic-name').value.trim() || DEFAULT_CLINIC.clinicName,
+            doctorName: document.getElementById('cf-doctor-name').value.trim() || DEFAULT_CLINIC.doctorName,
+            qualification: document.getElementById('cf-qualification').value.trim(),
+            registrationNo: document.getElementById('cf-reg-no').value.trim(),
+            contactNumber: document.getElementById('cf-contact').value.trim(),
+            address: document.getElementById('cf-address').value.trim(),
+          };
+          saveClinicStorage();
+          renderClinicHeader();
+          closeClinic();
+          showToast('Clinic letterhead updated');
+        });
+
+        // Print Preview Modal
+        document.getElementById('btn-close-preview').addEventListener('click', closePrintPreview);
+        document.getElementById('btn-print-now').addEventListener('click', () => {
+          if (currentPreviewRecord) {
+            document.getElementById('print-sheet-container').innerHTML = buildA4Html(currentPreviewRecord);
+          }
+          window.print();
+        });
+
+        // Export / Import JSON Backup
+        document.getElementById('btn-export-backup').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ clinic, records }, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `MediRx_Backup_${todayIso()}.json`;
+          a.click();
+          URL.revokeObjectURL(a.href);
+          showToast('Backup JSON exported');
+        });
+        document.getElementById('input-import-backup').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(String(reader.result));
+              if (data.clinic) { clinic = { ...DEFAULT_CLINIC, ...data.clinic }; saveClinicStorage(); renderClinicHeader(); }
+              if (Array.isArray(data.records)) { records = data.records; saveRecordsStorage(); renderRecords(); }
+              document.getElementById('rx-id').value = generateNextRxId();
+              showToast('Clinic data restored');
+            } catch {
+              showToast('Invalid backup file', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Desktop Keyboard Shortcuts
+        document.addEventListener('keydown', (e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            savePrescription(false);
+          } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p') {
+            if (!document.getElementById('print-preview-modal').classList.contains('hidden')) {
+              return; // allow normal browser print inside preview
+            }
+            e.preventDefault();
+            savePrescription(true);
+          } else if (e.altKey && e.key.toLowerCase() === 'm') {
+            e.preventDefault();
+            document.getElementById('btn-add-med').click();
+          } else if (e.altKey && e.key.toLowerCase() === 'g') {
+            e.preventDefault();
+            autoGenerateRx(null);
+          } else if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+            e.preventDefault();
+            searchEl.focus();
+          } else if (e.key === 'Escape') {
+            closeClinic();
+            closePrintPreview();
+          }
+        });
+
+        lucide.createIcons();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
