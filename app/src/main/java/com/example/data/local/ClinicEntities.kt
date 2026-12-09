@@ -144,3 +144,27 @@ data class PrescriptionEntity(
         }
     }
 }
+
+@Entity(tableName = "saved_medicines")
+data class SavedMedicineEntity(
+    @PrimaryKey val normalizedKey: String,
+    val fullName: String,
+    val shortName: String,
+    val defaultDoseFrequency: String,
+    val defaultTiming: String,
+    val defaultDuration: String,
+    val usageCount: Int,
+    val lastUsedMillis: Long,
+) {
+    fun toDomain(): com.example.data.model.SavedMedicine = com.example.data.model.SavedMedicine(
+        normalizedKey = normalizedKey,
+        fullName = fullName,
+        shortName = shortName,
+        defaultDoseFrequency = defaultDoseFrequency,
+        defaultTiming = defaultTiming,
+        defaultDuration = defaultDuration,
+        usageCount = usageCount,
+        lastUsedMillis = lastUsedMillis,
+    )
+}
+

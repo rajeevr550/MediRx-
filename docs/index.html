@@ -310,11 +310,19 @@
             </div>
 
             <!-- 1-CLICK FAST PRESETS -->
-            <div class="flex flex-wrap items-center gap-2 pb-4 mb-4 border-b border-slate-100">
+            <div class="flex flex-wrap items-center gap-2 pb-3 mb-3 border-b border-slate-100">
               <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
                 <i data-lucide="zap" class="w-3.5 h-3.5 text-tealx-600"></i> Fast Rx:
               </span>
               <div id="quick-presets-container" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- AUTO-SAVED CLINIC MEDICINES (SHORT-NAME 1-CLICK CHIPS) -->
+            <div id="saved-meds-bar" class="hidden flex flex-wrap items-center gap-1.5 pb-3 mb-3 border-b border-slate-100">
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-tealx-700 mr-1">
+                <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i> My Saved Meds:
+              </span>
+              <div id="saved-meds-chips" class="flex flex-wrap gap-1.5"></div>
             </div>
 
             <!-- MEDICINE ROWS -->
@@ -721,9 +729,12 @@
         }
       ];
 
+      const STORAGE_SAVED_MEDS = 'medirx_pro_saved_meds_v1';
+
       // State
       let clinic = loadClinic();
       let records = loadRecords();
+      let savedMeds = loadSavedMeds();
       let editingId = null;
       let selectedGender = 'Male';
       let currentFilter = 'ALL';
@@ -781,6 +792,179 @@
       }
       function saveRecordsStorage() {
         localStorage.setItem(STORAGE_RECORDS, JSON.stringify(records));
+      }
+      function stripDosagePrefix(name) {
+        const trimmed = (name || '').trim();
+        for (const pref of DOSAGE_PREFIXES) {
+          if (trimmed.toLowerCase().startsWith(pref.toLowerCase())) {
+            return trimmed.slice(pref.length).trim();
+          }
+        }
+        return trimmed;
+      }
+      function buildShortMedName(fullName) {
+        const core = stripDosagePrefix(fullName);
+        if (!core) return (fullName || '').trim();
+        return core.length <= 18 ? core : core.slice(0, 18).trimEnd() + '…';
+      }
+      function buildMedAcronym(fullName) {
+        return stripDosagePrefix(fullName)
+          .split(/[\s+\-/]+/)
+          .filter((w) => w && /^[a-z]/i.test(w))
+          .map((w) => w[0].toLowerCase())
+          .join('');
+      }
+      function isOrderedSubseq(text, pattern) {
+        let pi = 0;
+        for (let i = 0; i < text.length; i++) {
+          if (text[i] === pattern[pi]) {
+            pi++;
+            if (pi === pattern.length) return true;
+          }
+        }
+        return false;
+      }
+      function scoreShortMatch(fullName, query) {
+        const q = (query || '').trim().toLowerCase();
+        if (!q) return 0;
+        const lowerFull = (fullName || '').trim().toLowerCase();
+        const lowerCore = stripDosagePrefix(fullName).toLowerCase();
+        const acronym = buildMedAcronym(fullName);
+        if (lowerCore === q || lowerFull === q) return 100;
+        if (lowerCore.startsWith(q)) return 90;
+        if (lowerFull.startsWith(q)) return 85;
+        if (acronym && acronym.startsWith(q)) return 80;
+        if (lowerCore.split(/[\s+\-/]+/).some((w) => w.startsWith(q))) return 75;
+        if (lowerCore.includes(q)) return 65;
+        if (q.length >= 2 && isOrderedSubseq(lowerCore, q)) return 55;
+        return 0;
+      }
+      function loadSavedMeds() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SAVED_MEDS);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+      function saveSavedMedsStorage() {
+        localStorage.setItem(STORAGE_SAVED_MEDS, JSON.stringify(savedMeds));
+      }
+      function learnMedicines(medsList) {
+        let changed = false;
+        const now = Date.now();
+        for (const m of medsList) {
+          const cleanName = (m.name || '').trim();
+          if (cleanName.length < 2) continue;
+          const key = cleanName.toLowerCase();
+          const idx = savedMeds.findIndex((s) => s.key === key);
+          if (idx !== -1) {
+            savedMeds[idx] = {
+              ...savedMeds[idx],
+              fullName: cleanName,
+              shortName: buildShortMedName(cleanName),
+              dose: (m.dose || '').trim() || savedMeds[idx].dose || '1-0-1 (BD)',
+              timing: (m.timing || '').trim() || savedMeds[idx].timing || 'After Food',
+              duration: (m.duration || '').trim() || savedMeds[idx].duration || '5 Days',
+              usageCount: (savedMeds[idx].usageCount || 1) + 1,
+              lastUsed: now,
+            };
+          } else {
+            savedMeds.push({
+              key,
+              fullName: cleanName,
+              shortName: buildShortMedName(cleanName),
+              dose: (m.dose || '').trim() || '1-0-1 (BD)',
+              timing: (m.timing || '').trim() || 'After Food',
+              duration: (m.duration || '').trim() || '5 Days',
+              usageCount: 1,
+              lastUsed: now,
+            });
+          }
+          changed = true;
+        }
+        if (changed) {
+          savedMeds.sort((a, b) => (b.usageCount - a.usageCount) || (b.lastUsed - a.lastUsed));
+          saveSavedMedsStorage();
+          renderSavedMedsChips();
+        }
+      }
+      function backfillSavedMedsFromRecords() {
+        const existingKeys = new Set(savedMeds.map((s) => s.key));
+        let added = false;
+        for (const rec of records) {
+          for (const m of (rec.medicines || [])) {
+            const cleanName = (m.name || '').trim();
+            if (cleanName.length < 2) continue;
+            const key = cleanName.toLowerCase();
+            if (!existingKeys.has(key)) {
+              existingKeys.add(key);
+              savedMeds.push({
+                key,
+                fullName: cleanName,
+                shortName: buildShortMedName(cleanName),
+                dose: (m.dose || '').trim() || '1-0-1 (BD)',
+                timing: (m.timing || '').trim() || 'After Food',
+                duration: (m.duration || '').trim() || '5 Days',
+                usageCount: 1,
+                lastUsed: rec.updatedAt || Date.now(),
+              });
+              added = true;
+            }
+          }
+        }
+        if (added) {
+          savedMeds.sort((a, b) => (b.usageCount - a.usageCount) || (b.lastUsed - a.lastUsed));
+          saveSavedMedsStorage();
+        }
+      }
+      function getCombinedMedSuggestions(query, limit = 8) {
+        const q = (query || '').trim();
+        if (!q) return [];
+        const savedMatches = savedMeds
+          .map((s) => ({ item: s, score: scoreShortMatch(s.fullName, q) }))
+          .filter((x) => x.score > 0)
+          .sort((a, b) => (b.score - a.score) || (b.item.usageCount - a.item.usageCount))
+          .map((x) => ({
+            fullName: x.item.fullName,
+            dose: x.item.dose,
+            timing: x.item.timing,
+            duration: x.item.duration,
+            isSaved: true,
+          }));
+        const seen = new Set(savedMatches.map((x) => x.fullName.toLowerCase()));
+        const catalogMatches = COMMON_DRUGS
+          .filter((name) => !seen.has(name.toLowerCase()))
+          .map((name) => ({ name, score: scoreShortMatch(name, q) }))
+          .filter((x) => x.score > 0)
+          .sort((a, b) => b.score - a.score)
+          .map((x) => ({ fullName: x.name, dose: '', timing: '', duration: '', isSaved: false }));
+        return [...savedMatches, ...catalogMatches].slice(0, limit);
+      }
+      function renderSavedMedsChips() {
+        const bar = document.getElementById('saved-meds-bar');
+        const container = document.getElementById('saved-meds-chips');
+        if (!savedMeds.length) {
+          bar.classList.add('hidden');
+          return;
+        }
+        bar.classList.remove('hidden');
+        container.innerHTML = savedMeds.slice(0, 12).map((s, idx) => `
+          <button type="button" data-saved-idx="${idx}" title="${esc(s.fullName)} (${esc(s.dose)} · ${esc(s.timing)} · ${esc(s.duration)})"
+            class="saved-med-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-xs font-bold text-tealx-900 transition">
+            + ${esc(s.shortName)}
+          </button>
+        `).join('');
+        container.querySelectorAll('.saved-med-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const s = savedMeds[Number(btn.dataset.savedIdx)];
+            if (!s) return;
+            const filled = medicineRows.filter((m) => m.name.trim() !== '');
+            medicineRows = [...filled, { id: uid(), name: s.fullName, dose: s.dose, timing: s.timing, duration: s.duration }];
+            renderMedicines();
+          });
+        });
       }
       function generateNextRxId() {
         const year = new Date().getFullYear();
@@ -890,10 +1074,11 @@
               </button>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-12 gap-2">
-              <div class="md:col-span-5">
-                <input type="text" list="drug-suggestions" data-field="name" data-med-id="${esc(med.id)}"
-                  value="${esc(med.name)}" placeholder="Drug / Medicine Name (e.g. Tab. Paracetamol 500mg)"
-                  class="med-input input-clean w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold" />
+              <div class="md:col-span-5 relative">
+                <input type="text" data-field="name" data-med-id="${esc(med.id)}"
+                  value="${esc(med.name)}" placeholder="Type full or short name (e.g. dolo, pcm, amc)..."
+                  class="med-input med-name-input input-clean w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm font-semibold" />
+                <div class="med-suggest-box hidden absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-tealx-200 rounded-xl shadow-xl overflow-hidden max-h-60 overflow-y-auto" data-suggest-for="${esc(med.id)}"></div>
               </div>
               <div class="md:col-span-3">
                 <input type="text" list="dose-suggestions" data-field="dose" data-med-id="${esc(med.id)}"
@@ -914,13 +1099,61 @@
           </div>
         `).join('');
 
+        function showSuggestionsFor(id, query) {
+          const box = container.querySelector(`.med-suggest-box[data-suggest-for="${id}"]`);
+          if (!box) return;
+          const matches = getCombinedMedSuggestions(query, 8);
+          if (!matches.length || matches.some((m) => m.fullName.toLowerCase() === (query || '').trim().toLowerCase())) {
+            box.classList.add('hidden');
+            return;
+          }
+          box.innerHTML = matches.map((m, idx) => `
+            <button type="button" data-idx="${idx}"
+              class="w-full text-left px-3 py-2 hover:bg-tealx-50 border-b border-slate-100 last:border-b-0 flex flex-col gap-0.5 transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-900">${esc(m.fullName)}</span>
+                ${m.isSaved ? '<span class="text-[10px] font-bold bg-tealx-100 text-tealx-900 px-1.5 py-0.5 rounded">Saved</span>' : ''}
+              </div>
+              ${m.isSaved ? `<span class="text-[11px] text-tealx-700 font-medium">${esc([m.dose, m.timing, m.duration].filter(Boolean).join(' · '))}</span>` : ''}
+            </button>
+          `).join('');
+          box.classList.remove('hidden');
+          box.querySelectorAll('button').forEach((optBtn) => {
+            optBtn.addEventListener('mousedown', (ev) => {
+              ev.preventDefault();
+              const chosen = matches[Number(optBtn.dataset.idx)];
+              const target = medicineRows.find((r) => r.id === id);
+              if (target && chosen) {
+                target.name = chosen.fullName;
+                if (chosen.isSaved) {
+                  if (chosen.dose) target.dose = chosen.dose;
+                  if (chosen.timing) target.timing = chosen.timing;
+                  if (chosen.duration) target.duration = chosen.duration;
+                }
+                renderMedicines();
+              }
+            });
+          });
+        }
+
         container.querySelectorAll('.med-input').forEach((input) => {
           input.addEventListener('input', (e) => {
             const id = e.target.dataset.medId;
             const field = e.target.dataset.field;
             const target = medicineRows.find((m) => m.id === id);
             if (target) target[field] = e.target.value;
+            if (field === 'name') showSuggestionsFor(id, e.target.value);
           });
+          if (input.dataset.field === 'name') {
+            input.addEventListener('focus', (e) => showSuggestionsFor(e.target.dataset.medId, e.target.value));
+            input.addEventListener('blur', (e) => {
+              const id = e.target.dataset.medId;
+              setTimeout(() => {
+                const box = container.querySelector(`.med-suggest-box[data-suggest-for="${id}"]`);
+                if (box) box.classList.add('hidden');
+              }, 150);
+            });
+          }
         });
 
         container.querySelectorAll('.prefix-btn').forEach((btn) => {
@@ -1317,8 +1550,9 @@
 
         records.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
         saveRecordsStorage();
+        learnMedicines(cleanedMeds);
         resetForm(true);
-        showToast(isUpdating ? `Updated ${payload.rxId}` : `Saved ${payload.rxId}`);
+        showToast(isUpdating ? `Updated ${payload.rxId}` : `Saved ${payload.rxId} (medicines auto-saved)`);
 
         if (openPrintAfter) {
           openPrintPreview(payload);
@@ -1435,8 +1669,10 @@
         document.getElementById('patient-age').addEventListener('input', updateAutoGenLabel);
         document.getElementById('patient-age-unit').addEventListener('change', updateAutoGenLabel);
 
+        backfillSavedMedsFromRecords();
         renderClinicHeader();
         renderQuickPresets();
+        renderSavedMedsChips();
         renderFilterPills();
         resetForm(true);
 
@@ -1474,6 +1710,7 @@
 
         // Rx Form buttons
         document.getElementById('btn-add-med').addEventListener('click', () => {
+          learnMedicines(medicineRows);
           medicineRows.push(createEmptyMed());
           renderMedicines();
           const last = medicineRows[medicineRows.length - 1];
@@ -1530,7 +1767,7 @@
 
         // Export / Import JSON Backup
         document.getElementById('btn-export-backup').addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify({ clinic, records }, null, 2)], { type: 'application/json' });
+          const blob = new Blob([JSON.stringify({ clinic, records, savedMeds }, null, 2)], { type: 'application/json' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
           a.download = `MediRx_Backup_${todayIso()}.json`;
@@ -1547,6 +1784,9 @@
               const data = JSON.parse(String(reader.result));
               if (data.clinic) { clinic = { ...DEFAULT_CLINIC, ...data.clinic }; saveClinicStorage(); renderClinicHeader(); }
               if (Array.isArray(data.records)) { records = data.records; saveRecordsStorage(); renderRecords(); }
+              if (Array.isArray(data.savedMeds)) { savedMeds = data.savedMeds; saveSavedMedsStorage(); }
+              backfillSavedMedsFromRecords();
+              renderSavedMedsChips();
               document.getElementById('rx-id').value = generateNextRxId();
               showToast('Clinic data restored');
             } catch {

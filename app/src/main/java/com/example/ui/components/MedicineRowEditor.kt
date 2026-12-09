@@ -7,12 +7,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -44,18 +40,22 @@ import androidx.compose.ui.window.PopupProperties
 import com.example.R
 import com.example.data.model.MedicineItem
 import com.example.data.model.RxCatalog
+import com.example.data.model.SavedMedicine
 
 @Composable
 fun MedicineRowEditor(
     index: Int,
     item: MedicineItem,
+    savedMedicines: List<SavedMedicine>,
     canDelete: Boolean,
     onUpdate: ((MedicineItem) -> MedicineItem) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showDrugSuggestions by remember(item.id) { mutableStateOf(false) }
-    val suggestions = remember(item.name) { RxCatalog.suggestMedicines(item.name) }
+    val suggestions = remember(item.name, savedMedicines) {
+        RxCatalog.suggestCombined(item.name, savedMedicines)
+    }
 
     Surface(
         modifier = modifier
@@ -77,6 +77,7 @@ fun MedicineRowEditor(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -153,16 +154,16 @@ fun MedicineRowEditor(
                 }
             }
 
-            // Drug / Medicine Name with Smart Autocomplete Dropdown
+            // Drug / Medicine Name with Short-Name & Auto-Learned Suggestions Dropdown
             Box(modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = item.name,
                     onValueChange = { updated ->
                         onUpdate { it.copy(name = updated) }
-                        showDrugSuggestions = updated.trim().length >= 2
+                        showDrugSuggestions = updated.trim().isNotEmpty()
                     },
                     label = { Text(stringResource(R.string.medicine_name_label)) },
-                    placeholder = { Text("e.g., Tab. Paracetamol 500mg") },
+                    placeholder = { Text("Type full or short name (e.g., dolo, pcm, amc)...") },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Outlined.Medication,
@@ -179,21 +180,69 @@ fun MedicineRowEditor(
 
                 DropdownMenu(
                     expanded = showDrugSuggestions && suggestions.isNotEmpty() &&
-                        suggestions.none { it.equals(item.name.trim(), ignoreCase = true) },
+                        suggestions.none { it.fullName.equals(item.name.trim(), ignoreCase = true) },
                     onDismissRequest = { showDrugSuggestions = false },
                     properties = PopupProperties(focusable = false),
-                    modifier = Modifier.fillMaxWidth(0.85f),
+                    modifier = Modifier.fillMaxWidth(0.88f),
                 ) {
                     suggestions.forEach { suggestion ->
                         DropdownMenuItem(
                             text = {
-                                Text(
-                                    text = suggestion,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Text(
+                                            text = suggestion.fullName,
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontWeight = if (suggestion.isSavedCustom) FontWeight.Bold else FontWeight.Medium,
+                                            ),
+                                            modifier = Modifier.weight(1f, fill = false),
+                                        )
+                                        if (suggestion.isSavedCustom) {
+                                            Surface(
+                                                color = MaterialTheme.colorScheme.primaryContainer,
+                                                shape = RoundedCornerShape(6.dp),
+                                            ) {
+                                                Text(
+                                                    text = "Saved",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (suggestion.isSavedCustom) {
+                                        val meta = listOf(
+                                            suggestion.doseFrequency,
+                                            suggestion.timingInstructions,
+                                            suggestion.duration,
+                                        ).filter { it.isNotBlank() }.joinToString(" · ")
+                                        if (meta.isNotBlank()) {
+                                            Text(
+                                                text = meta,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    }
+                                }
                             },
                             onClick = {
-                                onUpdate { it.copy(name = suggestion) }
+                                onUpdate { current ->
+                                    if (suggestion.isSavedCustom) {
+                                        current.copy(
+                                            name = suggestion.fullName,
+                                            doseFrequency = suggestion.doseFrequency.ifBlank { current.doseFrequency },
+                                            timingInstructions = suggestion.timingInstructions.ifBlank { current.timingInstructions },
+                                            duration = suggestion.duration.ifBlank { current.duration },
+                                        )
+                                    } else {
+                                        current.copy(name = suggestion.fullName)
+                                    }
+                                }
                                 showDrugSuggestions = false
                             },
                         )

@@ -77,6 +77,7 @@ import com.example.data.model.MedicineItem
 import com.example.data.model.RxAutoGenerator
 import com.example.data.model.RxCatalog
 import com.example.data.model.RxQuickTemplate
+import com.example.data.model.SavedMedicine
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
@@ -106,6 +107,7 @@ import java.util.TimeZone
 fun RxBuilderScreen(
     clinicProfile: ClinicProfile,
     formState: RxFormState,
+    savedMedicines: List<SavedMedicine>,
     onEditClinicClick: () -> Unit,
     onRxIdChange: (String) -> Unit,
     onDateIsoChange: (String) -> Unit,
@@ -123,6 +125,7 @@ fun RxBuilderScreen(
     onAddMedicine: () -> Unit,
     onRemoveMedicine: (String) -> Unit,
     onUpdateMedicine: (String, (MedicineItem) -> MedicineItem) -> Unit,
+    onAddSavedMedicineChip: (SavedMedicine) -> Unit,
     onApplyQuickTemplate: (RxQuickTemplate) -> Unit,
     onAutoGenerateRx: (String?) -> Unit,
     onRegenerateRxId: () -> Unit,
@@ -683,6 +686,43 @@ fun RxBuilderScreen(
                 }
             }
 
+            // 7c. Auto-Learned Frequent Clinic Medicines (Short-Name 1-Tap Chips)
+            if (savedMedicines.isNotEmpty()) {
+                item(key = "saved_medicines_strip") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "My Saved Medicines (tap short name to add)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 4.dp),
+                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            savedMedicines.take(12).forEach { saved ->
+                                AssistChip(
+                                    onClick = { onAddSavedMedicineChip(saved) },
+                                    label = {
+                                        Text(
+                                            text = saved.shortName,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        )
+                                    },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                        labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    ),
+                                    modifier = Modifier.testTag("saved_med_chip_${saved.normalizedKey}"),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // 8. Dynamic Medicine Rows
             itemsIndexed(
                 items = formState.medicines,
@@ -691,6 +731,7 @@ fun RxBuilderScreen(
                 MedicineRowEditor(
                     index = index,
                     item = medicine,
+                    savedMedicines = savedMedicines,
                     canDelete = formState.medicines.size > 1,
                     onUpdate = { transform -> onUpdateMedicine(medicine.id, transform) },
                     onDelete = { onRemoveMedicine(medicine.id) },

@@ -67,6 +67,7 @@ fun MediRxApp(
 ) {
     val clinicProfile by viewModel.clinicProfile.collectAsStateWithLifecycle()
     val allPrescriptions by viewModel.allPrescriptions.collectAsStateWithLifecycle()
+    val savedMedicines by viewModel.savedMedicines.collectAsStateWithLifecycle()
     val filteredPrescriptions by viewModel.filteredPrescriptions.collectAsStateWithLifecycle()
     val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
     val formState by viewModel.formState.collectAsStateWithLifecycle()
@@ -219,6 +220,7 @@ fun MediRxApp(
                         RxBuilderScreen(
                             clinicProfile = clinicProfile,
                             formState = formState,
+                            savedMedicines = savedMedicines,
                             onEditClinicClick = viewModel::openClinicEditor,
                             onRxIdChange = viewModel::updateRxId,
                             onDateIsoChange = viewModel::updateDateIso,
@@ -236,6 +238,7 @@ fun MediRxApp(
                             onAddMedicine = viewModel::addMedicineRow,
                             onRemoveMedicine = viewModel::removeMedicineRow,
                             onUpdateMedicine = viewModel::updateMedicine,
+                            onAddSavedMedicineChip = viewModel::addSavedMedicineChip,
                             onApplyQuickTemplate = viewModel::applyQuickTemplate,
                             onAutoGenerateRx = viewModel::autoGeneratePrescription,
                             onRegenerateRxId = viewModel::regenerateRxId,
@@ -267,6 +270,7 @@ fun MediRxApp(
                                 RxBuilderScreen(
                                     clinicProfile = clinicProfile,
                                     formState = formState,
+                                    savedMedicines = savedMedicines,
                                     onEditClinicClick = viewModel::openClinicEditor,
                                     onRxIdChange = viewModel::updateRxId,
                                     onDateIsoChange = viewModel::updateDateIso,
@@ -284,6 +288,7 @@ fun MediRxApp(
                                     onAddMedicine = viewModel::addMedicineRow,
                                     onRemoveMedicine = viewModel::removeMedicineRow,
                                     onUpdateMedicine = viewModel::updateMedicine,
+                                    onAddSavedMedicineChip = viewModel::addSavedMedicineChip,
                                     onApplyQuickTemplate = viewModel::applyQuickTemplate,
                                     onAutoGenerateRx = viewModel::autoGeneratePrescription,
                                     onRegenerateRxId = viewModel::regenerateRxId,

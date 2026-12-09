@@ -22,6 +22,41 @@ class ExampleUnitTest {
     }
 
     @Test
+    fun shortNameMatcherFindsSavedMedicinesByShortPrefixAcronymAndSubsequence() {
+        val saved = listOf(
+            com.example.data.model.SavedMedicine(
+                normalizedKey = "tab. dolo 650",
+                fullName = "Tab. Dolo 650",
+                shortName = "Dolo 650",
+                defaultDoseFrequency = "1-1-1 (TDS)",
+                defaultTiming = "After Food",
+                defaultDuration = "3 Days",
+                usageCount = 5,
+            ),
+            com.example.data.model.SavedMedicine(
+                normalizedKey = "tab. augmentin 625 duo",
+                fullName = "Tab. Augmentin 625 Duo",
+                shortName = "Augmentin 625 Duo",
+                defaultDoseFrequency = "1-0-1 (BD)",
+                defaultTiming = "After Food",
+                defaultDuration = "5 Days",
+                usageCount = 3,
+            ),
+        )
+
+        val doloMatches = RxCatalog.suggestCombined("dol", saved)
+        assertEquals("Tab. Dolo 650", doloMatches.first().fullName)
+        assertTrue(doloMatches.first().isSavedCustom)
+        assertEquals("1-1-1 (TDS)", doloMatches.first().doseFrequency)
+
+        val subseqMatches = RxCatalog.suggestCombined("pcm", emptyList())
+        assertTrue(subseqMatches.any { it.fullName.contains("Paracetamol", ignoreCase = true) })
+
+        val acronymMatches = RxCatalog.suggestCombined("ad", saved)
+        assertTrue(acronymMatches.any { it.fullName == "Tab. Augmentin 625 Duo" })
+    }
+
+    @Test
     fun formatDisplayDateFormatsIsoDates() {
         assertEquals("09 Dec 2026", RxPrintHelper.formatDisplayDate("2026-12-09"))
     }

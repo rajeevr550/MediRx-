@@ -29,4 +29,16 @@ interface ClinicDao {
 
     @Query("DELETE FROM prescriptions WHERE localId = :localId")
     suspend fun deletePrescriptionById(localId: Long)
+
+    @Query("SELECT * FROM saved_medicines ORDER BY usageCount DESC, lastUsedMillis DESC")
+    fun observeSavedMedicines(): Flow<List<SavedMedicineEntity>>
+
+    @Query("SELECT * FROM saved_medicines WHERE normalizedKey = :key LIMIT 1")
+    suspend fun getSavedMedicineByKey(key: String): SavedMedicineEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSavedMedicine(entity: SavedMedicineEntity)
+
+    @Query("SELECT * FROM prescriptions")
+    suspend fun getAllPrescriptionsOnce(): List<PrescriptionEntity>
 }

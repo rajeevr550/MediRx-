@@ -146,14 +146,115 @@ object RxCatalog {
         "Continue",
     )
 
+    fun stripDosagePrefix(fullName: String): String {
+        val trimmed = fullName.trim()
+        for (prefix in dosageFormPrefixes) {
+            if (trimmed.startsWith(prefix, ignoreCase = true)) {
+                return trimmed.substring(prefix.length).trim()
+            }
+        }
+        return trimmed
+    }
+
+    fun buildShortName(fullName: String): String {
+        val core = stripDosagePrefix(fullName)
+        if (core.isEmpty()) return fullName.trim()
+        return if (core.length <= 18) core else core.take(18).trimEnd() + "…"
+    }
+
+    fun buildAcronym(fullName: String): String {
+        val core = stripDosagePrefix(fullName)
+        return core
+            .split(Regex("[\\s+\\-/]+"))
+            .filter { it.isNotBlank() && it.first().isLetter() }
+            .joinToString("") { it.first().lowercaseChar().toString() }
+    }
+
+    fun matchesShortQuery(fullName: String, query: String): Int {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return 0
+        val lowerFull = fullName.trim().lowercase()
+        val lowerCore = stripDosagePrefix(fullName).lowercase()
+        val acronym = buildAcronym(fullName)
+
+        return when {
+            lowerCore == q || lowerFull == q -> 100
+            lowerCore.startsWith(q) -> 90
+            lowerFull.startsWith(q) -> 85
+            acronym.isNotEmpty() && acronym.startsWith(q) -> 80
+            lowerCore.split(Regex("[\\s+\\-/]+")).any { it.startsWith(q) } -> 75
+            lowerCore.contains(q) -> 65
+            q.length >= 2 && isOrderedSubsequence(lowerCore, q) -> 55
+            else -> 0
+        }
+    }
+
+    private fun isOrderedSubsequence(text: String, pattern: String): Boolean {
+        var pi = 0
+        for (ch in text) {
+            if (ch == pattern[pi]) {
+                pi++
+                if (pi == pattern.length) return true
+            }
+        }
+        return false
+    }
+
     fun suggestMedicines(query: String, limit: Int = 6): List<String> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
-        val startsWith = commonMedicines.filter { it.startsWith(trimmed, ignoreCase = true) }
-        val contains = commonMedicines.filter {
-            !it.startsWith(trimmed, ignoreCase = true) && it.contains(trimmed, ignoreCase = true)
-        }
-        return (startsWith + contains).take(limit)
+        return commonMedicines
+            .map { it to matchesShortQuery(it, trimmed) }
+            .filter { it.second > 0 }
+            .sortedByDescending { it.second }
+            .map { it.first }
+            .take(limit)
+    }
+
+    fun suggestCombined(
+        query: String,
+        savedMedicines: List<SavedMedicine>,
+        limit: Int = 8,
+    ): List<MedicineSuggestion> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return emptyList()
+
+        val savedMatches = savedMedicines
+            .map { med -> med to matchesShortQuery(med.fullName, trimmed) }
+            .filter { it.second > 0 }
+            .sortedWith(
+                compareByDescending<Pair<SavedMedicine, Int>> { it.second }
+                    .thenByDescending { it.first.usageCount }
+                    .thenByDescending { it.first.lastUsedMillis }
+            )
+            .map { (med, _) ->
+                MedicineSuggestion(
+                    fullName = med.fullName,
+                    shortLabel = buildShortName(med.fullName),
+                    doseFrequency = med.defaultDoseFrequency,
+                    timingInstructions = med.defaultTiming,
+                    duration = med.defaultDuration,
+                    isSavedCustom = true,
+                    usageCount = med.usageCount,
+                )
+            }
+
+        val savedLowerNames = savedMatches.map { it.fullName.lowercase() }.toSet()
+        val catalogMatches = suggestMedicines(trimmed, limit)
+            .filterNot { it.lowercase() in savedLowerNames }
+            .map { name ->
+                MedicineSuggestion(
+                    fullName = name,
+                    shortLabel = buildShortName(name),
+                    doseFrequency = "",
+                    timingInstructions = "",
+                    duration = "",
+                    isSavedCustom = false,
+                    usageCount = 0,
+                )
+            }
+
+        return (savedMatches + catalogMatches).take(limit)
     }
 
     val quickTemplates = listOf(
@@ -243,4 +344,26 @@ data class RxQuickTemplate(
     val diagnosis: String,
     val medicines: List<MedicineItem>,
 )
+
+data class SavedMedicine(
+    val normalizedKey: String,
+    val fullName: String,
+    val shortName: String,
+    val defaultDoseFrequency: String,
+    val defaultTiming: String,
+    val defaultDuration: String,
+    val usageCount: Int = 1,
+    val lastUsedMillis: Long = System.currentTimeMillis(),
+)
+
+data class MedicineSuggestion(
+    val fullName: String,
+    val shortLabel: String,
+    val doseFrequency: String,
+    val timingInstructions: String,
+    val duration: String,
+    val isSavedCustom: Boolean,
+    val usageCount: Int,
+)
+
 
