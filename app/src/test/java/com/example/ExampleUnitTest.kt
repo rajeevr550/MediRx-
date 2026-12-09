@@ -133,4 +133,62 @@ class ExampleUnitTest {
         assertTrue(html.contains("120/80 mmHg"))
         assertTrue(html.contains("Tab. Paracetamol 500mg"))
     }
+
+    @Test
+    fun multipleComplaintsFormatAndParseRoundTrip() {
+        val items = listOf(
+            com.example.data.model.ComplaintItem(text = "Fever", duration = "3 days"),
+            com.example.data.model.ComplaintItem(text = "Dry Cough", duration = "2 days"),
+            com.example.data.model.ComplaintItem(text = "Body Ache", duration = ""),
+        )
+        val formatted = RxCatalog.formatComplaintsAndNotes(items, "Advise hydration and rest")
+        assertTrue(formatted.contains("• Fever (3 days)"))
+        assertTrue(formatted.contains("• Dry Cough (2 days)"))
+        assertTrue(formatted.contains("• Body Ache"))
+        assertTrue(formatted.contains("Notes: Advise hydration and rest"))
+
+        val (parsedComplaints, parsedNotes) = RxCatalog.parseComplaintsAndNotes(formatted)
+        assertEquals(3, parsedComplaints.size)
+        assertEquals("Fever", parsedComplaints[0].text)
+        assertEquals("3 days", parsedComplaints[0].duration)
+        assertEquals("Dry Cough", parsedComplaints[1].text)
+        assertEquals("2 days", parsedComplaints[1].duration)
+        assertEquals("Body Ache", parsedComplaints[2].text)
+        assertEquals("", parsedComplaints[2].duration)
+        assertEquals("Advise hydration and rest", parsedNotes)
+    }
+
+    @Test
+    fun a4HtmlHidesHeaderAndReservesMarginWhenHideHeaderOnPrintEnabled() {
+        val clinic = ClinicProfile(
+            clinicName = "Greenleaf Clinic",
+            doctorName = "Dr. Patel",
+            hideHeaderOnPrint = true,
+        )
+        val record = PrescriptionRecord(
+            localId = 1L,
+            rxId = "RX-2026-002",
+            dateIso = "2026-12-09",
+            patientName = "Priya Verma",
+            ageValue = "29",
+            ageUnit = AgeUnit.YEARS,
+            gender = Gender.FEMALE,
+            phone = "",
+            address = "",
+            bloodPressure = "",
+            weight = "",
+            pulse = "",
+            spo2 = "",
+            diagnosis = "• Fever (2 days)\n• Headache",
+            medicines = emptyList(),
+            createdAtMillis = 1L,
+            updatedAtMillis = 1L,
+        )
+        val html = RxPrintHelper.buildA4PrescriptionHtml(clinic, record)
+        assertFalse(html.contains("Greenleaf Clinic"))
+        assertTrue(html.contains("36mm"))
+        assertTrue(html.contains("RX-2026-002"))
+        assertTrue(html.contains("Priya Verma"))
+    }
 }
+

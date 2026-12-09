@@ -25,7 +25,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -63,6 +66,7 @@ import com.example.util.RxPrintHelper
 fun RxPrintPreviewScreen(
     clinicProfile: ClinicProfile,
     record: PrescriptionRecord,
+    onTogglePrintHeader: () -> Unit,
     onClose: () -> Unit,
     onPrintError: (String) -> Unit,
 ) {
@@ -100,6 +104,21 @@ fun RxPrintPreviewScreen(
                     }
                 },
                 actions = {
+                    TextButton(
+                        onClick = onTogglePrintHeader,
+                        modifier = Modifier.testTag("toggle_preview_header_button"),
+                    ) {
+                        Icon(
+                            imageVector = if (clinicProfile.hideHeaderOnPrint) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = if (clinicProfile.hideHeaderOnPrint) "Show Header" else "Hide Header",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
                     IconButton(
                         onClick = {
                             RxPrintHelper.sharePrescriptionSummary(context, clinicProfile, record)
@@ -185,75 +204,99 @@ fun RxPrintPreviewScreen(
                         .fillMaxWidth()
                         .padding(20.dp),
                 ) {
-                    // 1. Clinic Letterhead
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top,
-                    ) {
-                        Column(modifier = Modifier.weight(1.2f)) {
-                            Text(
-                                text = clinicProfile.clinicName,
-                                style = MaterialTheme.typography.headlineSmall.copy(
-                                    fontFamily = SourceSerifFontFamily,
-                                    fontWeight = FontWeight.Bold,
-                                ),
-                                color = SurgicalTeal,
-                            )
-                            if (clinicProfile.address.isNotBlank()) {
-                                Text(
-                                    text = clinicProfile.address,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MutedSlate,
-                                )
-                            }
-                            if (clinicProfile.contactNumber.isNotBlank()) {
-                                Text(
-                                    text = "Tel: ${clinicProfile.contactNumber}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MutedSlate,
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.End,
+                    // 1. Clinic Letterhead (or Pre-Printed Pad Margin Spacer when hidden)
+                    if (clinicProfile.hideHeaderOnPrint) {
+                        Surface(
+                            color = Color(0xFFF8FAFA),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, HairlineSlate),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(
-                                text = clinicProfile.doctorName,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = InkCharcoal,
-                                textAlign = TextAlign.End,
-                            )
-                            if (clinicProfile.qualification.isNotBlank()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(74.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
                                 Text(
-                                    text = clinicProfile.qualification,
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = SurgicalTeal,
-                                    textAlign = TextAlign.End,
-                                )
-                            }
-                            if (clinicProfile.registrationNo.isNotBlank()) {
-                                Text(
-                                    text = clinicProfile.registrationNo,
+                                    text = "Header Hidden (Blank margin reserved for pre-printed clinic pad)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MutedSlate,
-                                    textAlign = TextAlign.End,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 12.dp),
                                 )
                             }
                         }
-                    }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Column(modifier = Modifier.weight(1.2f)) {
+                                Text(
+                                    text = clinicProfile.clinicName,
+                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                        fontFamily = SourceSerifFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    color = SurgicalTeal,
+                                )
+                                if (clinicProfile.address.isNotBlank()) {
+                                    Text(
+                                        text = clinicProfile.address,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MutedSlate,
+                                    )
+                                }
+                                if (clinicProfile.contactNumber.isNotBlank()) {
+                                    Text(
+                                        text = "Tel: ${clinicProfile.contactNumber}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MutedSlate,
+                                    )
+                                }
+                            }
 
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(3.dp)
-                            .background(SurgicalTeal)
-                    )
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.End,
+                            ) {
+                                Text(
+                                    text = clinicProfile.doctorName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = InkCharcoal,
+                                    textAlign = TextAlign.End,
+                                )
+                                if (clinicProfile.qualification.isNotBlank()) {
+                                    Text(
+                                        text = clinicProfile.qualification,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = SurgicalTeal,
+                                        textAlign = TextAlign.End,
+                                    )
+                                }
+                                if (clinicProfile.registrationNo.isNotBlank()) {
+                                    Text(
+                                        text = clinicProfile.registrationNo,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MutedSlate,
+                                        textAlign = TextAlign.End,
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .background(SurgicalTeal)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // 2. Rx ID & Date Strip

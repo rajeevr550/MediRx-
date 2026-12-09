@@ -9,6 +9,14 @@ data class ClinicProfile(
     val registrationNo: String = "Reg. No. MCI-2026-4812",
     val address: String = "204 Health Plaza, Park Avenue, Central District",
     val contactNumber: String = "+1 (555) 234-8910",
+    val hideHeaderOnPrint: Boolean = false,
+    val hideWorkspaceHeader: Boolean = false,
+)
+
+data class ComplaintItem(
+    val id: String = UUID.randomUUID().toString(),
+    val text: String = "",
+    val duration: String = "",
 )
 
 enum class Gender(val label: String) {
@@ -145,6 +153,66 @@ object RxCatalog {
         "1 Month",
         "Continue",
     )
+
+    val quickComplaints = listOf(
+        "Fever",
+        "Cough",
+        "Cold / Runny Nose",
+        "Sore Throat",
+        "Headache",
+        "Body Ache",
+        "Acidity / Gas",
+        "Abdominal Pain",
+        "Loose Motion",
+        "Nausea / Vomiting",
+        "Weakness",
+        "Allergy / Itching",
+        "Back / Joint Pain",
+        "High BP",
+    )
+
+    fun formatComplaintsAndNotes(complaints: List<ComplaintItem>, notes: String): String {
+        val cleaned = complaints
+            .map { it.copy(text = it.text.trim(), duration = it.duration.trim()) }
+            .filter { it.text.isNotEmpty() }
+        val parts = mutableListOf<String>()
+        if (cleaned.isNotEmpty()) {
+            val lines = cleaned.joinToString("\n") { c ->
+                if (c.duration.isNotEmpty()) "• ${c.text} (${c.duration})" else "• ${c.text}"
+            }
+            parts.add(lines)
+        }
+        val trimmedNotes = notes.trim()
+        if (trimmedNotes.isNotEmpty()) {
+            parts.add(if (cleaned.isNotEmpty()) "Notes: $trimmedNotes" else trimmedNotes)
+        }
+        return parts.joinToString("\n")
+    }
+
+    fun parseComplaintsAndNotes(raw: String): Pair<List<ComplaintItem>, String> {
+        if (raw.isBlank()) return listOf(ComplaintItem()) to ""
+        val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val complaints = mutableListOf<ComplaintItem>()
+        val noteLines = mutableListOf<String>()
+        val bulletRegex = Regex("^[•\\-*]\\s*(.+?)(?:\\s*\\(([^)]+)\\))?$")
+
+        for (line in lines) {
+            val match = bulletRegex.matchEntire(line)
+            if (match != null) {
+                complaints.add(
+                    ComplaintItem(
+                        text = match.groupValues[1].trim(),
+                        duration = match.groupValues.getOrNull(2)?.trim().orEmpty(),
+                    )
+                )
+            } else if (line.startsWith("Notes:", ignoreCase = true)) {
+                noteLines.add(line.substringAfter(":").trim())
+            } else {
+                noteLines.add(line)
+            }
+        }
+        return (complaints.ifEmpty { listOf(ComplaintItem()) }) to noteLines.joinToString("\n")
+    }
 
     fun stripDosagePrefix(fullName: String): String {
         val trimmed = fullName.trim()

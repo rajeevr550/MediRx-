@@ -20,6 +20,8 @@ data class ClinicProfileEntity(
     val registrationNo: String,
     val address: String,
     val contactNumber: String,
+    val hideHeaderOnPrint: Boolean = false,
+    val hideWorkspaceHeader: Boolean = false,
 ) {
     fun toDomain(): ClinicProfile = ClinicProfile(
         clinicName = clinicName,
@@ -28,6 +30,8 @@ data class ClinicProfileEntity(
         registrationNo = registrationNo,
         address = address,
         contactNumber = contactNumber,
+        hideHeaderOnPrint = hideHeaderOnPrint,
+        hideWorkspaceHeader = hideWorkspaceHeader,
     )
 
     companion object {
@@ -41,6 +45,8 @@ data class ClinicProfileEntity(
             registrationNo = profile.registrationNo,
             address = profile.address,
             contactNumber = profile.contactNumber,
+            hideHeaderOnPrint = profile.hideHeaderOnPrint,
+            hideWorkspaceHeader = profile.hideWorkspaceHeader,
         )
     }
 }

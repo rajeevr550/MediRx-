@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.AgeUnit
 import com.example.data.model.ClinicProfile
+import com.example.data.model.ComplaintItem
 import com.example.data.model.Gender
 import com.example.data.model.MedicineItem
 import com.example.data.model.RxAutoGenerator
@@ -81,9 +82,11 @@ import com.example.data.model.SavedMedicine
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DropdownMenu
@@ -109,6 +112,7 @@ fun RxBuilderScreen(
     formState: RxFormState,
     savedMedicines: List<SavedMedicine>,
     onEditClinicClick: () -> Unit,
+    onToggleHideHeader: () -> Unit,
     onRxIdChange: (String) -> Unit,
     onDateIsoChange: (String) -> Unit,
     onPatientNameChange: (String) -> Unit,
@@ -121,6 +125,10 @@ fun RxBuilderScreen(
     onWeightChange: (String) -> Unit,
     onPulseChange: (String) -> Unit,
     onSpo2Change: (String) -> Unit,
+    onAddComplaint: () -> Unit,
+    onRemoveComplaint: (String) -> Unit,
+    onUpdateComplaint: (String, (ComplaintItem) -> ComplaintItem) -> Unit,
+    onAddQuickComplaint: (String) -> Unit,
     onDiagnosisChange: (String) -> Unit,
     onAddMedicine: () -> Unit,
     onRemoveMedicine: (String) -> Unit,
@@ -178,11 +186,12 @@ fun RxBuilderScreen(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            // 1. Clinic Header Card
+            // 1. Clinic Header Card (with Hide/Show Header support)
             item(key = "clinic_header") {
                 ClinicHeaderCard(
                     profile = clinicProfile,
                     onEditClick = onEditClinicClick,
+                    onToggleHideHeader = onToggleHideHeader,
                 )
             }
 
@@ -519,19 +528,117 @@ fun RxBuilderScreen(
                 }
             }
 
-            // 6. Diagnosis / Chief Complaints Card + Smart Auto-Generate Rx
+            // 6. Multiple Chief Complaints & Diagnosis Card + Smart Auto-Generate Rx
             item(key = "diagnosis_card") {
                 var showConditionMenu by remember { mutableStateOf(false) }
                 val isPediatric = remember(formState.ageValue, formState.ageUnit) {
                     RxAutoGenerator.isPediatricPatient(formState.ageValue, formState.ageUnit)
                 }
 
-                SectionCard(title = stringResource(R.string.section_diagnosis)) {
+                SectionCard(title = "Chief Complaints & Diagnosis") {
+                    // Quick 1-Tap Complaint Chips
+                    Text(
+                        text = "Quick Add Complaints (tap multiple)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        RxCatalog.quickComplaints.forEach { complaintLabel ->
+                            val isSelected = formState.complaints.any {
+                                it.text.equals(complaintLabel, ignoreCase = true)
+                            }
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { onAddQuickComplaint(complaintLabel) },
+                                label = { Text(complaintLabel, style = MaterialTheme.typography.labelSmall) },
+                                modifier = Modifier.testTag("quick_complaint_${complaintLabel.lowercase().replace(" ", "_")}"),
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Multiple Dynamic Complaint Rows
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        formState.complaints.forEachIndexed { idx, complaint ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                OutlinedTextField(
+                                    value = complaint.text,
+                                    onValueChange = { updated ->
+                                        onUpdateComplaint(complaint.id) { it.copy(text = updated) }
+                                    },
+                                    label = { Text("Complaint #${idx + 1}", maxLines = 1) },
+                                    placeholder = { Text("e.g., Fever, Dry cough") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                                    modifier = Modifier
+                                        .weight(1.5f)
+                                        .testTag("complaint_text_input_$idx"),
+                                )
+
+                                OutlinedTextField(
+                                    value = complaint.duration,
+                                    onValueChange = { updated ->
+                                        onUpdateComplaint(complaint.id) { it.copy(duration = updated) }
+                                    },
+                                    label = { Text("Since", maxLines = 1) },
+                                    placeholder = { Text("3 days") },
+                                    singleLine = true,
+                                    modifier = Modifier
+                                        .weight(0.75f)
+                                        .testTag("complaint_duration_input_$idx"),
+                                )
+
+                                IconButton(
+                                    onClick = { onRemoveComplaint(complaint.id) },
+                                    enabled = formState.complaints.size > 1 || complaint.text.isNotBlank(),
+                                    modifier = Modifier.testTag("remove_complaint_button_$idx"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.DeleteOutline,
+                                        contentDescription = "Remove complaint",
+                                        tint = if (formState.complaints.size > 1 || complaint.text.isNotBlank()) {
+                                            MaterialTheme.colorScheme.error
+                                        } else {
+                                            MaterialTheme.colorScheme.outline
+                                        },
+                                    )
+                                }
+                            }
+                        }
+
+                        FilledTonalButton(
+                            onClick = onAddComplaint,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(44.dp)
+                                .testTag("add_complaint_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Add Another Complaint", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
                     OutlinedTextField(
                         value = formState.diagnosis,
                         onValueChange = onDiagnosisChange,
-                        placeholder = { Text("Type symptoms e.g. fever, cough, acidity, bp, allergy...") },
-                        leadingIcon = { Icon(Icons.Outlined.Notes, contentDescription = null) },
+                        label = { Text("Diagnosis / Clinical Notes (Optional)") },
+                        placeholder = { Text("Additional clinical findings, advice or follow-up...") },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Notes, contentDescription = null) },
                         minLines = 2,
                         maxLines = 4,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),

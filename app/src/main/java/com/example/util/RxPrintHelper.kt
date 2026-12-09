@@ -153,6 +153,25 @@ object RxPrintHelper {
             """.trimIndent()
         } else ""
 
+        val headerHtml = if (clinic.hideHeaderOnPrint) {
+            """<div style="height: 36mm;"></div>"""
+        } else {
+            """
+            <div class="header">
+              <div>
+                <div class="clinic-name">${escapeHtml(clinic.clinicName)}</div>
+                <div class="clinic-meta">${escapeHtml(clinic.address)}</div>
+                <div class="clinic-meta">Contact: ${escapeHtml(clinic.contactNumber)}</div>
+              </div>
+              <div class="doc-block">
+                <div class="doc-name">${escapeHtml(clinic.doctorName)}</div>
+                <div class="doc-qual">${escapeHtml(clinic.qualification)}</div>
+                <div class="doc-reg">${escapeHtml(clinic.registrationNo)}</div>
+              </div>
+            </div>
+            """.trimIndent()
+        }
+
         return """
         <!DOCTYPE html>
         <html>
@@ -350,18 +369,7 @@ object RxPrintHelper {
           </style>
         </head>
         <body>
-          <div class="header">
-            <div>
-              <div class="clinic-name">${escapeHtml(clinic.clinicName)}</div>
-              <div class="clinic-meta">${escapeHtml(clinic.address)}</div>
-              <div class="clinic-meta">Contact: ${escapeHtml(clinic.contactNumber)}</div>
-            </div>
-            <div class="doc-block">
-              <div class="doc-name">${escapeHtml(clinic.doctorName)}</div>
-              <div class="doc-qual">${escapeHtml(clinic.qualification)}</div>
-              <div class="doc-reg">${escapeHtml(clinic.registrationNo)}</div>
-            </div>
-          </div>
+          $headerHtml
 
           <div class="rx-meta-bar">
             <div><span class="field-label">Prescription ID: </span><span class="rx-id">${escapeHtml(record.rxId)}</span></div>

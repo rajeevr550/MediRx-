@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PrescriptionEntity::class,
         SavedMedicineEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class MediRxDatabase : RoomDatabase() {
@@ -43,6 +43,13 @@ abstract class MediRxDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `clinic_profile` ADD COLUMN `hideHeaderOnPrint` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `clinic_profile` ADD COLUMN `hideWorkspaceHeader` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun getInstance(context: Context): MediRxDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -50,7 +57,7 @@ abstract class MediRxDatabase : RoomDatabase() {
                     MediRxDatabase::class.java,
                     "medirx_pro.db",
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

@@ -1,14 +1,15 @@
 package com.example.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -24,6 +25,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.LocationOn
@@ -35,10 +38,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -71,8 +76,74 @@ import com.example.ui.theme.SurgicalTealDark
 fun ClinicHeaderCard(
     profile: ClinicProfile,
     onEditClick: () -> Unit,
+    onToggleHideHeader: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (profile.hideWorkspaceHeader) {
+        Surface(
+            modifier = modifier
+                .fillMaxWidth()
+                .testTag("collapsed_clinic_header_bar"),
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.LocalHospital,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = profile.clinicName.ifBlank { "MediRx Pro" },
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = onToggleHideHeader,
+                        modifier = Modifier.testTag("show_clinic_header_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Show Header", style = MaterialTheme.typography.labelMedium)
+                    }
+                    IconButton(
+                        onClick = onEditClick,
+                        modifier = Modifier.testTag("edit_clinic_info_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Edit,
+                            contentDescription = stringResource(R.string.edit_clinic_info),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -153,27 +224,44 @@ fun ClinicHeaderCard(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
 
-                    FilledTonalButton(
-                        onClick = onEditClick,
-                        modifier = Modifier.testTag("edit_clinic_info_button"),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 12.dp,
-                            vertical = 8.dp,
-                        ),
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Edit Clinic",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                        IconButton(
+                            onClick = onToggleHideHeader,
+                            modifier = Modifier.testTag("hide_clinic_header_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.VisibilityOff,
+                                contentDescription = "Hide clinic header",
+                                tint = Color.White.copy(alpha = 0.9f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+
+                        FilledTonalButton(
+                            onClick = onEditClick,
+                            modifier = Modifier.testTag("edit_clinic_info_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(
+                                horizontal = 10.dp,
+                                vertical = 8.dp,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "Edit",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
                     }
                 }
 
@@ -259,6 +347,8 @@ fun ClinicProfileEditorSheet(
     var registrationNo by remember(currentProfile) { mutableStateOf(currentProfile.registrationNo) }
     var address by remember(currentProfile) { mutableStateOf(currentProfile.address) }
     var contactNumber by remember(currentProfile) { mutableStateOf(currentProfile.contactNumber) }
+    var hideHeaderOnPrint by remember(currentProfile) { mutableStateOf(currentProfile.hideHeaderOnPrint) }
+    var hideWorkspaceHeader by remember(currentProfile) { mutableStateOf(currentProfile.hideWorkspaceHeader) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -356,6 +446,67 @@ fun ClinicProfileEditorSheet(
                     .testTag("clinic_address_input"),
             )
 
+            // Header Visibility Switches
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Hide Letterhead on Print",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = "Leave blank top space for pre-printed clinic pad paper",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = hideHeaderOnPrint,
+                            onCheckedChange = { hideHeaderOnPrint = it },
+                            modifier = Modifier.testTag("switch_hide_print_header"),
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Hide Header on Screen",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = "Collapse top clinic banner for more form space",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = hideWorkspaceHeader,
+                            onCheckedChange = { hideWorkspaceHeader = it },
+                            modifier = Modifier.testTag("switch_hide_workspace_header"),
+                        )
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(6.dp))
 
             Row(
@@ -380,6 +531,8 @@ fun ClinicProfileEditorSheet(
                                 registrationNo = registrationNo.trim(),
                                 address = address.trim(),
                                 contactNumber = contactNumber.trim(),
+                                hideHeaderOnPrint = hideHeaderOnPrint,
+                                hideWorkspaceHeader = hideWorkspaceHeader,
                             )
                         )
                     },

@@ -81,7 +81,7 @@
   <div id="app-shell" class="min-h-screen flex flex-col">
 
     <!-- STICKY MODERN CLINIC HEADER -->
-    <header class="glass-header text-white sticky top-0 z-30 shadow-md">
+    <header id="main-clinic-header" class="glass-header text-white sticky top-0 z-30 shadow-md">
       <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-3.5 min-w-0">
           <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
@@ -102,7 +102,7 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-2 shrink-0 flex-wrap">
           <div class="hidden xl:flex items-center gap-2 text-[11px] text-tealx-100/80 bg-black/15 px-3 py-1.5 rounded-lg border border-white/10 mr-1">
             <span class="font-mono bg-white/15 px-1.5 py-0.5 rounded text-white">Ctrl+S</span> Save
             <span class="opacity-40">|</span>
@@ -121,17 +121,43 @@
             <span class="hidden sm:inline">Restore</span>
             <input type="file" id="input-import-backup" accept=".json" class="hidden" />
           </label>
+          <button type="button" id="btn-hide-header" title="Hide Header on Screen"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
+            <i data-lucide="eye-off" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Hide Header</span>
+          </button>
           <button type="button" id="btn-open-clinic-modal"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-tealx-700 hover:bg-tealx-50 text-xs sm:text-sm font-bold shadow-sm transition">
             <i data-lucide="building-2" class="w-4 h-4"></i>
-            <span>Edit Clinic Info</span>
+            <span>Edit Clinic</span>
           </button>
         </div>
       </div>
     </header>
 
+    <!-- COMPACT COLLAPSED HEADER BAR (shown when user hides workspace header) -->
+    <div id="collapsed-header-bar" class="hidden bg-white border-b border-tealx-200 sticky top-0 z-30 shadow-2xs">
+      <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-7 h-7 rounded-lg bg-tealx-600 text-white font-serif font-bold text-base flex items-center justify-center shrink-0">℞</span>
+          <span id="hdr-mini-clinic-name" class="text-sm font-bold text-tealx-900 truncate">MediRx Care Clinic</span>
+          <span id="hdr-print-hidden-badge" class="hidden text-[10.5px] font-semibold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md shrink-0">Print Header Hidden</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-show-header"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
+            <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show Header
+          </button>
+          <button type="button" id="btn-open-clinic-modal-mini"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Edit Clinic
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- MOBILE/TABLET TAB SWITCHER (hidden on xl desktop where split-pane shows both!) -->
-    <div class="xl:hidden bg-white border-b border-slate-200 px-4 py-2 flex gap-2 sticky top-[72px] z-20">
+    <div id="mobile-tab-bar" class="xl:hidden bg-white border-b border-slate-200 px-4 py-2 flex gap-2 sticky top-[72px] z-20">
       <button type="button" id="tab-btn-builder"
         class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-tealx-600 text-white flex items-center justify-center gap-2 transition">
         <i data-lucide="file-plus-2" class="w-4 h-4"></i> Rx Builder
@@ -273,23 +299,44 @@
               </div>
             </div>
 
-            <div>
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                <label class="block text-xs font-semibold text-slate-600">Diagnosis / Chief Complaints <span class="text-slate-400 font-normal">(Type symptoms for smart Auto-Generate)</span></label>
+            <div class="space-y-3 pt-1">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="block text-xs font-bold text-slate-700">
+                  Chief Complaints &amp; Diagnosis
+                  <span class="text-slate-400 font-normal">(Add multiple complaints for smart Auto-Generate)</span>
+                </label>
                 <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="btn-add-complaint"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Complaint
+                  </button>
                   <select id="auto-condition-select"
                     class="input-clean px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
                     <option value="">Choose Condition...</option>
                   </select>
-                  <button type="button" id="btn-auto-generate-rx" title="Auto-generate prescription from symptoms, age &amp; vitals (Alt+G)"
+                  <button type="button" id="btn-auto-generate-rx" title="Auto-generate prescription from all complaints, age &amp; vitals (Alt+G)"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                     <span id="auto-gen-btn-label">Auto-Generate Rx</span>
                   </button>
                 </div>
               </div>
-              <textarea id="rx-diagnosis" rows="2" placeholder="Type symptoms e.g., fever, cough, acidity, headache, bp, allergy, loose motion, uti..."
-                class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-sm resize-y"></textarea>
+
+              <!-- 1-CLICK QUICK COMPLAINT CHIPS -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">Quick Add:</span>
+                <div id="quick-complaints-container" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- DYNAMIC MULTIPLE COMPLAINTS ROWS -->
+              <div id="complaints-container" class="space-y-2"></div>
+
+              <!-- OPTIONAL ADDITIONAL CLINICAL NOTES / DIAGNOSIS -->
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">Additional Clinical Notes / Diagnosis <span class="font-normal text-slate-400">(Optional)</span></label>
+                <textarea id="rx-diagnosis" rows="2" placeholder="Optional clinical observations, examination findings, or advice..."
+                  class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/60 text-sm resize-y"></textarea>
+              </div>
             </div>
           </div>
 
@@ -467,6 +514,23 @@
           <label class="block text-xs font-semibold text-slate-600 mb-1">Clinic Address</label>
           <input type="text" id="cf-address" class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
         </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+          <label class="flex items-start justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-slate-800">Hide Header on Print (Pre-printed Pad)</div>
+              <div class="text-[11px] text-slate-500">Leaves clean top margin space on printed A4 prescription sheets</div>
+            </div>
+            <input type="checkbox" id="cf-hide-print-header" class="mt-0.5 w-4 h-4 accent-tealx-600 rounded cursor-pointer" />
+          </label>
+          <div class="border-t border-slate-200"></div>
+          <label class="flex items-start justify-between gap-3 cursor-pointer">
+            <div>
+              <div class="text-xs font-bold text-slate-800">Hide Header on Screen</div>
+              <div class="text-[11px] text-slate-500">Collapses the top clinic header banner for more workspace</div>
+            </div>
+            <input type="checkbox" id="cf-hide-screen-header" class="mt-0.5 w-4 h-4 accent-tealx-600 rounded cursor-pointer" />
+          </label>
+        </div>
         <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
           <button type="button" id="btn-cancel-clinic-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm">Save Clinic Info</button>
@@ -478,7 +542,7 @@
   <!-- A4 PRINT PREVIEW MODAL -->
   <div id="print-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-slate-100 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between gap-3">
+      <div class="px-5 py-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <i data-lucide="file-check-2" class="w-5 h-5 text-tealx-600"></i>
           <div>
@@ -486,7 +550,12 @@
             <p id="preview-meta-sub" class="text-xs text-slate-500"></p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btn-toggle-print-header"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition">
+            <i data-lucide="eye-off" class="w-4 h-4"></i>
+            <span id="toggle-print-header-label">Hide Header</span>
+          </button>
           <button type="button" id="btn-print-now"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
             <i data-lucide="printer" class="w-4 h-4"></i> Print / Save A4 PDF
@@ -522,7 +591,15 @@
         registrationNo: 'Reg. No. MCI-2026-4812',
         address: '204 Health Plaza, Park Avenue, Central District',
         contactNumber: '+1 (555) 234-8910',
+        hideHeaderOnPrint: false,
+        hideWorkspaceHeader: false,
       };
+
+      const QUICK_COMPLAINTS = [
+        'Fever', 'Cough', 'Cold / Sore Throat', 'Headache', 'Body Ache',
+        'Acidity / Gas', 'Stomach Pain', 'Loose Motion', 'Vomiting',
+        'Weakness', 'Allergy / Itching', 'High BP', 'Joint / Back Pain', 'Burning Urine'
+      ];
 
       const DOSAGE_PREFIXES = ['Tab. ', 'Cap. ', 'Syp. ', 'Inj. ', 'Oint. ', 'Drops ', 'Inh. '];
 
@@ -741,6 +818,7 @@
       let searchQuery = '';
       let activeMobileTab = 'builder';
       let currentPreviewRecord = null;
+      let complaintRows = [createEmptyComplaint()];
       let medicineRows = [createEmptyMed()];
 
       // Helpers
@@ -766,6 +844,53 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+      function createEmptyComplaint(text = '', duration = '') {
+        return { id: uid(), text, duration };
+      }
+      function formatComplaintsAndNotes(complaints, notes) {
+        const lines = (complaints || [])
+          .map((c) => {
+            const t = (c.text || '').trim();
+            if (!t) return '';
+            const d = (c.duration || '').trim();
+            return d ? `• ${t} (${d})` : `• ${t}`;
+          })
+          .filter(Boolean);
+        const cleanNotes = (notes || '').trim();
+        if (!lines.length) return cleanNotes;
+        if (!cleanNotes) return lines.join('\n');
+        return `${lines.join('\n')}\nNotes: ${cleanNotes}`;
+      }
+      function parseComplaintsAndNotes(raw) {
+        const trimmed = (raw || '').trim();
+        if (!trimmed) return { complaints: [createEmptyComplaint()], notes: '' };
+        const lines = trimmed.split('\n');
+        const parsedComplaints = [];
+        const noteLines = [];
+        let inNotes = false;
+        for (const line of lines) {
+          const t = line.trim();
+          if (!inNotes && (t.startsWith('• ') || t.startsWith('- '))) {
+            const body = t.slice(2).trim();
+            const match = body.match(/^(.*)\(([^()]+)\)\s*$/);
+            if (match && match[1].trim()) {
+              parsedComplaints.push(createEmptyComplaint(match[1].trim(), match[2].trim()));
+            } else {
+              parsedComplaints.push(createEmptyComplaint(body, ''));
+            }
+          } else if (t.toLowerCase().startsWith('notes:')) {
+            inNotes = true;
+            const rest = t.slice(6).trim();
+            if (rest) noteLines.push(rest);
+          } else if (t) {
+            noteLines.push(line);
+          }
+        }
+        return {
+          complaints: parsedComplaints.length ? parsedComplaints : [createEmptyComplaint()],
+          notes: noteLines.join('\n').trim(),
+        };
       }
       function createEmptyMed() {
         return { id: uid(), name: '', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' };
@@ -1001,12 +1126,109 @@
       // Render Clinic Header
       function renderClinicHeader() {
         document.getElementById('hdr-clinic-name').textContent = clinic.clinicName || 'MediRx Care Clinic';
+        document.getElementById('hdr-mini-clinic-name').textContent = clinic.clinicName || 'MediRx Care Clinic';
         document.getElementById('hdr-doctor-name').textContent = clinic.doctorName || 'Doctor';
         document.getElementById('hdr-qualification').textContent = clinic.qualification || '';
         document.getElementById('hdr-reg-no').textContent = clinic.registrationNo || '';
         document.getElementById('hdr-reg-no').classList.toggle('hidden', !clinic.registrationNo);
         document.getElementById('hdr-contact').textContent = clinic.contactNumber || '';
         document.getElementById('hdr-address').textContent = clinic.address || '';
+
+        const isHidden = Boolean(clinic.hideWorkspaceHeader);
+        document.getElementById('main-clinic-header').classList.toggle('hidden', isHidden);
+        document.getElementById('collapsed-header-bar').classList.toggle('hidden', !isHidden);
+        document.getElementById('hdr-print-hidden-badge').classList.toggle('hidden', !clinic.hideHeaderOnPrint);
+
+        const mobileTabBar = document.getElementById('mobile-tab-bar');
+        const recordsAside = document.getElementById('panel-records');
+        if (mobileTabBar) {
+          mobileTabBar.style.top = isHidden ? '45px' : '72px';
+        }
+        if (recordsAside) {
+          recordsAside.style.top = isHidden ? '60px' : '92px';
+        }
+        lucide.createIcons();
+      }
+
+      function renderQuickComplaints() {
+        const container = document.getElementById('quick-complaints-container');
+        if (!container) return;
+        container.innerHTML = QUICK_COMPLAINTS.map((label, idx) => `
+          <button type="button" data-qc-idx="${idx}"
+            class="quick-complaint-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-tealx-50 border border-slate-200 hover:border-tealx-300 text-xs font-semibold text-slate-700 hover:text-tealx-800 transition">
+            + ${esc(label)}
+          </button>
+        `).join('');
+        container.querySelectorAll('.quick-complaint-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const label = QUICK_COMPLAINTS[Number(btn.dataset.qcIdx)];
+            if (!label) return;
+            addQuickComplaint(label);
+          });
+        });
+      }
+
+      function addQuickComplaint(label) {
+        const exists = complaintRows.some((c) => c.text.trim().toLowerCase() === label.toLowerCase());
+        if (exists) {
+          showToast(`"${label}" already added`);
+          return;
+        }
+        const emptyIdx = complaintRows.findIndex((c) => !c.text.trim());
+        if (emptyIdx !== -1) {
+          complaintRows[emptyIdx].text = label;
+        } else {
+          complaintRows.push(createEmptyComplaint(label, ''));
+        }
+        renderComplaints();
+      }
+
+      function renderComplaints() {
+        const container = document.getElementById('complaints-container');
+        if (!container) return;
+        container.innerHTML = complaintRows.map((c, idx) => `
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50/80 border border-slate-200 rounded-xl p-2" data-complaint-id="${esc(c.id)}">
+            <span class="font-mono text-[11px] font-bold bg-tealx-100 text-tealx-900 px-2 py-1 rounded-lg shrink-0">C/O #${idx + 1}</span>
+            <input type="text" data-cfield="text" data-cid="${esc(c.id)}" value="${esc(c.text)}"
+              placeholder="Complaint (e.g., Fever, Cough, Headache, Acidity)..."
+              class="complaint-input input-clean flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium" />
+            <input type="text" data-cfield="duration" data-cid="${esc(c.id)}" value="${esc(c.duration)}"
+              placeholder="Since (e.g., 3 days)"
+              class="complaint-input input-clean w-full sm:w-36 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700" />
+            <button type="button" data-remove-cid="${esc(c.id)}" title="Remove Complaint"
+              class="remove-complaint-btn p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 transition shrink-0">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('.complaint-input').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const target = complaintRows.find((r) => r.id === e.target.dataset.cid);
+            if (target) target[e.target.dataset.cfield] = e.target.value;
+          });
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              complaintRows.push(createEmptyComplaint());
+              renderComplaints();
+              const last = complaintRows[complaintRows.length - 1];
+              const nextEl = container.querySelector(`input[data-cid="${last.id}"][data-cfield="text"]`);
+              if (nextEl) nextEl.focus();
+            }
+          });
+        });
+
+        container.querySelectorAll('.remove-complaint-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.removeCid;
+            complaintRows = complaintRows.filter((c) => c.id !== id);
+            if (complaintRows.length === 0) complaintRows = [createEmptyComplaint()];
+            renderComplaints();
+          });
+        });
+
+        lucide.createIcons();
       }
 
       function renderGenderButtons() {
@@ -1312,7 +1534,7 @@
         lucide.createIcons();
       }
 
-      function buildA4Html(rec) {
+      function buildA4Html(rec, isForPrint = false) {
         const ageLabel = rec.ageValue ? `${rec.ageValue} ${rec.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
         const medsHtml = (rec.medicines && rec.medicines.length)
           ? rec.medicines.map((m, i) => `
@@ -1326,9 +1548,14 @@
             `).join('')
           : `<tr><td colspan="5" class="py-6 text-center text-slate-400">No medicines prescribed</td></tr>`;
 
-        return `
-          <div class="text-slate-900">
-            <div class="flex justify-between items-start gap-6 pb-4 border-b-[3px] border-tealx-600">
+        const headerHtml = clinic.hideHeaderOnPrint
+          ? (isForPrint
+              ? `<div style="height: 36mm;"></div>`
+              : `<div class="h-24 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-center px-4">
+                   <div class="text-xs font-bold text-slate-600">Header Hidden for Pre-Printed Clinic Letterhead</div>
+                   <div class="text-[11px] text-slate-400 mt-0.5">Clean 36mm blank top margin will be left when printing on A4 paper</div>
+                 </div>`)
+          : `<div class="flex justify-between items-start gap-6 pb-4 border-b-[3px] border-tealx-600">
               <div>
                 <h1 class="font-serif text-2xl font-bold text-tealx-700">${esc(clinic.clinicName)}</h1>
                 ${clinic.address ? `<p class="text-xs text-slate-600 mt-1">${esc(clinic.address)}</p>` : ''}
@@ -1339,7 +1566,11 @@
                 ${clinic.qualification ? `<div class="text-xs font-semibold text-tealx-700">${esc(clinic.qualification)}</div>` : ''}
                 ${clinic.registrationNo ? `<div class="text-[11px] font-mono text-slate-500 mt-0.5">${esc(clinic.registrationNo)}</div>` : ''}
               </div>
-            </div>
+            </div>`;
+
+        return `
+          <div class="text-slate-900">
+            ${headerHtml}
 
             <div class="mt-4 flex justify-between items-center bg-tealx-50/70 border border-tealx-200 rounded-lg px-4 py-2 text-xs">
               <div><span class="uppercase tracking-wider text-slate-500 font-semibold">Prescription ID: </span><span class="font-mono font-bold text-tealx-900 text-sm">${esc(rec.rxId)}</span></div>
@@ -1419,14 +1650,27 @@
         `;
       }
 
+      function refreshPrintPreviewContent() {
+        if (!currentPreviewRecord) return;
+        document.getElementById('preview-paper-target').innerHTML = buildA4Html(currentPreviewRecord, false);
+        document.getElementById('print-sheet-container').innerHTML = buildA4Html(currentPreviewRecord, true);
+        const btn = document.getElementById('btn-toggle-print-header');
+        if (btn) {
+          btn.innerHTML = clinic.hideHeaderOnPrint
+            ? '<i data-lucide="eye" class="w-4 h-4"></i><span>Show Header</span>'
+            : '<i data-lucide="eye-off" class="w-4 h-4"></i><span>Hide Header</span>';
+          btn.className = clinic.hideHeaderOnPrint
+            ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition'
+            : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition';
+        }
+        lucide.createIcons();
+      }
+
       function openPrintPreview(record) {
         currentPreviewRecord = record;
-        const html = buildA4Html(record);
         document.getElementById('preview-meta-sub').textContent = `${record.rxId} · ${record.patientName} · ${formatDate(record.dateIso)}`;
-        document.getElementById('preview-paper-target').innerHTML = html;
-        document.getElementById('print-sheet-container').innerHTML = html;
+        refreshPrintPreviewContent();
         document.getElementById('print-preview-modal').classList.remove('hidden');
-        lucide.createIcons();
       }
 
       function closePrintPreview() {
@@ -1450,6 +1694,8 @@
         document.getElementById('vital-weight').value = '';
         document.getElementById('vital-pulse').value = '';
         document.getElementById('vital-spo2').value = '';
+        complaintRows = [createEmptyComplaint()];
+        renderComplaints();
         document.getElementById('rx-diagnosis').value = '';
         medicineRows = [createEmptyMed()];
         renderMedicines();
@@ -1484,7 +1730,10 @@
         document.getElementById('vital-weight').value = record.weight || '';
         document.getElementById('vital-pulse').value = record.pulse || '';
         document.getElementById('vital-spo2').value = record.spo2 || '';
-        document.getElementById('rx-diagnosis').value = record.diagnosis || '';
+        const parsedDiag = parseComplaintsAndNotes(record.diagnosis || '');
+        complaintRows = parsedDiag.complaints;
+        renderComplaints();
+        document.getElementById('rx-diagnosis').value = parsedDiag.notes;
         medicineRows = (record.medicines && record.medicines.length)
           ? record.medicines.map((m) => ({ id: uid(), name: m.name || '', dose: m.dose || '', timing: m.timing || '', duration: m.duration || '' }))
           : [createEmptyMed()];
@@ -1516,6 +1765,11 @@
           }))
           .filter((m) => m.name !== '');
 
+        const combinedDiagnosis = formatComplaintsAndNotes(
+          complaintRows,
+          document.getElementById('rx-diagnosis').value
+        );
+
         const now = Date.now();
         const isUpdating = editingId !== null;
         const payload = {
@@ -1532,7 +1786,7 @@
           weight: document.getElementById('vital-weight').value.trim(),
           pulse: document.getElementById('vital-pulse').value.trim(),
           spo2: document.getElementById('vital-spo2').value.trim(),
-          diagnosis: document.getElementById('rx-diagnosis').value.trim(),
+          diagnosis: combinedDiagnosis,
           medicines: cleanedMeds,
           updatedAt: now,
         };
@@ -1602,7 +1856,9 @@
 
       function autoGenerateRx(conditionOverride = null) {
         const diagEl = document.getElementById('rx-diagnosis');
-        const rawInput = (conditionOverride || diagEl.value || '').trim();
+        const complaintsText = complaintRows.map((c) => c.text.trim()).filter(Boolean).join(', ');
+        const combinedSymptoms = [complaintsText, diagEl.value.trim()].filter(Boolean).join(' ');
+        const rawInput = (conditionOverride || combinedSymptoms || '').trim();
         const normalized = rawInput.toLowerCase();
         const pediatric = isPediatricPatient();
 
@@ -1666,15 +1922,36 @@
           }
         });
         document.getElementById('btn-auto-generate-rx').addEventListener('click', () => autoGenerateRx(null));
+        document.getElementById('btn-add-complaint').addEventListener('click', () => {
+          complaintRows.push(createEmptyComplaint());
+          renderComplaints();
+          const last = complaintRows[complaintRows.length - 1];
+          const el = document.querySelector(`input[data-cid="${last.id}"][data-cfield="text"]`);
+          if (el) el.focus();
+        });
         document.getElementById('patient-age').addEventListener('input', updateAutoGenLabel);
         document.getElementById('patient-age-unit').addEventListener('change', updateAutoGenLabel);
 
         backfillSavedMedsFromRecords();
         renderClinicHeader();
+        renderQuickComplaints();
         renderQuickPresets();
         renderSavedMedsChips();
         renderFilterPills();
         resetForm(true);
+
+        // Hide / Show Workspace Header buttons
+        document.getElementById('btn-hide-header').addEventListener('click', () => {
+          clinic.hideWorkspaceHeader = true;
+          saveClinicStorage();
+          renderClinicHeader();
+          showToast('Header hidden — click "Show Header" anytime to restore');
+        });
+        document.getElementById('btn-show-header').addEventListener('click', () => {
+          clinic.hideWorkspaceHeader = false;
+          saveClinicStorage();
+          renderClinicHeader();
+        });
 
         // Gender buttons
         document.querySelectorAll('.gender-btn').forEach((btn) => {
@@ -1734,10 +2011,13 @@
           document.getElementById('cf-reg-no').value = clinic.registrationNo;
           document.getElementById('cf-contact').value = clinic.contactNumber;
           document.getElementById('cf-address').value = clinic.address;
+          document.getElementById('cf-hide-print-header').checked = Boolean(clinic.hideHeaderOnPrint);
+          document.getElementById('cf-hide-screen-header').checked = Boolean(clinic.hideWorkspaceHeader);
           document.getElementById('clinic-modal').classList.remove('hidden');
         };
         const closeClinic = () => document.getElementById('clinic-modal').classList.add('hidden');
         document.getElementById('btn-open-clinic-modal').addEventListener('click', openClinic);
+        document.getElementById('btn-open-clinic-modal-mini').addEventListener('click', openClinic);
         document.getElementById('btn-close-clinic-modal').addEventListener('click', closeClinic);
         document.getElementById('btn-cancel-clinic-modal').addEventListener('click', closeClinic);
         document.getElementById('clinic-form').addEventListener('submit', (e) => {
@@ -1749,18 +2029,27 @@
             registrationNo: document.getElementById('cf-reg-no').value.trim(),
             contactNumber: document.getElementById('cf-contact').value.trim(),
             address: document.getElementById('cf-address').value.trim(),
+            hideHeaderOnPrint: document.getElementById('cf-hide-print-header').checked,
+            hideWorkspaceHeader: document.getElementById('cf-hide-screen-header').checked,
           };
           saveClinicStorage();
           renderClinicHeader();
           closeClinic();
-          showToast('Clinic letterhead updated');
+          showToast('Clinic settings updated');
         });
 
         // Print Preview Modal
         document.getElementById('btn-close-preview').addEventListener('click', closePrintPreview);
+        document.getElementById('btn-toggle-print-header').addEventListener('click', () => {
+          clinic.hideHeaderOnPrint = !clinic.hideHeaderOnPrint;
+          saveClinicStorage();
+          renderClinicHeader();
+          refreshPrintPreviewContent();
+          showToast(clinic.hideHeaderOnPrint ? 'Print header hidden (pre-printed pad mode)' : 'Print header shown');
+        });
         document.getElementById('btn-print-now').addEventListener('click', () => {
           if (currentPreviewRecord) {
-            document.getElementById('print-sheet-container').innerHTML = buildA4Html(currentPreviewRecord);
+            document.getElementById('print-sheet-container').innerHTML = buildA4Html(currentPreviewRecord, true);
           }
           window.print();
         });

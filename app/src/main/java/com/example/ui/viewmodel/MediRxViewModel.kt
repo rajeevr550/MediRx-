@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.local.MediRxDatabase
 import com.example.data.model.AgeUnit
 import com.example.data.model.ClinicProfile
+import com.example.data.model.ComplaintItem
 import com.example.data.model.Gender
 import com.example.data.model.MedicineItem
 import com.example.data.model.PrescriptionRecord
+import com.example.data.model.RxCatalog
 import com.example.data.model.SavedMedicine
 import com.example.data.repository.ClinicRepository
 import com.example.util.RxPrintHelper
@@ -53,6 +55,7 @@ data class RxFormState(
     val weight: String = "",
     val pulse: String = "",
     val spo2: String = "",
+    val complaints: List<ComplaintItem> = listOf(ComplaintItem()),
     val diagnosis: String = "",
     val medicines: List<MedicineItem> = listOf(MedicineItem()),
 ) {
@@ -173,6 +176,25 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun toggleWorkspaceHeader() {
+        val current = clinicProfile.value
+        val next = !current.hideWorkspaceHeader
+        viewModelScope.launch {
+            repository.saveClinicProfile(current.copy(hideWorkspaceHeader = next))
+        }
+    }
+
+    fun togglePrintHeader() {
+        val current = clinicProfile.value
+        val next = !current.hideHeaderOnPrint
+        viewModelScope.launch {
+            repository.saveClinicProfile(current.copy(hideHeaderOnPrint = next))
+            _snackbarEvents.tryEmit(
+                if (next) "Letterhead hidden for pre-printed pad" else "Clinic letterhead enabled on print"
+            )
+        }
+    }
+
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
     }
@@ -205,6 +227,38 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
     fun updatePulse(value: String) = _formState.update { it.copy(pulse = value) }
     fun updateSpo2(value: String) = _formState.update { it.copy(spo2 = value) }
     fun updateDiagnosis(value: String) = _formState.update { it.copy(diagnosis = value) }
+
+    fun addComplaintRow() {
+        _formState.update { state ->
+            state.copy(complaints = state.complaints + ComplaintItem())
+        }
+    }
+
+    fun removeComplaintRow(id: String) {
+        _formState.update { state ->
+            val remaining = state.complaints.filterNot { it.id == id }
+            state.copy(complaints = remaining.ifEmpty { listOf(ComplaintItem()) })
+        }
+    }
+
+    fun updateComplaint(id: String, transform: (ComplaintItem) -> ComplaintItem) {
+        _formState.update { state ->
+            state.copy(
+                complaints = state.complaints.map { item ->
+                    if (item.id == id) transform(item) else item
+                }
+            )
+        }
+    }
+
+    fun addQuickComplaint(label: String) {
+        _formState.update { state ->
+            val alreadyExists = state.complaints.any { it.text.equals(label, ignoreCase = true) }
+            if (alreadyExists) return@update state
+            val filled = state.complaints.filter { it.text.isNotBlank() }
+            state.copy(complaints = filled + ComplaintItem(text = label))
+        }
+    }
 
     fun addMedicineRow() {
         val currentMeds = _formState.value.medicines.filter { it.name.trim().length >= 2 }
@@ -262,6 +316,14 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
 
     fun autoGeneratePrescription(conditionOverride: String? = null) {
         val current = _formState.value
+        val combinedSymptoms = buildString {
+            val complaintTexts = current.complaints.map { it.text.trim() }.filter { it.isNotEmpty() }
+            if (complaintTexts.isNotEmpty()) append(complaintTexts.joinToString(", "))
+            if (current.diagnosis.isNotBlank()) {
+                if (isNotEmpty()) append(". ")
+                append(current.diagnosis.trim())
+            }
+        }
         val result = if (conditionOverride != null) {
             com.example.data.model.RxAutoGenerator.generateForCondition(
                 conditionLabel = conditionOverride,
@@ -272,7 +334,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             )
         } else {
             com.example.data.model.RxAutoGenerator.generate(
-                diagnosisInput = current.diagnosis,
+                diagnosisInput = combinedSymptoms,
                 ageValue = current.ageValue,
                 ageUnit = current.ageUnit,
                 bloodPressure = current.bloodPressure,
@@ -281,12 +343,17 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         }
 
         _formState.update { state ->
+            val hasAnyComplaint = state.complaints.any { it.text.isNotBlank() }
+            val updatedDiagnosis = when {
+                conditionOverride != null && !hasAnyComplaint -> result.suggestedDiagnosis
+                state.diagnosis.isBlank() && !hasAnyComplaint -> result.suggestedDiagnosis
+                result.suggestedDiagnosis.contains("Low SpO2") && !state.diagnosis.contains("Low SpO2") ->
+                    if (state.diagnosis.isBlank()) "Low SpO2 (${current.spo2}) recorded — advise urgent evaluation & monitoring."
+                    else "${state.diagnosis.trim()}\nNote: Low SpO2 (${current.spo2}) recorded — advise urgent evaluation."
+                else -> state.diagnosis
+            }
             state.copy(
-                diagnosis = if (conditionOverride != null || state.diagnosis.isBlank()) {
-                    result.suggestedDiagnosis
-                } else {
-                    result.suggestedDiagnosis
-                },
+                diagnosis = updatedDiagnosis,
                 medicines = result.medicines.ifEmpty { listOf(MedicineItem()) },
             )
         }
@@ -339,7 +406,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             weight = current.weight.trim(),
             pulse = current.pulse.trim(),
             spo2 = current.spo2.trim(),
-            diagnosis = current.diagnosis.trim(),
+            diagnosis = RxCatalog.formatComplaintsAndNotes(current.complaints, current.diagnosis),
             medicines = cleanedMedicines,
             createdAtMillis = current.editingCreatedAtMillis,
             updatedAtMillis = System.currentTimeMillis(),
@@ -351,6 +418,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             _formState.value = RxFormState(
                 rxId = nextId,
                 dateIso = RxPrintHelper.todayIso(),
+                complaints = listOf(ComplaintItem()),
                 medicines = listOf(MedicineItem()),
             )
             _snackbarEvents.tryEmit(
@@ -369,6 +437,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             _formState.value = RxFormState(
                 rxId = nextId,
                 dateIso = RxPrintHelper.todayIso(),
+                complaints = listOf(ComplaintItem()),
                 medicines = listOf(MedicineItem()),
             )
             _snackbarEvents.tryEmit("Form cleared — ready for new prescription")
@@ -376,6 +445,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun editRecord(record: PrescriptionRecord) {
+        val (parsedComplaints, parsedNotes) = RxCatalog.parseComplaintsAndNotes(record.diagnosis)
         _formState.value = RxFormState(
             editingLocalId = record.localId,
             editingCreatedAtMillis = record.createdAtMillis,
@@ -392,7 +462,8 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             weight = record.weight,
             pulse = record.pulse,
             spo2 = record.spo2,
-            diagnosis = record.diagnosis,
+            complaints = parsedComplaints,
+            diagnosis = parsedNotes,
             medicines = record.medicines.ifEmpty { listOf(MedicineItem()) },
         )
         _activeTab.value = MediRxTab.RX_BUILDER
@@ -405,6 +476,8 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             val copiedMedicines = record.medicines.map { med ->
                 med.copy(id = UUID.randomUUID().toString())
             }.ifEmpty { listOf(MedicineItem()) }
+            val (parsedComplaints, parsedNotes) = RxCatalog.parseComplaintsAndNotes(record.diagnosis)
+            val copiedComplaints = parsedComplaints.map { it.copy(id = UUID.randomUUID().toString()) }
 
             _formState.value = RxFormState(
                 editingLocalId = null,
@@ -422,7 +495,8 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 weight = record.weight,
                 pulse = record.pulse,
                 spo2 = record.spo2,
-                diagnosis = record.diagnosis,
+                complaints = copiedComplaints,
+                diagnosis = parsedNotes,
                 medicines = copiedMedicines,
             )
             _activeTab.value = MediRxTab.RX_BUILDER
