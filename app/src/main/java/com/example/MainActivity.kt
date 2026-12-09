@@ -97,6 +97,7 @@ fun MediRxApp(
             clinicProfile = clinicProfile,
             record = currentPreview,
             onTogglePrintHeader = viewModel::togglePrintHeader,
+            onTogglePrintFooter = viewModel::togglePrintFooter,
             onClose = viewModel::closePrintPreview,
             onPrintError = { err ->
                 coroutineScope.launch { snackbarHostState.showSnackbar(err) }

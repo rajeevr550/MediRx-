@@ -190,7 +190,18 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             repository.saveClinicProfile(current.copy(hideHeaderOnPrint = next))
             _snackbarEvents.tryEmit(
-                if (next) "Letterhead hidden for pre-printed pad" else "Clinic letterhead enabled on print"
+                if (next) "Header hidden for pre-printed pad" else "Clinic header enabled on print"
+            )
+        }
+    }
+
+    fun togglePrintFooter() {
+        val current = clinicProfile.value
+        val next = !current.hideFooterOnPrint
+        viewModelScope.launch {
+            repository.saveClinicProfile(current.copy(hideFooterOnPrint = next))
+            _snackbarEvents.tryEmit(
+                if (next) "Footer hidden on print" else "Doctor signature footer enabled on print"
             )
         }
     }

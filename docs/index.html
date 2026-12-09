@@ -525,6 +525,14 @@
           <div class="border-t border-slate-200"></div>
           <label class="flex items-start justify-between gap-3 cursor-pointer">
             <div>
+              <div class="text-xs font-bold text-slate-800">Hide Footer on Print</div>
+              <div class="text-[11px] text-slate-500">Hides bottom disclaimer &amp; doctor signature block on printed A4 sheets</div>
+            </div>
+            <input type="checkbox" id="cf-hide-print-footer" class="mt-0.5 w-4 h-4 accent-tealx-600 rounded cursor-pointer" />
+          </label>
+          <div class="border-t border-slate-200"></div>
+          <label class="flex items-start justify-between gap-3 cursor-pointer">
+            <div>
               <div class="text-xs font-bold text-slate-800">Hide Header on Screen</div>
               <div class="text-[11px] text-slate-500">Collapses the top clinic header banner for more workspace</div>
             </div>
@@ -554,7 +562,12 @@
           <button type="button" id="btn-toggle-print-header"
             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition">
             <i data-lucide="eye-off" class="w-4 h-4"></i>
-            <span id="toggle-print-header-label">Hide Header</span>
+            <span>Hide Header</span>
+          </button>
+          <button type="button" id="btn-toggle-print-footer"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition">
+            <i data-lucide="eye-off" class="w-4 h-4"></i>
+            <span>Hide Footer</span>
           </button>
           <button type="button" id="btn-print-now"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
@@ -592,6 +605,7 @@
         address: '204 Health Plaza, Park Avenue, Central District',
         contactNumber: '+1 (555) 234-8910',
         hideHeaderOnPrint: false,
+        hideFooterOnPrint: false,
         hideWorkspaceHeader: false,
       };
 
@@ -1635,17 +1649,24 @@
               <tbody>${medsHtml}</tbody>
             </table>
 
-            <div class="mt-14 pt-5 border-t border-slate-200 flex justify-between items-end">
-              <div class="text-[10.5px] text-slate-500 max-w-xs">
-                Generated digitally via MediRx Pro.<br />
-                Please carry this prescription during your next follow-up visit.
-              </div>
-              <div class="text-right min-w-[190px]">
-                <div class="border-t border-slate-900 pt-1.5 text-xs font-bold text-slate-900">${esc(clinic.doctorName)}</div>
-                ${clinic.qualification ? `<div class="text-[10.5px] text-slate-600">${esc(clinic.qualification)}</div>` : ''}
-                ${clinic.registrationNo ? `<div class="text-[10px] font-mono text-slate-500">${esc(clinic.registrationNo)}</div>` : ''}
-              </div>
-            </div>
+            ${clinic.hideFooterOnPrint
+              ? (isForPrint
+                  ? ''
+                  : `<div class="mt-10 py-3 px-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-center">
+                       <div class="text-xs font-bold text-slate-600">Footer Hidden on Print</div>
+                       <div class="text-[11px] text-slate-400">Disclaimer &amp; signature block will be omitted on printed A4 paper</div>
+                     </div>`)
+              : `<div class="mt-14 pt-5 border-t border-slate-200 flex justify-between items-end">
+                  <div class="text-[10.5px] text-slate-500 max-w-xs">
+                    Generated digitally via MediRx Pro.<br />
+                    Please carry this prescription during your next follow-up visit.
+                  </div>
+                  <div class="text-right min-w-[190px]">
+                    <div class="border-t border-slate-900 pt-1.5 text-xs font-bold text-slate-900">${esc(clinic.doctorName)}</div>
+                    ${clinic.qualification ? `<div class="text-[10.5px] text-slate-600">${esc(clinic.qualification)}</div>` : ''}
+                    ${clinic.registrationNo ? `<div class="text-[10px] font-mono text-slate-500">${esc(clinic.registrationNo)}</div>` : ''}
+                  </div>
+                </div>`}
           </div>
         `;
       }
@@ -1654,12 +1675,21 @@
         if (!currentPreviewRecord) return;
         document.getElementById('preview-paper-target').innerHTML = buildA4Html(currentPreviewRecord, false);
         document.getElementById('print-sheet-container').innerHTML = buildA4Html(currentPreviewRecord, true);
-        const btn = document.getElementById('btn-toggle-print-header');
-        if (btn) {
-          btn.innerHTML = clinic.hideHeaderOnPrint
+        const btnHeader = document.getElementById('btn-toggle-print-header');
+        if (btnHeader) {
+          btnHeader.innerHTML = clinic.hideHeaderOnPrint
             ? '<i data-lucide="eye" class="w-4 h-4"></i><span>Show Header</span>'
             : '<i data-lucide="eye-off" class="w-4 h-4"></i><span>Hide Header</span>';
-          btn.className = clinic.hideHeaderOnPrint
+          btnHeader.className = clinic.hideHeaderOnPrint
+            ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition'
+            : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition';
+        }
+        const btnFooter = document.getElementById('btn-toggle-print-footer');
+        if (btnFooter) {
+          btnFooter.innerHTML = clinic.hideFooterOnPrint
+            ? '<i data-lucide="eye" class="w-4 h-4"></i><span>Show Footer</span>'
+            : '<i data-lucide="eye-off" class="w-4 h-4"></i><span>Hide Footer</span>';
+          btnFooter.className = clinic.hideFooterOnPrint
             ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition'
             : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition';
         }
@@ -2012,6 +2042,7 @@
           document.getElementById('cf-contact').value = clinic.contactNumber;
           document.getElementById('cf-address').value = clinic.address;
           document.getElementById('cf-hide-print-header').checked = Boolean(clinic.hideHeaderOnPrint);
+          document.getElementById('cf-hide-print-footer').checked = Boolean(clinic.hideFooterOnPrint);
           document.getElementById('cf-hide-screen-header').checked = Boolean(clinic.hideWorkspaceHeader);
           document.getElementById('clinic-modal').classList.remove('hidden');
         };
@@ -2030,6 +2061,7 @@
             contactNumber: document.getElementById('cf-contact').value.trim(),
             address: document.getElementById('cf-address').value.trim(),
             hideHeaderOnPrint: document.getElementById('cf-hide-print-header').checked,
+            hideFooterOnPrint: document.getElementById('cf-hide-print-footer').checked,
             hideWorkspaceHeader: document.getElementById('cf-hide-screen-header').checked,
           };
           saveClinicStorage();
@@ -2046,6 +2078,12 @@
           renderClinicHeader();
           refreshPrintPreviewContent();
           showToast(clinic.hideHeaderOnPrint ? 'Print header hidden (pre-printed pad mode)' : 'Print header shown');
+        });
+        document.getElementById('btn-toggle-print-footer').addEventListener('click', () => {
+          clinic.hideFooterOnPrint = !clinic.hideFooterOnPrint;
+          saveClinicStorage();
+          refreshPrintPreviewContent();
+          showToast(clinic.hideFooterOnPrint ? 'Print footer hidden' : 'Print footer shown');
         });
         document.getElementById('btn-print-now').addEventListener('click', () => {
           if (currentPreviewRecord) {

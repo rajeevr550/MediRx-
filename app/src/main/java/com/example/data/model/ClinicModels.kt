@@ -10,6 +10,7 @@ data class ClinicProfile(
     val address: String = "204 Health Plaza, Park Avenue, Central District",
     val contactNumber: String = "+1 (555) 234-8910",
     val hideHeaderOnPrint: Boolean = false,
+    val hideFooterOnPrint: Boolean = false,
     val hideWorkspaceHeader: Boolean = false,
 )
 

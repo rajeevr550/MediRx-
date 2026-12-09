@@ -28,8 +28,8 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,6 +67,7 @@ fun RxPrintPreviewScreen(
     clinicProfile: ClinicProfile,
     record: PrescriptionRecord,
     onTogglePrintHeader: () -> Unit,
+    onTogglePrintFooter: () -> Unit,
     onClose: () -> Unit,
     onPrintError: (String) -> Unit,
 ) {
@@ -104,21 +105,6 @@ fun RxPrintPreviewScreen(
                     }
                 },
                 actions = {
-                    TextButton(
-                        onClick = onTogglePrintHeader,
-                        modifier = Modifier.testTag("toggle_preview_header_button"),
-                    ) {
-                        Icon(
-                            imageVector = if (clinicProfile.hideHeaderOnPrint) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = if (clinicProfile.hideHeaderOnPrint) "Show Header" else "Hide Header",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
                     IconButton(
                         onClick = {
                             RxPrintHelper.sharePrescriptionSummary(context, clinicProfile, record)
@@ -180,14 +166,61 @@ fun RxPrintPreviewScreen(
             }
         },
     ) { innerPadding ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            contentAlignment = Alignment.TopCenter,
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Print Layout Quick Toggles (Header & Footer visibility)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 680.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = clinicProfile.hideHeaderOnPrint,
+                    onClick = onTogglePrintHeader,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (clinicProfile.hideHeaderOnPrint) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = if (clinicProfile.hideHeaderOnPrint) "Header Hidden" else "Hide Header",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    },
+                    modifier = Modifier.testTag("toggle_preview_header_button"),
+                )
+                FilterChip(
+                    selected = clinicProfile.hideFooterOnPrint,
+                    onClick = onTogglePrintFooter,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = if (clinicProfile.hideFooterOnPrint) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = if (clinicProfile.hideFooterOnPrint) "Footer Hidden" else "Hide Footer",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    },
+                    modifier = Modifier.testTag("toggle_preview_footer_button"),
+                )
+            }
+
             // Crisp Paper-White A4 Prescription Sheet Preview
             Surface(
                 modifier = Modifier
@@ -533,44 +566,67 @@ fun RxPrintPreviewScreen(
 
                     Spacer(modifier = Modifier.height(34.dp))
 
-                    // 7. Doctor Signature Footer
-                    HorizontalDivider(color = HairlineSlate)
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        Text(
-                            text = "Generated digitally via MediRx Pro.\nBring this prescription on follow-up.",
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp),
-                            color = MutedSlate,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            modifier = Modifier.widthIn(min = 140.dp),
+                    // 7. Doctor Signature Footer (optional)
+                    if (clinicProfile.hideFooterOnPrint) {
+                        Surface(
+                            color = Color(0xFFF8FAFA),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, HairlineSlate),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Spacer(modifier = Modifier.height(18.dp))
                             Box(
                                 modifier = Modifier
-                                    .width(140.dp)
-                                    .height(1.2.dp)
-                                    .background(InkCharcoal)
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = clinicProfile.doctorName,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = InkCharcoal,
-                            )
-                            if (clinicProfile.registrationNo.isNotBlank()) {
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp, horizontal = 12.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
                                 Text(
-                                    text = clinicProfile.registrationNo,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    text = "Footer Hidden on Print (Omitted on A4 sheet)",
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = MutedSlate,
+                                    textAlign = TextAlign.Center,
                                 )
+                            }
+                        }
+                    } else {
+                        HorizontalDivider(color = HairlineSlate)
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            Text(
+                                text = "Generated digitally via MediRx Pro.\nBring this prescription on follow-up.",
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp),
+                                color = MutedSlate,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                modifier = Modifier.widthIn(min = 140.dp),
+                            ) {
+                                Spacer(modifier = Modifier.height(18.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .width(140.dp)
+                                        .height(1.2.dp)
+                                        .background(InkCharcoal)
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = clinicProfile.doctorName,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = InkCharcoal,
+                                )
+                                if (clinicProfile.registrationNo.isNotBlank()) {
+                                    Text(
+                                        text = clinicProfile.registrationNo,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                        color = MutedSlate,
+                                    )
+                                }
                             }
                         }
                     }

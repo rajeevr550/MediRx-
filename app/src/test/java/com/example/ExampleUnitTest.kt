@@ -190,5 +190,38 @@ class ExampleUnitTest {
         assertTrue(html.contains("RX-2026-002"))
         assertTrue(html.contains("Priya Verma"))
     }
+
+    @Test
+    fun a4HtmlOmitsFooterWhenHideFooterOnPrintEnabled() {
+        val clinic = ClinicProfile(
+            clinicName = "Greenleaf Clinic",
+            doctorName = "Dr. Patel",
+            hideFooterOnPrint = true,
+        )
+        val record = PrescriptionRecord(
+            localId = 1L,
+            rxId = "RX-2026-003",
+            dateIso = "2026-12-09",
+            patientName = "Amit Singh",
+            ageValue = "35",
+            ageUnit = AgeUnit.YEARS,
+            gender = Gender.MALE,
+            phone = "",
+            address = "",
+            bloodPressure = "",
+            weight = "",
+            pulse = "",
+            spo2 = "",
+            diagnosis = "• Cough",
+            medicines = emptyList(),
+            createdAtMillis = 1L,
+            updatedAtMillis = 1L,
+        )
+        val html = RxPrintHelper.buildA4PrescriptionHtml(clinic, record)
+        assertFalse(html.contains("Generated digitally via MediRx Pro"))
+        assertFalse(html.contains("class=\"footer\""))
+        assertTrue(html.contains("Greenleaf Clinic"))
+        assertTrue(html.contains("RX-2026-003"))
+    }
 }
 

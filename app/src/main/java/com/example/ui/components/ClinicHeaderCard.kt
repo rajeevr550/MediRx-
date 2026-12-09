@@ -348,6 +348,7 @@ fun ClinicProfileEditorSheet(
     var address by remember(currentProfile) { mutableStateOf(currentProfile.address) }
     var contactNumber by remember(currentProfile) { mutableStateOf(currentProfile.contactNumber) }
     var hideHeaderOnPrint by remember(currentProfile) { mutableStateOf(currentProfile.hideHeaderOnPrint) }
+    var hideFooterOnPrint by remember(currentProfile) { mutableStateOf(currentProfile.hideFooterOnPrint) }
     var hideWorkspaceHeader by remember(currentProfile) { mutableStateOf(currentProfile.hideWorkspaceHeader) }
 
     ModalBottomSheet(
@@ -489,6 +490,31 @@ fun ClinicProfileEditorSheet(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
+                                text = "Hide Footer on Print",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = "Hide bottom disclaimer & signature block for pre-printed pads",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = hideFooterOnPrint,
+                            onCheckedChange = { hideFooterOnPrint = it },
+                            modifier = Modifier.testTag("switch_hide_print_footer"),
+                        )
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
                                 text = "Hide Header on Screen",
                                 style = MaterialTheme.typography.titleSmall,
                             )
@@ -532,6 +558,7 @@ fun ClinicProfileEditorSheet(
                                 address = address.trim(),
                                 contactNumber = contactNumber.trim(),
                                 hideHeaderOnPrint = hideHeaderOnPrint,
+                                hideFooterOnPrint = hideFooterOnPrint,
                                 hideWorkspaceHeader = hideWorkspaceHeader,
                             )
                         )

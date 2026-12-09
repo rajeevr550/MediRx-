@@ -172,6 +172,24 @@ object RxPrintHelper {
             """.trimIndent()
         }
 
+        val footerHtml = if (clinic.hideFooterOnPrint) {
+            ""
+        } else {
+            """
+            <div class="footer">
+              <div class="footer-note">
+                Generated digitally via MediRx Pro.<br/>
+                Please bring this prescription on your next follow-up visit.
+              </div>
+              <div class="sig-block">
+                <div class="sig-line">${escapeHtml(clinic.doctorName)}</div>
+                <div class="sig-sub">${escapeHtml(clinic.qualification)}</div>
+                <div class="sig-sub">${escapeHtml(clinic.registrationNo)}</div>
+              </div>
+            </div>
+            """.trimIndent()
+        }
+
         return """
         <!DOCTYPE html>
         <html>
@@ -423,17 +441,7 @@ object RxPrintHelper {
             </tbody>
           </table>
 
-          <div class="footer">
-            <div class="footer-note">
-              Generated digitally via MediRx Pro.<br/>
-              Please bring this prescription on your next follow-up visit.
-            </div>
-            <div class="sig-block">
-              <div class="sig-line">${escapeHtml(clinic.doctorName)}</div>
-              <div class="sig-sub">${escapeHtml(clinic.qualification)}</div>
-              <div class="sig-sub">${escapeHtml(clinic.registrationNo)}</div>
-            </div>
-          </div>
+          $footerHtml
         </body>
         </html>
         """.trimIndent()
