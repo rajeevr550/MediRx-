@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -61,7 +64,7 @@ import com.example.ui.theme.SourceSerifFontFamily
 import com.example.ui.theme.SurgicalTeal
 import com.example.util.RxPrintHelper
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RxPrintPreviewScreen(
     clinicProfile: ClinicProfile,
@@ -133,8 +136,35 @@ fun RxPrintPreviewScreen(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
                 ) {
+                    Button(
+                        onClick = {
+                            RxPrintHelper.openWhatsAppRxShare(
+                                context = context,
+                                clinic = clinicProfile,
+                                record = record,
+                                onError = onPrintError,
+                            )
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF15803D),
+                            contentColor = Color.White,
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .widthIn(max = 300.dp)
+                            .height(52.dp)
+                            .testTag("whatsapp_share_preview_button"),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.send_whatsapp_rx),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                        )
+                    }
+
                     Button(
                         onClick = {
                             RxPrintHelper.printPrescriptionA4(
@@ -145,8 +175,8 @@ fun RxPrintPreviewScreen(
                             )
                         },
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .widthIn(max = 520.dp)
+                            .weight(1f)
+                            .widthIn(max = 300.dp)
                             .height(52.dp)
                             .testTag("launch_a4_print_button"),
                         shape = RoundedCornerShape(14.dp),
@@ -156,10 +186,11 @@ fun RxPrintPreviewScreen(
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.print_rx_pdf),
                             style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
                         )
                     }
                 }
@@ -425,6 +456,49 @@ fun RxPrintPreviewScreen(
                         }
                     }
 
+                    // 5b. Advised Investigations / Lab Tests
+                    if (record.labTests.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Surface(
+                            color = Color(0xFFF0F9FF),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, Color(0xFFBAE6FD)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("preview_lab_tests_card"),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.advised_labs_title),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Color(0xFF0369A1),
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    record.labTests.forEach { testName ->
+                                        Surface(
+                                            color = Color(0xFFE0F2FE),
+                                            shape = RoundedCornerShape(6.dp),
+                                            border = BorderStroke(1.dp, Color(0xFF7DD3FC)),
+                                        ) {
+                                            Text(
+                                                text = testName,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                                color = Color(0xFF0C4A6E),
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(18.dp))
 
                     // 6. Rx Symbol + Prescribed Medicines Table
@@ -521,14 +595,28 @@ fun RxPrintPreviewScreen(
                                     color = MutedSlate,
                                     modifier = Modifier.width(22.dp),
                                 )
-                                Text(
-                                    text = med.name,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = InkCharcoal,
+                                Column(
                                     modifier = Modifier
                                         .weight(1.7f)
                                         .padding(end = 6.dp),
-                                )
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = med.name,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = InkCharcoal,
+                                    )
+                                    if (med.hindiInstruction.isNotBlank()) {
+                                        Text(
+                                            text = med.hindiInstruction,
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontSize = 11.5.sp,
+                                                fontWeight = FontWeight.Medium,
+                                            ),
+                                            color = SurgicalTeal,
+                                        )
+                                    }
+                                }
                                 Column(
                                     modifier = Modifier
                                         .weight(1.2f)
@@ -564,7 +652,38 @@ fun RxPrintPreviewScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(34.dp))
+                    if (record.followUpDateIso.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Surface(
+                            color = Color(0xFFF0FDFA),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, SurgicalTeal.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("preview_followup_banner"),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "NEXT VISIT / FOLLOW-UP DATE",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = SurgicalTeal,
+                                )
+                                Text(
+                                    text = RxPrintHelper.formatDisplayDate(record.followUpDateIso),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = InkCharcoal,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
 
                     // 7. Doctor Signature Footer (optional)
                     if (clinicProfile.hideFooterOnPrint) {

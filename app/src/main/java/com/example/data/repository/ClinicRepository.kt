@@ -59,6 +59,7 @@ class ClinicRepository(private val clinicDao: ClinicDao) {
                 defaultDoseFrequency = med.doseFrequency.trim().ifBlank { existing?.defaultDoseFrequency ?: "1-0-1 (BD)" },
                 defaultTiming = med.timingInstructions.trim().ifBlank { existing?.defaultTiming ?: "After Food" },
                 defaultDuration = med.duration.trim().ifBlank { existing?.defaultDuration ?: "5 Days" },
+                defaultHindiInstruction = med.hindiInstruction.trim().ifBlank { existing?.defaultHindiInstruction ?: "" },
                 usageCount = (existing?.usageCount ?: 0) + 1,
                 lastUsedMillis = timestampMillis,
             )
@@ -83,6 +84,7 @@ class ClinicRepository(private val clinicDao: ClinicDao) {
                             defaultDoseFrequency = med.doseFrequency.trim().ifBlank { "1-0-1 (BD)" },
                             defaultTiming = med.timingInstructions.trim().ifBlank { "After Food" },
                             defaultDuration = med.duration.trim().ifBlank { "5 Days" },
+                            defaultHindiInstruction = med.hindiInstruction.trim(),
                             usageCount = 1,
                             lastUsedMillis = entity.updatedAtMillis,
                         )

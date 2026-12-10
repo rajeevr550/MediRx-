@@ -2,6 +2,7 @@ package com.example.util
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.WebResourceRequest
@@ -9,7 +10,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.example.data.model.ClinicProfile
 import com.example.data.model.PrescriptionRecord
+import java.net.URLEncoder
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -17,6 +20,20 @@ object RxPrintHelper {
 
     fun todayIso(): String =
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+
+    fun addDaysToIso(baseIso: String, days: Int): String {
+        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val baseDate = try {
+            if (baseIso.isNotBlank()) parser.parse(baseIso) else null
+        } catch (_: Exception) {
+            null
+        } ?: Date()
+        val cal = Calendar.getInstance().apply {
+            time = baseDate
+            add(Calendar.DAY_OF_YEAR, days)
+        }
+        return parser.format(cal.time)
+    }
 
     fun formatDisplayDate(isoDate: String): String {
         return try {
@@ -66,45 +83,93 @@ object RxPrintHelper {
         }
     }
 
+    fun buildWhatsAppRxSummary(
+        clinic: ClinicProfile,
+        record: PrescriptionRecord,
+    ): String = buildString {
+        appendLine("*${clinic.clinicName}*")
+        append(clinic.doctorName)
+        if (clinic.qualification.isNotBlank()) append(" (${clinic.qualification})")
+        appendLine()
+        if (clinic.contactNumber.isNotBlank()) appendLine("Tel: ${clinic.contactNumber}")
+        appendLine("------------------------")
+        appendLine("*Rx ID:* ${record.rxId}  |  *Date:* ${formatDisplayDate(record.dateIso)}")
+        appendLine("*Patient:* ${record.patientName} (${record.formattedAge}, ${record.gender.label})")
+        val vitals = buildList {
+            if (record.bloodPressure.isNotBlank()) add("BP: ${record.bloodPressure}")
+            if (record.weight.isNotBlank()) add("Wt: ${record.weight}")
+            if (record.pulse.isNotBlank()) add("Pulse: ${record.pulse}")
+            if (record.spo2.isNotBlank()) add("SpO2: ${record.spo2}")
+        }
+        if (vitals.isNotEmpty()) appendLine("*Vitals:* ${vitals.joinToString(" | ")}")
+        if (record.diagnosis.isNotBlank()) {
+            appendLine()
+            appendLine("*Diagnosis / Complaints:*")
+            appendLine(record.diagnosis)
+        }
+        if (record.labTests.isNotEmpty()) {
+            appendLine()
+            appendLine("*🔬 Advised Investigations / Lab Tests:*")
+            appendLine(record.labTests.joinToString(", "))
+        }
+        appendLine()
+        appendLine("*℞ Prescribed Medicines:*")
+        if (record.medicines.isEmpty()) {
+            appendLine("  (No medicines listed)")
+        } else {
+            record.medicines.forEachIndexed { index, med ->
+                val details = listOf(med.doseFrequency, med.timingInstructions, med.duration)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" • ")
+                appendLine("${index + 1}. *${med.name}*")
+                if (details.isNotBlank()) appendLine("   $details")
+                if (med.hindiInstruction.isNotBlank()) appendLine("   _${med.hindiInstruction.trim()}_")
+            }
+        }
+        if (record.followUpDateIso.isNotBlank()) {
+            appendLine()
+            appendLine("*Next Follow-up Visit:* ${formatDisplayDate(record.followUpDateIso)}")
+        }
+    }.trimEnd()
+
+    fun buildWhatsAppShareUrl(phone: String, message: String): String {
+        val encodedText = URLEncoder.encode(message, "UTF-8").replace("+", "%20")
+        val digits = phone.replace(Regex("\\D"), "")
+        val targetPhone = when {
+            digits.length == 10 -> "91$digits"
+            digits.length == 11 && digits.startsWith("0") -> "91${digits.substring(1)}"
+            digits.length >= 11 -> digits
+            else -> ""
+        }
+        return if (targetPhone.isNotEmpty()) {
+            "https://wa.me/$targetPhone?text=$encodedText"
+        } else {
+            "https://wa.me/?text=$encodedText"
+        }
+    }
+
+    fun openWhatsAppRxShare(
+        context: Context,
+        clinic: ClinicProfile,
+        record: PrescriptionRecord,
+        onError: (String) -> Unit = {},
+    ) {
+        try {
+            val summary = buildWhatsAppRxSummary(clinic, record)
+            val url = buildWhatsAppShareUrl(record.phone, summary)
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onError(e.localizedMessage ?: "Unable to open WhatsApp share link.")
+        }
+    }
+
     fun sharePrescriptionSummary(
         context: Context,
         clinic: ClinicProfile,
         record: PrescriptionRecord,
     ) {
-        val text = buildString {
-            appendLine(clinic.clinicName.uppercase(Locale.US))
-            appendLine("${clinic.doctorName} (${clinic.qualification})")
-            if (clinic.registrationNo.isNotBlank()) appendLine(clinic.registrationNo)
-            if (clinic.contactNumber.isNotBlank()) appendLine("Tel: ${clinic.contactNumber}")
-            appendLine("--------------------------------")
-            appendLine("Rx ID: ${record.rxId} | Date: ${formatDisplayDate(record.dateIso)}")
-            appendLine("Patient: ${record.patientName} (${record.formattedAge}, ${record.gender.label})")
-            if (record.phone.isNotBlank()) appendLine("Phone: ${record.phone}")
-            val vitals = buildList {
-                if (record.bloodPressure.isNotBlank()) add("BP: ${record.bloodPressure}")
-                if (record.weight.isNotBlank()) add("Wt: ${record.weight}")
-                if (record.pulse.isNotBlank()) add("Pulse: ${record.pulse}")
-                if (record.spo2.isNotBlank()) add("SpO2: ${record.spo2}")
-            }
-            if (vitals.isNotEmpty()) appendLine("Vitals: ${vitals.joinToString(" | ")}")
-            if (record.diagnosis.isNotBlank()) {
-                appendLine()
-                appendLine("Diagnosis / Notes: ${record.diagnosis}")
-            }
-            appendLine()
-            appendLine("Rx Medicines:")
-            if (record.medicines.isEmpty()) {
-                appendLine("  (No medicines listed)")
-            } else {
-                record.medicines.forEachIndexed { index, med ->
-                    val details = listOf(med.doseFrequency, med.timingInstructions, med.duration)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" • ")
-                    appendLine("${index + 1}. ${med.name}")
-                    if (details.isNotBlank()) appendLine("   $details")
-                }
-            }
-        }
+        val text = buildWhatsAppRxSummary(clinic, record).replace("*", "").replace("_", "")
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "Prescription ${record.rxId} - ${record.patientName}")
@@ -132,10 +197,16 @@ object RxPrintHelper {
             """<tr><td colspan="5" style="text-align:center;color:#64748b;padding:18px;">No medicines prescribed</td></tr>"""
         } else {
             record.medicines.mapIndexed { idx, med ->
+                val hindiHtml = if (med.hindiInstruction.isNotBlank()) {
+                    """<div class="drug-hindi">${escapeHtml(med.hindiInstruction)}</div>"""
+                } else ""
                 """
                 <tr>
                   <td class="col-num">${idx + 1}</td>
-                  <td class="col-drug">${escapeHtml(med.name)}</td>
+                  <td class="col-drug">
+                    <div>${escapeHtml(med.name)}</div>
+                    $hindiHtml
+                  </td>
                   <td class="col-dose">${escapeHtml(med.doseFrequency.ifBlank { "—" })}</td>
                   <td class="col-timing">${escapeHtml(med.timingInstructions.ifBlank { "—" })}</td>
                   <td class="col-days">${escapeHtml(med.duration.ifBlank { "—" })}</td>
@@ -149,6 +220,18 @@ object RxPrintHelper {
             <div class="diagnosis-card">
               <div class="section-label">DIAGNOSIS / CHIEF COMPLAINTS</div>
               <div class="diagnosis-text">${escapeHtml(record.diagnosis).replace("\n", "<br/>")}</div>
+            </div>
+            """.trimIndent()
+        } else ""
+
+        val labTestsBlock = if (record.labTests.isNotEmpty()) {
+            val pills = record.labTests.joinToString("") { test ->
+                """<span class="lab-pill">${escapeHtml(test)}</span>"""
+            }
+            """
+            <div class="labs-card">
+              <div class="section-label">ADVISED INVESTIGATIONS / LAB TESTS</div>
+              <div class="labs-list">$pills</div>
             </div>
             """.trimIndent()
         } else ""
@@ -171,6 +254,15 @@ object RxPrintHelper {
             </div>
             """.trimIndent()
         }
+
+        val followUpHtml = if (record.followUpDateIso.isNotBlank()) {
+            """
+            <div class="followup-banner">
+              <span class="followup-label">NEXT VISIT / FOLLOW-UP DATE:</span>
+              <span class="followup-date">${escapeHtml(formatDisplayDate(record.followUpDateIso))}</span>
+            </div>
+            """.trimIndent()
+        } else ""
 
         val footerHtml = if (clinic.hideFooterOnPrint) {
             ""
@@ -322,6 +414,30 @@ object RxPrintHelper {
               margin-bottom: 4px;
             }
             .diagnosis-text { font-size: 12.5px; color: #1e293b; }
+            .labs-card {
+              border: 1px solid #cbd5e1;
+              border-left: 3px solid #0284c7;
+              background: #f8fafc;
+              padding: 10px 14px;
+              margin-bottom: 18px;
+              border-radius: 6px;
+            }
+            .labs-list {
+              display: flex;
+              flex-wrap: wrap;
+              gap: 6px;
+              margin-top: 6px;
+            }
+            .lab-pill {
+              display: inline-block;
+              font-size: 11.5px;
+              font-weight: 600;
+              color: #0c4a6e;
+              background: #e0f2fe;
+              border: 1px solid #bae6fd;
+              border-radius: 5px;
+              padding: 2px 8px;
+            }
             .rx-heading {
               display: flex;
               align-items: baseline;
@@ -365,9 +481,24 @@ object RxPrintHelper {
             tr:nth-child(even) td { background: #fafcfc; }
             .col-num { width: 32px; color: #64748b; font-weight: 700; }
             .col-drug { font-weight: 700; color: #0f2020; }
+            .drug-hindi { font-size: 11px; font-weight: 500; color: #0b5e5b; margin-top: 3px; }
             .col-dose { font-family: "Courier New", monospace; font-weight: 600; color: #0b5e5b; }
+            .followup-banner {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              background: #f0fdfa;
+              border: 1px solid #99f6e4;
+              border-left: 4px solid #0b5e5b;
+              border-radius: 6px;
+              padding: 9px 14px;
+              margin-top: 12px;
+              margin-bottom: 12px;
+            }
+            .followup-label { font-size: 10.5px; font-weight: 700; color: #0b5e5b; letter-spacing: 0.5px; }
+            .followup-date { font-size: 13px; font-weight: 700; color: #0f2020; }
             .footer {
-              margin-top: 48px;
+              margin-top: 32px;
               display: flex;
               justify-content: space-between;
               align-items: flex-end;
@@ -420,6 +551,7 @@ object RxPrintHelper {
           </div>
 
           $diagnosisBlock
+          $labTestsBlock
 
           <div class="rx-heading">
             <span class="rx-symbol">&#8478;</span>
@@ -441,6 +573,7 @@ object RxPrintHelper {
             </tbody>
           </table>
 
+          $followUpHtml
           $footerHtml
         </body>
         </html>

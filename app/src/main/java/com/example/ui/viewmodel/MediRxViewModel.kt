@@ -14,6 +14,7 @@ import com.example.data.model.ClinicProfile
 import com.example.data.model.ComplaintItem
 import com.example.data.model.Gender
 import com.example.data.model.MedicineItem
+import com.example.data.model.PaymentMode
 import com.example.data.model.PrescriptionRecord
 import com.example.data.model.RxCatalog
 import com.example.data.model.SavedMedicine
@@ -51,6 +52,7 @@ data class RxFormState(
     val editingCreatedAtMillis: Long = 0L,
     val rxId: String = "RX-2026-001",
     val dateIso: String = RxPrintHelper.todayIso(),
+    val followUpDateIso: String = "",
     val patientName: String = "",
     val patientNameError: Boolean = false,
     val ageValue: String = "",
@@ -64,7 +66,11 @@ data class RxFormState(
     val spo2: String = "",
     val complaints: List<ComplaintItem> = listOf(ComplaintItem()),
     val diagnosis: String = "",
+    val labTests: List<String> = emptyList(),
+    val customLabTestInput: String = "",
     val medicines: List<MedicineItem> = listOf(MedicineItem()),
+    val consultationFeeText: String = "",
+    val paymentMode: PaymentMode = PaymentMode.CASH,
     val attachedReports: List<ReportAttachment> = emptyList(),
 ) {
     val isEditing: Boolean get() = editingLocalId != null
@@ -247,6 +253,13 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
     // Form field updaters
     fun updateRxId(value: String) = _formState.update { it.copy(rxId = value) }
     fun updateDateIso(value: String) = _formState.update { it.copy(dateIso = value) }
+    fun updateFollowUpDateIso(value: String) = _formState.update { it.copy(followUpDateIso = value) }
+    fun setFollowUpAfterDays(days: Int) {
+        _formState.update { state ->
+            val targetDate = RxPrintHelper.addDaysToIso(state.dateIso, days)
+            state.copy(followUpDateIso = targetDate)
+        }
+    }
     fun updatePatientName(value: String) = _formState.update {
         it.copy(patientName = value, patientNameError = false)
     }
@@ -293,6 +306,60 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun toggleLabTest(testName: String) {
+        val trimmed = testName.trim()
+        if (trimmed.isEmpty()) return
+        _formState.update { state ->
+            val exists = state.labTests.any { it.equals(trimmed, ignoreCase = true) }
+            val updated = if (exists) {
+                state.labTests.filterNot { it.equals(trimmed, ignoreCase = true) }
+            } else {
+                state.labTests + trimmed
+            }
+            state.copy(labTests = updated)
+        }
+    }
+
+    fun updateCustomLabTestInput(value: String) {
+        _formState.update { it.copy(customLabTestInput = value) }
+    }
+
+    fun addCustomLabTest() {
+        _formState.update { state ->
+            val candidates = state.customLabTestInput
+                .split(',', '\n')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            if (candidates.isEmpty()) return@update state
+            val merged = state.labTests.toMutableList()
+            candidates.forEach { candidate ->
+                if (merged.none { it.equals(candidate, ignoreCase = true) }) {
+                    merged.add(candidate)
+                }
+            }
+            state.copy(labTests = merged, customLabTestInput = "")
+        }
+    }
+
+    fun removeLabTest(testName: String) {
+        _formState.update { state ->
+            state.copy(labTests = state.labTests.filterNot { it.equals(testName, ignoreCase = true) })
+        }
+    }
+
+    fun updateConsultationFeeText(value: String) {
+        val digitsOnly = value.filter { it.isDigit() }.take(6)
+        _formState.update { it.copy(consultationFeeText = digitsOnly) }
+    }
+
+    fun selectConsultationFeePreset(amount: Int) {
+        _formState.update { it.copy(consultationFeeText = amount.coerceAtLeast(0).toString()) }
+    }
+
+    fun updatePaymentMode(mode: PaymentMode) {
+        _formState.update { it.copy(paymentMode = mode) }
+    }
+
     fun addMedicineRow() {
         val currentMeds = _formState.value.medicines.filter { it.name.trim().length >= 2 }
         if (currentMeds.isNotEmpty()) {
@@ -310,6 +377,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 doseFrequency = saved.defaultDoseFrequency,
                 timingInstructions = saved.defaultTiming,
                 duration = saved.defaultDuration,
+                hindiInstruction = saved.defaultHindiInstruction,
             )
             val existingFilled = state.medicines.filter { it.name.isNotBlank() }
             state.copy(medicines = existingFilled + newItem)
@@ -524,15 +592,36 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                     doseFrequency = it.doseFrequency.trim(),
                     timingInstructions = it.timingInstructions.trim(),
                     duration = it.duration.trim(),
+                    hindiInstruction = it.hindiInstruction.trim(),
                 )
             }
             .filter { it.name.isNotEmpty() }
+
+        val mergedLabTests = buildList<String> {
+            current.labTests.forEach { test ->
+                val clean = test.trim()
+                if (clean.isNotEmpty() && none { it.equals(clean, ignoreCase = true) }) {
+                    add(clean)
+                }
+            }
+            current.customLabTestInput
+                .split(',', '\n')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .forEach { extra ->
+                    if (none { it.equals(extra, ignoreCase = true) }) {
+                        add(extra)
+                    }
+                }
+        }
+        val parsedFee = current.consultationFeeText.trim().toIntOrNull()?.coerceAtLeast(0) ?: 0
 
         val wasEditing = current.isEditing
         val recordToSave = PrescriptionRecord(
             localId = current.editingLocalId ?: 0L,
             rxId = current.rxId.trim().ifEmpty { "RX-${Calendar.getInstance().get(Calendar.YEAR)}-001" },
             dateIso = current.dateIso.trim().ifEmpty { RxPrintHelper.todayIso() },
+            followUpDateIso = current.followUpDateIso.trim(),
             patientName = trimmedName,
             ageValue = current.ageValue.trim(),
             ageUnit = current.ageUnit,
@@ -544,7 +633,10 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             pulse = current.pulse.trim(),
             spo2 = current.spo2.trim(),
             diagnosis = RxCatalog.formatComplaintsAndNotes(current.complaints, current.diagnosis),
+            labTests = mergedLabTests,
             medicines = cleanedMedicines,
+            consultationFee = parsedFee,
+            paymentMode = current.paymentMode,
             createdAtMillis = current.editingCreatedAtMillis,
             updatedAtMillis = System.currentTimeMillis(),
         )
@@ -590,6 +682,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             editingCreatedAtMillis = record.createdAtMillis,
             rxId = record.rxId,
             dateIso = record.dateIso,
+            followUpDateIso = record.followUpDateIso,
             patientName = record.patientName,
             patientNameError = false,
             ageValue = record.ageValue,
@@ -603,7 +696,11 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             spo2 = record.spo2,
             complaints = parsedComplaints,
             diagnosis = parsedNotes,
+            labTests = record.labTests,
+            customLabTestInput = "",
             medicines = record.medicines.ifEmpty { listOf(MedicineItem()) },
+            consultationFeeText = if (record.consultationFee > 0) record.consultationFee.toString() else "",
+            paymentMode = record.paymentMode,
         )
         _activeTab.value = MediRxTab.RX_BUILDER
         _snackbarEvents.tryEmit("Editing ${record.rxId} (${record.patientName})")

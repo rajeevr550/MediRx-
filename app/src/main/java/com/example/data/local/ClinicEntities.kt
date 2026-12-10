@@ -6,6 +6,7 @@ import com.example.data.model.AgeUnit
 import com.example.data.model.ClinicProfile
 import com.example.data.model.Gender
 import com.example.data.model.MedicineItem
+import com.example.data.model.PaymentMode
 import com.example.data.model.PrescriptionRecord
 import org.json.JSONArray
 import org.json.JSONObject
@@ -59,6 +60,7 @@ data class PrescriptionEntity(
     @PrimaryKey(autoGenerate = true) val localId: Long = 0L,
     val rxId: String,
     val dateIso: String,
+    val followUpDateIso: String = "",
     val patientName: String,
     val ageValue: String,
     val ageUnit: String,
@@ -70,7 +72,10 @@ data class PrescriptionEntity(
     val pulse: String,
     val spo2: String,
     val diagnosis: String,
+    val labTestsJson: String = "[]",
     val medicinesJson: String,
+    val consultationFee: Int = 0,
+    val paymentMode: String = PaymentMode.CASH.name,
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
 ) {
@@ -78,6 +83,7 @@ data class PrescriptionEntity(
         localId = localId,
         rxId = rxId,
         dateIso = dateIso,
+        followUpDateIso = followUpDateIso,
         patientName = patientName,
         ageValue = ageValue,
         ageUnit = AgeUnit.fromName(ageUnit),
@@ -89,7 +95,10 @@ data class PrescriptionEntity(
         pulse = pulse,
         spo2 = spo2,
         diagnosis = diagnosis,
+        labTests = decodeLabTests(labTestsJson),
         medicines = decodeMedicines(medicinesJson),
+        consultationFee = consultationFee,
+        paymentMode = PaymentMode.fromName(paymentMode),
         createdAtMillis = createdAtMillis,
         updatedAtMillis = updatedAtMillis,
     )
@@ -99,6 +108,7 @@ data class PrescriptionEntity(
             localId = record.localId,
             rxId = record.rxId,
             dateIso = record.dateIso,
+            followUpDateIso = record.followUpDateIso,
             patientName = record.patientName,
             ageValue = record.ageValue,
             ageUnit = record.ageUnit.name,
@@ -110,10 +120,34 @@ data class PrescriptionEntity(
             pulse = record.pulse,
             spo2 = record.spo2,
             diagnosis = record.diagnosis,
+            labTestsJson = encodeLabTests(record.labTests),
             medicinesJson = encodeMedicines(record.medicines),
+            consultationFee = record.consultationFee,
+            paymentMode = record.paymentMode.name,
             createdAtMillis = record.createdAtMillis,
             updatedAtMillis = record.updatedAtMillis,
         )
+
+        fun encodeLabTests(tests: List<String>): String {
+            val array = JSONArray()
+            tests.map { it.trim() }.filter { it.isNotEmpty() }.forEach { array.put(it) }
+            return array.toString()
+        }
+
+        fun decodeLabTests(rawJson: String): List<String> {
+            if (rawJson.isBlank()) return emptyList()
+            return try {
+                val array = JSONArray(rawJson)
+                buildList {
+                    for (i in 0 until array.length()) {
+                        val value = array.optString(i, "").trim()
+                        if (value.isNotEmpty()) add(value)
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
 
         fun encodeMedicines(items: List<MedicineItem>): String {
             val array = JSONArray()
@@ -124,6 +158,7 @@ data class PrescriptionEntity(
                 obj.put("doseFrequency", item.doseFrequency)
                 obj.put("timingInstructions", item.timingInstructions)
                 obj.put("duration", item.duration)
+                obj.put("hindiInstruction", item.hindiInstruction)
                 array.put(obj)
             }
             return array.toString()
@@ -143,6 +178,7 @@ data class PrescriptionEntity(
                                 doseFrequency = obj.optString("doseFrequency", ""),
                                 timingInstructions = obj.optString("timingInstructions", ""),
                                 duration = obj.optString("duration", ""),
+                                hindiInstruction = obj.optString("hindiInstruction", ""),
                             )
                         )
                     }
@@ -162,6 +198,7 @@ data class SavedMedicineEntity(
     val defaultDoseFrequency: String,
     val defaultTiming: String,
     val defaultDuration: String,
+    val defaultHindiInstruction: String = "",
     val usageCount: Int,
     val lastUsedMillis: Long,
 ) {
@@ -172,6 +209,7 @@ data class SavedMedicineEntity(
         defaultDoseFrequency = defaultDoseFrequency,
         defaultTiming = defaultTiming,
         defaultDuration = defaultDuration,
+        defaultHindiInstruction = defaultHindiInstruction,
         usageCount = usageCount,
         lastUsedMillis = lastUsedMillis,
     )

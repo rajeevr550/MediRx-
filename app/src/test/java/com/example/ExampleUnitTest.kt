@@ -315,5 +315,160 @@ class ExampleUnitTest {
         assertEquals("Oint. Clotrimazole 1% Cream", result.medicines[1].name)
         assertEquals("Apply Locally", result.medicines[1].timingInstructions)
     }
+
+    @Test
+    fun bilingualDosageChipsAndAddDaysHelperWorkProperly() {
+        assertEquals(5, RxCatalog.bilingualDosageInstructions.size)
+        assertTrue(RxCatalog.bilingualDosageInstructions.contains("सुबह - शाम (खाने के बाद)"))
+        assertTrue(RxCatalog.bilingualDosageInstructions.contains("सुबह खाली पेट (नाश्ते से पहले)"))
+        assertTrue(RxCatalog.bilingualDosageInstructions.contains("रात को सोने से पहले"))
+        assertTrue(RxCatalog.bilingualDosageInstructions.contains("दोपहर - रात (खाने के बाद)"))
+        assertTrue(RxCatalog.bilingualDosageInstructions.contains("जरूरत पड़ने पर (बुखार / दर्द)"))
+
+        assertEquals("2026-12-14", RxPrintHelper.addDaysToIso("2026-12-09", 5))
+        assertEquals("2027-01-03", RxPrintHelper.addDaysToIso("2026-12-29", 5))
+    }
+
+    @Test
+    fun a4HtmlIncludesHindiInstructionAndFollowUpDate() {
+        val clinic = ClinicProfile(clinicName = "Care Clinic", doctorName = "Dr. Sharma")
+        val record = PrescriptionRecord(
+            localId = 10L,
+            rxId = "RX-2026-010",
+            dateIso = "2026-12-09",
+            followUpDateIso = "2026-12-16",
+            patientName = "Sunita Devi",
+            ageValue = "38",
+            ageUnit = AgeUnit.YEARS,
+            gender = Gender.FEMALE,
+            phone = "9876543210",
+            address = "",
+            bloodPressure = "",
+            weight = "",
+            pulse = "",
+            spo2 = "",
+            diagnosis = "Fever",
+            medicines = listOf(
+                MedicineItem(
+                    name = "Tab. Paracetamol 650mg",
+                    doseFrequency = "1-0-1 (BD)",
+                    timingInstructions = "After Food",
+                    duration = "3 Days",
+                    hindiInstruction = "सुबह - शाम (खाने के बाद)",
+                )
+            ),
+            createdAtMillis = 1L,
+            updatedAtMillis = 1L,
+        )
+        val html = RxPrintHelper.buildA4PrescriptionHtml(clinic, record)
+        assertTrue(html.contains("Tab. Paracetamol 650mg"))
+        assertTrue(html.contains("सुबह - शाम (खाने के बाद)"))
+        assertTrue(html.contains("NEXT VISIT / FOLLOW-UP DATE"))
+        assertTrue(html.contains("16 Dec 2026"))
+    }
+
+    @Test
+    fun whatsappShareUrlAndSummaryFormatCorrectlyWithAndWithoutPhone() {
+        val clinic = ClinicProfile(clinicName = "MediRx Care", doctorName = "Dr. Ananya Sharma")
+        val record = PrescriptionRecord(
+            localId = 2L,
+            rxId = "RX-2026-011",
+            dateIso = "2026-12-09",
+            followUpDateIso = "2026-12-14",
+            patientName = "Rohan Mehta",
+            ageValue = "34",
+            ageUnit = AgeUnit.YEARS,
+            gender = Gender.MALE,
+            phone = "9876543210",
+            address = "",
+            bloodPressure = "",
+            weight = "",
+            pulse = "",
+            spo2 = "",
+            diagnosis = "",
+            medicines = listOf(
+                MedicineItem(
+                    name = "Tab. Pantoprazole 40mg",
+                    doseFrequency = "1-0-0 (OD)",
+                    timingInstructions = "Empty Stomach",
+                    duration = "5 Days",
+                    hindiInstruction = "सुबह खाली पेट (नाश्ते से पहले)",
+                )
+            ),
+            createdAtMillis = 1L,
+            updatedAtMillis = 1L,
+        )
+
+        val summary = RxPrintHelper.buildWhatsAppRxSummary(clinic, record)
+        assertTrue(summary.contains("MediRx Care"))
+        assertTrue(summary.contains("Dr. Ananya Sharma"))
+        assertTrue(summary.contains("RX-2026-011"))
+        assertTrue(summary.contains("Rohan Mehta (34 Yrs, Male)"))
+        assertTrue(summary.contains("सुबह खाली पेट (नाश्ते से पहले)"))
+        assertTrue(summary.contains("14 Dec 2026"))
+
+        val withTenDigit = RxPrintHelper.buildWhatsAppShareUrl("98765-43210", summary)
+        assertTrue(withTenDigit.startsWith("https://wa.me/919876543210?text="))
+
+        val withLeadingZero = RxPrintHelper.buildWhatsAppShareUrl("09876543210", summary)
+        assertTrue(withLeadingZero.startsWith("https://wa.me/919876543210?text="))
+
+        val withoutPhone = RxPrintHelper.buildWhatsAppShareUrl("", summary)
+        assertTrue(withoutPhone.startsWith("https://wa.me/?text="))
+    }
+
+    @Test
+    fun labTestsCatalogFeePresetsAndPaymentModeWorkCorrectly() {
+        assertEquals(10, RxCatalog.commonLabTests.size)
+        assertTrue(RxCatalog.commonLabTests.contains("CBC"))
+        assertTrue(RxCatalog.commonLabTests.contains("Blood Sugar (F/PP)"))
+        assertTrue(RxCatalog.commonLabTests.contains("Thyroid Profile (T3, T4, TSH)"))
+        assertTrue(RxCatalog.commonLabTests.contains("Chest X-Ray"))
+
+        assertEquals(listOf(0, 100, 200, 300, 500), RxCatalog.consultationFeePresets)
+        assertEquals(com.example.data.model.PaymentMode.CASH, com.example.data.model.PaymentMode.fromName("Cash"))
+        assertEquals(com.example.data.model.PaymentMode.UPI, com.example.data.model.PaymentMode.fromName("upi"))
+    }
+
+    @Test
+    fun a4HtmlAndWhatsAppSummaryIncludeAdvisedLabTests() {
+        val clinic = ClinicProfile(clinicName = "MediRx Care", doctorName = "Dr. Sharma")
+        val record = PrescriptionRecord(
+            localId = 15L,
+            rxId = "RX-2026-015",
+            dateIso = "2026-12-09",
+            patientName = "Kavita Joshi",
+            ageValue = "30",
+            ageUnit = AgeUnit.YEARS,
+            gender = Gender.FEMALE,
+            phone = "9811122233",
+            address = "",
+            bloodPressure = "",
+            weight = "",
+            pulse = "",
+            spo2 = "",
+            diagnosis = "• Fever (3 days)",
+            labTests = listOf("CBC", "Dengue NS1", "Widal Test", "Lipid Profile"),
+            medicines = listOf(
+                MedicineItem(name = "Tab. Paracetamol 650mg")
+            ),
+            consultationFee = 300,
+            paymentMode = com.example.data.model.PaymentMode.UPI,
+            createdAtMillis = 1L,
+            updatedAtMillis = 1L,
+        )
+
+        val html = RxPrintHelper.buildA4PrescriptionHtml(clinic, record)
+        assertTrue(html.contains("ADVISED INVESTIGATIONS / LAB TESTS"))
+        assertTrue(html.contains("CBC"))
+        assertTrue(html.contains("Dengue NS1"))
+        assertTrue(html.contains("Widal Test"))
+        assertTrue(html.contains("Lipid Profile"))
+
+        val summary = RxPrintHelper.buildWhatsAppRxSummary(clinic, record)
+        assertTrue(summary.contains("Advised Investigations / Lab Tests"))
+        assertTrue(summary.contains("CBC, Dengue NS1, Widal Test, Lipid Profile"))
+    }
 }
+
 

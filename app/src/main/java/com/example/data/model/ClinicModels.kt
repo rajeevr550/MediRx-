@@ -43,18 +43,31 @@ enum class AgeUnit(val label: String, val shortLabel: String) {
     }
 }
 
+enum class PaymentMode(val label: String) {
+    CASH("Cash"),
+    UPI("UPI");
+
+    companion object {
+        fun fromName(raw: String): PaymentMode =
+            entries.firstOrNull { it.name.equals(raw, ignoreCase = true) || it.label.equals(raw, ignoreCase = true) }
+                ?: CASH
+    }
+}
+
 data class MedicineItem(
     val id: String = UUID.randomUUID().toString(),
     val name: String = "",
     val doseFrequency: String = "1-0-1 (BD)",
     val timingInstructions: String = "After Food",
     val duration: String = "5 Days",
+    val hindiInstruction: String = "",
 )
 
 data class PrescriptionRecord(
     val localId: Long = 0L,
     val rxId: String,
     val dateIso: String,
+    val followUpDateIso: String = "",
     val patientName: String,
     val ageValue: String,
     val ageUnit: AgeUnit,
@@ -66,7 +79,10 @@ data class PrescriptionRecord(
     val pulse: String,
     val spo2: String,
     val diagnosis: String,
+    val labTests: List<String> = emptyList(),
     val medicines: List<MedicineItem>,
+    val consultationFee: Int = 0,
+    val paymentMode: PaymentMode = PaymentMode.CASH,
     val createdAtMillis: Long,
     val updatedAtMillis: Long,
 ) {
@@ -154,6 +170,29 @@ object RxCatalog {
         "1 Month",
         "Continue",
     )
+
+    val bilingualDosageInstructions = listOf(
+        "सुबह - शाम (खाने के बाद)",
+        "सुबह खाली पेट (नाश्ते से पहले)",
+        "रात को सोने से पहले",
+        "दोपहर - रात (खाने के बाद)",
+        "जरूरत पड़ने पर (बुखार / दर्द)",
+    )
+
+    val commonLabTests = listOf(
+        "CBC",
+        "Blood Sugar (F/PP)",
+        "Widal Test",
+        "Thyroid Profile (T3, T4, TSH)",
+        "LFT",
+        "KFT",
+        "Urine R/M",
+        "Dengue NS1",
+        "Malaria Antigen",
+        "Chest X-Ray",
+    )
+
+    val consultationFeePresets = listOf(0, 100, 200, 300, 500)
 
     val quickComplaints = listOf(
         "Fever",
@@ -303,6 +342,7 @@ object RxCatalog {
                     doseFrequency = med.defaultDoseFrequency,
                     timingInstructions = med.defaultTiming,
                     duration = med.defaultDuration,
+                    hindiInstruction = med.defaultHindiInstruction,
                     isSavedCustom = true,
                     usageCount = med.usageCount,
                 )
@@ -318,6 +358,7 @@ object RxCatalog {
                     doseFrequency = "",
                     timingInstructions = "",
                     duration = "",
+                    hindiInstruction = "",
                     isSavedCustom = false,
                     usageCount = 0,
                 )
@@ -421,6 +462,7 @@ data class SavedMedicine(
     val defaultDoseFrequency: String,
     val defaultTiming: String,
     val defaultDuration: String,
+    val defaultHindiInstruction: String = "",
     val usageCount: Int = 1,
     val lastUsedMillis: Long = System.currentTimeMillis(),
 )
@@ -431,6 +473,7 @@ data class MedicineSuggestion(
     val doseFrequency: String,
     val timingInstructions: String,
     val duration: String,
+    val hindiInstruction: String = "",
     val isSavedCustom: Boolean,
     val usageCount: Int,
 )

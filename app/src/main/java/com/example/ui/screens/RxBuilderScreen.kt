@@ -75,6 +75,7 @@ import com.example.data.model.ClinicProfile
 import com.example.data.model.ComplaintItem
 import com.example.data.model.Gender
 import com.example.data.model.MedicineItem
+import com.example.data.model.PaymentMode
 import com.example.data.model.RxAutoGenerator
 import com.example.data.model.RxCatalog
 import com.example.data.model.RxQuickTemplate
@@ -140,6 +141,8 @@ fun RxBuilderScreen(
     onToggleHideHeader: () -> Unit,
     onRxIdChange: (String) -> Unit,
     onDateIsoChange: (String) -> Unit,
+    onFollowUpDateIsoChange: (String) -> Unit,
+    onSetFollowUpAfterDays: (Int) -> Unit,
     onPatientNameChange: (String) -> Unit,
     onAgeValueChange: (String) -> Unit,
     onAgeUnitChange: (AgeUnit) -> Unit,
@@ -155,6 +158,10 @@ fun RxBuilderScreen(
     onUpdateComplaint: (String, (ComplaintItem) -> ComplaintItem) -> Unit,
     onAddQuickComplaint: (String) -> Unit,
     onDiagnosisChange: (String) -> Unit,
+    onToggleLabTest: (String) -> Unit,
+    onCustomLabTestInputChange: (String) -> Unit,
+    onAddCustomLabTest: () -> Unit,
+    onRemoveLabTest: (String) -> Unit,
     onAddMedicine: () -> Unit,
     onRemoveMedicine: (String) -> Unit,
     onUpdateMedicine: (String, (MedicineItem) -> MedicineItem) -> Unit,
@@ -162,6 +169,9 @@ fun RxBuilderScreen(
     onApplyQuickTemplate: (RxQuickTemplate) -> Unit,
     onAutoGenerateRx: (String?) -> Unit,
     onRegenerateRxId: () -> Unit,
+    onConsultationFeeTextChange: (String) -> Unit,
+    onSelectFeePreset: (Int) -> Unit,
+    onPaymentModeChange: (PaymentMode) -> Unit,
     onSaveClick: () -> Unit,
     onSaveAndPrintClick: () -> Unit,
     onResetClick: () -> Unit,
@@ -169,6 +179,7 @@ fun RxBuilderScreen(
 ) {
     val context = LocalContext.current
     var showDatePicker by remember { mutableStateOf(false) }
+    var showFollowUpPicker by remember { mutableStateOf(false) }
 
     fun resolveDisplayName(uri: Uri, fallback: String): String {
         return try {
@@ -254,6 +265,35 @@ fun RxBuilderScreen(
             },
         ) {
             DatePicker(state = pickerState)
+        }
+    }
+
+    if (showFollowUpPicker) {
+        val followUpPickerState = rememberDatePickerState()
+        DatePickerDialog(
+            onDismissRequest = { showFollowUpPicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        followUpPickerState.selectedDateMillis?.let { millis ->
+                            val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                                timeZone = TimeZone.getTimeZone("UTC")
+                            }
+                            onFollowUpDateIsoChange(sdf.format(Date(millis)))
+                        }
+                        showFollowUpPicker = false
+                    },
+                ) {
+                    Text("Select")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showFollowUpPicker = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        ) {
+            DatePicker(state = followUpPickerState)
         }
     }
 
@@ -668,6 +708,75 @@ fun RxBuilderScreen(
                                 .testTag("rx_date_input"),
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Next Visit / Follow-up Quick Selector
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.next_followup_label),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (formState.followUpDateIso.isNotBlank()) {
+                                TextButton(
+                                    onClick = { onFollowUpDateIsoChange("") },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.testTag("clear_followup_date_button"),
+                                ) {
+                                    Text("Clear (${com.example.util.RxPrintHelper.formatDisplayDate(formState.followUpDateIso)})")
+                                }
+                            }
+                        }
+
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            listOf(3, 5, 7, 15).forEach { days ->
+                                val targetIso = com.example.util.RxPrintHelper.addDaysToIso(formState.dateIso, days)
+                                val selected = formState.followUpDateIso == targetIso
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = {
+                                        if (selected) onFollowUpDateIsoChange("") else onSetFollowUpAfterDays(days)
+                                    },
+                                    label = { Text("$days Days") },
+                                    modifier = Modifier.testTag("followup_days_$days"),
+                                )
+                            }
+                            FilterChip(
+                                selected = formState.followUpDateIso.isNotBlank() &&
+                                    listOf(3, 5, 7, 15).none {
+                                        com.example.util.RxPrintHelper.addDaysToIso(formState.dateIso, it) == formState.followUpDateIso
+                                    },
+                                onClick = { showFollowUpPicker = true },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.CalendarMonth,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        if (formState.followUpDateIso.isNotBlank()) {
+                                            com.example.util.RxPrintHelper.formatDisplayDate(formState.followUpDateIso)
+                                        } else {
+                                            "Pick Date"
+                                        }
+                                    )
+                                },
+                                modifier = Modifier.testTag("pick_followup_date_button"),
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1059,6 +1168,142 @@ fun RxBuilderScreen(
                 }
             }
 
+            // 6b. Recommended Lab Tests / Investigations Card (Right above Prescribed Medicines)
+            item(key = "recommended_labs_card") {
+                val customTests = remember(formState.labTests) {
+                    formState.labTests.filter { test ->
+                        RxCatalog.commonLabTests.none { it.equals(test, ignoreCase = true) }
+                    }
+                }
+                SectionCard(title = stringResource(R.string.section_lab_tests)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = "Tap to select common investigations or add custom tests",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (formState.labTests.isNotEmpty()) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(8.dp),
+                            ) {
+                                Text(
+                                    text = "${formState.labTests.size} selected",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        RxCatalog.commonLabTests.forEach { testName ->
+                            val isSelected = formState.labTests.any {
+                                it.equals(testName, ignoreCase = true)
+                            }
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { onToggleLabTest(testName) },
+                                label = {
+                                    Text(
+                                        text = testName,
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                },
+                                modifier = Modifier.testTag(
+                                    "lab_chip_${testName.lowercase().replace(Regex("[^a-z0-9]+"), "_")}"
+                                ),
+                            )
+                        }
+                    }
+
+                    if (customTests.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            customTests.forEach { customTest ->
+                                InputChip(
+                                    selected = true,
+                                    onClick = { onRemoveLabTest(customTest) },
+                                    label = {
+                                        Text(
+                                            text = customTest,
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.Close,
+                                            contentDescription = "Remove $customTest",
+                                            modifier = Modifier.size(14.dp),
+                                        )
+                                    },
+                                    modifier = Modifier.testTag(
+                                        "custom_lab_chip_${customTest.lowercase().replace(Regex("[^a-z0-9]+"), "_")}"
+                                    ),
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = formState.customLabTestInput,
+                            onValueChange = onCustomLabTestInputChange,
+                            placeholder = {
+                                Text(
+                                    text = stringResource(R.string.custom_lab_test_hint),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("custom_lab_test_input"),
+                        )
+                        FilledTonalButton(
+                            onClick = onAddCustomLabTest,
+                            enabled = formState.customLabTestInput.isNotBlank(),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("add_custom_lab_test_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Add", maxLines = 1)
+                        }
+                    }
+                }
+            }
+
             // 7. Medicines Header
             item(key = "medicines_header") {
                 Row(
@@ -1232,6 +1477,81 @@ fun RxBuilderScreen(
                             .padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        // Consultation Fee & Payment Mode Tracker
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.consultation_fee_label),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    PaymentMode.entries.forEach { mode ->
+                                        FilterChip(
+                                            selected = formState.paymentMode == mode,
+                                            onClick = { onPaymentModeChange(mode) },
+                                            label = {
+                                                Text(
+                                                    text = mode.label,
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                )
+                                            },
+                                            modifier = Modifier.testTag("payment_mode_${mode.name.lowercase()}"),
+                                        )
+                                    }
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = formState.consultationFeeText,
+                                onValueChange = onConsultationFeeTextChange,
+                                label = { Text(stringResource(R.string.consultation_fee_label)) },
+                                placeholder = { Text("0 (Free) or enter amount e.g. 200") },
+                                prefix = {
+                                    Text(
+                                        text = "₹ ",
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.SemiBold,
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("consultation_fee_input"),
+                            )
+
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                RxCatalog.consultationFeePresets.forEach { amount ->
+                                    val selected = formState.consultationFeeText == amount.toString() ||
+                                        (amount == 0 && formState.consultationFeeText == "0")
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = { onSelectFeePreset(amount) },
+                                        label = {
+                                            Text(
+                                                text = if (amount == 0) "₹0 (Free)" else "₹$amount",
+                                                style = MaterialTheme.typography.labelSmall,
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("fee_preset_$amount"),
+                                    )
+                                }
+                            }
+                        }
+
                         Button(
                             onClick = onSaveAndPrintClick,
                             modifier = Modifier

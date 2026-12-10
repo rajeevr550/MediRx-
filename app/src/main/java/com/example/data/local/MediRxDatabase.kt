@@ -13,7 +13,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PrescriptionEntity::class,
         SavedMedicineEntity::class,
     ],
-    version = 4,
+    version = 6,
     exportSchema = false,
 )
 abstract class MediRxDatabase : RoomDatabase() {
@@ -56,6 +56,21 @@ abstract class MediRxDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `prescriptions` ADD COLUMN `followUpDateIso` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `saved_medicines` ADD COLUMN `defaultHindiInstruction` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `prescriptions` ADD COLUMN `labTestsJson` TEXT NOT NULL DEFAULT '[]'")
+                db.execSQL("ALTER TABLE `prescriptions` ADD COLUMN `consultationFee` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `prescriptions` ADD COLUMN `paymentMode` TEXT NOT NULL DEFAULT 'CASH'")
+            }
+        }
+
         fun getInstance(context: Context): MediRxDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -63,7 +78,7 @@ abstract class MediRxDatabase : RoomDatabase() {
                     MediRxDatabase::class.java,
                     "medirx_pro.db",
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }

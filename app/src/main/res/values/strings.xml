@@ -59,4 +59,12 @@
     <string name="cd_remove_medicine">Remove medicine row</string>
     <string name="cd_pick_date">Choose prescription date</string>
     <string name="cd_back">Navigate back</string>
+    <string name="next_followup_label">Next Visit / Follow-up</string>
+    <string name="bilingual_instruction_label">Hindi / English Dosage Note</string>
+    <string name="send_whatsapp_rx">📲 Send Rx on WhatsApp</string>
+    <string name="section_lab_tests">🔬 Recommended Lab Tests / Investigations</string>
+    <string name="custom_lab_test_hint">Add custom test (e.g., Lipid Profile, HbA1c)...</string>
+    <string name="advised_labs_title">ADVISED INVESTIGATIONS / LAB TESTS</string>
+    <string name="consultation_fee_label">Consultation Fee (₹)</string>
+    <string name="todays_collection_label">Today\'s Collection (₹)</string>
 </resources>

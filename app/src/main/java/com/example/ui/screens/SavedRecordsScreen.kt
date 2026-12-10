@@ -54,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -72,6 +73,9 @@ import com.example.util.RxPrintHelper
 fun SavedRecordsScreen(
     allCount: Int,
     todayCount: Int,
+    todayCollectionTotal: Int,
+    todayCashTotal: Int,
+    todayUpiTotal: Int,
     records: List<PrescriptionRecord>,
     searchQuery: String,
     dateFilter: RecordDateFilter,
@@ -79,6 +83,7 @@ fun SavedRecordsScreen(
     onDateFilterChange: (RecordDateFilter) -> Unit,
     onEditRecord: (PrescriptionRecord) -> Unit,
     onPrintViewRecord: (PrescriptionRecord) -> Unit,
+    onWhatsAppShareRecord: (PrescriptionRecord) -> Unit,
     onDuplicateRecord: (PrescriptionRecord) -> Unit,
     onDeleteRecord: (Long) -> Unit,
     onCreateFirstRx: () -> Unit,
@@ -152,22 +157,63 @@ fun SavedRecordsScreen(
                         }
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        StatSummaryTile(
-                            label = "Total Saved Rx",
-                            value = allCount.toString(),
-                            highlighted = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                        StatSummaryTile(
-                            label = "Today's Visits",
-                            value = todayCount.toString(),
-                            highlighted = false,
-                            modifier = Modifier.weight(1f),
-                        )
+                    val isWideHeader = this@BoxWithConstraints.maxWidth >= 600.dp
+                    if (isWideHeader) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            StatSummaryTile(
+                                label = "Total Saved Rx",
+                                value = allCount.toString(),
+                                highlighted = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatSummaryTile(
+                                label = "Today's Visits",
+                                value = todayCount.toString(),
+                                highlighted = false,
+                                modifier = Modifier.weight(1f),
+                            )
+                            StatSummaryTile(
+                                label = stringResource(R.string.todays_collection_label),
+                                value = "₹$todayCollectionTotal",
+                                subtitle = "Cash ₹$todayCashTotal · UPI ₹$todayUpiTotal",
+                                highlighted = true,
+                                modifier = Modifier
+                                    .weight(1.25f)
+                                    .testTag("stat_today_collection"),
+                            )
+                        }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                StatSummaryTile(
+                                    label = "Total Saved Rx",
+                                    value = allCount.toString(),
+                                    highlighted = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                StatSummaryTile(
+                                    label = "Today's Visits",
+                                    value = todayCount.toString(),
+                                    highlighted = false,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            StatSummaryTile(
+                                label = stringResource(R.string.todays_collection_label),
+                                value = "₹$todayCollectionTotal",
+                                subtitle = "Cash ₹$todayCashTotal · UPI ₹$todayUpiTotal",
+                                highlighted = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("stat_today_collection"),
+                            )
+                        }
                     }
                 }
             }
@@ -268,6 +314,7 @@ fun SavedRecordsScreen(
                         record = record,
                         onEdit = { onEditRecord(record) },
                         onPrintView = { onPrintViewRecord(record) },
+                        onWhatsAppShare = { onWhatsAppShareRecord(record) },
                         onDuplicate = { onDuplicateRecord(record) },
                         onDelete = { pendingDeleteRecord = record },
                     )
@@ -287,6 +334,7 @@ private fun StatSummaryTile(
     value: String,
     highlighted: Boolean,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
 ) {
     Surface(
         modifier = modifier,
@@ -327,6 +375,18 @@ private fun StatSummaryTile(
                     MaterialTheme.colorScheme.onSurface
                 },
             )
+            if (!subtitle.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (highlighted) {
+                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
         }
     }
 }
@@ -337,6 +397,7 @@ private fun PatientRecordCard(
     record: PrescriptionRecord,
     onEdit: () -> Unit,
     onPrintView: () -> Unit,
+    onWhatsAppShare: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -510,9 +571,53 @@ private fun PatientRecordCard(
                 )
             }
 
+            if (record.labTests.isNotEmpty()) {
+                Text(
+                    text = "🔬 Labs: ${record.labTests.joinToString(", ")}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            if (record.followUpDateIso.isNotBlank() || record.consultationFee > 0) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (record.followUpDateIso.isNotBlank()) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+                            shape = RoundedCornerShape(8.dp),
+                        ) {
+                            Text(
+                                text = "Next Follow-up: ${RxPrintHelper.formatDisplayDate(record.followUpDateIso)}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                    if (record.consultationFee > 0) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            shape = RoundedCornerShape(8.dp),
+                        ) {
+                            Text(
+                                text = "Fee: ₹${record.consultationFee} · ${record.paymentMode.label}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-            // Action Buttons: Print / View Rx, Edit, Follow-up
+            // Primary Row: Print / View Rx + 📲 Send Rx on WhatsApp
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -520,7 +625,7 @@ private fun PatientRecordCard(
                 Button(
                     onClick = onPrintView,
                     modifier = Modifier
-                        .weight(1.25f)
+                        .weight(1f)
                         .height(48.dp)
                         .testTag("print_record_${record.rxId}"),
                     shape = RoundedCornerShape(12.dp),
@@ -539,10 +644,37 @@ private fun PatientRecordCard(
                     )
                 }
 
+                Button(
+                    onClick = onWhatsAppShare,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF15803D),
+                        contentColor = Color.White,
+                    ),
+                    modifier = Modifier
+                        .weight(1.15f)
+                        .height(48.dp)
+                        .testTag("whatsapp_record_${record.rxId}"),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.send_whatsapp_rx),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
+            // Secondary Row: Edit + Follow-up
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 FilledTonalButton(
                     onClick = onEdit,
                     modifier = Modifier
-                        .weight(0.85f)
+                        .weight(1f)
                         .height(48.dp)
                         .testTag("edit_record_${record.rxId}"),
                     shape = RoundedCornerShape(12.dp),

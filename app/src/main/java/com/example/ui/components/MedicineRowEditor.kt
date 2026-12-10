@@ -5,19 +5,25 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Medication
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +48,7 @@ import com.example.data.model.MedicineItem
 import com.example.data.model.RxCatalog
 import com.example.data.model.SavedMedicine
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MedicineRowEditor(
     index: Int,
@@ -238,6 +245,7 @@ fun MedicineRowEditor(
                                             doseFrequency = suggestion.doseFrequency.ifBlank { current.doseFrequency },
                                             timingInstructions = suggestion.timingInstructions.ifBlank { current.timingInstructions },
                                             duration = suggestion.duration.ifBlank { current.duration },
+                                            hindiInstruction = suggestion.hindiInstruction.ifBlank { current.hindiInstruction },
                                         )
                                     } else {
                                         current.copy(name = suggestion.fullName)
@@ -286,6 +294,69 @@ fun MedicineRowEditor(
                 testTag = "medicine_timing_input_$index",
                 modifier = Modifier.fillMaxWidth(),
             )
+
+            // Hindi + English Dosage Instruction Field & Quick-Tap Chips
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedTextField(
+                    value = item.hindiInstruction,
+                    onValueChange = { updated -> onUpdate { it.copy(hindiInstruction = updated) } },
+                    label = { Text(stringResource(R.string.bilingual_instruction_label), maxLines = 1) },
+                    placeholder = { Text("सुबह - शाम (खाने के बाद) or custom note...") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Outlined.Translate,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    },
+                    trailingIcon = if (item.hindiInstruction.isNotBlank()) {
+                        {
+                            IconButton(
+                                onClick = { onUpdate { it.copy(hindiInstruction = "") } },
+                                modifier = Modifier.testTag("clear_hindi_instruction_$index"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Clear instruction note",
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    } else null,
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("medicine_hindi_instruction_input_$index"),
+                )
+
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    RxCatalog.bilingualDosageInstructions.forEachIndexed { chipIdx, phrase ->
+                        val isSelected = item.hindiInstruction.trim() == phrase
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = {
+                                onUpdate { current ->
+                                    current.copy(
+                                        hindiInstruction = if (current.hindiInstruction.trim() == phrase) "" else phrase
+                                    )
+                                }
+                            },
+                            label = {
+                                Text(
+                                    text = phrase,
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            },
+                            modifier = Modifier.testTag("hindi_chip_${index}_$chipIdx"),
+                        )
+                    }
+                }
+            }
         }
     }
 }

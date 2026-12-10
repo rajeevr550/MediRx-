@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -79,6 +80,7 @@ fun MediRxApp(
     val isClinicEditorOpen by viewModel.isClinicEditorOpen.collectAsStateWithLifecycle()
     val reportScanState by viewModel.reportScanState.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
@@ -89,9 +91,21 @@ fun MediRxApp(
     }
 
     val todayIso = remember { RxPrintHelper.todayIso() }
-    val todayCount = remember(allPrescriptions, todayIso) {
-        allPrescriptions.count { it.dateIso == todayIso }
+    val todayRecords = remember(allPrescriptions, todayIso) {
+        allPrescriptions.filter { it.dateIso == todayIso }
     }
+    val todayCount = todayRecords.size
+    val todayCashTotal = remember(todayRecords) {
+        todayRecords
+            .filter { it.paymentMode == com.example.data.model.PaymentMode.CASH }
+            .sumOf { it.consultationFee }
+    }
+    val todayUpiTotal = remember(todayRecords) {
+        todayRecords
+            .filter { it.paymentMode == com.example.data.model.PaymentMode.UPI }
+            .sumOf { it.consultationFee }
+    }
+    val todayCollectionTotal = todayCashTotal + todayUpiTotal
 
     // Full-screen A4 Print Preview overlay
     val currentPreview = previewRecord
@@ -236,6 +250,8 @@ fun MediRxApp(
                             onToggleHideHeader = viewModel::toggleWorkspaceHeader,
                             onRxIdChange = viewModel::updateRxId,
                             onDateIsoChange = viewModel::updateDateIso,
+                            onFollowUpDateIsoChange = viewModel::updateFollowUpDateIso,
+                            onSetFollowUpAfterDays = viewModel::setFollowUpAfterDays,
                             onPatientNameChange = viewModel::updatePatientName,
                             onAgeValueChange = viewModel::updateAgeValue,
                             onAgeUnitChange = viewModel::updateAgeUnit,
@@ -251,6 +267,10 @@ fun MediRxApp(
                             onUpdateComplaint = viewModel::updateComplaint,
                             onAddQuickComplaint = viewModel::addQuickComplaint,
                             onDiagnosisChange = viewModel::updateDiagnosis,
+                            onToggleLabTest = viewModel::toggleLabTest,
+                            onCustomLabTestInputChange = viewModel::updateCustomLabTestInput,
+                            onAddCustomLabTest = viewModel::addCustomLabTest,
+                            onRemoveLabTest = viewModel::removeLabTest,
                             onAddMedicine = viewModel::addMedicineRow,
                             onRemoveMedicine = viewModel::removeMedicineRow,
                             onUpdateMedicine = viewModel::updateMedicine,
@@ -258,6 +278,9 @@ fun MediRxApp(
                             onApplyQuickTemplate = viewModel::applyQuickTemplate,
                             onAutoGenerateRx = viewModel::autoGeneratePrescription,
                             onRegenerateRxId = viewModel::regenerateRxId,
+                            onConsultationFeeTextChange = viewModel::updateConsultationFeeText,
+                            onSelectFeePreset = viewModel::selectConsultationFeePreset,
+                            onPaymentModeChange = viewModel::updatePaymentMode,
                             onSaveClick = { viewModel.savePrescription(openPrintPreviewAfterSave = false) },
                             onSaveAndPrintClick = { viewModel.savePrescription(openPrintPreviewAfterSave = true) },
                             onResetClick = viewModel::resetForm,
@@ -267,6 +290,9 @@ fun MediRxApp(
                         SavedRecordsScreen(
                             allCount = allPrescriptions.size,
                             todayCount = todayCount,
+                            todayCollectionTotal = todayCollectionTotal,
+                            todayCashTotal = todayCashTotal,
+                            todayUpiTotal = todayUpiTotal,
                             records = filteredPrescriptions,
                             searchQuery = searchQuery,
                             dateFilter = dateFilter,
@@ -274,6 +300,16 @@ fun MediRxApp(
                             onDateFilterChange = viewModel::updateDateFilter,
                             onEditRecord = viewModel::editRecord,
                             onPrintViewRecord = viewModel::openPrintPreview,
+                            onWhatsAppShareRecord = { record ->
+                                RxPrintHelper.openWhatsAppRxShare(
+                                    context = context,
+                                    clinic = clinicProfile,
+                                    record = record,
+                                    onError = { err ->
+                                        coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+                                    },
+                                )
+                            },
                             onDuplicateRecord = viewModel::duplicateForFollowUp,
                             onDeleteRecord = viewModel::deleteRecord,
                             onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
@@ -297,6 +333,8 @@ fun MediRxApp(
                                     onToggleHideHeader = viewModel::toggleWorkspaceHeader,
                                     onRxIdChange = viewModel::updateRxId,
                                     onDateIsoChange = viewModel::updateDateIso,
+                                    onFollowUpDateIsoChange = viewModel::updateFollowUpDateIso,
+                                    onSetFollowUpAfterDays = viewModel::setFollowUpAfterDays,
                                     onPatientNameChange = viewModel::updatePatientName,
                                     onAgeValueChange = viewModel::updateAgeValue,
                                     onAgeUnitChange = viewModel::updateAgeUnit,
@@ -312,6 +350,10 @@ fun MediRxApp(
                                     onUpdateComplaint = viewModel::updateComplaint,
                                     onAddQuickComplaint = viewModel::addQuickComplaint,
                                     onDiagnosisChange = viewModel::updateDiagnosis,
+                                    onToggleLabTest = viewModel::toggleLabTest,
+                                    onCustomLabTestInputChange = viewModel::updateCustomLabTestInput,
+                                    onAddCustomLabTest = viewModel::addCustomLabTest,
+                                    onRemoveLabTest = viewModel::removeLabTest,
                                     onAddMedicine = viewModel::addMedicineRow,
                                     onRemoveMedicine = viewModel::removeMedicineRow,
                                     onUpdateMedicine = viewModel::updateMedicine,
@@ -319,6 +361,9 @@ fun MediRxApp(
                                     onApplyQuickTemplate = viewModel::applyQuickTemplate,
                                     onAutoGenerateRx = viewModel::autoGeneratePrescription,
                                     onRegenerateRxId = viewModel::regenerateRxId,
+                                    onConsultationFeeTextChange = viewModel::updateConsultationFeeText,
+                                    onSelectFeePreset = viewModel::selectConsultationFeePreset,
+                                    onPaymentModeChange = viewModel::updatePaymentMode,
                                     onSaveClick = { viewModel.savePrescription(openPrintPreviewAfterSave = false) },
                                     onSaveAndPrintClick = { viewModel.savePrescription(openPrintPreviewAfterSave = true) },
                                     onResetClick = viewModel::resetForm,
@@ -329,6 +374,9 @@ fun MediRxApp(
                                 SavedRecordsScreen(
                                     allCount = allPrescriptions.size,
                                     todayCount = todayCount,
+                                    todayCollectionTotal = todayCollectionTotal,
+                                    todayCashTotal = todayCashTotal,
+                                    todayUpiTotal = todayUpiTotal,
                                     records = filteredPrescriptions,
                                     searchQuery = searchQuery,
                                     dateFilter = dateFilter,
@@ -336,6 +384,16 @@ fun MediRxApp(
                                     onDateFilterChange = viewModel::updateDateFilter,
                                     onEditRecord = viewModel::editRecord,
                                     onPrintViewRecord = viewModel::openPrintPreview,
+                                    onWhatsAppShareRecord = { record ->
+                                        RxPrintHelper.openWhatsAppRxShare(
+                                            context = context,
+                                            clinic = clinicProfile,
+                                            record = record,
+                                            onError = { err ->
+                                                coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+                                            },
+                                        )
+                                    },
                                     onDuplicateRecord = viewModel::duplicateForFollowUp,
                                     onDeleteRecord = viewModel::deleteRecord,
                                     onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
