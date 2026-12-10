@@ -5,7 +5,9 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.ai.AttachmentKind
 import com.example.data.ai.ReportAnalyzer
+import com.example.data.ai.ReportAttachment
 import com.example.data.local.MediRxDatabase
 import com.example.data.model.AgeUnit
 import com.example.data.model.ClinicProfile
@@ -63,18 +65,18 @@ data class RxFormState(
     val complaints: List<ComplaintItem> = listOf(ComplaintItem()),
     val diagnosis: String = "",
     val medicines: List<MedicineItem> = listOf(MedicineItem()),
+    val attachedReports: List<ReportAttachment> = emptyList(),
 ) {
     val isEditing: Boolean get() = editingLocalId != null
 }
 
 sealed interface ReportScanUiState {
     data object Idle : ReportScanUiState
-    data class Loading(val fileName: String) : ReportScanUiState
+    data class Loading(val fileCount: Int, val label: String) : ReportScanUiState
     data class Success(val summary: String) : ReportScanUiState
     data class Error(
         val message: String,
-        val lastUri: Uri? = null,
-        val lastFileName: String = "Report",
+        val canRetry: Boolean = true,
     ) : ReportScanUiState
 }
 
@@ -398,11 +400,52 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         _reportScanState.value = ReportScanUiState.Idle
     }
 
-    fun analyzeUploadedReport(uri: Uri, fileName: String = "Medical Report") {
+    fun addAndAnalyzeAttachments(newItems: List<ReportAttachment>) {
+        if (newItems.isEmpty()) return
+        _formState.update { state ->
+            val existingByUri = state.attachedReports.associateBy { it.uri.toString() }.toMutableMap()
+            newItems.forEach { item ->
+                existingByUri[item.uri.toString()] = item
+            }
+            state.copy(attachedReports = existingByUri.values.toList())
+        }
+        analyzeAllAttachedReports()
+    }
+
+    fun removeAttachedReport(uri: Uri) {
+        _formState.update { state ->
+            state.copy(attachedReports = state.attachedReports.filterNot { it.uri == uri })
+        }
+        if (_formState.value.attachedReports.isEmpty()) {
+            _reportScanState.value = ReportScanUiState.Idle
+        }
+    }
+
+    fun clearAttachedReports() {
+        _formState.update { it.copy(attachedReports = emptyList()) }
+        _reportScanState.value = ReportScanUiState.Idle
+    }
+
+    fun analyzeAllAttachedReports() {
+        val attachments = _formState.value.attachedReports
+        if (attachments.isEmpty()) return
+
+        val reportCount = attachments.count { it.kind == AttachmentKind.LAB_REPORT }
+        val photoCount = attachments.count { it.kind == AttachmentKind.DISEASE_PHOTO }
+        val label = when {
+            reportCount > 0 && photoCount > 0 -> "$reportCount report(s) & $photoCount disease photo(s)"
+            photoCount > 0 -> "$photoCount disease photo${if (photoCount == 1) "" else "s"}"
+            attachments.size == 1 -> attachments.first().displayName
+            else -> "${attachments.size} reports"
+        }
+
         viewModelScope.launch {
-            _reportScanState.value = ReportScanUiState.Loading(fileName)
+            _reportScanState.value = ReportScanUiState.Loading(
+                fileCount = attachments.size,
+                label = label,
+            )
             try {
-                val result = reportAnalyzer.analyzeReportUri(getApplication(), uri)
+                val result = reportAnalyzer.analyzeAttachments(getApplication(), attachments)
                 _formState.update { state ->
                     state.copy(
                         patientName = result.patientName.ifBlank { state.patientName },
@@ -428,32 +471,30 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 val summaryParts = buildList {
                     if (result.patientName.isNotBlank()) add(result.patientName)
                     if (result.complaints.isNotEmpty()) {
-                        add("${result.complaints.size} problem${if (result.complaints.size == 1) "" else "s"} detected")
+                        add("${result.complaints.size} problem${if (result.complaints.size == 1) "" else "s"}")
                     }
                     if (result.medicines.isNotEmpty()) {
-                        add("${result.medicines.size} medicine${if (result.medicines.size == 1) "" else "s"} suggested")
+                        add("${result.medicines.size} medicine${if (result.medicines.size == 1) "" else "s"}")
                     }
                 }
                 val summaryText = summaryParts.joinToString(" · ").ifBlank {
-                    "Report analyzed and fields auto-filled."
+                    "Analyzed $label and updated Rx."
                 }
                 _reportScanState.value = ReportScanUiState.Success(summaryText)
-                _snackbarEvents.tryEmit("Report scanned: $summaryText")
+                _snackbarEvents.tryEmit("Auto-filled: $summaryText")
             } catch (e: TimeoutCancellationException) {
-                Log.e("MediRxViewModel", "Report AI analysis timed out", e)
+                Log.e("MediRxViewModel", "Report/photo AI analysis timed out", e)
                 _reportScanState.value = ReportScanUiState.Error(
-                    message = "Report analysis timed out. Please try a clearer image or retry.",
-                    lastUri = uri,
-                    lastFileName = fileName,
+                    message = "Analysis timed out. Try fewer files or clearer photos and retry.",
+                    canRetry = true,
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("MediRxViewModel", "Report AI analysis failed", e)
+                Log.e("MediRxViewModel", "Report/photo AI analysis failed", e)
                 _reportScanState.value = ReportScanUiState.Error(
-                    message = e.localizedMessage ?: "Unable to analyze report.",
-                    lastUri = uri,
-                    lastFileName = fileName,
+                    message = e.localizedMessage ?: "Unable to analyze uploaded files.",
+                    canRetry = true,
                 )
             }
         }

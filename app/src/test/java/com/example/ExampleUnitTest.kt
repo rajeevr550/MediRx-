@@ -274,5 +274,46 @@ class ExampleUnitTest {
         assertEquals("Tab. Cefixime 200mg", result.medicines[0].name)
         assertEquals("1-0-1 (BD)", result.medicines[0].doseFrequency)
     }
+
+    @Test
+    fun reportAnalyzerParsesDiseasePhotoAndMultiReportJson() {
+        val sampleJson = """
+            {
+              "patientName": "",
+              "ageValue": "28",
+              "ageUnit": "Years",
+              "gender": "Female",
+              "complaints": [
+                {"text": "Tinea Corporis (Fungal Skin Ringworm)", "duration": "Visible on photo"},
+                {"text": "Allergic Pruritus", "duration": "From report"}
+              ],
+              "clinicalSummary": "Superficial dermatophytosis observed on skin photo. Keep affected skin clean and dry.",
+              "medicines": [
+                {
+                  "name": "Tab. Terbinafine 250mg",
+                  "doseFrequency": "1-0-0 (OD)",
+                  "timingInstructions": "After Food",
+                  "duration": "15 Days"
+                },
+                {
+                  "name": "Oint. Clotrimazole 1% Cream",
+                  "doseFrequency": "1-0-1 (BD)",
+                  "timingInstructions": "Apply Locally",
+                  "duration": "15 Days"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val result = com.example.data.ai.ReportAnalyzer.parseAnalysisJson(sampleJson)
+        assertEquals("", result.patientName)
+        assertEquals(Gender.FEMALE, result.gender)
+        assertEquals(2, result.complaints.size)
+        assertEquals("Tinea Corporis (Fungal Skin Ringworm)", result.complaints[0].text)
+        assertEquals("Visible on photo", result.complaints[0].duration)
+        assertEquals(2, result.medicines.size)
+        assertEquals("Oint. Clotrimazole 1% Cream", result.medicines[1].name)
+        assertEquals("Apply Locally", result.medicines[1].timingInstructions)
+    }
 }
 

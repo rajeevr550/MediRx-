@@ -86,6 +86,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.AutoFixHigh
@@ -93,6 +95,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Healing
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.outlined.DeleteOutline
@@ -101,7 +104,11 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.InputChip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.data.ai.AttachmentKind
+import com.example.data.ai.ReportAttachment
 import com.example.ui.components.ClinicHeaderCard
 import com.example.ui.components.MedicineRowEditor
 import com.example.ui.theme.EditBannerContainerDark
@@ -117,14 +124,17 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RxBuilderScreen(
     clinicProfile: ClinicProfile,
     formState: RxFormState,
     savedMedicines: List<SavedMedicine>,
     reportScanState: ReportScanUiState,
-    onAnalyzeReport: (Uri, String) -> Unit,
+    onAddAttachments: (List<ReportAttachment>) -> Unit,
+    onRemoveAttachment: (Uri) -> Unit,
+    onReanalyzeAttachments: () -> Unit,
+    onClearAttachments: () -> Unit,
     onDismissReportScan: () -> Unit,
     onEditClinicClick: () -> Unit,
     onToggleHideHeader: () -> Unit,
@@ -160,30 +170,60 @@ fun RxBuilderScreen(
     val context = LocalContext.current
     var showDatePicker by remember { mutableStateOf(false) }
 
-    fun resolveDisplayName(uri: Uri): String {
+    fun resolveDisplayName(uri: Uri, fallback: String): String {
         return try {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
-            } ?: "Medical Report"
+            } ?: fallback
         } catch (_: Exception) {
-            "Medical Report"
+            fallback
         }
     }
 
-    val photoPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia(),
-        onResult = { uri ->
-            if (uri != null) {
-                onAnalyzeReport(uri, resolveDisplayName(uri))
+    val multiReportPhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(6),
+        onResult = { uris ->
+            if (uris.isNotEmpty()) {
+                val items = uris.mapIndexed { i, uri ->
+                    ReportAttachment(
+                        uri = uri,
+                        displayName = resolveDisplayName(uri, "Report Photo ${i + 1}"),
+                        kind = AttachmentKind.LAB_REPORT,
+                    )
+                }
+                onAddAttachments(items)
             }
         },
     )
 
-    val pdfPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-        onResult = { uri ->
-            if (uri != null) {
-                onAnalyzeReport(uri, resolveDisplayName(uri))
+    val multiDiseasePhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickMultipleVisualMedia(6),
+        onResult = { uris ->
+            if (uris.isNotEmpty()) {
+                val items = uris.mapIndexed { i, uri ->
+                    ReportAttachment(
+                        uri = uri,
+                        displayName = resolveDisplayName(uri, "Condition Photo ${i + 1}"),
+                        kind = AttachmentKind.DISEASE_PHOTO,
+                    )
+                }
+                onAddAttachments(items)
+            }
+        },
+    )
+
+    val multiPdfLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments(),
+        onResult = { uris ->
+            if (uris.isNotEmpty()) {
+                val items = uris.mapIndexed { i, uri ->
+                    ReportAttachment(
+                        uri = uri,
+                        displayName = resolveDisplayName(uri, "Report File ${i + 1}"),
+                        kind = AttachmentKind.LAB_REPORT,
+                    )
+                }
+                onAddAttachments(items)
             }
         },
     )
@@ -305,28 +345,28 @@ fun RxBuilderScreen(
                 }
             }
 
-            // 2b. Upload Lab Report & Auto-Fill Card
+            // 2b. Upload Multiple Reports & Disease Photos Card
             item(key = "upload_report_card") {
-                SectionCard(title = "Upload Report (Auto-Fill Name, Problem & Rx)") {
+                SectionCard(title = "Upload Reports & Disease Photos (Auto-Fill Rx)") {
                     Text(
-                        text = "Upload a lab report photo or PDF to automatically extract patient name, problem & suggested medicines.",
+                        text = "Add multiple lab reports (Photo/PDF) or upload a photo of any visible illness (skin rash, wound, eye, throat, swelling) to auto-fill patient details & medicines.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Button(
                             onClick = {
-                                photoPickerLauncher.launch(
+                                multiReportPhotoLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                                 )
                             },
                             enabled = reportScanState !is ReportScanUiState.Loading,
                             modifier = Modifier
-                                .weight(1f)
                                 .height(48.dp)
                                 .testTag("upload_report_photo_button"),
                             shape = RoundedCornerShape(12.dp),
@@ -337,16 +377,36 @@ fun RxBuilderScreen(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Report Photo", maxLines = 1)
+                            Text("+ Report Photos", maxLines = 1)
                         }
 
                         FilledTonalButton(
                             onClick = {
-                                pdfPickerLauncher.launch(arrayOf("application/pdf", "image/*"))
+                                multiDiseasePhotoLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
                             },
                             enabled = reportScanState !is ReportScanUiState.Loading,
                             modifier = Modifier
-                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("upload_disease_photo_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Healing,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("+ Disease Photo", maxLines = 1)
+                        }
+
+                        FilledTonalButton(
+                            onClick = {
+                                multiPdfLauncher.launch(arrayOf("application/pdf", "image/*"))
+                            },
+                            enabled = reportScanState !is ReportScanUiState.Loading,
+                            modifier = Modifier
                                 .height(48.dp)
                                 .testTag("upload_report_pdf_button"),
                             shape = RoundedCornerShape(12.dp),
@@ -357,7 +417,76 @@ fun RxBuilderScreen(
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Report PDF / File", maxLines = 1)
+                            Text("+ PDFs / Files", maxLines = 1)
+                        }
+                    }
+
+                    if (formState.attachedReports.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Attached (${formState.attachedReports.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(
+                                    onClick = onReanalyzeAttachments,
+                                    enabled = reportScanState !is ReportScanUiState.Loading,
+                                ) {
+                                    Text("Re-Analyze All")
+                                }
+                                TextButton(
+                                    onClick = onClearAttachments,
+                                    enabled = reportScanState !is ReportScanUiState.Loading,
+                                ) {
+                                    Text("Clear")
+                                }
+                            }
+                        }
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            formState.attachedReports.forEach { att ->
+                                val isDisease = att.kind == AttachmentKind.DISEASE_PHOTO
+                                InputChip(
+                                    selected = isDisease,
+                                    onClick = {},
+                                    label = {
+                                        Text(
+                                            text = if (isDisease) "Photo: ${att.displayName}" else att.displayName,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.widthIn(max = 170.dp),
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = if (isDisease) Icons.Filled.Healing else Icons.Filled.DocumentScanner,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        IconButton(
+                                            onClick = { onRemoveAttachment(att.uri) },
+                                            modifier = Modifier.size(20.dp),
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Close,
+                                                contentDescription = "Remove ${att.displayName}",
+                                                modifier = Modifier.size(14.dp),
+                                            )
+                                        }
+                                    },
+                                )
+                            }
                         }
                     }
 
@@ -383,11 +512,11 @@ fun RxBuilderScreen(
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "Analyzing ${reportScanState.fileName}...",
+                                            text = "Analyzing ${reportScanState.label}...",
                                             style = MaterialTheme.typography.titleSmall,
                                         )
                                         Text(
-                                            text = "Extracting patient details, clinical problem & matching medicines.",
+                                            text = "Detecting patient details, clinical findings & matching medicines.",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -468,15 +597,8 @@ fun RxBuilderScreen(
                                         TextButton(onClick = onDismissReportScan) {
                                             Text("Dismiss")
                                         }
-                                        if (reportScanState.lastUri != null) {
-                                            TextButton(
-                                                onClick = {
-                                                    onAnalyzeReport(
-                                                        reportScanState.lastUri,
-                                                        reportScanState.lastFileName,
-                                                    )
-                                                },
-                                            ) {
+                                        if (reportScanState.canRetry && formState.attachedReports.isNotEmpty()) {
+                                            TextButton(onClick = onReanalyzeAttachments) {
                                                 Text("Retry")
                                             }
                                         }

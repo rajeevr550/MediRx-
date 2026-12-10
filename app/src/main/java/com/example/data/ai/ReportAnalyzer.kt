@@ -32,10 +32,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 private const val TAG = "ReportAnalyzer"
-private const val PRIMARY_TIMEOUT_MS = 25_000L
-private const val FALLBACK_TIMEOUT_MS = 35_000L
-private const val MAX_IMAGE_DIM_PX = 1600
-private const val MAX_PDF_PAGES = 3
+private const val PRIMARY_TIMEOUT_MS = 30_000L
+private const val FALLBACK_TIMEOUT_MS = 40_000L
+private const val MAX_IMAGE_DIM_PX = 1400
+private const val MAX_PDF_PAGES_PER_FILE = 3
+private const val MAX_TOTAL_IMAGES = 8
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -49,6 +50,17 @@ private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
     "rate limit",
     "too many requests",
     "deadline exceeded",
+)
+
+enum class AttachmentKind {
+    LAB_REPORT,
+    DISEASE_PHOTO,
+}
+
+data class ReportAttachment(
+    val uri: Uri,
+    val displayName: String,
+    val kind: AttachmentKind = AttachmentKind.LAB_REPORT,
 )
 
 data class ReportAnalysisResult(
@@ -113,12 +125,15 @@ class ReportAnalyzer {
     private val systemPrompt = content {
         text(
             """
-            You are an expert clinical medical assistant helping a licensed physician draft a prescription from an uploaded medical/diagnostic report.
-            Analyze the uploaded report image(s) carefully:
-            1. Extract exact patient demographics (Name, Age, Gender, Phone) and any vitals if printed. Leave missing fields as empty string "". Never invent a fake patient name.
-            2. Identify all abnormal lab values, clinical problems, infections, deficiencies, or diagnoses shown in the report and list each clearly in 'complaints' (put the measured abnormal value or duration in 'duration' if helpful).
-            3. Provide a clear, concise 'clinicalSummary' summarizing the findings and general precautions/advice.
-            4. Suggest clinically appropriate prescription 'medicines' tailored to the detected problems and patient's age (use pediatric syrups/drops when age is in Months or < 12 Years; use adult tablets/capsules otherwise). Use standard clinical naming ('Tab. ...', 'Cap. ...', 'Syp. ...', 'Inj. ...', 'Oint. ...').
+            You are an expert clinical medical assistant helping a licensed physician draft a prescription from one or more uploaded medical files:
+            - Files may include MULTIPLE diagnostic/lab reports (CBC, LFT, KFT, Blood Sugar, Widal, Dengue, Urine, Thyroid, Lipid, X-ray/USG reports) AND/OR
+            - CLINICAL PHOTOGRAPHS of a visible illness or symptom (such as skin rash, ringworm/tinea, eczema, urticaria/hives, wound/boil/abscess, burn, acne, eye redness/conjunctivitis, swollen tonsils/throat, mouth ulcer, herpes/shingles, nail/ear infection, joint swelling, or pallor/jaundice).
+
+            Carefully correlate ALL attached images/pages together for the same patient:
+            1. Extract exact patient demographics (Name, Age, Gender, Phone) and vitals if printed on any report. If only condition photos are provided with no text header, leave missing demographic fields as empty string "" — never invent a fake patient name.
+            2. List EVERY abnormal lab finding AND EVERY visible illness/condition observed in the photos under 'complaints' (put abnormal lab value, duration, or visual observation like 'Visible on photo' in 'duration').
+            3. Provide a clear, concise 'clinicalSummary' combining findings across all uploaded reports/photos, likely clinical diagnosis, and supportive hygiene/dietary precautions.
+            4. Suggest clinically appropriate, evidence-based prescription 'medicines' tailored to ALL detected problems and the patient's age (use pediatric syrups/drops when age is in Months or < 12 Years; include topical ointments/creams/eye or ear drops for visible skin/eye/oral/wound conditions along with oral medicines when indicated). Use standard clinical naming ('Tab. ...', 'Cap. ...', 'Syp. ...', 'Oint. ...', 'Drops ...', 'Gel ...', 'Inj. ...').
             """.trimIndent()
         )
     }
@@ -148,19 +163,54 @@ class ReportAnalyzer {
         )
     }
 
-    suspend fun analyzeReportUri(context: Context, uri: Uri): ReportAnalysisResult {
-        val bitmaps = withContext(Dispatchers.IO) {
-            extractReportBitmaps(context, uri)
+    suspend fun analyzeReportUri(context: Context, uri: Uri): ReportAnalysisResult =
+        analyzeAttachments(
+            context = context,
+            attachments = listOf(ReportAttachment(uri = uri, displayName = "Report")),
+        )
+
+    suspend fun analyzeAttachments(
+        context: Context,
+        attachments: List<ReportAttachment>,
+    ): ReportAnalysisResult {
+        if (attachments.isEmpty()) {
+            throw IllegalArgumentException("Please attach at least one report or disease photo.")
         }
-        if (bitmaps.isEmpty()) {
-            throw IllegalArgumentException("Could not read this file. Please choose a clear report photo or PDF.")
+
+        val labeledBitmaps = withContext(Dispatchers.IO) {
+            val collected = mutableListOf<Pair<ReportAttachment, Bitmap>>()
+            for (attachment in attachments) {
+                if (collected.size >= MAX_TOTAL_IMAGES) break
+                val extracted = extractReportBitmaps(context, attachment.uri)
+                for (bmp in extracted) {
+                    if (collected.size < MAX_TOTAL_IMAGES) {
+                        collected.add(attachment to bmp)
+                    } else {
+                        if (!bmp.isRecycled) bmp.recycle()
+                    }
+                }
+            }
+            collected
+        }
+
+        if (labeledBitmaps.isEmpty()) {
+            throw IllegalArgumentException("Could not read the selected file(s). Please choose clear photos or PDFs.")
         }
 
         val prompt = content {
-            bitmaps.forEach { bmp -> image(bmp) }
+            labeledBitmaps.forEachIndexed { idx, (att, bmp) ->
+                val tag = if (att.kind == AttachmentKind.DISEASE_PHOTO) {
+                    "Attachment ${idx + 1} [Visible Condition/Disease Photo: ${att.displayName}]:"
+                } else {
+                    "Attachment ${idx + 1} [Medical Report: ${att.displayName}]:"
+                }
+                text(tag)
+                image(bmp)
+            }
             text(
-                "Read this medical report completely. Extract patient name, age, gender, any vitals, " +
-                    "all detected clinical problems or abnormal findings, clinical summary, and suggest matching medicines."
+                "Analyze all ${attachments.size} attached report(s)/condition photo(s) together. " +
+                    "Extract patient name, age, gender, vitals, all clinical problems or visible conditions, " +
+                    "summary, and recommend complete matching medicines."
             )
         }
 
@@ -173,11 +223,11 @@ class ReportAnalyzer {
                 buffer.toString()
             }
         } finally {
-            bitmaps.forEach { if (!it.isRecycled) it.recycle() }
+            labeledBitmaps.forEach { (_, bmp) -> if (!bmp.isRecycled) bmp.recycle() }
         }
 
         if (jsonText.isBlank()) {
-            throw IllegalStateException("AI returned an empty response for this report.")
+            throw IllegalStateException("AI returned an empty response for the uploaded files.")
         }
 
         return parseAnalysisJson(jsonText)
@@ -233,7 +283,7 @@ class ReportAnalyzer {
         val result = mutableListOf<Bitmap>()
         context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
             PdfRenderer(pfd).use { renderer ->
-                val count = minOf(renderer.pageCount, MAX_PDF_PAGES)
+                val count = minOf(renderer.pageCount, MAX_PDF_PAGES_PER_FILE)
                 for (i in 0 until count) {
                     renderer.openPage(i).use { page ->
                         val scale = minOf(

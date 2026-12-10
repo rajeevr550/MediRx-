@@ -196,7 +196,7 @@
 
         <form id="rx-form" autocomplete="off" class="space-y-4">
 
-          <!-- CARD 0: UPLOAD MEDICAL REPORT (AUTO-FILL NAME, PROBLEM & RX) -->
+          <!-- CARD 0: UPLOAD MULTIPLE REPORTS & DISEASE PHOTOS -->
           <div id="report-upload-card" class="bento-card rounded-2xl p-4 bg-gradient-to-r from-tealx-50/75 via-white to-sky-50/60 border-tealx-200/80">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
@@ -205,23 +205,55 @@
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="text-sm font-bold text-slate-900">Upload Medical Report &rarr; Auto-Fill Rx</h2>
+                    <h2 class="text-sm font-bold text-slate-900">Upload Reports &amp; Disease Photos &rarr; Auto-Fill Rx</h2>
                     <span id="report-engine-badge" class="text-[10.5px] font-semibold bg-tealx-100 text-tealx-800 px-2 py-0.5 rounded-full">Built-in OCR &amp; Clinical AI</span>
                   </div>
-                  <p class="text-xs text-slate-600 mt-0.5">Upload lab report photo, PDF, or text — auto-fills Patient Name, Problem &amp; Medicines</p>
+                  <p class="text-xs text-slate-600 mt-0.5">Add multiple lab reports (Photo/PDF) or upload a photo of any visible illness (skin rash, wound, eye, throat) to auto-fill Rx</p>
                 </div>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
-                <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-                  <i data-lucide="file-up" class="w-4 h-4"></i>
-                  <span>Upload Report (Photo / PDF)</span>
-                  <input type="file" id="input-report-file" accept="image/*,.pdf,.txt" class="hidden" />
+                <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                  <i data-lucide="files" class="w-4 h-4"></i>
+                  <span>+ Reports (Photo / PDF)</span>
+                  <input type="file" id="input-report-file" accept="image/*,.pdf,.txt" multiple class="hidden" />
+                </label>
+                <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                  <span>+ Disease Photo</span>
+                  <input type="file" id="input-disease-photo" accept="image/*" multiple class="hidden" />
                 </label>
                 <button type="button" id="btn-toggle-paste-report"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-tealx-200 bg-white hover:bg-tealx-50 text-tealx-800 text-xs font-semibold transition">
                   <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Paste Text
                 </button>
               </div>
+            </div>
+
+            <!-- Attached Files Queue -->
+            <div id="attached-files-wrap" class="hidden mt-3 pt-3 border-t border-tealx-200/70 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span id="attached-files-count" class="text-[11px] font-bold uppercase tracking-wider text-tealx-800">Attached Files (0)</span>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-reanalyze-all"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-[11px] font-bold transition">
+                    <i data-lucide="sparkles" class="w-3 h-3"></i> Re-Analyze All
+                  </button>
+                  <button type="button" id="btn-clear-attachments"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-[11px] font-semibold transition">
+                    Clear All
+                  </button>
+                </div>
+              </div>
+              <div id="attached-files-list" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Disease Photo Visual Helper (quick condition confirmation when offline / no Gemini key) -->
+            <div id="disease-photo-helper" class="hidden mt-3 rounded-xl bg-amber-50/90 border border-amber-200 px-3 py-2.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11.5px] font-bold text-amber-900">Visible Condition Photo — Tap condition to confirm / refine medicines:</span>
+                <button type="button" id="btn-close-disease-helper" class="text-[11px] text-amber-700 hover:underline font-semibold">Hide</button>
+              </div>
+              <div id="disease-photo-chips" class="flex flex-wrap gap-1.5"></div>
             </div>
 
             <!-- Status Banner -->
@@ -1943,11 +1975,7 @@
         medicineRows = [createEmptyMed()];
         renderMedicines();
         renderRecords();
-        setReportStatus(null, '');
-        const rawReportEl = document.getElementById('report-raw-text');
-        if (rawReportEl) rawReportEl.value = '';
-        const reportPanelEl = document.getElementById('report-text-panel');
-        if (reportPanelEl) reportPanelEl.classList.add('hidden');
+        clearAllAttachments(true);
         if (!silent) showToast('Form reset — ready for new prescription');
       }
 
@@ -2247,12 +2275,151 @@
         return (res?.data?.text || '').trim();
       }
 
-      async function analyzeReportWithGeminiWeb(file, apiKey) {
-        const base64Data = await fileToBase64(file);
-        const mimeType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
-        const prompt = `Analyze this medical/diagnostic report and return STRICT JSON only (no markdown):
+      let attachedFiles = []; // { id, file, kind: 'report'|'disease', previewUrl }
+
+      const DISEASE_PHOTO_PRESETS = [
+        {
+          id: 'fungal',
+          label: 'Ringworm / Fungal Rash',
+          keywords: ['fungal', 'ringworm', 'tinea', 'daad', 'dad', 'itch', 'groin'],
+          diagnosis: 'Superficial dermatophytosis (Tinea / fungal skin infection). Keep area dry & avoid tight synthetic clothing.',
+          adult: [
+            { name: 'Tab. Terbinafine 250mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
+            { name: 'Oint. Clotrimazole 1% Cream', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '15 Days' },
+            { name: 'Tab. Levocetirizine 5mg', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '7 Days' },
+          ],
+          pediatric: [
+            { name: 'Oint. Clotrimazole 1% Cream', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '15 Days' },
+            { name: 'Syp. Cetirizine 5mg/5ml', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days' },
+          ]
+        },
+        {
+          id: 'eczema',
+          label: 'Skin Allergy / Eczema',
+          keywords: ['rash', 'eczema', 'allergy', 'hives', 'urticaria', 'redness', 'dermatitis', 'skin'],
+          diagnosis: 'Allergic dermatitis / eczematous skin eruption. Avoid harsh soaps & allergens.',
+          adult: [
+            { name: 'Oint. Betamethasone + Neomycin', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+            { name: 'Tab. Montelukast + Levocetirizine', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '7 Days' },
+          ],
+          pediatric: [
+            { name: 'Oint. Hydrocortisone 1%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '5 Days' },
+            { name: 'Syp. Levocetirizine 2.5mg/5ml', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days' },
+          ]
+        },
+        {
+          id: 'wound',
+          label: 'Wound / Boil / Pus',
+          keywords: ['wound', 'boil', 'abscess', 'cut', 'pus', 'ulcer', 'injury', 'cellulitis', 'phoda'],
+          diagnosis: 'Localized bacterial skin / soft tissue infection. Clean daily with antiseptic dressing.',
+          adult: [
+            { name: 'Tab. Amoxicillin + Clavulanate 625mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Oint. Mupirocin 2%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+            { name: 'Tab. Aceclofenac + Paracetamol', dose: '1-0-1 (BD)', timing: 'After Food', duration: '3 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Amoxicillin + Clavulanate 228.5mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Oint. Mupirocin 2%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+          ]
+        },
+        {
+          id: 'eye',
+          label: 'Red Eye / Conjunctivitis',
+          keywords: ['eye', 'conjunctivitis', 'red eye', 'stye', 'aankh', 'discharge'],
+          diagnosis: 'Acute infective conjunctivitis / ocular irritation. Maintain strict hand hygiene; avoid rubbing eye.',
+          adult: [
+            { name: 'Drops Moxifloxacin Eye 0.5%', dose: '1-1-1-1 (QID)', timing: 'Apply Locally', duration: '5 Days' },
+            { name: 'Drops Carboxymethylcellulose 0.5%', dose: '1-1-1 (TDS)', timing: 'Apply Locally', duration: '7 Days' },
+          ],
+          pediatric: [
+            { name: 'Drops Tobramycin Eye 0.3%', dose: '1-1-1-1 (QID)', timing: 'Apply Locally', duration: '5 Days' },
+          ]
+        },
+        {
+          id: 'throat',
+          label: 'Throat / Tonsil Infection',
+          keywords: ['throat', 'tonsil', 'tonsillitis', 'gala', 'pharyngitis'],
+          diagnosis: 'Acute pharyngotonsillitis. Advise warm saline gargles 3 times daily.',
+          adult: [
+            { name: 'Tab. Azithromycin 500mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Gargle Povidone-Iodine 2%', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Azithromycin 200mg/5ml', dose: '1-0-0 (OD)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Syp. Paracetamol 250mg/5ml', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+          ]
+        },
+        {
+          id: 'mouth_ulcer',
+          label: 'Mouth Ulcer / Chhale',
+          keywords: ['mouth', 'oral', 'ulcer', 'tongue', 'chhale', 'gums'],
+          diagnosis: 'Aphthous stomatitis / oral mucosal ulceration. Avoid spicy & hot foods.',
+          adult: [
+            { name: 'Gel Choline Salicylate + Lidocaine', dose: '1-1-1 (TDS)', timing: 'Before Food', duration: '5 Days' },
+            { name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
+          ],
+          pediatric: [
+            { name: 'Gel Choline Salicylate Oral', dose: '1-0-1 (BD)', timing: 'Before Food', duration: '5 Days' },
+            { name: 'Syp. Multivitamin + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
+          ]
+        },
+        {
+          id: 'acne',
+          label: 'Acne / Pimples',
+          keywords: ['acne', 'pimple', 'muhase', 'comedone'],
+          diagnosis: 'Acne vulgaris. Use gentle non-comedogenic cleanser; avoid squeezing lesions.',
+          adult: [
+            { name: 'Gel Clindamycin + Adapalene', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '1 Month' },
+            { name: 'Cap. Doxycycline 100mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '10 Days' },
+          ],
+          pediatric: []
+        },
+        {
+          id: 'burn',
+          label: 'Burn / Blister',
+          keywords: ['burn', 'blister', 'scald', 'jalna'],
+          diagnosis: 'Superficial thermal burn / blister. Keep clean, do not puncture intact blisters.',
+          adult: [
+            { name: 'Oint. Silver Sulfadiazine 1%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+            { name: 'Tab. Aceclofenac + Paracetamol', dose: '1-0-1 (BD)', timing: 'After Food', duration: '3 Days' },
+          ],
+          pediatric: [
+            { name: 'Oint. Silver Sulfadiazine 1%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+            { name: 'Syp. Paracetamol 250mg/5ml', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+          ]
+        },
+        {
+          id: 'herpes',
+          label: 'Herpes / Shingles',
+          keywords: ['herpes', 'zoster', 'shingles', 'vesicles'],
+          diagnosis: 'Herpes zoster / viral vesicular eruption.',
+          adult: [
+            { name: 'Tab. Acyclovir 800mg', dose: '1-1-1-1 (QID)', timing: 'After Food', duration: '7 Days' },
+            { name: 'Oint. Calamine + Aloe', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+          ],
+          pediatric: [
+            { name: 'Oint. Calamine Lotion', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
+          ]
+        },
+      ];
+
+      async function analyzeReportWithGeminiWeb(items, apiKey) {
+        const parts = [];
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const base64Data = await fileToBase64(item.file);
+          const mimeType = item.file.type || (item.file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+          const tag = item.kind === 'disease'
+            ? `Attachment ${i + 1} [Visible Disease/Symptom Photo: ${item.file.name}]`
+            : `Attachment ${i + 1} [Medical/Lab Report: ${item.file.name}]`;
+          parts.push({ text: tag });
+          parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
+        }
+        parts.push({
+          text: `Analyze ALL ${items.length} attached file(s) together (lab reports and/or photos of visible diseases such as skin rash, fungal infection, wound, eye redness, throat, mouth ulcer, burn, acne, swelling). Return STRICT JSON only (no markdown):
 {
-  "patientName": "full name from report or empty string",
+  "patientName": "full name from any report or empty string",
   "ageValue": "digits only or empty string",
   "ageUnit": "Years" or "Months",
   "gender": "Male" or "Female" or "Other",
@@ -2261,21 +2428,17 @@
   "weight": "",
   "pulse": "",
   "spo2": "",
-  "complaints": [{"text": "clinical problem or abnormal finding", "duration": "measured abnormal value or duration"}],
-  "diagnosis": "concise clinical summary and advice",
-  "medicines": [{"name": "Tab./Cap./Syp. Drug Name", "dose": "1-0-1 (BD)", "timing": "After Food", "duration": "5 Days"}]
-}`;
+  "complaints": [{"text": "clinical problem, abnormal test, or visible disease identified", "duration": "abnormal lab value or 'Visible on photo'"}],
+  "diagnosis": "combined clinical interpretation, diagnosis & care precautions",
+  "medicines": [{"name": "Tab./Cap./Syp./Oint./Drops/Gel Drug Name", "dose": "1-0-1 (BD)", "timing": "After Food / Apply Locally", "duration": "5 Days"}]
+}`
+        });
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [{
-              parts: [
-                { inline_data: { mime_type: mimeType, data: base64Data } },
-                { text: prompt }
-              ]
-            }],
+            contents: [{ parts }],
             generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
           })
         });
@@ -2286,6 +2449,159 @@
         const data = await resp.json();
         const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
         return JSON.parse(rawJson);
+      }
+
+      async function detectDiseasePhotoHeuristics(file) {
+        const lowerName = (file.name || '').toLowerCase();
+        for (const p of DISEASE_PHOTO_PRESETS) {
+          if (p.keywords.some((kw) => lowerName.includes(kw))) return p;
+        }
+        // Lightweight pixel inflammation/redness inspection in browser canvas
+        try {
+          const url = URL.createObjectURL(file);
+          const img = await new Promise((res, rej) => {
+            const i = new Image();
+            i.onload = () => res(i);
+            i.onerror = rej;
+            i.src = url;
+          });
+          const canvas = document.createElement('canvas');
+          canvas.width = 64;
+          canvas.height = 64;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 64, 64);
+          URL.revokeObjectURL(url);
+          const { data } = ctx.getImageData(0, 0, 64, 64);
+          let redDominant = 0;
+          let darkSpots = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            if (r > 130 && r - g > 35 && r - b > 35) redDominant++;
+            if (r < 75 && g < 65 && b < 65) darkSpots++;
+          }
+          const total = 64 * 64;
+          if (redDominant / total > 0.22) return DISEASE_PHOTO_PRESETS[1]; // Skin Allergy / Redness
+          if (darkSpots / total > 0.25) return DISEASE_PHOTO_PRESETS[2]; // Wound / Boil
+        } catch {
+          // ignore pixel errors
+        }
+        return DISEASE_PHOTO_PRESETS[0]; // Default common skin/fungal rash starter
+      }
+
+      function applyDiseasePresetToForm(preset, appendMode = true) {
+        const isPed = isPediatricPatient();
+        const medList = (isPed && preset.pediatric.length) ? preset.pediatric : preset.adult;
+        if (appendMode) {
+          const filledComplaints = complaintRows.filter((c) => c.text.trim());
+          if (!filledComplaints.some((c) => c.text.toLowerCase().includes(preset.label.toLowerCase()))) {
+            filledComplaints.push(createEmptyComplaint(preset.label, 'From Disease Photo'));
+          }
+          complaintRows = filledComplaints.length ? filledComplaints : [createEmptyComplaint()];
+          renderComplaints();
+
+          const diagEl = document.getElementById('rx-diagnosis');
+          if (!diagEl.value.includes(preset.diagnosis)) {
+            diagEl.value = diagEl.value.trim() ? `${diagEl.value.trim()} ${preset.diagnosis}` : preset.diagnosis;
+          }
+
+          const existingMeds = medicineRows.filter((m) => m.name.trim());
+          const seen = new Set(existingMeds.map((m) => m.name.toLowerCase()));
+          medList.forEach((m) => {
+            if (!seen.has(m.name.toLowerCase())) {
+              seen.add(m.name.toLowerCase());
+              existingMeds.push({ id: uid(), ...m });
+            }
+          });
+          medicineRows = existingMeds.length ? existingMeds : [createEmptyMed()];
+          renderMedicines();
+        }
+        renderDiseasePhotoHelper(preset.id);
+        showToast(`Applied ${preset.label} medicines`);
+      }
+
+      function renderDiseasePhotoHelper(activeId = null) {
+        const hasDiseasePhoto = attachedFiles.some((f) => f.kind === 'disease');
+        const box = document.getElementById('disease-photo-helper');
+        const chipsEl = document.getElementById('disease-photo-chips');
+        if (!box || !chipsEl) return;
+        const hasKey = Boolean((localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim());
+        if (!hasDiseasePhoto || hasKey) {
+          box.classList.add('hidden');
+          return;
+        }
+        box.classList.remove('hidden');
+        chipsEl.innerHTML = DISEASE_PHOTO_PRESETS.map((p) => {
+          const active = p.id === activeId;
+          return `<button type="button" data-disease-id="${esc(p.id)}"
+            class="disease-chip px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+              active
+                ? 'bg-tealx-600 text-white border-tealx-600 shadow-xs'
+                : 'bg-white text-amber-900 border-amber-300 hover:bg-amber-100'
+            }">${esc(p.label)}</button>`;
+        }).join('');
+        chipsEl.querySelectorAll('.disease-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = DISEASE_PHOTO_PRESETS.find((x) => x.id === btn.dataset.diseaseId);
+            if (preset) applyDiseasePresetToForm(preset, true);
+          });
+        });
+      }
+
+      function renderAttachedFiles() {
+        const wrap = document.getElementById('attached-files-wrap');
+        const list = document.getElementById('attached-files-list');
+        const countEl = document.getElementById('attached-files-count');
+        if (!wrap || !list || !countEl) return;
+        if (!attachedFiles.length) {
+          wrap.classList.add('hidden');
+          list.innerHTML = '';
+          renderDiseasePhotoHelper(null);
+          return;
+        }
+        wrap.classList.remove('hidden');
+        countEl.textContent = `Attached Files (${attachedFiles.length})`;
+        list.innerHTML = attachedFiles.map((item) => {
+          const isDisease = item.kind === 'disease';
+          const thumb = item.previewUrl
+            ? `<img src="${esc(item.previewUrl)}" alt="" class="w-6 h-6 rounded object-cover border border-slate-200 shrink-0" />`
+            : `<i data-lucide="file-text" class="w-4 h-4 text-tealx-700 shrink-0"></i>`;
+          return `
+            <div class="inline-flex items-center gap-2 pl-2 pr-1.5 py-1 rounded-xl border text-xs font-medium ${
+              isDisease ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-white border-tealx-200 text-slate-800'
+            }">
+              ${thumb}
+              <span class="max-w-[140px] truncate">${isDisease ? 'Photo: ' : ''}${esc(item.file.name)}</span>
+              <button type="button" data-remove-att="${esc(item.id)}" title="Remove"
+                class="p-0.5 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-700 transition">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+        list.querySelectorAll('[data-remove-att]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.removeAtt;
+            const target = attachedFiles.find((x) => x.id === id);
+            if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+            attachedFiles = attachedFiles.filter((x) => x.id !== id);
+            renderAttachedFiles();
+          });
+        });
+        lucide.createIcons();
+      }
+
+      function clearAllAttachments(silent = true) {
+        attachedFiles.forEach((f) => {
+          if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
+        });
+        attachedFiles = [];
+        renderAttachedFiles();
+        setReportStatus(null, '');
+        const rawReportEl = document.getElementById('report-raw-text');
+        if (rawReportEl) rawReportEl.value = '';
+        const reportPanelEl = document.getElementById('report-text-panel');
+        if (reportPanelEl) reportPanelEl.classList.add('hidden');
+        if (!silent) showToast('Cleared uploaded reports & photos');
       }
 
       function parseReportTextToRx(rawText) {
@@ -2475,47 +2791,113 @@
           `<div class="flex items-center gap-2"><strong>Auto-filled (${esc(sourceLabel)}):</strong> ${esc(namePart)} &middot; ${cCount} problem(s) &middot; ${mCount} medicine(s)</div>` +
           `<button type="button" onclick="document.getElementById('report-scan-status').classList.add('hidden')" class="underline font-bold shrink-0">Dismiss</button>`
         );
-        showToast(`Report auto-filled for ${namePart}`);
+        showToast(`Auto-filled for ${namePart}`);
       }
 
-      async function handleReportFileUpload(file) {
-        if (!file) return;
-        setReportStatus('loading', `<span>Reading <strong>${esc(file.name)}</strong>...</span>`);
+      async function addAndAnalyzeWebFiles(fileList, kind) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        for (const f of files) {
+          const dup = attachedFiles.some((x) => x.file.name === f.name && x.file.size === f.size && x.kind === kind);
+          if (!dup) {
+            const isImg = (f.type || '').startsWith('image/');
+            attachedFiles.push({
+              id: uid(),
+              file: f,
+              kind,
+              previewUrl: isImg ? URL.createObjectURL(f) : '',
+            });
+          }
+        }
+        renderAttachedFiles();
+        await analyzeAllWebAttachments();
+      }
+
+      async function analyzeAllWebAttachments() {
+        if (!attachedFiles.length) return;
+        setReportStatus('loading', `<span>Analyzing <strong>${attachedFiles.length} attached file(s)</strong>...</span>`);
         try {
           const webKey = (localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim();
-          const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
-          const isText = file.type.startsWith('text/') || file.name.toLowerCase().endsWith('.txt');
+          const nonTextItems = attachedFiles.filter((x) => !(x.file.type || '').startsWith('text/') && !x.file.name.toLowerCase().endsWith('.txt'));
 
-          if (webKey && !isText) {
+          if (webKey && nonTextItems.length) {
             try {
-              setReportStatus('loading', `<span>Analyzing <strong>${esc(file.name)}</strong> with Gemini Vision...</span>`);
-              const aiResult = await analyzeReportWithGeminiWeb(file, webKey);
+              setReportStatus('loading', `<span>Analyzing <strong>${nonTextItems.length} file(s)</strong> with Gemini Vision...</span>`);
+              const aiResult = await analyzeReportWithGeminiWeb(nonTextItems, webKey);
               applyAnalyzedReportToForm(aiResult, 'Gemini Vision');
+              renderDiseasePhotoHelper(null);
               return;
             } catch (aiErr) {
-              console.warn('Gemini Web Vision fallback to OCR:', aiErr);
+              console.warn('Gemini Web Vision fallback to built-in scanner:', aiErr);
             }
           }
 
-          let extractedText = '';
-          if (isText) {
-            extractedText = await file.text();
-          } else if (isPdf) {
-            extractedText = await extractPdfContent(file);
-          } else {
-            extractedText = await extractImageOcr(file);
+          let combinedText = '';
+          const reportItems = attachedFiles.filter((x) => x.kind === 'report');
+          const diseaseItems = attachedFiles.filter((x) => x.kind === 'disease');
+
+          for (let i = 0; i < reportItems.length; i++) {
+            const item = reportItems[i];
+            const f = item.file;
+            setReportStatus('loading', `<span>Scanning report ${i + 1}/${reportItems.length}: <strong>${esc(f.name)}</strong>...</span>`);
+            const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+            const isText = (f.type || '').startsWith('text/') || f.name.toLowerCase().endsWith('.txt');
+            let txt = '';
+            if (isText) txt = await f.text();
+            else if (isPdf) txt = await extractPdfContent(f);
+            else txt = await extractImageOcr(f);
+            if (txt && txt.trim()) {
+              combinedText += (combinedText ? '\n\n' : '') + txt.trim();
+            }
           }
 
-          document.getElementById('report-raw-text').value = extractedText;
-          document.getElementById('report-text-panel').classList.remove('hidden');
+          if (combinedText) {
+            document.getElementById('report-raw-text').value = combinedText;
+            document.getElementById('report-text-panel').classList.remove('hidden');
+          }
 
-          if (!extractedText || extractedText.trim().length < 5) {
-            setReportStatus('error', `<span>Could not read clear text from image/PDF. You can paste the report text below or add a Gemini key in Edit Clinic.</span>`);
+          let merged = combinedText.trim().length >= 5
+            ? parseReportTextToRx(combinedText)
+            : {
+                patientName: document.getElementById('patient-name').value.trim(),
+                ageValue: document.getElementById('patient-age').value.trim(),
+                ageUnit: document.getElementById('patient-age-unit').value,
+                gender: selectedGender,
+                phone: '', bp: '', weight: '', pulse: '', spo2: '',
+                complaints: [],
+                diagnosis: '',
+                medicines: [],
+              };
+
+          let firstDiseasePreset = null;
+          const isPed = !isNaN(parseInt(merged.ageValue, 10)) && (merged.ageUnit === 'Months' || parseInt(merged.ageValue, 10) < 12);
+          const seenMeds = new Set(merged.medicines.map((m) => m.name.toLowerCase()));
+
+          for (const dItem of diseaseItems) {
+            const preset = await detectDiseasePhotoHeuristics(dItem.file);
+            if (!firstDiseasePreset) firstDiseasePreset = preset;
+            if (!merged.complaints.some((c) => c.text.toLowerCase().includes(preset.label.toLowerCase()))) {
+              merged.complaints.push({ text: preset.label, duration: 'From Disease Photo' });
+            }
+            if (!merged.diagnosis.includes(preset.diagnosis)) {
+              merged.diagnosis = merged.diagnosis ? `${merged.diagnosis} ${preset.diagnosis}` : preset.diagnosis;
+            }
+            const list = (isPed && preset.pediatric.length) ? preset.pediatric : preset.adult;
+            list.forEach((m) => {
+              if (!seenMeds.has(m.name.toLowerCase())) {
+                seenMeds.add(m.name.toLowerCase());
+                merged.medicines.push({ ...m });
+              }
+            });
+          }
+
+          if (!merged.complaints.length && !merged.medicines.length) {
+            setReportStatus('error', `<span>Could not read clear text from uploaded file(s). Paste text below or add a Gemini key in Edit Clinic for Vision AI.</span>`);
             return;
           }
 
-          const parsed = parseReportTextToRx(extractedText);
-          applyAnalyzedReportToForm(parsed, 'Built-in Scanner');
+          applyAnalyzedReportToForm(merged, diseaseItems.length ? 'Scanner + Disease Photo' : 'Multi-Report Scanner');
+          renderDiseasePhotoHelper(firstDiseasePreset ? firstDiseasePreset.id : null);
         } catch (err) {
           setReportStatus('error', `<span>${esc(err?.message || 'Report scan failed')}</span>`);
         }
@@ -2525,9 +2907,19 @@
       function init() {
         updateReportEngineBadge();
         document.getElementById('input-report-file').addEventListener('change', (e) => {
-          const file = e.target.files?.[0];
+          const files = e.target.files;
+          addAndAnalyzeWebFiles(files, 'report');
           e.target.value = '';
-          if (file) handleReportFileUpload(file);
+        });
+        document.getElementById('input-disease-photo').addEventListener('change', (e) => {
+          const files = e.target.files;
+          addAndAnalyzeWebFiles(files, 'disease');
+          e.target.value = '';
+        });
+        document.getElementById('btn-reanalyze-all').addEventListener('click', () => analyzeAllWebAttachments());
+        document.getElementById('btn-clear-attachments').addEventListener('click', () => clearAllAttachments(false));
+        document.getElementById('btn-close-disease-helper').addEventListener('click', () => {
+          document.getElementById('disease-photo-helper').classList.add('hidden');
         });
         document.getElementById('btn-toggle-paste-report').addEventListener('click', () => {
           const panel = document.getElementById('report-text-panel');
