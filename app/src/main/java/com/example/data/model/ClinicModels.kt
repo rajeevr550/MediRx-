@@ -498,4 +498,168 @@ data class MedicineSuggestion(
     val usageCount: Int,
 )
 
+data class CustomProtocolTemplate(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val complaints: List<ComplaintItem> = emptyList(),
+    val clinicalNotes: String = "",
+    val labTests: List<String> = emptyList(),
+    val medicines: List<MedicineItem> = emptyList(),
+    val isStarter: Boolean = false,
+    val updatedAtMillis: Long = System.currentTimeMillis(),
+)
+
+object ProtocolTemplateDefaults {
+    val starterTemplates: List<CustomProtocolTemplate> = listOf(
+        CustomProtocolTemplate(
+            id = "starter_viral_fever",
+            name = "Viral Fever",
+            complaints = listOf(
+                ComplaintItem(id = "svf_c1", text = "Fever", duration = "3 Days"),
+                ComplaintItem(id = "svf_c2", text = "Body Ache", duration = "2 Days"),
+            ),
+            clinicalNotes = "Acute viral pyrexia with generalized body ache. Advise hydration, rest & temperature charting.",
+            labTests = listOf("CBC, ESR", "MP Kit, Typhoid Kit", "Dengue Test"),
+            medicines = listOf(
+                MedicineItem(
+                    id = "svf_m1",
+                    name = "Tab. Paracetamol 650mg",
+                    doseFrequency = "1-1-1 (TDS)",
+                    timingInstructions = "After Food",
+                    duration = "3 Days",
+                    hindiInstruction = "जरूरत पड़ने पर (बुखार / दर्द)",
+                ),
+                MedicineItem(
+                    id = "svf_m2",
+                    name = "Tab. Pantoprazole 40mg",
+                    doseFrequency = "1-0-0 (OD)",
+                    timingInstructions = "Empty Stomach",
+                    duration = "5 Days",
+                    hindiInstruction = "सुबह खाली पेट (नाश्ते से पहले)",
+                ),
+                MedicineItem(
+                    id = "svf_m3",
+                    name = "Cap. B-Complex + Zinc",
+                    doseFrequency = "1-0-0 (OD)",
+                    timingInstructions = "After Food",
+                    duration = "7 Days",
+                    hindiInstruction = "सुबह - शाम (खाने के बाद)",
+                ),
+            ),
+            isStarter = true,
+            updatedAtMillis = 1L,
+        ),
+        CustomProtocolTemplate(
+            id = "starter_acute_gastritis",
+            name = "Acute Gastritis",
+            complaints = listOf(
+                ComplaintItem(id = "sag_c1", text = "Acidity / Gas", duration = "2 Days"),
+                ComplaintItem(id = "sag_c2", text = "Abdominal Pain", duration = "1 Day"),
+            ),
+            clinicalNotes = "Acid peptic disease / acute gastritis. Avoid spicy, oily & late-night meals.",
+            labTests = listOf("CBC, ESR", "LFT", "SGPT"),
+            medicines = listOf(
+                MedicineItem(
+                    id = "sag_m1",
+                    name = "Cap. Rabeprazole + Domperidone",
+                    doseFrequency = "1-0-0 (OD)",
+                    timingInstructions = "Empty Stomach",
+                    duration = "10 Days",
+                    hindiInstruction = "सुबह खाली पेट (नाश्ते से पहले)",
+                ),
+                MedicineItem(
+                    id = "sag_m2",
+                    name = "Syp. Antacid + Simethicone",
+                    doseFrequency = "1-0-1 (BD)",
+                    timingInstructions = "After Food",
+                    duration = "7 Days",
+                    hindiInstruction = "सुबह - शाम (खाने के बाद)",
+                ),
+            ),
+            isStarter = true,
+            updatedAtMillis = 2L,
+        ),
+        CustomProtocolTemplate(
+            id = "starter_urti",
+            name = "URTI",
+            complaints = listOf(
+                ComplaintItem(id = "sur_c1", text = "Cough", duration = "3 Days"),
+                ComplaintItem(id = "sur_c2", text = "Sore Throat", duration = "2 Days"),
+            ),
+            clinicalNotes = "Upper respiratory tract infection (URTI). Advise warm saline gargles & steam inhalation.",
+            labTests = listOf("CBC, ESR", "Chest X-Ray"),
+            medicines = listOf(
+                MedicineItem(
+                    id = "sur_m1",
+                    name = "Tab. Azithromycin 500mg",
+                    doseFrequency = "1-0-0 (OD)",
+                    timingInstructions = "After Food",
+                    duration = "3 Days",
+                    hindiInstruction = "सुबह - शाम (खाने के बाद)",
+                ),
+                MedicineItem(
+                    id = "sur_m2",
+                    name = "Syp. Ambroxol + Guaifenesin",
+                    doseFrequency = "1-1-1 (TDS)",
+                    timingInstructions = "With Warm Water",
+                    duration = "5 Days",
+                    hindiInstruction = "दोपहर - रात (खाने के बाद)",
+                ),
+                MedicineItem(
+                    id = "sur_m3",
+                    name = "Tab. Levocetirizine 5mg",
+                    doseFrequency = "0-0-1 (HS)",
+                    timingInstructions = "At Bedtime",
+                    duration = "5 Days",
+                    hindiInstruction = "रात को सोने से पहले",
+                ),
+            ),
+            isStarter = true,
+            updatedAtMillis = 3L,
+        ),
+    )
+
+    fun normalizePhoneLast10(rawPhone: String): String {
+        val digits = rawPhone.filter { it.isDigit() }
+        return if (digits.length >= 10) digits.takeLast(10) else ""
+    }
+
+    fun findLatestReturningPatient(
+        records: List<PrescriptionRecord>,
+        patientNameInput: String,
+        phoneInput: String,
+        excludeLocalId: Long? = null,
+    ): PrescriptionRecord? {
+        val candidates = if (excludeLocalId != null) {
+            records.filterNot { it.localId == excludeLocalId }
+        } else {
+            records
+        }
+        if (candidates.isEmpty()) return null
+
+        val sorted = candidates.sortedWith(
+            compareByDescending<PrescriptionRecord> { it.dateIso }
+                .thenByDescending { it.updatedAtMillis }
+                .thenByDescending { it.localId }
+        )
+
+        val phone10 = normalizePhoneLast10(phoneInput)
+        if (phone10.length == 10) {
+            val phoneMatch = sorted.firstOrNull { rec ->
+                normalizePhoneLast10(rec.phone) == phone10
+            }
+            if (phoneMatch != null) return phoneMatch
+        }
+
+        val normalizedName = patientNameInput.trim().replace(Regex("\\s+"), " ").lowercase()
+        if (normalizedName.length >= 3) {
+            return sorted.firstOrNull { rec ->
+                rec.patientName.trim().replace(Regex("\\s+"), " ").lowercase() == normalizedName
+            }
+        }
+        return null
+    }
+}
+
+
 

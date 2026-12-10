@@ -541,6 +541,69 @@ class ExampleUnitTest {
         assertTrue(summary.contains("Advised Investigations / Lab Tests"))
         assertTrue(summary.contains("CBC, ESR, Dengue NS1, Widal Test, Total Lipid Profile"))
     }
+
+    @Test
+    fun starterProtocolTemplatesContainThreeOpdProtocolsWithHindiInstructions() {
+        val starters = com.example.data.model.ProtocolTemplateDefaults.starterTemplates
+        assertEquals(3, starters.size)
+        assertEquals(listOf("Viral Fever", "Acute Gastritis", "URTI"), starters.map { it.name })
+        assertTrue(starters.all { it.isStarter })
+        assertTrue(starters.all { it.complaints.isNotEmpty() && it.labTests.isNotEmpty() && it.medicines.isNotEmpty() })
+        assertTrue(starters.all { tpl -> tpl.medicines.any { it.hindiInstruction.isNotBlank() } })
+    }
+
+    @Test
+    fun returningPatientLookupMatchesNormalizedPhoneOrNameAndExcludesEditedRecord() {
+        val olderVisit = PrescriptionRecord(
+            localId = 1L,
+            rxId = "RX-2026-001",
+            dateIso = "2026-11-20",
+            patientName = "Rohan Mehta",
+            ageValue = "34",
+            ageUnit = AgeUnit.YEARS,
+            gender = Gender.MALE,
+            phone = "+91 98765-43210",
+            address = "MG Road",
+            bloodPressure = "122/80",
+            weight = "70 kg",
+            pulse = "78 bpm",
+            spo2 = "98%",
+            diagnosis = "Fever",
+            medicines = listOf(MedicineItem(name = "Tab. Paracetamol 500mg")),
+            createdAtMillis = 100L,
+            updatedAtMillis = 100L,
+        )
+        val latestVisit = olderVisit.copy(
+            localId = 2L,
+            rxId = "RX-2026-020",
+            dateIso = "2026-12-05",
+            bloodPressure = "130/84",
+            createdAtMillis = 200L,
+            updatedAtMillis = 200L,
+        )
+        val records = listOf(olderVisit, latestVisit)
+
+        val phoneMatch = com.example.data.model.ProtocolTemplateDefaults.findLatestReturningPatient(
+            records = records,
+            patientNameInput = "",
+            phoneInput = "09876543210",
+        )
+        assertEquals("RX-2026-020", phoneMatch?.rxId)
+        assertEquals("130/84", phoneMatch?.bloodPressure)
+
+        val nameMatch = com.example.data.model.ProtocolTemplateDefaults.findLatestReturningPatient(
+            records = records,
+            patientNameInput = "  rohan   mehta ",
+            phoneInput = "",
+        )
+        assertEquals("RX-2026-020", nameMatch?.rxId)
+
+        val excludedMatch = com.example.data.model.ProtocolTemplateDefaults.findLatestReturningPatient(
+            records = records,
+            patientNameInput = "Rohan Mehta",
+            phoneInput = "9876543210",
+            excludeLocalId = 2L,
+        )
+        assertEquals("RX-2026-001", excludedMatch?.rxId)
+    }
 }
-
-

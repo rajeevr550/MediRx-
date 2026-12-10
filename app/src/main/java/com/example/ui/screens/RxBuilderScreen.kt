@@ -73,9 +73,11 @@ import com.example.R
 import com.example.data.model.AgeUnit
 import com.example.data.model.ClinicProfile
 import com.example.data.model.ComplaintItem
+import com.example.data.model.CustomProtocolTemplate
 import com.example.data.model.Gender
 import com.example.data.model.MedicineItem
 import com.example.data.model.PaymentMode
+import com.example.data.model.PrescriptionRecord
 import com.example.data.model.RxAutoGenerator
 import com.example.data.model.RxCatalog
 import com.example.data.model.RxQuickTemplate
@@ -93,6 +95,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandMore
@@ -110,8 +113,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.data.ai.AttachmentKind
 import com.example.data.ai.ReportAttachment
+import com.example.ui.components.ApplyTemplateConfirmDialog
 import com.example.ui.components.ClinicHeaderCard
+import com.example.ui.components.LastVisitPreviewDialog
 import com.example.ui.components.MedicineRowEditor
+import com.example.ui.components.ProtocolTemplatesBar
+import com.example.ui.components.ReturningPatientBannerCard
+import com.example.ui.components.SaveProtocolTemplateDialog
 import com.example.ui.theme.EditBannerContainerDark
 import com.example.ui.theme.EditBannerContainerLight
 import com.example.ui.theme.EditBannerTextDark
@@ -131,6 +139,8 @@ fun RxBuilderScreen(
     clinicProfile: ClinicProfile,
     formState: RxFormState,
     savedMedicines: List<SavedMedicine>,
+    protocolTemplates: List<CustomProtocolTemplate>,
+    returningPatientMatch: PrescriptionRecord?,
     reportScanState: ReportScanUiState,
     onAddAttachments: (List<ReportAttachment>) -> Unit,
     onRemoveAttachment: (Uri) -> Unit,
@@ -169,6 +179,10 @@ fun RxBuilderScreen(
     onUpdateMedicine: (String, (MedicineItem) -> MedicineItem) -> Unit,
     onAddSavedMedicineChip: (SavedMedicine) -> Unit,
     onApplyQuickTemplate: (RxQuickTemplate) -> Unit,
+    onSaveAsProtocolTemplate: (String) -> Unit,
+    onApplyProtocolTemplate: (CustomProtocolTemplate, Boolean) -> Unit,
+    onDeleteProtocolTemplate: (CustomProtocolTemplate) -> Unit,
+    onRepeatReturningPatient: (PrescriptionRecord) -> Unit,
     onAutoGenerateRx: (String?) -> Unit,
     onRegenerateRxId: () -> Unit,
     onConsultationFeeTextChange: (String) -> Unit,
@@ -182,6 +196,9 @@ fun RxBuilderScreen(
     val context = LocalContext.current
     var showDatePicker by remember { mutableStateOf(false) }
     var showFollowUpPicker by remember { mutableStateOf(false) }
+    var showSaveTemplateDialog by remember { mutableStateOf(false) }
+    var pendingTemplateConfirm by remember { mutableStateOf<CustomProtocolTemplate?>(null) }
+    var lastVisitPreviewRecord by remember { mutableStateOf<PrescriptionRecord?>(null) }
 
     fun resolveDisplayName(uri: Uri, fallback: String): String {
         return try {
@@ -297,6 +314,46 @@ fun RxBuilderScreen(
         ) {
             DatePicker(state = followUpPickerState)
         }
+    }
+
+    if (showSaveTemplateDialog) {
+        val suggestedName = formState.complaints
+            .firstOrNull { it.text.isNotBlank() }
+            ?.text
+            ?.trim()
+            ?.take(28)
+            ?: ""
+        SaveProtocolTemplateDialog(
+            initialSuggestedName = suggestedName,
+            onDismiss = { showSaveTemplateDialog = false },
+            onSave = { name ->
+                onSaveAsProtocolTemplate(name)
+                showSaveTemplateDialog = false
+            },
+        )
+    }
+
+    pendingTemplateConfirm?.let { tpl ->
+        ApplyTemplateConfirmDialog(
+            template = tpl,
+            onReplaceExisting = {
+                onApplyProtocolTemplate(tpl, false)
+                pendingTemplateConfirm = null
+            },
+            onAppendMedicines = {
+                onApplyProtocolTemplate(tpl, true)
+                pendingTemplateConfirm = null
+            },
+            onDismiss = { pendingTemplateConfirm = null },
+        )
+    }
+
+    lastVisitPreviewRecord?.let { rec ->
+        LastVisitPreviewDialog(
+            record = rec,
+            onDismiss = { lastVisitPreviewRecord = null },
+            onRepeatFollowUpRx = { onRepeatReturningPatient(rec) },
+        )
     }
 
     BoxWithConstraints(
@@ -890,6 +947,16 @@ fun RxBuilderScreen(
                 }
             }
 
+            if (returningPatientMatch != null) {
+                item(key = "returning_patient_banner") {
+                    ReturningPatientBannerCard(
+                        lastRecord = returningPatientMatch,
+                        onRepeatFollowUpRx = { onRepeatReturningPatient(returningPatientMatch) },
+                        onViewLastRx = { lastVisitPreviewRecord = returningPatientMatch },
+                    )
+                }
+            }
+
             // 5. Vitals Section (Responsive 4-Column on wide screens / 2x2 Grid on compact phones)
             item(key = "vitals_card") {
                 SectionCard(title = stringResource(R.string.section_vitals)) {
@@ -996,6 +1063,22 @@ fun RxBuilderScreen(
                 }
 
                 SectionCard(title = "Chief Complaints & Diagnosis") {
+                    ProtocolTemplatesBar(
+                        templates = protocolTemplates,
+                        onSelectTemplate = { template ->
+                            val hasMedicinesEntered = formState.medicines.any { it.name.isNotBlank() }
+                            if (hasMedicinesEntered) {
+                                pendingTemplateConfirm = template
+                            } else {
+                                onApplyProtocolTemplate(template, false)
+                            }
+                        },
+                        onDeleteTemplate = onDeleteProtocolTemplate,
+                    )
+                    if (protocolTemplates.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+
                     // Quick 1-Tap Complaint Chips
                     Text(
                         text = "Quick Add Complaints (tap multiple)",
@@ -1660,6 +1743,26 @@ fun RxBuilderScreen(
                                     maxLines = 1,
                                 )
                             }
+                        }
+
+                        OutlinedButton(
+                            onClick = { showSaveTemplateDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("save_as_template_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.BookmarkAdd,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.save_as_template_label),
+                                maxLines = 1,
+                            )
                         }
                     }
                 }

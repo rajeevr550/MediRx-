@@ -3,10 +3,13 @@ package com.example.data.repository
 import com.example.data.local.ClinicDao
 import com.example.data.local.ClinicProfileEntity
 import com.example.data.local.PrescriptionEntity
+import com.example.data.local.ProtocolTemplateEntity
 import com.example.data.local.SavedMedicineEntity
 import com.example.data.model.ClinicProfile
+import com.example.data.model.CustomProtocolTemplate
 import com.example.data.model.MedicineItem
 import com.example.data.model.PrescriptionRecord
+import com.example.data.model.ProtocolTemplateDefaults
 import com.example.data.model.RxCatalog
 import com.example.data.model.SavedMedicine
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +27,10 @@ class ClinicRepository(private val clinicDao: ClinicDao) {
     }
 
     val savedMedicines: Flow<List<SavedMedicine>> = clinicDao.observeSavedMedicines().map { list ->
+        list.map { it.toDomain() }
+    }
+
+    val protocolTemplates: Flow<List<CustomProtocolTemplate>> = clinicDao.observeProtocolTemplates().map { list ->
         list.map { it.toDomain() }
     }
 
@@ -96,6 +103,22 @@ class ClinicRepository(private val clinicDao: ClinicDao) {
 
     suspend fun deletePrescription(localId: Long) {
         clinicDao.deletePrescriptionById(localId)
+    }
+
+    suspend fun seedStarterProtocolsIfNeeded() {
+        if (clinicDao.getProtocolTemplatesCount() == 0) {
+            ProtocolTemplateDefaults.starterTemplates.forEach { template ->
+                clinicDao.upsertProtocolTemplate(ProtocolTemplateEntity.fromDomain(template))
+            }
+        }
+    }
+
+    suspend fun saveProtocolTemplate(template: CustomProtocolTemplate) {
+        clinicDao.upsertProtocolTemplate(ProtocolTemplateEntity.fromDomain(template))
+    }
+
+    suspend fun deleteProtocolTemplate(id: String) {
+        clinicDao.deleteProtocolTemplateById(id)
     }
 
     suspend fun generateNextRxId(year: Int = Calendar.getInstance().get(Calendar.YEAR)): String {

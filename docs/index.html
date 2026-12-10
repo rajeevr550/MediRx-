@@ -362,6 +362,31 @@
             </div>
           </div>
 
+          <!-- RETURNING PATIENT HISTORY BANNER (AUTO-SHOWN ON MATCHING PHONE / NAME) -->
+          <div id="returning-patient-banner" class="hidden rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50/70 px-4 py-3.5 shadow-2xs space-y-2.5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+                  <i data-lucide="history" class="w-4 h-4"></i>
+                </span>
+                <div class="min-w-0">
+                  <div id="returning-patient-summary" class="text-xs sm:text-[13px] font-bold text-amber-950 leading-snug"></div>
+                  <div id="returning-patient-submeta" class="text-[11px] font-medium text-amber-800/90 mt-0.5"></div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" id="btn-returning-repeat-rx"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition">
+                  <span>🔄 Repeat / Follow-up Rx</span>
+                </button>
+                <button type="button" id="btn-returning-view-last-rx"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300 bg-white hover:bg-amber-50 text-amber-900 text-xs font-bold transition">
+                  <span>👁️ View Last Rx</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- CARD 2: COMPACT 4-COLUMN VITALS & DIAGNOSIS -->
           <div class="bento-card rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between">
@@ -404,6 +429,15 @@
             </div>
 
             <div class="space-y-3 pt-1">
+              <!-- FULL-RX PROTOCOL TEMPLATES BAR -->
+              <div class="rounded-xl bg-slate-50/90 border border-slate-200/90 px-3 py-2.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-tealx-800">⚡ Full-Rx Protocol Templates</span>
+                  <span class="text-[10.5px] font-medium text-slate-500">1-Click fill Complaints, Labs &amp; Medicines</span>
+                </div>
+                <div id="protocol-templates-container" class="flex items-center gap-2 overflow-x-auto pb-1 custom-scroll"></div>
+              </div>
+
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="block text-xs font-bold text-slate-700">
                   Chief Complaints &amp; Diagnosis
@@ -562,11 +596,17 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <button type="button" id="btn-reset-form"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
-                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Clear / Reset
-              </button>
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-reset-form"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Clear / Reset
+                </button>
+                <button type="button" id="btn-save-template"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-tealx-300 bg-tealx-50/80 hover:bg-tealx-100 text-tealx-900 text-sm font-bold transition">
+                  <span>💾 Save as Template</span>
+                </button>
+              </div>
               <div class="flex flex-wrap items-center gap-2.5">
                 <button type="button" id="btn-save-rx"
                   class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-tealx-100 hover:bg-tealx-200/80 text-tealx-900 text-sm font-bold transition">
@@ -753,6 +793,79 @@
     </div>
   </div>
 
+  <!-- SAVE PROTOCOL TEMPLATE MODAL -->
+  <div id="save-template-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-tealx-700 text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">💾 Save Full-Rx Protocol Template</h3>
+          <p class="text-[11px] text-tealx-100/90">Reusable 1-click Complaints, Labs &amp; Medicines kit</p>
+        </div>
+        <button type="button" id="btn-close-save-template" class="p-1 rounded-lg hover:bg-white/15">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="save-template-form" class="p-5 space-y-3.5">
+        <p class="text-xs text-slate-600">Saves current Chief Complaints, Clinical Notes, Recommended Lab Tests, and all Prescribed Medicines (with Hindi instructions).</p>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Protocol Name <span class="text-rose-600">*</span></label>
+          <input type="text" id="input-protocol-name" required placeholder="e.g., Viral Fever Kit, Typhoid Protocol, Acute Gastritis"
+            class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold" />
+        </div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-tpl-suggest="Viral Fever Kit" class="tpl-suggest-chip px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-tealx-50 text-[11px] font-semibold text-slate-700 transition">Viral Fever Kit</button>
+          <button type="button" data-tpl-suggest="Typhoid Protocol" class="tpl-suggest-chip px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-tealx-50 text-[11px] font-semibold text-slate-700 transition">Typhoid Protocol</button>
+          <button type="button" data-tpl-suggest="Acute Gastritis" class="tpl-suggest-chip px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-tealx-50 text-[11px] font-semibold text-slate-700 transition">Acute Gastritis</button>
+          <button type="button" data-tpl-suggest="URTI / Cough Care" class="tpl-suggest-chip px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-tealx-50 text-[11px] font-semibold text-slate-700 transition">URTI / Cough Care</button>
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" id="btn-cancel-save-template" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs">Save Protocol</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- APPLY TEMPLATE CONFIRM MODAL -->
+  <div id="apply-template-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="apply-template-title" class="text-sm font-bold">Apply Protocol Template?</h3>
+        <button type="button" id="btn-close-apply-template" class="p-1 rounded-lg hover:bg-white/15">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">Medicines are already entered in the Rx Builder. Replace them with this protocol, or append cleanly?</p>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button type="button" id="btn-cancel-apply-template" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Cancel</button>
+          <button type="button" id="btn-append-apply-template" class="px-4 py-2 rounded-xl bg-tealx-100 hover:bg-tealx-200 text-tealx-900 text-xs font-bold">Append Cleanly</button>
+          <button type="button" id="btn-replace-apply-template" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs">Replace All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- READ-ONLY VIEW LAST VISIT MODAL -->
+  <div id="last-visit-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-amber-600 text-white flex items-center justify-between gap-3">
+        <div>
+          <h3 id="last-visit-title" class="text-base font-bold">Previous Visit Summary</h3>
+          <p id="last-visit-subtitle" class="text-xs text-amber-100"></p>
+        </div>
+        <button type="button" id="btn-close-last-visit" class="p-1 rounded-lg hover:bg-white/15">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="last-visit-body" class="p-5 overflow-y-auto custom-scroll space-y-3 text-xs flex-1"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button type="button" id="btn-dismiss-last-visit" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700">Close</button>
+        <button type="button" id="btn-modal-repeat-last-rx" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs">🔄 Repeat / Follow-up Rx</button>
+      </div>
+    </div>
+  </div>
+
   <!-- DEDICATED PRINT-ONLY A4 TARGET -->
   <div id="print-sheet-container"></div>
 
@@ -765,6 +878,7 @@
 
       const STORAGE_CLINIC = 'medirx_pro_clinic_v1';
       const STORAGE_RECORDS = 'medirx_pro_records_v1';
+      const STORAGE_CUSTOM_TEMPLATES = 'medirx_custom_templates';
 
       const DEFAULT_CLINIC = {
         clinicName: 'MediRx Care Clinic',
@@ -828,6 +942,121 @@
       ];
 
       const FEE_PRESETS = [0, 100, 200, 300, 500];
+
+      const STARTER_PROTOCOL_TEMPLATES = [
+        {
+          id: 'starter_viral_fever',
+          name: 'Viral Fever',
+          isStarter: true,
+          complaints: [
+            { text: 'High-grade Fever', duration: '2-3 days' },
+            { text: 'Body Ache & Weakness', duration: '2 days' }
+          ],
+          clinicalNotes: 'Acute viral pyrexia. Advise plenty of oral fluids, sponge bath if temp >102°F, and complete rest.',
+          labTests: ['CBC, ESR', 'MP Kit, Typhoid Kit', 'Dengue Test'],
+          medicines: [
+            {
+              name: 'Tab. Paracetamol 650mg',
+              dose: '1-0-1 (BD)',
+              timing: 'After Food',
+              duration: '3 Days',
+              hindiInstruction: 'जरूरत पड़ने पर (बुखार / दर्द)'
+            },
+            {
+              name: 'Cap. B-Complex + Zinc',
+              dose: '1-0-0 (OD)',
+              timing: 'After Food',
+              duration: '5 Days',
+              hindiInstruction: 'सुबह - शाम (खाने के बाद)'
+            },
+            {
+              name: 'Tab. Pantoprazole 40mg',
+              dose: '1-0-0 (OD)',
+              timing: 'Empty Stomach',
+              duration: '5 Days',
+              hindiInstruction: 'सुबह खाली पेट (नाश्ते से पहले)'
+            }
+          ],
+          createdAt: 1
+        },
+        {
+          id: 'starter_acute_gastritis',
+          name: 'Acute Gastritis',
+          isStarter: true,
+          complaints: [
+            { text: 'Acidity / Epigastric Burning', duration: '2 days' },
+            { text: 'Nausea & Bloating', duration: '1 day' }
+          ],
+          clinicalNotes: 'Acute acid peptic gastritis. Avoid spicy/oily food, tea/coffee on empty stomach, and late-night heavy meals.',
+          labTests: ['LFT', 'R/E of Urine/Stool'],
+          medicines: [
+            {
+              name: 'Cap. Rabeprazole + Domperidone',
+              dose: '1-0-0 (OD)',
+              timing: 'Empty Stomach',
+              duration: '7 Days',
+              hindiInstruction: 'सुबह खाली पेट (नाश्ते से पहले)'
+            },
+            {
+              name: 'Syp. Antacid + Simethicone',
+              dose: '2 TSF (BD)',
+              timing: 'After Food',
+              duration: '5 Days',
+              hindiInstruction: 'दोपहर - रात (खाने के बाद)'
+            },
+            {
+              name: 'Tab. Ondansetron 4mg',
+              dose: 'SOS',
+              timing: 'Before Food',
+              duration: '3 Days',
+              hindiInstruction: 'जरूरत पड़ने पर (बुखार / दर्द)'
+            }
+          ],
+          createdAt: 2
+        },
+        {
+          id: 'starter_urti',
+          name: 'URTI',
+          isStarter: true,
+          complaints: [
+            { text: 'Sore Throat & Coryza', duration: '3 days' },
+            { text: 'Dry / Productive Cough', duration: '2 days' }
+          ],
+          clinicalNotes: 'Upper respiratory tract infection (URTI). Advise warm saline gargles 3 times daily, steam inhalation, and warm fluids.',
+          labTests: ['CBC, ESR', 'Chest X-Ray'],
+          medicines: [
+            {
+              name: 'Tab. Azithromycin 500mg',
+              dose: '1-0-0 (OD)',
+              timing: 'After Food',
+              duration: '3 Days',
+              hindiInstruction: 'सुबह - शाम (खाने के बाद)'
+            },
+            {
+              name: 'Tab. Montelukast + Levocetirizine',
+              dose: '0-0-1 (HS)',
+              timing: 'At Bedtime',
+              duration: '5 Days',
+              hindiInstruction: 'रात को सोने से पहले'
+            },
+            {
+              name: 'Syp. Ambroxol + Guaifenesin',
+              dose: '2 TSF (TDS)',
+              timing: 'After Food',
+              duration: '5 Days',
+              hindiInstruction: 'सुबह - शाम (खाने के बाद)'
+            },
+            {
+              name: 'Tab. Paracetamol 500mg',
+              dose: 'SOS',
+              timing: 'After Food',
+              duration: '3 Days',
+              hindiInstruction: 'जरूरत पड़ने पर (बुखार / दर्द)'
+            }
+          ],
+          createdAt: 3
+        }
+      ];
 
       const COMMON_DRUGS = [
         'Tab. Paracetamol 500mg', 'Tab. Paracetamol 650mg', 'Tab. Amoxicillin + Clavulanate 625mg',
@@ -1222,6 +1451,9 @@
       let clinic = loadClinic();
       let records = loadRecords();
       let savedMeds = loadSavedMeds();
+      let customTemplates = loadCustomTemplates();
+      let pendingApplyTemplate = null;
+      let activeReturningRecord = null;
       let editingId = null;
       let selectedGender = 'Male';
       let currentFilter = 'ALL';
@@ -1344,6 +1576,22 @@
       }
       function saveRecordsStorage() {
         localStorage.setItem(STORAGE_RECORDS, JSON.stringify(records));
+      }
+      function loadCustomTemplates() {
+        try {
+          const raw = localStorage.getItem(STORAGE_CUSTOM_TEMPLATES);
+          if (raw === null) {
+            localStorage.setItem(STORAGE_CUSTOM_TEMPLATES, JSON.stringify(STARTER_PROTOCOL_TEMPLATES));
+            return STARTER_PROTOCOL_TEMPLATES.map((t) => ({ ...t }));
+          }
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return STARTER_PROTOCOL_TEMPLATES.map((t) => ({ ...t }));
+        }
+      }
+      function saveCustomTemplatesStorage() {
+        localStorage.setItem(STORAGE_CUSTOM_TEMPLATES, JSON.stringify(customTemplates));
       }
       function stripDosagePrefix(name) {
         const trimmed = (name || '').trim();
@@ -1895,6 +2143,330 @@
         });
       }
 
+      function renderProtocolTemplates() {
+        const container = document.getElementById('protocol-templates-container');
+        if (!container) return;
+        if (!customTemplates.length) {
+          container.innerHTML = `<span class="text-xs text-slate-400">No saved templates yet — click "💾 Save as Template" below to add one.</span>`;
+          return;
+        }
+        container.innerHTML = customTemplates.map((tpl) => {
+          const medCount = (tpl.medicines || []).length;
+          const labCount = (tpl.labTests || []).length;
+          return `
+            <div data-tpl-id="${esc(tpl.id)}"
+              class="protocol-chip group shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border cursor-pointer transition ${
+                tpl.isStarter
+                  ? 'bg-white border-tealx-200 hover:bg-tealx-50 text-slate-800'
+                  : 'bg-tealx-50 border-tealx-300 hover:bg-tealx-100 text-tealx-950'
+              }">
+              <div class="leading-tight">
+                <div class="text-xs font-bold whitespace-nowrap">${esc(tpl.name)}</div>
+                <div class="text-[10px] text-slate-500 whitespace-nowrap">${medCount} med · ${labCount} lab</div>
+              </div>
+              ${!tpl.isStarter ? `
+                <button type="button" data-delete-tpl-id="${esc(tpl.id)}" title="Delete template"
+                  class="delete-protocol-btn ml-0.5 w-5 h-5 rounded-md inline-flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold text-sm leading-none transition">×</button>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.protocol-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const tpl = customTemplates.find((t) => t.id === chip.dataset.tplId);
+            if (!tpl) return;
+            const hasEnteredMeds = medicineRows.some((m) => (m.name || '').trim() !== '');
+            if (hasEnteredMeds) {
+              pendingApplyTemplate = tpl;
+              document.getElementById('apply-template-title').textContent = `Apply "${tpl.name}"?`;
+              document.getElementById('apply-template-modal').classList.remove('hidden');
+            } else {
+              applyProtocolTemplate(tpl, false);
+            }
+          });
+        });
+
+        container.querySelectorAll('.delete-protocol-btn').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const tplId = btn.dataset.deleteTplId;
+            const target = customTemplates.find((t) => t.id === tplId);
+            if (!target) return;
+            customTemplates = customTemplates.filter((t) => t.id !== tplId);
+            saveCustomTemplatesStorage();
+            renderProtocolTemplates();
+            showToast(`Removed template "${target.name}"`);
+          });
+        });
+      }
+
+      function applyProtocolTemplate(tpl, appendMedicines = false) {
+        if (!tpl) return;
+        const incomingComplaints = (tpl.complaints || [])
+          .filter((c) => (c.text || '').trim())
+          .map((c) => createEmptyComplaint(c.text.trim(), (c.duration || '').trim()));
+        if (appendMedicines) {
+          const existing = complaintRows.filter((c) => (c.text || '').trim());
+          const seenC = new Set(existing.map((c) => c.text.trim().toLowerCase()));
+          incomingComplaints.forEach((c) => {
+            if (!seenC.has(c.text.toLowerCase())) {
+              seenC.add(c.text.toLowerCase());
+              existing.push(c);
+            }
+          });
+          complaintRows = existing.length ? existing : [createEmptyComplaint()];
+        } else {
+          complaintRows = incomingComplaints.length ? incomingComplaints : [createEmptyComplaint()];
+        }
+        renderComplaints();
+
+        const diagEl = document.getElementById('rx-diagnosis');
+        const notes = (tpl.clinicalNotes || '').trim();
+        if (notes) {
+          if (appendMedicines && diagEl.value.trim()) {
+            if (!diagEl.value.includes(notes)) diagEl.value = `${diagEl.value.trim()}\n${notes}`;
+          } else {
+            diagEl.value = notes;
+          }
+        } else if (!appendMedicines) {
+          diagEl.value = '';
+        }
+
+        const tplLabs = Array.isArray(tpl.labTests) ? tpl.labTests : [];
+        if (appendMedicines) {
+          mergeLabTestsIntoForm(tplLabs);
+        } else {
+          selectedLabTests = [...tplLabs];
+        }
+        renderLabTests();
+
+        const tplMeds = (tpl.medicines || []).map((m) => ({
+          id: uid(),
+          name: m.name || '',
+          dose: m.dose || '1-0-1 (BD)',
+          timing: m.timing || 'After Food',
+          duration: m.duration || '5 Days',
+          hindiInstruction: m.hindiInstruction || '',
+        }));
+        if (appendMedicines) {
+          const existingMeds = medicineRows.filter((m) => (m.name || '').trim() !== '');
+          const seenM = new Set(existingMeds.map((m) => m.name.trim().toLowerCase()));
+          tplMeds.forEach((m) => {
+            if (!seenM.has(m.name.trim().toLowerCase())) {
+              seenM.add(m.name.trim().toLowerCase());
+              existingMeds.push(m);
+            }
+          });
+          medicineRows = existingMeds.length ? existingMeds : [createEmptyMed()];
+        } else {
+          medicineRows = tplMeds.length ? tplMeds : [createEmptyMed()];
+        }
+        renderMedicines();
+        showToast(`Applied "${tpl.name}" protocol (${tplMeds.length} med, ${tplLabs.length} lab)`);
+      }
+
+      function saveCurrentAsProtocolTemplate(rawName) {
+        const cleanName = (rawName || '').trim();
+        if (!cleanName) {
+          showToast('Enter a protocol template name', 'error');
+          return false;
+        }
+        const complaintsToSave = complaintRows
+          .filter((c) => (c.text || '').trim())
+          .map((c) => ({ text: c.text.trim(), duration: (c.duration || '').trim() }));
+        const clinicalNotes = (document.getElementById('rx-diagnosis').value || '').trim();
+        const customLabRaw = document.getElementById('custom-lab-test-input').value || '';
+        const labTests = [...selectedLabTests];
+        for (const extra of customLabRaw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)) {
+          if (!labTests.some((t) => t.toLowerCase() === extra.toLowerCase())) labTests.push(extra);
+        }
+        const medsToSave = medicineRows
+          .filter((m) => (m.name || '').trim())
+          .map((m) => ({
+            name: m.name.trim(),
+            dose: (m.dose || '').trim(),
+            timing: (m.timing || '').trim(),
+            duration: (m.duration || '').trim(),
+            hindiInstruction: (m.hindiInstruction || '').trim(),
+          }));
+
+        if (!complaintsToSave.length && !clinicalNotes && !labTests.length && !medsToSave.length) {
+          showToast('Add complaints, labs, or medicines before saving a template', 'error');
+          return false;
+        }
+
+        const existingIdx = customTemplates.findIndex(
+          (t) => !t.isStarter && t.name.trim().toLowerCase() === cleanName.toLowerCase()
+        );
+        const tplObj = {
+          id: existingIdx !== -1 ? customTemplates[existingIdx].id : `custom_${uid()}`,
+          name: cleanName,
+          isStarter: false,
+          complaints: complaintsToSave,
+          clinicalNotes,
+          labTests,
+          medicines: medsToSave,
+          createdAt: Date.now(),
+        };
+        if (existingIdx !== -1) {
+          customTemplates[existingIdx] = tplObj;
+        } else {
+          customTemplates.push(tplObj);
+        }
+        saveCustomTemplatesStorage();
+        renderProtocolTemplates();
+        showToast(`Saved "${cleanName}" template`);
+        return true;
+      }
+
+      function normalizePhone10(raw) {
+        const digits = String(raw || '').replace(/\D/g, '');
+        if (digits.length < 10) return '';
+        return digits.slice(-10);
+      }
+
+      function findReturningPatientRecord() {
+        const phone10 = normalizePhone10(document.getElementById('patient-phone').value);
+        const normName = (document.getElementById('patient-name').value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        if (!phone10 && normName.length < 3) return null;
+
+        const candidates = records.filter((r) => r.id !== editingId);
+        if (!candidates.length) return null;
+
+        const sorted = [...candidates].sort((a, b) => {
+          const dCmp = (b.dateIso || '').localeCompare(a.dateIso || '');
+          if (dCmp !== 0) return dCmp;
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+
+        if (phone10) {
+          const phoneMatch = sorted.find((r) => normalizePhone10(r.phone) === phone10);
+          if (phoneMatch) return phoneMatch;
+        }
+        if (normName.length >= 3) {
+          return sorted.find((r) => (r.patientName || '').trim().replace(/\s+/g, ' ').toLowerCase() === normName) || null;
+        }
+        return null;
+      }
+
+      function updateReturningPatientBanner() {
+        const banner = document.getElementById('returning-patient-banner');
+        const summaryEl = document.getElementById('returning-patient-summary');
+        const subEl = document.getElementById('returning-patient-submeta');
+        if (!banner || !summaryEl || !subEl) return;
+
+        const match = findReturningPatientRecord();
+        activeReturningRecord = match;
+        if (!match) {
+          banner.classList.add('hidden');
+          return;
+        }
+
+        const bpVal = match.bp || '—';
+        const wtVal = match.weight || '—';
+        const pulseVal = match.pulse || '—';
+        const spo2Val = match.spo2 || '—';
+        summaryEl.textContent = `🕒 Returning Patient · Last Visit: ${formatDate(match.dateIso)} · Last Vitals: BP ${bpVal}, Wt ${wtVal}, Pulse ${pulseVal}, SpO2 ${spo2Val}`;
+        subEl.textContent = `${match.patientName} · Previous Rx: ${match.rxId} · ${(match.medicines || []).length} medicine(s)${(match.labTests && match.labTests.length) ? ` · ${match.labTests.length} lab(s)` : ''}`;
+        banner.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function repeatLastVisitInForm(rec) {
+        if (!rec) return;
+        editingId = null;
+        document.getElementById('editing-banner').classList.add('hidden');
+        document.getElementById('save-rx-label').textContent = 'Save Prescription';
+        document.getElementById('rx-id').value = generateNextRxId();
+        document.getElementById('rx-date').value = todayIso();
+        document.getElementById('rx-followup-date').value = '';
+        syncFollowUpButtons();
+
+        if (!document.getElementById('patient-name').value.trim()) {
+          document.getElementById('patient-name').value = rec.patientName || '';
+        }
+        if (!document.getElementById('patient-age').value.trim()) {
+          document.getElementById('patient-age').value = rec.ageValue || '';
+          document.getElementById('patient-age-unit').value = rec.ageUnit || 'Years';
+        }
+        if (rec.gender && ['Male', 'Female', 'Other'].includes(rec.gender)) {
+          selectedGender = rec.gender;
+          renderGenderButtons();
+        }
+        if (!document.getElementById('patient-phone').value.trim()) {
+          document.getElementById('patient-phone').value = rec.phone || '';
+        }
+        if (!document.getElementById('patient-address').value.trim()) {
+          document.getElementById('patient-address').value = rec.address || '';
+        }
+
+        const parsedDiag = parseComplaintsAndNotes(rec.diagnosis || '');
+        complaintRows = parsedDiag.complaints;
+        renderComplaints();
+        document.getElementById('rx-diagnosis').value = parsedDiag.notes;
+
+        selectedLabTests = Array.isArray(rec.labTests) ? [...rec.labTests] : [];
+        document.getElementById('custom-lab-test-input').value = '';
+        renderLabTests();
+
+        medicineRows = (rec.medicines && rec.medicines.length)
+          ? rec.medicines.map((m) => ({
+              id: uid(),
+              name: m.name || '',
+              dose: m.dose || '',
+              timing: m.timing || '',
+              duration: m.duration || '',
+              hindiInstruction: m.hindiInstruction || '',
+            }))
+          : [createEmptyMed()];
+        renderMedicines();
+        updateReturningPatientBanner();
+        showToast(`Cloned last Rx (${rec.rxId}) for follow-up — ready to adjust doses`);
+      }
+
+      function openLastVisitModal(rec) {
+        if (!rec) return;
+        activeReturningRecord = rec;
+        const ageLabel = rec.ageValue ? `${rec.ageValue} ${rec.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
+        document.getElementById('last-visit-title').textContent = `Previous Visit · ${rec.rxId}`;
+        document.getElementById('last-visit-subtitle').textContent = `${rec.patientName} (${ageLabel}, ${rec.gender || 'Male'}) · ${formatDate(rec.dateIso)}`;
+
+        const vitalsLine = `BP: ${rec.bp || '—'}  ·  Wt: ${rec.weight || '—'}  ·  Pulse: ${rec.pulse || '—'}  ·  SpO2: ${rec.spo2 || '—'}`;
+        const medsHtml = (rec.medicines && rec.medicines.length)
+          ? rec.medicines.map((m, i) => `
+              <div class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                <div class="font-bold text-slate-900">${i + 1}. ${esc(m.name)}</div>
+                <div class="text-[11px] text-slate-600 mt-0.5">${esc([m.dose, m.timing, m.duration].filter(Boolean).join(' · ') || '—')}</div>
+                ${m.hindiInstruction ? `<div class="text-[11px] font-medium text-tealx-700 mt-0.5">${esc(m.hindiInstruction)}</div>` : ''}
+              </div>
+            `).join('')
+          : '<div class="text-slate-400 italic">No medicines recorded.</div>';
+
+        document.getElementById('last-visit-body').innerHTML = `
+          <div class="rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 font-mono text-[11px] font-semibold text-slate-800">${esc(vitalsLine)}</div>
+          ${rec.diagnosis ? `
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">Complaints &amp; Clinical Notes</div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 whitespace-pre-line text-slate-800">${esc(rec.diagnosis)}</div>
+            </div>` : ''}
+          ${(rec.labTests && rec.labTests.length) ? `
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-sky-700 mb-1">Advised Lab Tests</div>
+              <div class="flex flex-wrap gap-1">
+                ${rec.labTests.map((t) => `<span class="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 font-semibold">${esc(t)}</span>`).join('')}
+              </div>
+            </div>` : ''}
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1.5">℞ Prescribed Medicines (${(rec.medicines || []).length})</div>
+            <div class="space-y-1.5">${medsHtml}</div>
+          </div>
+          ${rec.followUpDateIso ? `<div class="text-[11px] font-bold text-amber-800">Advised Follow-up: ${esc(formatDate(rec.followUpDateIso))}</div>` : ''}
+        `;
+        document.getElementById('last-visit-modal').classList.remove('hidden');
+        lucide.createIcons();
+      }
+
       function renderMedicines() {
         const container = document.getElementById('medicines-container');
         container.innerHTML = medicineRows.map((med, idx) => `
@@ -2190,7 +2762,7 @@
                 </button>
                 <button type="button" data-action="duplicate" data-id="${esc(rec.id)}"
                   class="record-action inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Follow-up
+                  <span>🔄 Repeat Rx</span>
                 </button>
               </div>
             </article>
@@ -2493,6 +3065,7 @@
         selectedPaymentMode = 'Cash';
         renderPaymentControls();
         renderRecords();
+        updateReturningPatientBanner();
         clearAllAttachments(true);
         if (!silent) showToast('Form reset — ready for new prescription');
       }
@@ -2523,16 +3096,16 @@
         renderGenderButtons();
         document.getElementById('patient-phone').value = record.phone || '';
         document.getElementById('patient-address').value = record.address || '';
-        document.getElementById('vital-bp').value = record.bp || '';
-        document.getElementById('vital-weight').value = record.weight || '';
-        document.getElementById('vital-pulse').value = record.pulse || '';
-        document.getElementById('vital-spo2').value = record.spo2 || '';
+        document.getElementById('vital-bp').value = isEditMode ? (record.bp || '') : '';
+        document.getElementById('vital-weight').value = isEditMode ? (record.weight || '') : '';
+        document.getElementById('vital-pulse').value = isEditMode ? (record.pulse || '') : '';
+        document.getElementById('vital-spo2').value = isEditMode ? (record.spo2 || '') : '';
         const parsedDiag = parseComplaintsAndNotes(record.diagnosis || '');
         complaintRows = parsedDiag.complaints;
         renderComplaints();
         document.getElementById('rx-diagnosis').value = parsedDiag.notes;
 
-        selectedLabTests = isEditMode && Array.isArray(record.labTests) ? [...record.labTests] : [];
+        selectedLabTests = Array.isArray(record.labTests) ? [...record.labTests] : [];
         document.getElementById('custom-lab-test-input').value = '';
         renderLabTests();
 
@@ -2554,10 +3127,11 @@
         renderPaymentControls();
 
         renderRecords();
+        updateReturningPatientBanner();
         switchMobileTab('builder');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         showToast(
-          isEditMode ? `Editing ${record.rxId} (${record.patientName})` : `Follow-up Rx ready for ${record.patientName}`,
+          isEditMode ? `Editing ${record.rxId} (${record.patientName})` : `Repeat Rx ready for ${record.patientName}`,
           isEditMode ? 'amber' : 'teal'
         );
       }
@@ -3379,6 +3953,7 @@
         }
 
         updateAutoGenLabel();
+        updateReturningPatientBanner();
 
         const namePart = result.patientName || 'Patient';
         const cCount = (result.complaints || []).length;
@@ -3577,12 +4152,73 @@
 
         backfillSavedMedsFromRecords();
         renderClinicHeader();
+        renderProtocolTemplates();
         renderQuickComplaints();
         renderLabTests();
         renderQuickPresets();
         renderSavedMedsChips();
         renderFilterPills();
         resetForm(true);
+
+        // Returning Patient auto-lookup listeners & banner actions
+        document.getElementById('patient-name').addEventListener('input', updateReturningPatientBanner);
+        document.getElementById('patient-phone').addEventListener('input', updateReturningPatientBanner);
+        document.getElementById('btn-returning-repeat-rx').addEventListener('click', () => {
+          if (activeReturningRecord) repeatLastVisitInForm(activeReturningRecord);
+        });
+        document.getElementById('btn-returning-view-last-rx').addEventListener('click', () => {
+          if (activeReturningRecord) openLastVisitModal(activeReturningRecord);
+        });
+        document.getElementById('btn-close-last-visit').addEventListener('click', () => {
+          document.getElementById('last-visit-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-dismiss-last-visit').addEventListener('click', () => {
+          document.getElementById('last-visit-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-modal-repeat-last-rx').addEventListener('click', () => {
+          document.getElementById('last-visit-modal').classList.add('hidden');
+          if (activeReturningRecord) repeatLastVisitInForm(activeReturningRecord);
+        });
+
+        // Custom Full-Rx Protocol Template modal handlers
+        const openSaveTemplateModal = () => {
+          const suggested = (complaintRows.find((c) => (c.text || '').trim())?.text || '').trim().slice(0, 32);
+          document.getElementById('input-protocol-name').value = suggested;
+          document.getElementById('save-template-modal').classList.remove('hidden');
+          setTimeout(() => document.getElementById('input-protocol-name').focus(), 40);
+        };
+        const closeSaveTemplateModal = () => document.getElementById('save-template-modal').classList.add('hidden');
+        document.getElementById('btn-save-template').addEventListener('click', openSaveTemplateModal);
+        document.getElementById('btn-close-save-template').addEventListener('click', closeSaveTemplateModal);
+        document.getElementById('btn-cancel-save-template').addEventListener('click', closeSaveTemplateModal);
+        document.querySelectorAll('.tpl-suggest-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            document.getElementById('input-protocol-name').value = chip.dataset.tplSuggest || '';
+          });
+        });
+        document.getElementById('save-template-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (saveCurrentAsProtocolTemplate(document.getElementById('input-protocol-name').value)) {
+            closeSaveTemplateModal();
+          }
+        });
+
+        const closeApplyTemplateModal = () => {
+          pendingApplyTemplate = null;
+          document.getElementById('apply-template-modal').classList.add('hidden');
+        };
+        document.getElementById('btn-close-apply-template').addEventListener('click', closeApplyTemplateModal);
+        document.getElementById('btn-cancel-apply-template').addEventListener('click', closeApplyTemplateModal);
+        document.getElementById('btn-append-apply-template').addEventListener('click', () => {
+          const tpl = pendingApplyTemplate;
+          closeApplyTemplateModal();
+          applyProtocolTemplate(tpl, true);
+        });
+        document.getElementById('btn-replace-apply-template').addEventListener('click', () => {
+          const tpl = pendingApplyTemplate;
+          closeApplyTemplateModal();
+          applyProtocolTemplate(tpl, false);
+        });
 
         // Recommended Lab Tests auto-suggest, clear & custom input handlers
         document.getElementById('btn-auto-suggest-labs').addEventListener('click', autoSuggestLabTests);
@@ -3758,7 +4394,7 @@
 
         // Export / Import JSON Backup
         document.getElementById('btn-export-backup').addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify({ clinic, records, savedMeds }, null, 2)], { type: 'application/json' });
+          const blob = new Blob([JSON.stringify({ clinic, records, savedMeds, customTemplates }, null, 2)], { type: 'application/json' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
           a.download = `MediRx_Backup_${todayIso()}.json`;
@@ -3776,10 +4412,16 @@
               if (data.clinic) { clinic = { ...DEFAULT_CLINIC, ...data.clinic }; saveClinicStorage(); renderClinicHeader(); }
               if (Array.isArray(data.records)) { records = data.records; saveRecordsStorage(); renderRecords(); }
               if (Array.isArray(data.savedMeds)) { savedMeds = data.savedMeds; saveSavedMedsStorage(); }
+              if (Array.isArray(data.customTemplates)) {
+                customTemplates = data.customTemplates;
+                saveCustomTemplatesStorage();
+                renderProtocolTemplates();
+              }
               backfillSavedMedsFromRecords();
               renderSavedMedsChips();
+              updateReturningPatientBanner();
               document.getElementById('rx-id').value = generateNextRxId();
-              showToast('Clinic data restored');
+              showToast('Clinic data & templates restored');
             } catch {
               showToast('Invalid backup file', 'error');
             }
@@ -3811,6 +4453,9 @@
           } else if (e.key === 'Escape') {
             closeClinic();
             closePrintPreview();
+            closeSaveTemplateModal();
+            closeApplyTemplateModal();
+            document.getElementById('last-visit-modal').classList.add('hidden');
           }
         });
 

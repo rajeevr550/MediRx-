@@ -42,7 +42,7 @@
     <string name="search_records_hint">Search by patient name, Rx ID, phone, or date...</string>
     <string name="action_edit">Edit</string>
     <string name="action_print_view">Print / View Rx</string>
-    <string name="action_duplicate">Follow-up</string>
+    <string name="action_duplicate">🔄 Repeat Rx</string>
     <string name="action_delete">Delete</string>
     <string name="print_rx_pdf">Print / Save A4 PDF</string>
     <string name="share_rx_summary">Share Summary</string>
@@ -67,4 +67,8 @@
     <string name="advised_labs_title">ADVISED INVESTIGATIONS / LAB TESTS</string>
     <string name="consultation_fee_label">Consultation Fee (₹)</string>
     <string name="todays_collection_label">Today\'s Collection (₹)</string>
+    <string name="save_as_template_label">💾 Save as Template</string>
+    <string name="protocol_templates_header">⚡ Full-Rx Protocol Templates</string>
+    <string name="repeat_followup_rx">🔄 Repeat / Follow-up Rx</string>
+    <string name="view_last_rx">👁️ View Last Rx</string>
 </resources>

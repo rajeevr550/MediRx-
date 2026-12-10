@@ -71,6 +71,8 @@ fun MediRxApp(
     val clinicProfile by viewModel.clinicProfile.collectAsStateWithLifecycle()
     val allPrescriptions by viewModel.allPrescriptions.collectAsStateWithLifecycle()
     val savedMedicines by viewModel.savedMedicines.collectAsStateWithLifecycle()
+    val protocolTemplates by viewModel.protocolTemplates.collectAsStateWithLifecycle()
+    val returningPatientMatch by viewModel.returningPatientMatch.collectAsStateWithLifecycle()
     val filteredPrescriptions by viewModel.filteredPrescriptions.collectAsStateWithLifecycle()
     val activeTab by viewModel.activeTab.collectAsStateWithLifecycle()
     val formState by viewModel.formState.collectAsStateWithLifecycle()
@@ -240,6 +242,8 @@ fun MediRxApp(
                             clinicProfile = clinicProfile,
                             formState = formState,
                             savedMedicines = savedMedicines,
+                            protocolTemplates = protocolTemplates,
+                            returningPatientMatch = returningPatientMatch,
                             reportScanState = reportScanState,
                             onAddAttachments = viewModel::addAndAnalyzeAttachments,
                             onRemoveAttachment = viewModel::removeAttachedReport,
@@ -278,6 +282,10 @@ fun MediRxApp(
                             onUpdateMedicine = viewModel::updateMedicine,
                             onAddSavedMedicineChip = viewModel::addSavedMedicineChip,
                             onApplyQuickTemplate = viewModel::applyQuickTemplate,
+                            onSaveAsProtocolTemplate = viewModel::saveCurrentFormAsProtocolTemplate,
+                            onApplyProtocolTemplate = viewModel::applyProtocolTemplate,
+                            onDeleteProtocolTemplate = viewModel::deleteProtocolTemplate,
+                            onRepeatReturningPatient = viewModel::repeatLastVisitForReturningPatient,
                             onAutoGenerateRx = viewModel::autoGeneratePrescription,
                             onRegenerateRxId = viewModel::regenerateRxId,
                             onConsultationFeeTextChange = viewModel::updateConsultationFeeText,
@@ -325,6 +333,8 @@ fun MediRxApp(
                                     clinicProfile = clinicProfile,
                                     formState = formState,
                                     savedMedicines = savedMedicines,
+                                    protocolTemplates = protocolTemplates,
+                                    returningPatientMatch = returningPatientMatch,
                                     reportScanState = reportScanState,
                                     onAddAttachments = viewModel::addAndAnalyzeAttachments,
                                     onRemoveAttachment = viewModel::removeAttachedReport,
@@ -363,6 +373,10 @@ fun MediRxApp(
                                     onUpdateMedicine = viewModel::updateMedicine,
                                     onAddSavedMedicineChip = viewModel::addSavedMedicineChip,
                                     onApplyQuickTemplate = viewModel::applyQuickTemplate,
+                                    onSaveAsProtocolTemplate = viewModel::saveCurrentFormAsProtocolTemplate,
+                                    onApplyProtocolTemplate = viewModel::applyProtocolTemplate,
+                                    onDeleteProtocolTemplate = viewModel::deleteProtocolTemplate,
+                                    onRepeatReturningPatient = viewModel::repeatLastVisitForReturningPatient,
                                     onAutoGenerateRx = viewModel::autoGeneratePrescription,
                                     onRegenerateRxId = viewModel::regenerateRxId,
                                     onConsultationFeeTextChange = viewModel::updateConsultationFeeText,

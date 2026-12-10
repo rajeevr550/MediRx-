@@ -41,4 +41,16 @@ interface ClinicDao {
 
     @Query("SELECT * FROM prescriptions")
     suspend fun getAllPrescriptionsOnce(): List<PrescriptionEntity>
+
+    @Query("SELECT * FROM protocol_templates ORDER BY isStarter DESC, updatedAtMillis DESC")
+    fun observeProtocolTemplates(): Flow<List<ProtocolTemplateEntity>>
+
+    @Query("SELECT COUNT(*) FROM protocol_templates")
+    suspend fun getProtocolTemplatesCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertProtocolTemplate(entity: ProtocolTemplateEntity)
+
+    @Query("DELETE FROM protocol_templates WHERE id = :id")
+    suspend fun deleteProtocolTemplateById(id: String)
 }

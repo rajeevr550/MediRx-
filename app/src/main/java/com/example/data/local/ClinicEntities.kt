@@ -215,3 +215,81 @@ data class SavedMedicineEntity(
     )
 }
 
+@Entity(tableName = "protocol_templates")
+data class ProtocolTemplateEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val complaintsJson: String = "[]",
+    val clinicalNotes: String = "",
+    val labTestsJson: String = "[]",
+    val medicinesJson: String = "[]",
+    val isStarter: Boolean = false,
+    val updatedAtMillis: Long = System.currentTimeMillis(),
+) {
+    fun toDomain(): com.example.data.model.CustomProtocolTemplate =
+        com.example.data.model.CustomProtocolTemplate(
+            id = id,
+            name = name,
+            complaints = decodeComplaints(complaintsJson),
+            clinicalNotes = clinicalNotes,
+            labTests = PrescriptionEntity.decodeLabTests(labTestsJson),
+            medicines = PrescriptionEntity.decodeMedicines(medicinesJson),
+            isStarter = isStarter,
+            updatedAtMillis = updatedAtMillis,
+        )
+
+    companion object {
+        fun fromDomain(template: com.example.data.model.CustomProtocolTemplate): ProtocolTemplateEntity =
+            ProtocolTemplateEntity(
+                id = template.id,
+                name = template.name.trim(),
+                complaintsJson = encodeComplaints(template.complaints),
+                clinicalNotes = template.clinicalNotes.trim(),
+                labTestsJson = PrescriptionEntity.encodeLabTests(template.labTests),
+                medicinesJson = PrescriptionEntity.encodeMedicines(template.medicines),
+                isStarter = template.isStarter,
+                updatedAtMillis = template.updatedAtMillis,
+            )
+
+        fun encodeComplaints(items: List<com.example.data.model.ComplaintItem>): String {
+            val array = JSONArray()
+            items.forEach { item ->
+                val text = item.text.trim()
+                if (text.isNotEmpty()) {
+                    val obj = JSONObject()
+                    obj.put("id", item.id)
+                    obj.put("text", text)
+                    obj.put("duration", item.duration.trim())
+                    array.put(obj)
+                }
+            }
+            return array.toString()
+        }
+
+        fun decodeComplaints(rawJson: String): List<com.example.data.model.ComplaintItem> {
+            if (rawJson.isBlank()) return emptyList()
+            return try {
+                val array = JSONArray(rawJson)
+                buildList {
+                    for (i in 0 until array.length()) {
+                        val obj = array.optJSONObject(i) ?: continue
+                        val text = obj.optString("text", "").trim()
+                        if (text.isNotEmpty()) {
+                            add(
+                                com.example.data.model.ComplaintItem(
+                                    id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
+                                    text = text,
+                                    duration = obj.optString("duration", "").trim(),
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+    }
+}
+
+
