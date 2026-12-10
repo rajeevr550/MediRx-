@@ -223,5 +223,56 @@ class ExampleUnitTest {
         assertTrue(html.contains("Greenleaf Clinic"))
         assertTrue(html.contains("RX-2026-003"))
     }
+
+    @Test
+    fun reportAnalyzerParsesStructuredJsonResponse() {
+        val sampleJson = """
+            {
+              "patientName": "Vikram Rao",
+              "ageValue": "41",
+              "ageUnit": "Years",
+              "gender": "Male",
+              "phone": "9876501234",
+              "bloodPressure": "138/88 mmHg",
+              "weight": "74 kg",
+              "pulse": "84 bpm",
+              "spo2": "98%",
+              "complaints": [
+                {"text": "Low Hemoglobin / Anemia", "duration": "Hb 9.4 g/dL"},
+                {"text": "Enteric Fever (Widal Positive)", "duration": "1:160"}
+              ],
+              "clinicalSummary": "Iron deficiency anemia with enteric fever. Advise hydration.",
+              "medicines": [
+                {
+                  "name": "Tab. Cefixime 200mg",
+                  "doseFrequency": "1-0-1 (BD)",
+                  "timingInstructions": "After Food",
+                  "duration": "7 Days"
+                },
+                {
+                  "name": "Tab. Ferrous Ascorbate + Folic Acid",
+                  "doseFrequency": "1-0-0 (OD)",
+                  "timingInstructions": "After Food",
+                  "duration": "1 Month"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val result = com.example.data.ai.ReportAnalyzer.parseAnalysisJson(sampleJson)
+        assertEquals("Vikram Rao", result.patientName)
+        assertEquals("41", result.ageValue)
+        assertEquals(AgeUnit.YEARS, result.ageUnit)
+        assertEquals(Gender.MALE, result.gender)
+        assertEquals("9876501234", result.phone)
+        assertEquals("138/88 mmHg", result.bloodPressure)
+        assertEquals(2, result.complaints.size)
+        assertEquals("Low Hemoglobin / Anemia", result.complaints[0].text)
+        assertEquals("Hb 9.4 g/dL", result.complaints[0].duration)
+        assertTrue(result.clinicalSummary.contains("enteric fever"))
+        assertEquals(2, result.medicines.size)
+        assertEquals("Tab. Cefixime 200mg", result.medicines[0].name)
+        assertEquals("1-0-1 (BD)", result.medicines[0].doseFrequency)
+    }
 }
 

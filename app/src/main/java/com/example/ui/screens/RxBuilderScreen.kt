@@ -79,18 +79,29 @@ import com.example.data.model.RxAutoGenerator
 import com.example.data.model.RxCatalog
 import com.example.data.model.RxQuickTemplate
 import com.example.data.model.SavedMedicine
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.automirrored.outlined.Notes
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.platform.LocalContext
 import com.example.ui.components.ClinicHeaderCard
 import com.example.ui.components.MedicineRowEditor
 import com.example.ui.theme.EditBannerContainerDark
@@ -99,6 +110,7 @@ import com.example.ui.theme.EditBannerTextDark
 import com.example.ui.theme.EditBannerTextLight
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.SourceSerifFontFamily
+import com.example.ui.viewmodel.ReportScanUiState
 import com.example.ui.viewmodel.RxFormState
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -111,6 +123,9 @@ fun RxBuilderScreen(
     clinicProfile: ClinicProfile,
     formState: RxFormState,
     savedMedicines: List<SavedMedicine>,
+    reportScanState: ReportScanUiState,
+    onAnalyzeReport: (Uri, String) -> Unit,
+    onDismissReportScan: () -> Unit,
     onEditClinicClick: () -> Unit,
     onToggleHideHeader: () -> Unit,
     onRxIdChange: (String) -> Unit,
@@ -142,7 +157,36 @@ fun RxBuilderScreen(
     onResetClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     var showDatePicker by remember { mutableStateOf(false) }
+
+    fun resolveDisplayName(uri: Uri): String {
+        return try {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            } ?: "Medical Report"
+        } catch (_: Exception) {
+            "Medical Report"
+        }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia(),
+        onResult = { uri ->
+            if (uri != null) {
+                onAnalyzeReport(uri, resolveDisplayName(uri))
+            }
+        },
+    )
+
+    val pdfPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+        onResult = { uri ->
+            if (uri != null) {
+                onAnalyzeReport(uri, resolveDisplayName(uri))
+            }
+        },
+    )
 
     if (showDatePicker) {
         val pickerState = rememberDatePickerState()
@@ -255,6 +299,189 @@ fun RxBuilderScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(stringResource(R.string.cancel_edit))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2b. Upload Lab Report & Auto-Fill Card
+            item(key = "upload_report_card") {
+                SectionCard(title = "Upload Report (Auto-Fill Name, Problem & Rx)") {
+                    Text(
+                        text = "Upload a lab report photo or PDF to automatically extract patient name, problem & suggested medicines.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Button(
+                            onClick = {
+                                photoPickerLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            enabled = reportScanState !is ReportScanUiState.Loading,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("upload_report_photo_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Image,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Report Photo", maxLines = 1)
+                        }
+
+                        FilledTonalButton(
+                            onClick = {
+                                pdfPickerLauncher.launch(arrayOf("application/pdf", "image/*"))
+                            },
+                            enabled = reportScanState !is ReportScanUiState.Loading,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("upload_report_pdf_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.PictureAsPdf,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Report PDF / File", maxLines = 1)
+                        }
+                    }
+
+                    when (reportScanState) {
+                        is ReportScanUiState.Idle -> Unit
+                        is ReportScanUiState.Loading -> {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("report_scan_loading_banner"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.5.dp,
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Analyzing ${reportScanState.fileName}...",
+                                            style = MaterialTheme.typography.titleSmall,
+                                        )
+                                        Text(
+                                            text = "Extracting patient details, clinical problem & matching medicines.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        is ReportScanUiState.Success -> {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("report_scan_success_banner"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.CheckCircle,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                    Text(
+                                        text = "Auto-filled: ${reportScanState.summary}",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    IconButton(onClick = onDismissReportScan) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Close,
+                                            contentDescription = "Dismiss report summary",
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        is ReportScanUiState.Error -> {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("report_scan_error_banner"),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.DocumentScanner,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        )
+                                        Text(
+                                            text = reportScanState.message,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End,
+                                    ) {
+                                        TextButton(onClick = onDismissReportScan) {
+                                            Text("Dismiss")
+                                        }
+                                        if (reportScanState.lastUri != null) {
+                                            TextButton(
+                                                onClick = {
+                                                    onAnalyzeReport(
+                                                        reportScanState.lastUri,
+                                                        reportScanState.lastFileName,
+                                                    )
+                                                },
+                                            ) {
+                                                Text("Retry")
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

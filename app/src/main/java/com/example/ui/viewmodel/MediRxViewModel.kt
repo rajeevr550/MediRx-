@@ -1,8 +1,11 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
+import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.ai.ReportAnalyzer
 import com.example.data.local.MediRxDatabase
 import com.example.data.model.AgeUnit
 import com.example.data.model.ClinicProfile
@@ -14,6 +17,8 @@ import com.example.data.model.RxCatalog
 import com.example.data.model.SavedMedicine
 import com.example.data.repository.ClinicRepository
 import com.example.util.RxPrintHelper
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -62,11 +67,23 @@ data class RxFormState(
     val isEditing: Boolean get() = editingLocalId != null
 }
 
+sealed interface ReportScanUiState {
+    data object Idle : ReportScanUiState
+    data class Loading(val fileName: String) : ReportScanUiState
+    data class Success(val summary: String) : ReportScanUiState
+    data class Error(
+        val message: String,
+        val lastUri: Uri? = null,
+        val lastFileName: String = "Report",
+    ) : ReportScanUiState
+}
+
 class MediRxViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: ClinicRepository = ClinicRepository(
         MediRxDatabase.getInstance(application).clinicDao()
     )
+    private val reportAnalyzer: ReportAnalyzer by lazy { ReportAnalyzer() }
 
     val clinicProfile: StateFlow<ClinicProfile> = repository.clinicProfile.stateIn(
         scope = viewModelScope,
@@ -103,6 +120,9 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _isClinicEditorOpen = MutableStateFlow(false)
     val isClinicEditorOpen: StateFlow<Boolean> = _isClinicEditorOpen.asStateFlow()
+
+    private val _reportScanState = MutableStateFlow<ReportScanUiState>(ReportScanUiState.Idle)
+    val reportScanState: StateFlow<ReportScanUiState> = _reportScanState.asStateFlow()
 
     private val _snackbarEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val snackbarEvents: SharedFlow<String> = _snackbarEvents.asSharedFlow()
@@ -374,6 +394,71 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
+    fun dismissReportScanState() {
+        _reportScanState.value = ReportScanUiState.Idle
+    }
+
+    fun analyzeUploadedReport(uri: Uri, fileName: String = "Medical Report") {
+        viewModelScope.launch {
+            _reportScanState.value = ReportScanUiState.Loading(fileName)
+            try {
+                val result = reportAnalyzer.analyzeReportUri(getApplication(), uri)
+                _formState.update { state ->
+                    state.copy(
+                        patientName = result.patientName.ifBlank { state.patientName },
+                        patientNameError = false,
+                        ageValue = result.ageValue.ifBlank { state.ageValue },
+                        ageUnit = if (result.ageValue.isNotBlank()) result.ageUnit else state.ageUnit,
+                        gender = if (result.patientName.isNotBlank() || result.ageValue.isNotBlank()) {
+                            result.gender
+                        } else {
+                            state.gender
+                        },
+                        phone = result.phone.ifBlank { state.phone },
+                        bloodPressure = result.bloodPressure.ifBlank { state.bloodPressure },
+                        weight = result.weight.ifBlank { state.weight },
+                        pulse = result.pulse.ifBlank { state.pulse },
+                        spo2 = result.spo2.ifBlank { state.spo2 },
+                        complaints = result.complaints.ifEmpty { state.complaints },
+                        diagnosis = result.clinicalSummary.ifBlank { state.diagnosis },
+                        medicines = result.medicines.ifEmpty { state.medicines },
+                    )
+                }
+
+                val summaryParts = buildList {
+                    if (result.patientName.isNotBlank()) add(result.patientName)
+                    if (result.complaints.isNotEmpty()) {
+                        add("${result.complaints.size} problem${if (result.complaints.size == 1) "" else "s"} detected")
+                    }
+                    if (result.medicines.isNotEmpty()) {
+                        add("${result.medicines.size} medicine${if (result.medicines.size == 1) "" else "s"} suggested")
+                    }
+                }
+                val summaryText = summaryParts.joinToString(" · ").ifBlank {
+                    "Report analyzed and fields auto-filled."
+                }
+                _reportScanState.value = ReportScanUiState.Success(summaryText)
+                _snackbarEvents.tryEmit("Report scanned: $summaryText")
+            } catch (e: TimeoutCancellationException) {
+                Log.e("MediRxViewModel", "Report AI analysis timed out", e)
+                _reportScanState.value = ReportScanUiState.Error(
+                    message = "Report analysis timed out. Please try a clearer image or retry.",
+                    lastUri = uri,
+                    lastFileName = fileName,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("MediRxViewModel", "Report AI analysis failed", e)
+                _reportScanState.value = ReportScanUiState.Error(
+                    message = e.localizedMessage ?: "Unable to analyze report.",
+                    lastUri = uri,
+                    lastFileName = fileName,
+                )
+            }
+        }
+    }
+
     fun regenerateRxId() {
         viewModelScope.launch {
             val nextId = repository.generateNextRxId(Calendar.getInstance().get(Calendar.YEAR))
@@ -432,6 +517,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 complaints = listOf(ComplaintItem()),
                 medicines = listOf(MedicineItem()),
             )
+            _reportScanState.value = ReportScanUiState.Idle
             _snackbarEvents.tryEmit(
                 if (wasEditing) "Updated prescription ${saved.rxId}"
                 else "Saved prescription ${saved.rxId}"
@@ -451,6 +537,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 complaints = listOf(ComplaintItem()),
                 medicines = listOf(MedicineItem()),
             )
+            _reportScanState.value = ReportScanUiState.Idle
             _snackbarEvents.tryEmit("Form cleared — ready for new prescription")
         }
     }

@@ -9,6 +9,8 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -193,6 +195,55 @@
         </div>
 
         <form id="rx-form" autocomplete="off" class="space-y-4">
+
+          <!-- CARD 0: UPLOAD MEDICAL REPORT (AUTO-FILL NAME, PROBLEM & RX) -->
+          <div id="report-upload-card" class="bento-card rounded-2xl p-4 bg-gradient-to-r from-tealx-50/75 via-white to-sky-50/60 border-tealx-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-tealx-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="scan-line" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h2 class="text-sm font-bold text-slate-900">Upload Medical Report &rarr; Auto-Fill Rx</h2>
+                    <span id="report-engine-badge" class="text-[10.5px] font-semibold bg-tealx-100 text-tealx-800 px-2 py-0.5 rounded-full">Built-in OCR &amp; Clinical AI</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-0.5">Upload lab report photo, PDF, or text — auto-fills Patient Name, Problem &amp; Medicines</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                  <i data-lucide="file-up" class="w-4 h-4"></i>
+                  <span>Upload Report (Photo / PDF)</span>
+                  <input type="file" id="input-report-file" accept="image/*,.pdf,.txt" class="hidden" />
+                </label>
+                <button type="button" id="btn-toggle-paste-report"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-tealx-200 bg-white hover:bg-tealx-50 text-tealx-800 text-xs font-semibold transition">
+                  <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Paste Text
+                </button>
+              </div>
+            </div>
+
+            <!-- Status Banner -->
+            <div id="report-scan-status" class="hidden mt-3 rounded-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-2"></div>
+
+            <!-- Collapsible Extracted / Pasted Report Text Panel -->
+            <div id="report-text-panel" class="hidden mt-3 pt-3 border-t border-tealx-200/70 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-tealx-800">Extracted / Pasted Report Text</label>
+                <button type="button" id="btn-close-report-text" class="text-[11px] text-slate-500 hover:text-slate-800 font-semibold">Hide</button>
+              </div>
+              <textarea id="report-raw-text" rows="4"
+                placeholder="Paste report text here (e.g., Patient Name: Rohan Mehta, Age: 34 Y/M, Hb: 9.4 g/dL, Widal Positive) and click Analyze..."
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono leading-relaxed"></textarea>
+              <div class="flex justify-end gap-2">
+                <button type="button" id="btn-analyze-raw-text"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Auto-Fill from Text
+                </button>
+              </div>
+            </div>
+          </div>
 
           <!-- CARD 1: RX META & PATIENT DETAILS -->
           <div class="bento-card rounded-2xl p-5">
@@ -539,6 +590,12 @@
             <input type="checkbox" id="cf-hide-screen-header" class="mt-0.5 w-4 h-4 accent-tealx-600 rounded cursor-pointer" />
           </label>
         </div>
+        <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/80 p-3 space-y-1.5">
+          <label class="block text-xs font-bold text-tealx-900">Gemini API Key <span class="font-normal text-tealx-700">(Optional &middot; Web Cloud Vision)</span></label>
+          <input type="password" id="cf-web-gemini-key" placeholder="Optional — leave blank to use built-in browser OCR &amp; lab parser"
+            class="input-clean w-full px-3 py-2 rounded-lg border border-tealx-200 bg-white text-xs font-mono" />
+          <p class="text-[11px] text-slate-500">Stored only in this browser. Improves handwritten &amp; complex scanned report reading.</p>
+        </div>
         <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
           <button type="button" id="btn-cancel-clinic-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm">Save Clinic Info</button>
@@ -821,6 +878,162 @@
       ];
 
       const STORAGE_SAVED_MEDS = 'medirx_pro_saved_meds_v1';
+      const STORAGE_WEB_GEMINI_KEY = 'medirx_web_gemini_key_v1';
+
+      const REPORT_CLINICAL_RULES = [
+        {
+          id: 'anemia',
+          complaint: 'Low Hemoglobin / Anemia',
+          diagnosis: 'Iron deficiency / nutritional anemia.',
+          detect: (t) => /(?:haemoglobin|hemoglobin|\bhb\b)\s*[:\-]?\s*(?:[0-9]|10|11(?:\.[0-4])?)\b/i.test(t) || /\banemia\b|\banaemia\b|microcytic|low\s+hb/i.test(t),
+          adult: [
+            { name: 'Tab. Ferrous Ascorbate + Folic Acid', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+            { name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+          ],
+          pediatric: [
+            { name: 'Syp. Iron + Folic Acid Pediatric', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+          ]
+        },
+        {
+          id: 'infection_wbc',
+          complaint: 'Elevated WBC / Bacterial Infection',
+          diagnosis: 'Leukocytosis / acute bacterial infection.',
+          detect: (t) => /(?:tlc|wbc|total\s+leukocyte|white\s+blood)\s*(?:count)?\s*[:\-]?\s*(?:1[1-9],[0-9]{3}|[2-9][0-9],[0-9]{3}|1[1-9][0-9]{3}|[2-9][0-9]{4})/i.test(t) || /neutrophilia|leukocytosis|crp\s*[:\-]?\s*(?:positive|high|elevated)|esr\s*[:\-]?\s*(?:[3-9][0-9]|1[0-9]{2})/i.test(t),
+          adult: [
+            { name: 'Tab. Amoxicillin + Clavulanate 625mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Amoxicillin + Clavulanate 228.5mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+          ]
+        },
+        {
+          id: 'dengue',
+          complaint: 'Low Platelets / Dengue Suspect',
+          diagnosis: 'Thrombocytopenia / Dengue fever suspect. Strict hydration & daily platelet monitoring; avoid NSAIDs.',
+          detect: (t) => /dengue|ns1\s*(?:antigen)?\s*[:\-]?\s*(?:positive|reactive)|thrombocytopenia|platelet[s]?\s*(?:count)?\s*[:\-]?\s*(?:[1-9][0-9]?,\d{3}|0?\.[4-9]\s*lakh|[1-9][0-9]{4}\b)/i.test(t),
+          adult: [
+            { name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Cap. Carica Papaya Leaf Extract', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Sachet ORS Electrolyte', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Paracetamol 250mg/5ml', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Syp. Carica Papaya Extract', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Sachet ORS Electrolyte', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' },
+          ]
+        },
+        {
+          id: 'typhoid',
+          complaint: 'Enteric Fever (Typhoid Positive)',
+          diagnosis: 'Enteric fever (Widal / Typhi IgM positive). Advise soft diet & plenty of fluids.',
+          detect: (t) => /typhoid|enteric\s+fever|typhi\s*(?:igm|o|h).*?(?:positive|reactive|1:160|1:320)|widal.*?(?:positive|1:160|1:320)/i.test(t),
+          adult: [
+            { name: 'Tab. Cefixime 200mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '7 Days' },
+            { name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '7 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Cefixime 50mg/5ml', dose: '1-0-1 (BD)', timing: 'After Food', duration: '7 Days' },
+            { name: 'Syp. Paracetamol 250mg/5ml', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+          ]
+        },
+        {
+          id: 'malaria',
+          complaint: 'Malaria Positive',
+          diagnosis: 'Malaria parasite positive. Complete full anti-malarial course.',
+          detect: (t) => /malaria\s*.*?(?:positive|detected|vivax|falciparum)|\bp\.\s*(?:vivax|falciparum)|mp\s*card\s*[:\-]?\s*positive/i.test(t),
+          adult: [
+            { name: 'Tab. Artemether + Lumefantrine 80/480', dose: '1-0-1 (BD)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Artemether + Lumefantrine', dose: '1-0-1 (BD)', timing: 'After Food', duration: '3 Days' },
+            { name: 'Syp. Paracetamol 250mg/5ml', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+          ]
+        },
+        {
+          id: 'diabetes',
+          complaint: 'Elevated Blood Sugar / Diabetes',
+          diagnosis: 'Hyperglycemia / Diabetes Mellitus indicated on blood glucose / HbA1c report.',
+          detect: (t) => /hba1c\s*[:\-]?\s*(?:6\.[5-9]|[7-9]|1[0-9])|(?:fasting\s+blood\s+sugar|fbs|rbs|ppbs|blood\s+glucose)\s*[:\-]?\s*(?:1[3-9][0-9]|[2-5][0-9]{2})|\bdiabetes\b|diabetic|glycosuria/i.test(t),
+          adult: [
+            { name: 'Tab. Metformin 500mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '1 Month' },
+            { name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+          ],
+          pediatric: []
+        },
+        {
+          id: 'thyroid',
+          complaint: 'Elevated TSH (Hypothyroidism)',
+          diagnosis: 'Hypothyroidism (elevated TSH). Advise morning empty-stomach dosing.',
+          detect: (t) => /hypothyroid|\btsh\b\s*[:\-]?\s*(?:[5-9](?:\.\d+)?|[1-9][0-9]+(?:\.\d+)?)/i.test(t),
+          adult: [
+            { name: 'Tab. Levothyroxine 50mcg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '1 Month' },
+          ],
+          pediatric: []
+        },
+        {
+          id: 'liver',
+          complaint: 'Elevated Liver Enzymes / Bilirubin',
+          diagnosis: 'Hepatic dysfunction / fatty liver / hyperbilirubinemia. Avoid alcohol & oily food.',
+          detect: (t) => /fatty\s+liver|hepatomegaly|jaundice|(?:sgot|ast|sgpt|alt)\s*[:\-]?\s*(?:[5-9][0-9]|[1-9][0-9]{2,})|(?:total\s+)?bilirubin\s*[:\-]?\s*(?:1\.[4-9]|[2-9]|1[0-9])/i.test(t),
+          adult: [
+            { name: 'Tab. Ursodeoxycholic Acid 300mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '15 Days' },
+            { name: 'Tab. Silymarin + B-Complex', dose: '1-0-1 (BD)', timing: 'After Food', duration: '15 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Hepatoprotective Pediatric', dose: '1-0-1 (BD)', timing: 'After Food', duration: '15 Days' },
+          ]
+        },
+        {
+          id: 'uti',
+          complaint: 'Urinary Tract Infection (UTI)',
+          diagnosis: 'Urinary tract infection (pus cells / bacteria in urine). Advise liberal fluid intake.',
+          detect: (t) => /pus\s+cells?\s*[:\-]?\s*(?:[5-9]|[1-9][0-9]+|plenty|numerous)|leukocyte\s+esterase.*pos|nitrite.*pos|urine\s+culture.*e\.?\s*coli|\buti\b|cystitis/i.test(t),
+          adult: [
+            { name: 'Tab. Cefixime 200mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+            { name: 'Syp. Disodium Hydrogen Citrate', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' },
+          ],
+          pediatric: [
+            { name: 'Syp. Cefixime 50mg/5ml', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+          ]
+        },
+        {
+          id: 'lipid',
+          complaint: 'Dyslipidemia / High Cholesterol',
+          diagnosis: 'Dyslipidemia / elevated serum cholesterol & triglycerides. Advise low-fat diet & exercise.',
+          detect: (t) => /dyslipidemia|hyperlipidemia|(?:total\s+)?cholesterol\s*[:\-]?\s*(?:2[0-9]{2}|[3-9][0-9]{2})|(?:ldl|triglycerides?)\s*[:\-]?\s*(?:1[6-9][0-9]|[2-9][0-9]{2})/i.test(t),
+          adult: [
+            { name: 'Tab. Atorvastatin 10mg', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '1 Month' },
+          ],
+          pediatric: []
+        },
+        {
+          id: 'uric_acid',
+          complaint: 'Elevated Uric Acid (Hyperuricemia)',
+          diagnosis: 'Hyperuricemia. Advise reduced purine intake & adequate hydration.',
+          detect: (t) => /uric\s+acid\s*[:\-]?\s*(?:7\.[3-9]|[8-9]|1[0-9])|hyperuricemia|\bgout\b/i.test(t),
+          adult: [
+            { name: 'Tab. Febuxostat 40mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
+            { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '15 Days' },
+          ],
+          pediatric: []
+        },
+        {
+          id: 'vit_def',
+          complaint: 'Vitamin D / B12 Deficiency',
+          diagnosis: 'Vitamin D3 / B12 deficiency.',
+          detect: (t) => /(?:vitamin\s*d|25-?oh\s*vit)\s*[:\-]?\s*(?:[1-9]|1[0-9])(?:\.\d+)?\b|(?:vitamin\s*b12|b12)\s*[:\-]?\s*(?:[5-9][0-9]|1[0-9]{2})\b|vitamin\s+deficiency/i.test(t),
+          adult: [
+            { name: 'Tab. Vitamin D3 60,000 IU', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+            { name: 'Tab. Methylcobalamin 1500mcg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
+          ],
+          pediatric: [
+            { name: 'Syp. Multivitamin + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
+          ]
+        }
+      ];
 
       // State
       let clinic = loadClinic();
@@ -1730,6 +1943,11 @@
         medicineRows = [createEmptyMed()];
         renderMedicines();
         renderRecords();
+        setReportStatus(null, '');
+        const rawReportEl = document.getElementById('report-raw-text');
+        if (rawReportEl) rawReportEl.value = '';
+        const reportPanelEl = document.getElementById('report-text-panel');
+        if (reportPanelEl) reportPanelEl.classList.add('hidden');
         if (!silent) showToast('Form reset — ready for new prescription');
       }
 
@@ -1936,8 +2154,401 @@
         showToast(`Auto-generated ${pediatric ? 'Pediatric' : 'Adult'} Rx (${matched.map((r) => r.label).join(', ')})`);
       }
 
+      // ---- MEDICAL REPORT UPLOAD, OCR/PDF/AI VISION & AUTO-FILL ----
+      function setReportStatus(kind, htmlMessage) {
+        const el = document.getElementById('report-scan-status');
+        if (!el) return;
+        if (!kind) {
+          el.classList.add('hidden');
+          el.innerHTML = '';
+          return;
+        }
+        el.classList.remove('hidden', 'bg-tealx-50', 'border-tealx-200', 'text-tealx-900', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900', 'border');
+        if (kind === 'loading') {
+          el.classList.add('border', 'bg-tealx-50', 'border-tealx-200', 'text-tealx-900');
+        } else if (kind === 'success') {
+          el.classList.add('border', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+        } else {
+          el.classList.add('border', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+        }
+        el.innerHTML = htmlMessage;
+      }
+
+      function updateReportEngineBadge() {
+        const badge = document.getElementById('report-engine-badge');
+        if (!badge) return;
+        const hasKey = Boolean((localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim());
+        badge.textContent = hasKey ? 'Gemini Vision AI Active' : 'Built-in OCR & Clinical AI';
+      }
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx !== -1 ? res.slice(idx + 1) : res);
+          };
+          reader.onerror = () => reject(new Error('Could not read file'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function extractPdfContent(file) {
+        if (!window.pdfjsLib) {
+          throw new Error('PDF reader library could not load. Check internet connection or paste report text.');
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        const maxPages = Math.min(pdf.numPages, 3);
+        let combinedText = '';
+        for (let p = 1; p <= maxPages; p++) {
+          const page = await pdf.getPage(p);
+          const textContent = await page.getTextContent();
+          const pageStr = textContent.items.map((it) => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
+          if (pageStr) combinedText += (combinedText ? '\n' : '') + pageStr;
+        }
+        if (combinedText.trim().length >= 30) {
+          return combinedText;
+        }
+        // Scanned image PDF fallback -> render page 1 & 2 to canvas and run OCR
+        if (!window.Tesseract) {
+          return combinedText;
+        }
+        let ocrText = '';
+        const scanPages = Math.min(pdf.numPages, 2);
+        for (let p = 1; p <= scanPages; p++) {
+          setReportStatus('loading', `<span>Reading scanned PDF page ${p}/${scanPages} with OCR...</span>`);
+          const page = await pdf.getPage(p);
+          const viewport = page.getViewport({ scale: 1.8 });
+          const canvas = document.createElement('canvas');
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+          const res = await window.Tesseract.recognize(canvas, 'eng');
+          if (res?.data?.text) ocrText += '\n' + res.data.text;
+        }
+        return ocrText.trim();
+      }
+
+      async function extractImageOcr(file) {
+        if (!window.Tesseract) {
+          throw new Error('OCR library could not load. Check internet connection or paste report text.');
+        }
+        const res = await window.Tesseract.recognize(file, 'eng', {
+          logger: (m) => {
+            if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+              const pct = Math.round(m.progress * 100);
+              setReportStatus('loading', `<span>Scanning report image (${pct}%)...</span>`);
+            }
+          }
+        });
+        return (res?.data?.text || '').trim();
+      }
+
+      async function analyzeReportWithGeminiWeb(file, apiKey) {
+        const base64Data = await fileToBase64(file);
+        const mimeType = file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
+        const prompt = `Analyze this medical/diagnostic report and return STRICT JSON only (no markdown):
+{
+  "patientName": "full name from report or empty string",
+  "ageValue": "digits only or empty string",
+  "ageUnit": "Years" or "Months",
+  "gender": "Male" or "Female" or "Other",
+  "phone": "",
+  "bp": "",
+  "weight": "",
+  "pulse": "",
+  "spo2": "",
+  "complaints": [{"text": "clinical problem or abnormal finding", "duration": "measured abnormal value or duration"}],
+  "diagnosis": "concise clinical summary and advice",
+  "medicines": [{"name": "Tab./Cap./Syp. Drug Name", "dose": "1-0-1 (BD)", "timing": "After Food", "duration": "5 Days"}]
+}`;
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { inline_data: { mime_type: mimeType, data: base64Data } },
+                { text: prompt }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+          })
+        });
+        if (!resp.ok) {
+          const errBody = await resp.text();
+          throw new Error(`Gemini API ${resp.status}: ${errBody.slice(0, 120)}`);
+        }
+        const data = await resp.json();
+        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        return JSON.parse(rawJson);
+      }
+
+      function parseReportTextToRx(rawText) {
+        const text = (rawText || '').replace(/\r/g, '\n');
+        const cleanLines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+
+        // 1. Patient Name extraction
+        let patientName = '';
+        const nameRegexes = [
+          /(?:patient(?:'s)?\s*name|pt\.?\s*name|name\s*of\s*patient)\s*[:\-]\s*([A-Za-z.\s]{3,48})/i,
+          /(?:^|\n)\s*name\s*[:\-]\s*([A-Za-z.\s]{3,48})/i,
+          /\b(?:Mr\.|Mrs\.|Ms\.|Miss|Master|Smt\.|Shri)\s+([A-Z][a-zA-Z]+(?:\s+[A-Z][a-zA-Z]+){0,2})/
+        ];
+        for (const rx of nameRegexes) {
+          const m = text.match(rx);
+          if (m && m[1]) {
+            const candidate = m[1]
+              .split(/\b(?:age|sex|gender|date|lab|id|ref|dr\.|doctor|reg|sample|collected)\b/i)[0]
+              .replace(/[^A-Za-z.\s]/g, ' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (candidate.length >= 3 && !/\b(?:clinic|hospital|diagnostic|pathology|laboratory|center|centre|report)\b/i.test(candidate)) {
+              patientName = candidate.replace(/^(?:Mr\.|Mrs\.|Ms\.|Miss|Master)\s*/i, '').trim();
+              break;
+            }
+          }
+        }
+
+        // 2. Age & Gender extraction
+        let ageValue = '';
+        let ageUnit = 'Years';
+        let gender = '';
+        const ageSexMatch = text.match(/(?:age\s*\/?\s*(?:sex|gender)|age)\s*[:\-]?\s*(\d{1,3})\s*(yrs?|years?|y|mos?|months?|m)?(?:\s*[\/,\s]+(male|female|m|f|other))?/i)
+          || text.match(/\b(\d{1,3})\s*(yrs?|years?|months?|mos?)\s*[\/,\s]+(male|female|m|f)\b/i);
+        if (ageSexMatch) {
+          ageValue = ageSexMatch[1] || '';
+          if (ageSexMatch[2] && /m(o|onth)/i.test(ageSexMatch[2])) ageUnit = 'Months';
+          if (ageSexMatch[3]) {
+            const g = ageSexMatch[3].toLowerCase();
+            gender = (g === 'f' || g === 'female') ? 'Female' : (g === 'm' || g === 'male') ? 'Male' : 'Other';
+          }
+        }
+        if (!gender) {
+          const gMatch = text.match(/(?:sex|gender)\s*[:\-]?\s*(male|female|other|\bm\b|\bf\b)/i);
+          if (gMatch) {
+            const g = gMatch[1].toLowerCase();
+            gender = (g === 'f' || g === 'female') ? 'Female' : (g === 'm' || g === 'male') ? 'Male' : 'Other';
+          } else if (/\b(?:Mrs\.|Ms\.|Miss|Smt\.)\b/i.test(text)) {
+            gender = 'Female';
+          }
+        }
+
+        // 3. Phone & Vitals
+        const phoneMatch = text.match(/(?:mob|mobile|phone|ph|tel|contact)\s*[:\-]?\s*(?:\+91[\s-]?)?([6-9]\d{9})/i)
+          || text.match(/\b([6-9]\d{9})\b/);
+        const phone = phoneMatch ? phoneMatch[1] : '';
+
+        const bpMatch = text.match(/(?:bp|blood\s*pressure)\s*[:\-]?\s*(\d{2,3}\s*\/\s*\d{2,3})/i);
+        const bp = bpMatch ? `${bpMatch[1].replace(/\s+/g, '')} mmHg` : '';
+
+        const pulseMatch = text.match(/(?:pulse|hr|heart\s*rate)\s*[:\-]?\s*(\d{2,3})\s*(?:bpm|\/min)?/i);
+        const pulse = pulseMatch ? `${pulseMatch[1]} bpm` : '';
+
+        const spo2Match = text.match(/(?:spo2|o2\s*sat|oxygen)\s*[:\-]?\s*(\d{2,3})\s*%?/i);
+        const spo2 = spo2Match ? `${spo2Match[1]}%` : '';
+
+        const wtMatch = text.match(/(?:weight|wt)\s*[:\-]?\s*(\d{1,3}(?:\.\d+)?)\s*kg/i);
+        const weight = wtMatch ? `${wtMatch[1]} kg` : '';
+
+        const ageNum = parseInt(ageValue, 10);
+        const isPed = !isNaN(ageNum) && (ageUnit === 'Months' || ageNum < 12);
+
+        // 4. Match lab & clinical rules
+        const complaints = [];
+        const diagnoses = [];
+        const meds = [];
+        const seenMedKeys = new Set();
+        const addMed = (m) => {
+          const k = m.name.toLowerCase();
+          if (!seenMedKeys.has(k)) {
+            seenMedKeys.add(k);
+            meds.push({ ...m });
+          }
+        };
+
+        for (const rule of REPORT_CLINICAL_RULES) {
+          if (rule.detect(text)) {
+            complaints.push({ text: rule.complaint, duration: 'From Report' });
+            diagnoses.push(rule.diagnosis);
+            const list = (isPed && rule.pediatric.length) ? rule.pediatric : rule.adult;
+            list.forEach(addMed);
+          }
+        }
+
+        // Also check general symptom rules (fever, cough, gastritis, BP, UTI, etc.)
+        const lower = text.toLowerCase();
+        for (const rule of AUTO_RX_RULES) {
+          if (rule.keywords.some((kw) => lower.includes(kw))) {
+            if (!complaints.some((c) => c.text.toLowerCase().includes(rule.label.split('/')[0].trim().toLowerCase()))) {
+              complaints.push({ text: rule.label, duration: 'From Report' });
+            }
+            if (!diagnoses.includes(rule.diagnosis)) diagnoses.push(rule.diagnosis);
+            const list = (isPed && rule.pediatric.length) ? rule.pediatric : rule.adult;
+            list.forEach(addMed);
+          }
+        }
+
+        // High BP vital trigger
+        if (!isPed && bpMatch) {
+          const sys = Number(bpMatch[1].split('/')[0]);
+          if (sys >= 145) {
+            const htn = AUTO_RX_RULES.find((r) => r.label.startsWith('Hypertension'));
+            if (htn) {
+              complaints.push({ text: `Elevated BP (${bp})`, duration: 'Vital' });
+              htn.adult.forEach(addMed);
+            }
+          }
+        }
+
+        if (complaints.length === 0 && cleanLines.length > 0) {
+          complaints.push({ text: 'General Medical Report Review', duration: 'Today' });
+          diagnoses.push('Report reviewed clinically. Correlate with symptoms.');
+        }
+
+        return {
+          patientName,
+          ageValue,
+          ageUnit,
+          gender: gender || selectedGender,
+          phone,
+          bp,
+          weight,
+          pulse,
+          spo2,
+          complaints,
+          diagnosis: diagnoses.join(' '),
+          medicines: meds,
+        };
+      }
+
+      function applyAnalyzedReportToForm(result, sourceLabel) {
+        if (result.patientName) document.getElementById('patient-name').value = result.patientName;
+        if (result.ageValue) document.getElementById('patient-age').value = result.ageValue;
+        if (result.ageUnit === 'Months' || result.ageUnit === 'Years') {
+          document.getElementById('patient-age-unit').value = result.ageUnit;
+        }
+        if (result.gender && ['Male', 'Female', 'Other'].includes(result.gender)) {
+          selectedGender = result.gender;
+          renderGenderButtons();
+        }
+        if (result.phone) document.getElementById('patient-phone').value = result.phone;
+        if (result.bp) document.getElementById('vital-bp').value = result.bp;
+        if (result.weight) document.getElementById('vital-weight').value = result.weight;
+        if (result.pulse) document.getElementById('vital-pulse').value = result.pulse;
+        if (result.spo2) document.getElementById('vital-spo2').value = result.spo2;
+
+        if (Array.isArray(result.complaints) && result.complaints.length) {
+          complaintRows = result.complaints
+            .filter((c) => (c.text || '').trim())
+            .map((c) => createEmptyComplaint(c.text.trim(), (c.duration || '').trim()));
+          if (!complaintRows.length) complaintRows = [createEmptyComplaint()];
+          renderComplaints();
+        }
+        if (result.diagnosis) {
+          document.getElementById('rx-diagnosis').value = result.diagnosis;
+        }
+        if (Array.isArray(result.medicines) && result.medicines.length) {
+          medicineRows = result.medicines
+            .filter((m) => (m.name || '').trim())
+            .map((m) => ({
+              id: uid(),
+              name: m.name.trim(),
+              dose: (m.dose || '1-0-1 (BD)').trim(),
+              timing: (m.timing || 'After Food').trim(),
+              duration: (m.duration || '5 Days').trim(),
+            }));
+          if (!medicineRows.length) medicineRows = [createEmptyMed()];
+          renderMedicines();
+        }
+        updateAutoGenLabel();
+
+        const namePart = result.patientName || 'Patient';
+        const cCount = (result.complaints || []).length;
+        const mCount = (result.medicines || []).length;
+        setReportStatus(
+          'success',
+          `<div class="flex items-center gap-2"><strong>Auto-filled (${esc(sourceLabel)}):</strong> ${esc(namePart)} &middot; ${cCount} problem(s) &middot; ${mCount} medicine(s)</div>` +
+          `<button type="button" onclick="document.getElementById('report-scan-status').classList.add('hidden')" class="underline font-bold shrink-0">Dismiss</button>`
+        );
+        showToast(`Report auto-filled for ${namePart}`);
+      }
+
+      async function handleReportFileUpload(file) {
+        if (!file) return;
+        setReportStatus('loading', `<span>Reading <strong>${esc(file.name)}</strong>...</span>`);
+        try {
+          const webKey = (localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim();
+          const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+          const isText = file.type.startsWith('text/') || file.name.toLowerCase().endsWith('.txt');
+
+          if (webKey && !isText) {
+            try {
+              setReportStatus('loading', `<span>Analyzing <strong>${esc(file.name)}</strong> with Gemini Vision...</span>`);
+              const aiResult = await analyzeReportWithGeminiWeb(file, webKey);
+              applyAnalyzedReportToForm(aiResult, 'Gemini Vision');
+              return;
+            } catch (aiErr) {
+              console.warn('Gemini Web Vision fallback to OCR:', aiErr);
+            }
+          }
+
+          let extractedText = '';
+          if (isText) {
+            extractedText = await file.text();
+          } else if (isPdf) {
+            extractedText = await extractPdfContent(file);
+          } else {
+            extractedText = await extractImageOcr(file);
+          }
+
+          document.getElementById('report-raw-text').value = extractedText;
+          document.getElementById('report-text-panel').classList.remove('hidden');
+
+          if (!extractedText || extractedText.trim().length < 5) {
+            setReportStatus('error', `<span>Could not read clear text from image/PDF. You can paste the report text below or add a Gemini key in Edit Clinic.</span>`);
+            return;
+          }
+
+          const parsed = parseReportTextToRx(extractedText);
+          applyAnalyzedReportToForm(parsed, 'Built-in Scanner');
+        } catch (err) {
+          setReportStatus('error', `<span>${esc(err?.message || 'Report scan failed')}</span>`);
+        }
+      }
+
       // Wire events
       function init() {
+        updateReportEngineBadge();
+        document.getElementById('input-report-file').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) handleReportFileUpload(file);
+        });
+        document.getElementById('btn-toggle-paste-report').addEventListener('click', () => {
+          const panel = document.getElementById('report-text-panel');
+          panel.classList.toggle('hidden');
+          if (!panel.classList.contains('hidden')) {
+            document.getElementById('report-raw-text').focus();
+          }
+        });
+        document.getElementById('btn-close-report-text').addEventListener('click', () => {
+          document.getElementById('report-text-panel').classList.add('hidden');
+        });
+        document.getElementById('btn-analyze-raw-text').addEventListener('click', () => {
+          const raw = document.getElementById('report-raw-text').value.trim();
+          if (!raw) {
+            showToast('Please paste report text first', 'error');
+            return;
+          }
+          const parsed = parseReportTextToRx(raw);
+          applyAnalyzedReportToForm(parsed, 'Text Analysis');
+        });
+
         // Populate drug datalist & condition select
         document.getElementById('drug-suggestions').innerHTML = COMMON_DRUGS
           .map((d) => `<option value="${esc(d)}"></option>`).join('');
@@ -2044,6 +2655,7 @@
           document.getElementById('cf-hide-print-header').checked = Boolean(clinic.hideHeaderOnPrint);
           document.getElementById('cf-hide-print-footer').checked = Boolean(clinic.hideFooterOnPrint);
           document.getElementById('cf-hide-screen-header').checked = Boolean(clinic.hideWorkspaceHeader);
+          document.getElementById('cf-web-gemini-key').value = localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '';
           document.getElementById('clinic-modal').classList.remove('hidden');
         };
         const closeClinic = () => document.getElementById('clinic-modal').classList.add('hidden');
@@ -2064,6 +2676,13 @@
             hideFooterOnPrint: document.getElementById('cf-hide-print-footer').checked,
             hideWorkspaceHeader: document.getElementById('cf-hide-screen-header').checked,
           };
+          const newWebKey = document.getElementById('cf-web-gemini-key').value.trim();
+          if (newWebKey) {
+            localStorage.setItem(STORAGE_WEB_GEMINI_KEY, newWebKey);
+          } else {
+            localStorage.removeItem(STORAGE_WEB_GEMINI_KEY);
+          }
+          updateReportEngineBadge();
           saveClinicStorage();
           renderClinicHeader();
           closeClinic();

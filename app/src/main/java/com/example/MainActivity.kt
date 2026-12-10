@@ -47,11 +47,13 @@ import com.example.ui.theme.MediRxTheme
 import com.example.ui.viewmodel.MediRxTab
 import com.example.ui.viewmodel.MediRxViewModel
 import com.example.util.RxPrintHelper
+import com.example.util.configureAppCheck
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
             MediRxTheme {
@@ -75,6 +77,7 @@ fun MediRxApp(
     val dateFilter by viewModel.dateFilter.collectAsStateWithLifecycle()
     val previewRecord by viewModel.previewRecord.collectAsStateWithLifecycle()
     val isClinicEditorOpen by viewModel.isClinicEditorOpen.collectAsStateWithLifecycle()
+    val reportScanState by viewModel.reportScanState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -223,6 +226,9 @@ fun MediRxApp(
                             clinicProfile = clinicProfile,
                             formState = formState,
                             savedMedicines = savedMedicines,
+                            reportScanState = reportScanState,
+                            onAnalyzeReport = viewModel::analyzeUploadedReport,
+                            onDismissReportScan = viewModel::dismissReportScanState,
                             onEditClinicClick = viewModel::openClinicEditor,
                             onToggleHideHeader = viewModel::toggleWorkspaceHeader,
                             onRxIdChange = viewModel::updateRxId,
@@ -278,6 +284,9 @@ fun MediRxApp(
                                     clinicProfile = clinicProfile,
                                     formState = formState,
                                     savedMedicines = savedMedicines,
+                                    reportScanState = reportScanState,
+                                    onAnalyzeReport = viewModel::analyzeUploadedReport,
+                                    onDismissReportScan = viewModel::dismissReportScanState,
                                     onEditClinicClick = viewModel::openClinicEditor,
                                     onToggleHideHeader = viewModel::toggleWorkspaceHeader,
                                     onRxIdChange = viewModel::updateRxId,
