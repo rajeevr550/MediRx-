@@ -70,18 +70,29 @@ jobs:
             fi
           fi
 
-      - name: Build Debug APK
+      - name: Build Release APK (for App Check on physical devices)
         run: |
+          RELEASE_KEYSTORE="${{ runner.temp }}/ci-release.jks"
+          cp debug.keystore "$RELEASE_KEYSTORE"
+          keytool -changealias \
+            -keystore "$RELEASE_KEYSTORE" \
+            -alias androiddebugkey \
+            -destalias upload \
+            -storepass android \
+            -keypass android
+          export KEYSTORE_PATH="$RELEASE_KEYSTORE"
+          export STORE_PASSWORD="android"
+          export KEY_PASSWORD="android"
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleDebug --stacktrace
+            ./gradlew :app:assembleRelease --stacktrace
           else
-            gradle :app:assembleDebug --stacktrace
+            gradle :app:assembleRelease --stacktrace
           fi
 
       - name: Prepare direct APK file
         run: |
-          APK_FILE=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           if [ -z "$APK_FILE" ]; then
             echo "No APK found!"
             exit 1
