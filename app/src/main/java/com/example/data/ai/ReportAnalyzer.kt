@@ -76,6 +76,7 @@ data class ReportAnalysisResult(
     val complaints: List<ComplaintItem>,
     val clinicalSummary: String,
     val medicines: List<MedicineItem>,
+    val recommendedLabTests: List<String> = emptyList(),
 )
 
 class ReportAnalyzer {
@@ -118,8 +119,12 @@ class ReportAnalyzer {
                 ),
                 description = "Recommended evidence-based prescription medicines matching the report problems and patient age",
             ),
+            "recommendedLabTests" to Schema.array(
+                items = Schema.string(description = "Recommended confirmatory or follow-up pathology/imaging test name"),
+                description = "Recommended lab tests/investigations based on patient problem and findings",
+            ),
         ),
-        optionalProperties = listOf("phone", "bloodPressure", "weight", "pulse", "spo2"),
+        optionalProperties = listOf("phone", "bloodPressure", "weight", "pulse", "spo2", "recommendedLabTests"),
     )
 
     private val systemPrompt = content {
@@ -134,6 +139,7 @@ class ReportAnalyzer {
             2. List EVERY abnormal lab finding AND EVERY visible illness/condition observed in the photos under 'complaints' (put abnormal lab value, duration, or visual observation like 'Visible on photo' in 'duration').
             3. Provide a clear, concise 'clinicalSummary' combining findings across all uploaded reports/photos, likely clinical diagnosis, and supportive hygiene/dietary precautions.
             4. Suggest clinically appropriate, evidence-based prescription 'medicines' tailored to ALL detected problems and the patient's age (use pediatric syrups/drops when age is in Months or < 12 Years; include topical ointments/creams/eye or ear drops for visible skin/eye/oral/wound conditions along with oral medicines when indicated). Use standard clinical naming ('Tab. ...', 'Cap. ...', 'Syp. ...', 'Oint. ...', 'Drops ...', 'Gel ...', 'Inj. ...').
+            5. Suggest relevant confirmatory or follow-up investigations under 'recommendedLabTests' from standard tests (such as 'CBC, ESR', 'BT, CT', 'ABO RH Typing (H/W)', 'RPR (H/W)', 'MP Kit, Typhoid Kit', 'Dengue Test', 'B. Sugar (R)', 'B. Sugar (F) & (PP)', 'HbA1c', 'B. Urea, S. Creat.', 'Serum Electrolyte', 'S. Uric Acid', 'T3, T4, TSH', 'HIV I/II, HBsAg', 'Anti HCV', 'Total Lipid Profile', 'Total IgE levels', 'RA Factor', 'ASO Titer', 'Serum Bilirubin', 'SGPT', 'Tropo Kit', 'R/E of Urine/Stool', 'C/S of Urine/Stool', 'Chest X-Ray') whenever clinically indicated for the patient's problem.
             """.trimIndent()
         )
     }
@@ -376,6 +382,10 @@ class ReportAnalyzer {
                 }
             }
 
+            val rawLabs = (root["recommendedLabTests"] as? List<*>)
+                ?.mapNotNull { (it as? String)?.trim()?.takeIf { s -> s.isNotEmpty() } }
+                .orEmpty()
+
             return ReportAnalysisResult(
                 patientName = root.str("patientName"),
                 ageValue = root.str("ageValue"),
@@ -389,6 +399,7 @@ class ReportAnalyzer {
                 complaints = complaints,
                 clinicalSummary = root.str("clinicalSummary"),
                 medicines = medicines,
+                recommendedLabTests = rawLabs,
             )
         }
     }

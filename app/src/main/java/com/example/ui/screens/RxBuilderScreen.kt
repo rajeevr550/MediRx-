@@ -162,6 +162,8 @@ fun RxBuilderScreen(
     onCustomLabTestInputChange: (String) -> Unit,
     onAddCustomLabTest: () -> Unit,
     onRemoveLabTest: (String) -> Unit,
+    onAutoSuggestLabTests: () -> Unit,
+    onClearLabTests: () -> Unit,
     onAddMedicine: () -> Unit,
     onRemoveMedicine: (String) -> Unit,
     onUpdateMedicine: (String, (MedicineItem) -> MedicineItem) -> Unit,
@@ -1182,7 +1184,7 @@ fun RxBuilderScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Tap to select common investigations or add custom tests",
+                            text = "Tap any investigation chip or auto-suggest from problems",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
@@ -1198,6 +1200,46 @@ fun RxBuilderScreen(
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                                 )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        FilledTonalButton(
+                            onClick = onAutoSuggestLabTests,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("auto_suggest_labs_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AutoFixHigh,
+                                contentDescription = "Auto-Suggest Labs",
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Auto-Suggest Labs",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+
+                        if (formState.labTests.isNotEmpty()) {
+                            TextButton(
+                                onClick = onClearLabTests,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("clear_lab_tests_button"),
+                            ) {
+                                Text("Clear")
                             }
                         }
                     }

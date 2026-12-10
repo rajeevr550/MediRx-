@@ -419,15 +419,87 @@ class ExampleUnitTest {
 
     @Test
     fun labTestsCatalogFeePresetsAndPaymentModeWorkCorrectly() {
-        assertEquals(10, RxCatalog.commonLabTests.size)
-        assertTrue(RxCatalog.commonLabTests.contains("CBC"))
-        assertTrue(RxCatalog.commonLabTests.contains("Blood Sugar (F/PP)"))
-        assertTrue(RxCatalog.commonLabTests.contains("Thyroid Profile (T3, T4, TSH)"))
+        assertEquals(30, RxCatalog.commonLabTests.size)
+        assertTrue(RxCatalog.commonLabTests.contains("CBC, ESR"))
+        assertTrue(RxCatalog.commonLabTests.contains("BT, CT"))
+        assertTrue(RxCatalog.commonLabTests.contains("ABO RH Typing (H/W)"))
+        assertTrue(RxCatalog.commonLabTests.contains("RPR (H/W)"))
+        assertTrue(RxCatalog.commonLabTests.contains("MP Kit, Typhoid Kit"))
+        assertTrue(RxCatalog.commonLabTests.contains("Dengue Test"))
+        assertTrue(RxCatalog.commonLabTests.contains("B. Sugar (R)"))
+        assertTrue(RxCatalog.commonLabTests.contains("B. Sugar (F) & (PP)"))
+        assertTrue(RxCatalog.commonLabTests.contains("HbA1c"))
+        assertTrue(RxCatalog.commonLabTests.contains("B. Urea, S. Creat."))
+        assertTrue(RxCatalog.commonLabTests.contains("Serum Electrolyte"))
+        assertTrue(RxCatalog.commonLabTests.contains("S. Uric Acid"))
+        assertTrue(RxCatalog.commonLabTests.contains("T3, T4, TSH"))
+        assertTrue(RxCatalog.commonLabTests.contains("HIV I/II, HBsAg"))
+        assertTrue(RxCatalog.commonLabTests.contains("Anti HCV"))
+        assertTrue(RxCatalog.commonLabTests.contains("Total Lipid Profile"))
+        assertTrue(RxCatalog.commonLabTests.contains("Total IgE levels"))
+        assertTrue(RxCatalog.commonLabTests.contains("RA Factor"))
+        assertTrue(RxCatalog.commonLabTests.contains("ASO Titer"))
+        assertTrue(RxCatalog.commonLabTests.contains("Serum Bilirubin"))
+        assertTrue(RxCatalog.commonLabTests.contains("SGPT"))
+        assertTrue(RxCatalog.commonLabTests.contains("Tropo Kit"))
+        assertTrue(RxCatalog.commonLabTests.contains("R/E of Urine/Stool"))
+        assertTrue(RxCatalog.commonLabTests.contains("C/S of Urine/Stool"))
         assertTrue(RxCatalog.commonLabTests.contains("Chest X-Ray"))
 
         assertEquals(listOf(0, 100, 200, 300, 500), RxCatalog.consultationFeePresets)
         assertEquals(com.example.data.model.PaymentMode.CASH, com.example.data.model.PaymentMode.fromName("Cash"))
         assertEquals(com.example.data.model.PaymentMode.UPI, com.example.data.model.PaymentMode.fromName("upi"))
+    }
+
+    @Test
+    fun autoSuggestsLabTestsBasedOnClinicalProblemsAndVitals() {
+        val jointLabs = RxAutoGenerator.suggestLabTests("Severe joint pain and swelling in knee")
+        assertTrue(jointLabs.contains("S. Uric Acid"))
+        assertTrue(jointLabs.contains("RA Factor"))
+        assertTrue(jointLabs.contains("ASO Titer"))
+
+        val jaundiceLabs = RxAutoGenerator.suggestLabTests("Jaundice and elevated bilirubin")
+        assertTrue(jaundiceLabs.contains("Serum Bilirubin"))
+        assertTrue(jaundiceLabs.contains("SGPT"))
+        assertTrue(jaundiceLabs.contains("LFT"))
+
+        val cardiacLabs = RxAutoGenerator.suggestLabTests("Acute chest pain")
+        assertTrue(cardiacLabs.contains("Tropo Kit"))
+        assertTrue(cardiacLabs.contains("Total Lipid Profile"))
+
+        val ancLabs = RxAutoGenerator.suggestLabTests("Pregnancy ANC checkup")
+        assertTrue(ancLabs.contains("ABO RH Typing (H/W)"))
+        assertTrue(ancLabs.contains("RPR (H/W)"))
+        assertTrue(ancLabs.contains("HIV I/II, HBsAg"))
+
+        val feverRx = RxAutoGenerator.generate(
+            diagnosisInput = "High fever since 3 days",
+            ageValue = "32",
+            ageUnit = AgeUnit.YEARS,
+            bloodPressure = "154/96 mmHg",
+        )
+        assertTrue(feverRx.recommendedLabTests.contains("CBC, ESR"))
+        assertTrue(feverRx.recommendedLabTests.contains("MP Kit, Typhoid Kit"))
+        assertTrue(feverRx.recommendedLabTests.contains("Dengue Test"))
+        assertTrue(feverRx.recommendedLabTests.contains("Total Lipid Profile"))
+    }
+
+    @Test
+    fun reportAnalyzerParsesRecommendedLabTests() {
+        val json = """
+            {
+              "patientName": "Suresh Verma",
+              "ageValue": "42",
+              "ageUnit": "Years",
+              "gender": "Male",
+              "complaints": [{"text": "High grade fever", "duration": "4 days"}],
+              "clinicalSummary": "Suspected enteric fever",
+              "recommendedLabTests": ["CBC, ESR", "MP Kit, Typhoid Kit", "Widal Test"],
+              "medicines": [{"name": "Tab. Cefixime 200mg", "doseFrequency": "1-0-1 (BD)", "timingInstructions": "After Food", "duration": "5 Days"}]
+            }
+        """.trimIndent()
+        val parsed = com.example.data.ai.ReportAnalyzer.parseAnalysisJson(json)
+        assertEquals(listOf("CBC, ESR", "MP Kit, Typhoid Kit", "Widal Test"), parsed.recommendedLabTests)
     }
 
     @Test
@@ -448,7 +520,7 @@ class ExampleUnitTest {
             pulse = "",
             spo2 = "",
             diagnosis = "• Fever (3 days)",
-            labTests = listOf("CBC", "Dengue NS1", "Widal Test", "Lipid Profile"),
+            labTests = listOf("CBC, ESR", "Dengue NS1", "Widal Test", "Total Lipid Profile"),
             medicines = listOf(
                 MedicineItem(name = "Tab. Paracetamol 650mg")
             ),
@@ -460,14 +532,14 @@ class ExampleUnitTest {
 
         val html = RxPrintHelper.buildA4PrescriptionHtml(clinic, record)
         assertTrue(html.contains("ADVISED INVESTIGATIONS / LAB TESTS"))
-        assertTrue(html.contains("CBC"))
+        assertTrue(html.contains("CBC, ESR"))
         assertTrue(html.contains("Dengue NS1"))
         assertTrue(html.contains("Widal Test"))
-        assertTrue(html.contains("Lipid Profile"))
+        assertTrue(html.contains("Total Lipid Profile"))
 
         val summary = RxPrintHelper.buildWhatsAppRxSummary(clinic, record)
         assertTrue(summary.contains("Advised Investigations / Lab Tests"))
-        assertTrue(summary.contains("CBC, Dengue NS1, Widal Test, Lipid Profile"))
+        assertTrue(summary.contains("CBC, ESR, Dengue NS1, Widal Test, Total Lipid Profile"))
     }
 }
 

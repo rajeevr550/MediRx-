@@ -16,6 +16,7 @@ import com.example.data.model.Gender
 import com.example.data.model.MedicineItem
 import com.example.data.model.PaymentMode
 import com.example.data.model.PrescriptionRecord
+import com.example.data.model.RxAutoGenerator
 import com.example.data.model.RxCatalog
 import com.example.data.model.SavedMedicine
 import com.example.data.repository.ClinicRepository
@@ -347,6 +348,42 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun clearLabTests() {
+        _formState.update { state ->
+            state.copy(labTests = emptyList(), customLabTestInput = "")
+        }
+    }
+
+    fun autoSuggestLabTests() {
+        val current = _formState.value
+        val combinedSymptoms = buildString {
+            val complaintTexts = current.complaints.map { it.text.trim() }.filter { it.isNotEmpty() }
+            if (complaintTexts.isNotEmpty()) append(complaintTexts.joinToString(", "))
+            if (current.diagnosis.isNotBlank()) {
+                if (isNotEmpty()) append(". ")
+                append(current.diagnosis.trim())
+            }
+        }
+        val ageNum = current.ageValue.trim().toIntOrNull()
+        val isPediatric = current.ageUnit == AgeUnit.MONTHS || (ageNum != null && ageNum < 12)
+        val suggested = RxAutoGenerator.suggestLabTests(
+            problemsInput = combinedSymptoms,
+            bloodPressure = current.bloodPressure,
+            spo2 = current.spo2,
+            isPediatric = isPediatric,
+        )
+        _formState.update { state ->
+            val merged = state.labTests.toMutableList()
+            suggested.forEach { test ->
+                if (merged.none { it.equals(test, ignoreCase = true) }) {
+                    merged.add(test)
+                }
+            }
+            state.copy(labTests = merged)
+        }
+        _snackbarEvents.tryEmit("Auto-suggested ${suggested.size} lab test(s) based on problem")
+    }
+
     fun updateConsultationFeeText(value: String) {
         val digitsOnly = value.filter { it.isDigit() }.take(6)
         _formState.update { it.copy(consultationFeeText = digitsOnly) }
@@ -449,18 +486,25 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 conditionOverride != null && !hasAnyComplaint -> result.suggestedDiagnosis
                 state.diagnosis.isBlank() && !hasAnyComplaint -> result.suggestedDiagnosis
                 result.suggestedDiagnosis.contains("Low SpO2") && !state.diagnosis.contains("Low SpO2") ->
-                    if (state.diagnosis.isBlank()) "Low SpO2 (${current.spo2}) recorded — advise urgent evaluation & monitoring."
+                    if (state.diagnosis.isBlank()) "Low SpO2 (${current.spo2}) recorded — advise immediate pulse oximetry monitoring & urgent evaluation."
                     else "${state.diagnosis.trim()}\nNote: Low SpO2 (${current.spo2}) recorded — advise urgent evaluation."
                 else -> state.diagnosis
             }
+            val mergedLabs = state.labTests.toMutableList()
+            result.recommendedLabTests.forEach { test ->
+                if (mergedLabs.none { it.equals(test, ignoreCase = true) }) {
+                    mergedLabs.add(test)
+                }
+            }
             state.copy(
                 diagnosis = updatedDiagnosis,
+                labTests = mergedLabs,
                 medicines = result.medicines.ifEmpty { listOf(MedicineItem()) },
             )
         }
         val modeLabel = if (result.isPediatric) "Pediatric" else "Adult"
         _snackbarEvents.tryEmit(
-            "Auto-generated $modeLabel Rx (${result.matchedConditions.joinToString(", ")})"
+            "Auto-generated $modeLabel Rx + ${result.recommendedLabTests.size} lab test(s) (${result.matchedConditions.joinToString(", ")})"
         )
     }
 
@@ -514,7 +558,38 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
             )
             try {
                 val result = reportAnalyzer.analyzeAttachments(getApplication(), attachments)
+                val current = _formState.value
+                val effectiveAge = result.ageValue.ifBlank { current.ageValue }.trim().toIntOrNull()
+                val effectiveUnit = if (result.ageValue.isNotBlank()) result.ageUnit else current.ageUnit
+                val isPediatric = effectiveUnit == AgeUnit.MONTHS || (effectiveAge != null && effectiveAge < 12)
+                val combinedProblemText = buildString {
+                    val cTexts = result.complaints.map { it.text.trim() }.filter { it.isNotEmpty() }
+                    if (cTexts.isNotEmpty()) append(cTexts.joinToString(", "))
+                    if (result.clinicalSummary.isNotBlank()) {
+                        if (isNotEmpty()) append(". ")
+                        append(result.clinicalSummary.trim())
+                    }
+                }
+                val suggestedLabs = result.recommendedLabTests.ifEmpty {
+                    if (combinedProblemText.isNotBlank()) {
+                        RxAutoGenerator.suggestLabTests(
+                            problemsInput = combinedProblemText,
+                            bloodPressure = result.bloodPressure.ifBlank { current.bloodPressure },
+                            spo2 = result.spo2.ifBlank { current.spo2 },
+                            isPediatric = isPediatric,
+                        )
+                    } else {
+                        emptyList()
+                    }
+                }
+
                 _formState.update { state ->
+                    val mergedLabs = state.labTests.toMutableList()
+                    suggestedLabs.forEach { test ->
+                        if (mergedLabs.none { it.equals(test, ignoreCase = true) }) {
+                            mergedLabs.add(test)
+                        }
+                    }
                     state.copy(
                         patientName = result.patientName.ifBlank { state.patientName },
                         patientNameError = false,
@@ -532,6 +607,7 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                         spo2 = result.spo2.ifBlank { state.spo2 },
                         complaints = result.complaints.ifEmpty { state.complaints },
                         diagnosis = result.clinicalSummary.ifBlank { state.diagnosis },
+                        labTests = mergedLabs,
                         medicines = result.medicines.ifEmpty { state.medicines },
                     )
                 }
@@ -540,6 +616,9 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                     if (result.patientName.isNotBlank()) add(result.patientName)
                     if (result.complaints.isNotEmpty()) {
                         add("${result.complaints.size} problem${if (result.complaints.size == 1) "" else "s"}")
+                    }
+                    if (suggestedLabs.isNotEmpty()) {
+                        add("${suggestedLabs.size} lab test${if (suggestedLabs.size == 1) "" else "s"}")
                     }
                     if (result.medicines.isNotEmpty()) {
                         add("${result.medicines.size} medicine${if (result.medicines.size == 1) "" else "s"}")

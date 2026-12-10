@@ -446,12 +446,23 @@
 
           <!-- CARD 2B: RECOMMENDED LAB TESTS / INVESTIGATIONS -->
           <div class="bento-card rounded-2xl p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div>
                 <h2 class="text-base font-bold text-slate-900">🔬 Recommended Lab Tests / Investigations</h2>
-                <p class="text-xs text-slate-500">1-click pathology &amp; diagnostic test chips or add custom investigations</p>
+                <p class="text-xs text-slate-500">Tap any investigation chip, add custom tests, or auto-suggest based on complaints &amp; diagnosis</p>
               </div>
-              <span id="lab-tests-count-badge" class="hidden font-mono text-[11px] font-bold bg-sky-100 text-sky-900 px-2.5 py-1 rounded-lg">0 selected</span>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-auto-suggest-labs" title="Auto-suggest lab tests from entered complaints, diagnosis &amp; vitals"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                  <span>Auto-Suggest Labs</span>
+                </button>
+                <button type="button" id="btn-clear-labs"
+                  class="hidden px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-slate-600 text-xs font-semibold transition">
+                  Clear
+                </button>
+                <span id="lab-tests-count-badge" class="hidden font-mono text-[11px] font-bold bg-sky-100 text-sky-900 px-2.5 py-1 rounded-lg">0 selected</span>
+              </div>
             </div>
 
             <div id="lab-test-chips-container" class="flex flex-wrap gap-1.5"></div>
@@ -784,15 +795,35 @@
       ];
 
       const COMMON_LAB_TESTS = [
-        'CBC',
-        'Blood Sugar (F/PP)',
+        'CBC, ESR',
+        'BT, CT',
+        'ABO RH Typing (H/W)',
+        'RPR (H/W)',
+        'MP Kit, Typhoid Kit',
+        'Dengue Test',
+        'B. Sugar (R)',
+        'B. Sugar (F) & (PP)',
+        'HbA1c',
+        'B. Urea, S. Creat.',
+        'Serum Electrolyte',
+        'S. Uric Acid',
+        'T3, T4, TSH',
+        'HIV I/II, HBsAg',
+        'Anti HCV',
+        'Total Lipid Profile',
+        'Total IgE levels',
+        'RA Factor',
+        'ASO Titer',
+        'Serum Bilirubin',
+        'SGPT',
+        'Tropo Kit',
+        'R/E of Urine/Stool',
+        'C/S of Urine/Stool',
         'Widal Test',
-        'Thyroid Profile (T3, T4, TSH)',
-        'LFT',
-        'KFT',
-        'Urine R/M',
         'Dengue NS1',
         'Malaria Antigen',
+        'LFT',
+        'KFT',
         'Chest X-Ray'
       ];
 
@@ -854,6 +885,7 @@
           label: 'Fever / Pyrexia',
           keywords: ['fever', 'bukhar', 'pyrexia', 'viral', 'chills', 'temp', 'body ache', 'bodyache'],
           diagnosis: 'Acute viral pyrexia with generalized body ache. Advise adequate hydration & rest.',
+          recommendedLabTests: ['CBC, ESR', 'MP Kit, Typhoid Kit', 'Dengue Test'],
           adult: [
             { name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
             { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days' },
@@ -867,6 +899,7 @@
           label: 'Cough / Cold / URTI',
           keywords: ['cough', 'khansi', 'cold', 'jukam', 'urti', 'throat', 'sore throat', 'flu', 'phlegm', 'congestion'],
           diagnosis: 'Upper respiratory tract infection (URTI) with cough & throat irritation.',
+          recommendedLabTests: ['CBC, ESR', 'Chest X-Ray'],
           adult: [
             { name: 'Tab. Azithromycin 500mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '3 Days' },
             { name: 'Syp. Ambroxol + Guaifenesin', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' },
@@ -882,6 +915,7 @@
           label: 'Gastritis / Acidity',
           keywords: ['gas', 'acidity', 'gastritis', 'gerd', 'reflux', 'heartburn', 'stomach', 'abdomen', 'pet dard', 'indigestion'],
           diagnosis: 'Acid peptic disease / acute gastritis. Avoid spicy & oily food.',
+          recommendedLabTests: ['CBC, ESR', 'LFT', 'SGPT', 'Serum Bilirubin'],
           adult: [
             { name: 'Cap. Rabeprazole + Domperidone', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '10 Days' },
             { name: 'Syp. Antacid + Simethicone', dose: '1-0-1 (BD)', timing: 'After Food', duration: '7 Days' },
@@ -894,6 +928,7 @@
           label: 'Allergy / Rhinitis',
           keywords: ['allergy', 'rhinitis', 'sneezing', 'itching', 'urticaria', 'hives', 'dust'],
           diagnosis: 'Allergic rhinitis / hypersensitivity reaction.',
+          recommendedLabTests: ['CBC, ESR', 'Total IgE levels'],
           adult: [
             { name: 'Tab. Montelukast + Levocetirizine', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '7 Days' },
             { name: 'Drops Xylometazoline Nasal', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '5 Days' },
@@ -906,6 +941,7 @@
           label: 'Pain / Headache / Back Pain',
           keywords: ['pain', 'dard', 'headache', 'sir dard', 'migraine', 'joint', 'back', 'sprain', 'muscle', 'tooth', 'dental'],
           diagnosis: 'Acute musculoskeletal pain / cephalalgia.',
+          recommendedLabTests: ['CBC, ESR', 'S. Uric Acid', 'RA Factor'],
           adult: [
             { name: 'Tab. Aceclofenac + Paracetamol', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
             { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days' },
@@ -919,6 +955,7 @@
           label: 'Diarrhea / Gastroenteritis',
           keywords: ['diarrhea', 'diarrhoea', 'loose motion', 'dast', 'dysentery', 'gastroenteritis', 'stool'],
           diagnosis: 'Acute gastroenteritis. Advise ORS hydration after every loose stool.',
+          recommendedLabTests: ['R/E of Urine/Stool', 'C/S of Urine/Stool', 'Serum Electrolyte'],
           adult: [
             { name: 'Tab. Ofloxacin + Ornidazole', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
             { name: 'Cap. Pre + Probiotic', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
@@ -934,6 +971,7 @@
           label: 'Nausea / Vomiting',
           keywords: ['vomit', 'vomiting', 'nausea', 'ulti'],
           diagnosis: 'Acute nausea / emesis. Advise small sips of oral fluids.',
+          recommendedLabTests: ['LFT', 'Serum Bilirubin', 'SGPT', 'Serum Electrolyte'],
           adult: [
             { name: 'Tab. Ondansetron 4mg', dose: '1-0-1 (BD)', timing: 'Before Food', duration: '3 Days' },
             { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days' },
@@ -946,6 +984,7 @@
           label: 'Hypertension / High BP',
           keywords: ['hypertension', 'htn', 'high bp', 'blood pressure', 'bp high'],
           diagnosis: 'Essential hypertension. Advise low-salt diet & regular BP monitoring.',
+          recommendedLabTests: ['Total Lipid Profile', 'B. Urea, S. Creat.', 'Serum Electrolyte', 'B. Sugar (F) & (PP)'],
           adult: [
             { name: 'Tab. Amlodipine 5mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
             { name: 'Tab. Telmisartan 40mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
@@ -956,6 +995,7 @@
           label: 'Diabetes Management',
           keywords: ['diabetes', 'sugar', 'dm', 'hyperglycemia', 't2dm'],
           diagnosis: 'Type 2 Diabetes Mellitus review. Advise diabetic diet & daily walk.',
+          recommendedLabTests: ['B. Sugar (F) & (PP)', 'HbA1c', 'B. Urea, S. Creat.', 'Total Lipid Profile'],
           adult: [
             { name: 'Tab. Metformin 500mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '1 Month' },
             { name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
@@ -966,6 +1006,7 @@
           label: 'UTI / Urinary Infection',
           keywords: ['uti', 'urine', 'burning micturition', 'urinary'],
           diagnosis: 'Uncomplicated urinary tract infection. Advise plenty of oral water intake.',
+          recommendedLabTests: ['R/E of Urine/Stool', 'C/S of Urine/Stool', 'B. Urea, S. Creat.'],
           adult: [
             { name: 'Tab. Cefixime 200mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
             { name: 'Syp. Disodium Hydrogen Citrate', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' },
@@ -978,6 +1019,7 @@
           label: 'Skin Infection / Rash',
           keywords: ['skin', 'rash', 'wound', 'cut', 'boil', 'fungal', 'dermatitis', 'eczema'],
           diagnosis: 'Localized skin infection / dermatitis. Keep affected area clean & dry.',
+          recommendedLabTests: ['CBC, ESR', 'Total IgE levels', 'B. Sugar (R)'],
           adult: [
             { name: 'Oint. Mupirocin 2%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
             { name: 'Tab. Cetirizine 10mg', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days' },
@@ -991,6 +1033,7 @@
           label: 'General Weakness / Vitamin',
           keywords: ['weakness', 'fatigue', 'kamzori', 'tired', 'vitamin', 'anemia', 'appetite'],
           diagnosis: 'General debility / nutritional deficiency. Advise balanced protein-rich diet.',
+          recommendedLabTests: ['CBC, ESR', 'T3, T4, TSH', 'B. Sugar (R)', 'B. Urea, S. Creat.'],
           adult: [
             { name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
             { name: 'Tab. Vitamin D3 60,000 IU', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' },
@@ -999,6 +1042,22 @@
             { name: 'Syp. Multivitamin + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
           ]
         }
+      ];
+
+      const EXTRA_PROBLEM_LAB_RULES = [
+        { keywords: ['dengue', 'platelet', 'ns1'], tests: ['CBC, ESR', 'Dengue Test', 'Dengue NS1'] },
+        { keywords: ['typhoid', 'enteric', 'widal'], tests: ['CBC, ESR', 'MP Kit, Typhoid Kit', 'Widal Test'] },
+        { keywords: ['malaria', 'chills', 'rigors'], tests: ['CBC, ESR', 'MP Kit, Typhoid Kit', 'Malaria Antigen'] },
+        { keywords: ['jaundice', 'piliya', 'liver', 'hepatitis', 'bilirubin', 'sgpt', 'fatty liver'], tests: ['Serum Bilirubin', 'SGPT', 'LFT', 'HIV I/II, HBsAg', 'Anti HCV'] },
+        { keywords: ['chest pain', 'cardiac', 'heart', 'angina', 'mi', 'palpitation', 'troponin'], tests: ['Tropo Kit', 'Total Lipid Profile', 'Chest X-Ray', 'B. Sugar (R)'] },
+        { keywords: ['joint', 'arthritis', 'gout', 'uric', 'rheumatic', 'swelling', 'knee'], tests: ['CBC, ESR', 'S. Uric Acid', 'RA Factor', 'ASO Titer'] },
+        { keywords: ['throat', 'tonsil', 'tonsillitis', 'pharyngitis', 'rheumatic'], tests: ['CBC, ESR', 'ASO Titer'] },
+        { keywords: ['thyroid', 'tsh', 't3', 't4', 'hypothyroid', 'hyperthyroid', 'goiter'], tests: ['T3, T4, TSH', 'CBC, ESR'] },
+        { keywords: ['kidney', 'renal', 'creatinine', 'urea', 'kft', 'edema', 'swelling'], tests: ['B. Urea, S. Creat.', 'KFT', 'Serum Electrolyte', 'R/E of Urine/Stool'] },
+        { keywords: ['asthma', 'wheeze', 'wheezing', 'breath', 'eosinophil', 'ige', 'allergy'], tests: ['CBC, ESR', 'Total IgE levels', 'Chest X-Ray'] },
+        { keywords: ['bleeding', 'clotting', 'surgery', 'pre-op', 'preop', 'bt', 'ct', 'epistaxis'], tests: ['CBC, ESR', 'BT, CT', 'ABO RH Typing (H/W)', 'HIV I/II, HBsAg', 'Anti HCV'] },
+        { keywords: ['pregnancy', 'pregnant', 'anc', 'antenatal', 'husband', 'wife'], tests: ['CBC, ESR', 'ABO RH Typing (H/W)', 'RPR (H/W)', 'HIV I/II, HBsAg', 'Anti HCV', 'B. Sugar (R)', 'T3, T4, TSH', 'R/E of Urine/Stool'] },
+        { keywords: ['cholesterol', 'lipid', 'triglyceride', 'obesity'], tests: ['Total Lipid Profile', 'B. Sugar (F) & (PP)', 'T3, T4, TSH'] }
       ];
 
       const STORAGE_SAVED_MEDS = 'medirx_pro_saved_meds_v1';
@@ -1627,17 +1686,97 @@
         renderLabTests();
       }
 
+      function mergeLabTestsIntoForm(tests = []) {
+        for (const testName of tests) {
+          const clean = String(testName || '').trim();
+          if (clean && !selectedLabTests.some((t) => t.toLowerCase() === clean.toLowerCase())) {
+            selectedLabTests.push(clean);
+          }
+        }
+      }
+
+      function clearLabTests() {
+        selectedLabTests = [];
+        const input = document.getElementById('custom-lab-test-input');
+        if (input) input.value = '';
+        renderLabTests();
+      }
+
+      function suggestLabTestsForProblems(problemsInput, bpStr = '', spo2Str = '', pediatric = false, fallbackRules = []) {
+        const normalized = String(problemsInput || '').trim().toLowerCase();
+        const bpMatch = String(bpStr || '').match(/(\d{2,3})\s*\/\s*(\d{2,3})/);
+        const hasHighBp = !pediatric && bpMatch && Number(bpMatch[1]) >= 145;
+        const spo2Match = String(spo2Str || '').match(/(\d{2,3})/);
+        const hasLowSpo2 = spo2Match && Number(spo2Match[1]) >= 50 && Number(spo2Match[1]) <= 94;
+
+        const matchedMain = normalized
+          ? AUTO_RX_RULES.filter((r) =>
+              r.keywords.some((kw) => normalized.includes(kw)) ||
+              normalized.includes(r.label.toLowerCase())
+            )
+          : [];
+        const effectiveMain = matchedMain.length ? matchedMain : fallbackRules;
+
+        const out = [];
+        const seen = new Set();
+        const pushTest = (t) => {
+          const clean = String(t || '').trim();
+          if (!clean) return;
+          const k = clean.toLowerCase();
+          if (!seen.has(k)) {
+            seen.add(k);
+            out.push(clean);
+          }
+        };
+
+        for (const rule of effectiveMain) {
+          (rule.recommendedLabTests || []).forEach(pushTest);
+        }
+        if (normalized) {
+          for (const extra of EXTRA_PROBLEM_LAB_RULES) {
+            if (extra.keywords.some((kw) => normalized.includes(kw))) {
+              extra.tests.forEach(pushTest);
+            }
+          }
+        }
+        if (hasHighBp) {
+          ['Total Lipid Profile', 'B. Urea, S. Creat.', 'Serum Electrolyte', 'B. Sugar (F) & (PP)'].forEach(pushTest);
+        }
+        if (hasLowSpo2) {
+          ['CBC, ESR', 'Chest X-Ray', 'Serum Electrolyte'].forEach(pushTest);
+        }
+        if (!out.length) {
+          ['CBC, ESR', 'B. Sugar (R)', 'R/E of Urine/Stool'].forEach(pushTest);
+        }
+        return out;
+      }
+
+      function autoSuggestLabTests() {
+        const diagVal = (document.getElementById('rx-diagnosis')?.value || '').trim();
+        const complaintsText = complaintRows.map((c) => c.text.trim()).filter(Boolean).join(', ');
+        const combined = [complaintsText, diagVal].filter(Boolean).join('. ');
+        const bpStr = (document.getElementById('vital-bp')?.value || '').trim();
+        const spo2Str = (document.getElementById('vital-spo2')?.value || '').trim();
+        const suggested = suggestLabTestsForProblems(combined, bpStr, spo2Str, isPediatricPatient());
+        mergeLabTestsIntoForm(suggested);
+        renderLabTests();
+        showToast(`Auto-suggested ${suggested.length} lab test(s) based on problem`);
+      }
+
       function renderLabTests() {
         const chipsEl = document.getElementById('lab-test-chips-container');
         const customEl = document.getElementById('custom-lab-chips-container');
         const badgeEl = document.getElementById('lab-tests-count-badge');
+        const clearBtnEl = document.getElementById('btn-clear-labs');
         if (!chipsEl || !customEl || !badgeEl) return;
 
         if (selectedLabTests.length) {
           badgeEl.textContent = `${selectedLabTests.length} selected`;
           badgeEl.classList.remove('hidden');
+          if (clearBtnEl) clearBtnEl.classList.remove('hidden');
         } else {
           badgeEl.classList.add('hidden');
+          if (clearBtnEl) clearBtnEl.classList.add('hidden');
         }
 
         chipsEl.innerHTML = COMMON_LAB_TESTS.map((testName, idx) => {
@@ -2592,9 +2731,13 @@
           diagEl.value += `\nNote: Low SpO2 (${spo2Str}) recorded — advise urgent evaluation & monitoring.`;
         }
 
+        const recommendedLabs = suggestLabTestsForProblems(rawInput, bpStr, spo2Str, pediatric, matched);
+        mergeLabTestsIntoForm(recommendedLabs);
+        renderLabTests();
+
         medicineRows = generated.length ? generated : [createEmptyMed()];
         renderMedicines();
-        showToast(`Auto-generated ${pediatric ? 'Pediatric' : 'Adult'} Rx (${matched.map((r) => r.label).join(', ')})`);
+        showToast(`Auto-generated ${pediatric ? 'Pediatric' : 'Adult'} Rx + ${recommendedLabs.length} lab test(s) (${matched.map((r) => r.label).join(', ')})`);
       }
 
       // ---- MEDICAL REPORT UPLOAD, OCR/PDF/AI VISION & AUTO-FILL ----
@@ -2845,6 +2988,7 @@
   "spo2": "",
   "complaints": [{"text": "clinical problem, abnormal test, or visible disease identified", "duration": "abnormal lab value or 'Visible on photo'"}],
   "diagnosis": "combined clinical interpretation, diagnosis & care precautions",
+  "recommendedLabTests": ["list relevant confirmatory/follow-up lab tests from CBC, ESR, BT, CT, ABO RH Typing (H/W), RPR (H/W), MP Kit, Typhoid Kit, Dengue Test, B. Sugar (R), B. Sugar (F) & (PP), HbA1c, B. Urea, S. Creat., Serum Electrolyte, S. Uric Acid, T3, T4, TSH, HIV I/II, HBsAg, Anti HCV, Total Lipid Profile, Total IgE levels, RA Factor, ASO Titer, Serum Bilirubin, SGPT, Tropo Kit, R/E of Urine/Stool, C/S of Urine/Stool, Chest X-Ray"],
   "medicines": [{"name": "Tab./Cap./Syp./Oint./Drops/Gel Drug Name", "dose": "1-0-1 (BD)", "timing": "After Food / Apply Locally", "duration": "5 Days"}]
 }`
         });
@@ -2929,9 +3073,18 @@
           });
           medicineRows = existingMeds.length ? existingMeds : [createEmptyMed()];
           renderMedicines();
+
+          const suggestedLabs = suggestLabTestsForProblems(
+            `${preset.label} ${preset.diagnosis}`,
+            document.getElementById('vital-bp')?.value || '',
+            document.getElementById('vital-spo2')?.value || '',
+            isPed
+          );
+          mergeLabTestsIntoForm(suggestedLabs);
+          renderLabTests();
         }
         renderDiseasePhotoHelper(preset.id);
-        showToast(`Applied ${preset.label} medicines`);
+        showToast(`Applied ${preset.label} medicines & labs`);
       }
 
       function renderDiseasePhotoHelper(activeId = null) {
@@ -3141,6 +3294,13 @@
           diagnoses.push('Report reviewed clinically. Correlate with symptoms.');
         }
 
+        const combinedDiagnosis = diagnoses.join(' ');
+        const combinedProblemText = [
+          complaints.map((c) => c.text).join(', '),
+          combinedDiagnosis
+        ].filter(Boolean).join('. ');
+        const recommendedLabTests = suggestLabTestsForProblems(combinedProblemText, bp, spo2, isPed);
+
         return {
           patientName,
           ageValue,
@@ -3152,7 +3312,8 @@
           pulse,
           spo2,
           complaints,
-          diagnosis: diagnoses.join(' '),
+          diagnosis: combinedDiagnosis,
+          recommendedLabTests,
           medicines: meds,
         };
       }
@@ -3197,14 +3358,36 @@
           if (!medicineRows.length) medicineRows = [createEmptyMed()];
           renderMedicines();
         }
+
+        const fallbackProblemText = [
+          (result.complaints || []).map((c) => c.text || '').filter(Boolean).join(', '),
+          result.diagnosis || ''
+        ].filter(Boolean).join('. ');
+        const labsToApply = (Array.isArray(result.recommendedLabTests) && result.recommendedLabTests.length)
+          ? result.recommendedLabTests
+          : (fallbackProblemText
+              ? suggestLabTestsForProblems(
+                  fallbackProblemText,
+                  result.bp || document.getElementById('vital-bp').value,
+                  result.spo2 || document.getElementById('vital-spo2').value,
+                  isPediatricPatient()
+                )
+              : []);
+        if (labsToApply.length) {
+          mergeLabTestsIntoForm(labsToApply);
+          renderLabTests();
+        }
+
         updateAutoGenLabel();
 
         const namePart = result.patientName || 'Patient';
         const cCount = (result.complaints || []).length;
+        const lCount = labsToApply.length;
         const mCount = (result.medicines || []).length;
+        const labSnippet = lCount ? ` &middot; ${lCount} lab test(s)` : '';
         setReportStatus(
           'success',
-          `<div class="flex items-center gap-2"><strong>Auto-filled (${esc(sourceLabel)}):</strong> ${esc(namePart)} &middot; ${cCount} problem(s) &middot; ${mCount} medicine(s)</div>` +
+          `<div class="flex items-center gap-2"><strong>Auto-filled (${esc(sourceLabel)}):</strong> ${esc(namePart)} &middot; ${cCount} problem(s)${labSnippet} &middot; ${mCount} medicine(s)</div>` +
           `<button type="button" onclick="document.getElementById('report-scan-status').classList.add('hidden')" class="underline font-bold shrink-0">Dismiss</button>`
         );
         showToast(`Auto-filled for ${namePart}`);
@@ -3312,6 +3495,17 @@
             return;
           }
 
+          const mergedProblemText = [
+            merged.complaints.map((c) => c.text).join(', '),
+            merged.diagnosis || ''
+          ].filter(Boolean).join('. ');
+          merged.recommendedLabTests = suggestLabTestsForProblems(
+            mergedProblemText,
+            merged.bp || document.getElementById('vital-bp').value,
+            merged.spo2 || document.getElementById('vital-spo2').value,
+            isPed
+          );
+
           applyAnalyzedReportToForm(merged, diseaseItems.length ? 'Scanner + Disease Photo' : 'Multi-Report Scanner');
           renderDiseasePhotoHelper(firstDiseasePreset ? firstDiseasePreset.id : null);
         } catch (err) {
@@ -3390,7 +3584,9 @@
         renderFilterPills();
         resetForm(true);
 
-        // Recommended Lab Tests custom input handlers
+        // Recommended Lab Tests auto-suggest, clear & custom input handlers
+        document.getElementById('btn-auto-suggest-labs').addEventListener('click', autoSuggestLabTests);
+        document.getElementById('btn-clear-labs').addEventListener('click', clearLabTests);
         document.getElementById('btn-add-custom-lab').addEventListener('click', addCustomLabTest);
         document.getElementById('custom-lab-test-input').addEventListener('keydown', (e) => {
           if (e.key === 'Enter') {
