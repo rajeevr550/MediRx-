@@ -12,7 +12,10 @@ import com.example.data.model.AgeUnit
 import com.example.data.model.ComplaintItem
 import com.example.data.model.Gender
 import com.example.data.model.MedicineItem
+import com.example.util.ensureAppCheckConfigured
+import com.example.util.ensureFirebaseInitialized
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.QuotaExceededException
@@ -153,21 +156,15 @@ class ReportAnalyzer {
         }
     }
 
-    private val primaryModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-4-hydrogen",
-            generationConfig = buildConfig(ThinkingLevel.LOW),
-            systemInstruction = systemPrompt,
-        )
-    }
-
-    private val fallbackModel by lazy {
-        Firebase.ai.generativeModel(
-            modelName = "gemini-3.5-flash-lite",
-            generationConfig = buildConfig(ThinkingLevel.MINIMAL),
-            systemInstruction = systemPrompt,
-        )
-    }
+    private fun createModel(
+        firebaseApp: FirebaseApp,
+        modelName: String,
+        thinkingLevel: ThinkingLevel,
+    ): GenerativeModel = Firebase.ai(app = firebaseApp).generativeModel(
+        modelName = modelName,
+        generationConfig = buildConfig(thinkingLevel),
+        systemInstruction = systemPrompt,
+    )
 
     suspend fun analyzeReportUri(context: Context, uri: Uri): ReportAnalysisResult =
         analyzeAttachments(
@@ -220,8 +217,13 @@ class ReportAnalyzer {
             )
         }
 
+        val firebaseApp = ensureFirebaseInitialized(context)
+        ensureAppCheckConfigured(context)
+        val primaryModel = createModel(firebaseApp, "gemini-4-hydrogen", ThinkingLevel.LOW)
+        val fallbackModel = createModel(firebaseApp, "gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+
         val jsonText = try {
-            runWithFallback { model ->
+            runWithFallback(primaryModel, fallbackModel) { model ->
                 val buffer = StringBuilder()
                 model.generateContentStream(prompt).collect { chunk ->
                     buffer.append(chunk.text.orEmpty())
@@ -240,6 +242,8 @@ class ReportAnalyzer {
     }
 
     private suspend fun <T> runWithFallback(
+        primaryModel: GenerativeModel,
+        fallbackModel: GenerativeModel,
         block: suspend (GenerativeModel) -> T,
     ): T {
         try {
