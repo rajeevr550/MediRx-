@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.outlined.CalendarToday
@@ -91,6 +92,7 @@ fun SavedRecordsScreen(
     onCreateFirstRx: () -> Unit,
     onOpenJoinCodeDialog: () -> Unit,
     onOpenMedicalCertificateDialog: () -> Unit,
+    onOpenDietChart: (PrescriptionRecord?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var pendingDeleteRecord by remember { mutableStateOf<PrescriptionRecord?>(null) }
@@ -169,6 +171,18 @@ fun SavedRecordsScreen(
                             ) {
                                 Text(
                                     text = "📋 Certificate",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = { onOpenDietChart(null) },
+                                modifier = Modifier.testTag("open_diet_chart_header_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = "🥗 Diet Chart",
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                 )
@@ -355,6 +369,7 @@ fun SavedRecordsScreen(
                         onDuplicate = { onDuplicateRecord(record) },
                         onDelete = { pendingDeleteRecord = record },
                         onViewVitalsTrend = { selectedTrendPatient = record.patientName },
+                        onOpenDietChart = { onOpenDietChart(record) },
                     )
                 }
             }
@@ -451,6 +466,7 @@ private fun PatientRecordCard(
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
     onViewVitalsTrend: () -> Unit,
+    onOpenDietChart: () -> Unit,
 ) {
     Surface(
         modifier = Modifier
@@ -784,6 +800,28 @@ private fun PatientRecordCard(
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "📈 View Patient Vitals Trend & History",
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
+            }
+
+            FilledTonalButton(
+                onClick = onOpenDietChart,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .testTag("diet_chart_record_${record.rxId}"),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Restaurant,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "🥗 Auto Diet & Lifestyle Advice Chart",
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                 )

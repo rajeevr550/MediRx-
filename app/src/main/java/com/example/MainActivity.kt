@@ -96,6 +96,8 @@ fun MediRxApp(
     val isClinicEditorOpen by viewModel.isClinicEditorOpen.collectAsStateWithLifecycle()
     val isJoinCodeDialogOpen by viewModel.isJoinCodeDialogOpen.collectAsStateWithLifecycle()
     val isMedicalCertificateOpen by viewModel.isMedicalCertificateOpen.collectAsStateWithLifecycle()
+    val dietChartRequest by viewModel.dietChartRequest.collectAsStateWithLifecycle()
+    val voiceDictationMode by viewModel.voiceDictationMode.collectAsStateWithLifecycle()
     val reportScanState by viewModel.reportScanState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
@@ -361,6 +363,10 @@ fun MediRxApp(
                             onResetClick = viewModel::resetForm,
                             onConvertToHindi = viewModel::convertProblemAndTimingToHindi,
                             onRevertHindi = viewModel::revertHindiConversion,
+                            onOpenDietChart = { viewModel.openDietChart() },
+                            onApplyVoiceParsed = viewModel::applyVoiceParsedRx,
+                            voiceDictationMode = voiceDictationMode,
+                            onSetVoiceDictationMode = viewModel::setVoiceDictationMode,
                         )
                     }
                     Box(modifier = Modifier.weight(1f)) {
@@ -392,6 +398,13 @@ fun MediRxApp(
                             onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
                             onOpenJoinCodeDialog = viewModel::openJoinCodeDialog,
                             onOpenMedicalCertificateDialog = viewModel::openMedicalCertificate,
+                            onOpenDietChart = { rec ->
+                                viewModel.openDietChart(
+                                    patientName = rec?.patientName.orEmpty(),
+                                    diagnosis = rec?.diagnosis.orEmpty(),
+                                    complaintsText = rec?.diagnosis.orEmpty(),
+                                )
+                            },
                         )
                     }
                 } else {
@@ -456,6 +469,10 @@ fun MediRxApp(
                                     onResetClick = viewModel::resetForm,
                                     onConvertToHindi = viewModel::convertProblemAndTimingToHindi,
                                     onRevertHindi = viewModel::revertHindiConversion,
+                                    onOpenDietChart = { viewModel.openDietChart() },
+                                    onApplyVoiceParsed = viewModel::applyVoiceParsedRx,
+                                    voiceDictationMode = voiceDictationMode,
+                                    onSetVoiceDictationMode = viewModel::setVoiceDictationMode,
                                 )
                             }
 
@@ -488,6 +505,13 @@ fun MediRxApp(
                                     onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
                                     onOpenJoinCodeDialog = viewModel::openJoinCodeDialog,
                                     onOpenMedicalCertificateDialog = viewModel::openMedicalCertificate,
+                                    onOpenDietChart = { rec ->
+                                        viewModel.openDietChart(
+                                            patientName = rec?.patientName.orEmpty(),
+                                            diagnosis = rec?.diagnosis.orEmpty(),
+                                            complaintsText = rec?.diagnosis.orEmpty(),
+                                        )
+                                    },
                                 )
                             }
                         }
@@ -519,6 +543,21 @@ fun MediRxApp(
             isOpen = isMedicalCertificateOpen,
             clinicProfile = clinicProfile,
             onDismiss = viewModel::closeMedicalCertificate,
+            onPrintError = { err ->
+                coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+            },
+        )
+    }
+
+    val currentDietRequest = dietChartRequest
+    if (currentDietRequest != null) {
+        com.example.ui.components.PatientDietChartDialog(
+            isOpen = true,
+            clinicProfile = clinicProfile,
+            patientName = currentDietRequest.patientName,
+            diagnosis = currentDietRequest.diagnosis,
+            complaintsText = currentDietRequest.complaintsText,
+            onDismiss = viewModel::closeDietChart,
             onPrintError = { err ->
                 coroutineScope.launch { snackbarHostState.showSnackbar(err) }
             },

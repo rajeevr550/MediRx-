@@ -871,6 +871,155 @@ object RxPrintHelper {
         """.trimIndent()
     }
 
+    fun printDietChart(
+        context: Context,
+        clinic: ClinicProfile,
+        patientName: String,
+        condition: String,
+        foodsToEat: String,
+        foodsToAvoid: String,
+        lifestyleAdvice: String,
+        onError: (String) -> Unit = {},
+    ) {
+        try {
+            val webView = WebView(context)
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = false
+                override fun onPageFinished(view: WebView, url: String?) {
+                    val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                    if (printManager == null) {
+                        onError("Print service is unavailable.")
+                        return
+                    }
+                    val jobName = "Diet_Chart_${patientName.take(15)}"
+                    val adapter = view.createPrintDocumentAdapter(jobName)
+                    val attributes = PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                        .build()
+                    printManager.print(jobName, adapter, attributes)
+                }
+            }
+            val html = buildDietChartHtml(clinic, patientName, condition, foodsToEat, foodsToAvoid, lifestyleAdvice)
+            webView.loadDataWithBaseURL(null, html, "text/HTML", "UTF-8", null)
+        } catch (e: Exception) {
+            onError(e.localizedMessage ?: "Unable to launch diet chart print.")
+        }
+    }
+
+    fun shareDietChartOnWhatsApp(
+        context: Context,
+        clinic: ClinicProfile,
+        patientName: String,
+        condition: String,
+        foodsToEat: String,
+        foodsToAvoid: String,
+        lifestyleAdvice: String,
+        onError: (String) -> Unit = {},
+    ) {
+        try {
+            val message = buildString {
+                appendLine("🥗 *DIET & LIFESTYLE ADVICE CHART*")
+                appendLine("*${clinic.clinicName}* (Dr. ${clinic.doctorName})")
+                appendLine("Patient: *${patientName}*")
+                appendLine("Condition: *${condition}*")
+                appendLine("------------------------")
+                appendLine("🟢 *Foods to Eat (क्या खाएं):*")
+                appendLine(foodsToEat)
+                appendLine()
+                appendLine("🔴 *Foods to Avoid (क्या न खाएं / परहेज):*")
+                appendLine(foodsToAvoid)
+                appendLine()
+                appendLine("🏃 *Lifestyle & Exercise (दिनचर्या):*")
+                appendLine(lifestyleAdvice)
+                appendLine("------------------------")
+                appendLine("Get Well Soon!")
+                if (clinic.contactNumber.isNotBlank()) appendLine("Tel: ${clinic.contactNumber}")
+            }.trim()
+
+            val url = buildWhatsAppShareUrl("", message)
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onError(e.localizedMessage ?: "Unable to open WhatsApp.")
+        }
+    }
+
+    private fun buildDietChartHtml(
+        clinic: ClinicProfile,
+        patientName: String,
+        condition: String,
+        foodsToEat: String,
+        foodsToAvoid: String,
+        lifestyleAdvice: String,
+    ): String {
+        return """
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { font-family: 'Plus Jakarta Sans', Arial, sans-serif; margin: 0; padding: 16mm; color: #0f2020; background: #fff; }
+            .header { text-align: center; border-bottom: 2px solid #0b5e5b; padding-bottom: 12px; margin-bottom: 20px; }
+            .title { font-size: 22px; font-weight: bold; color: #074341; text-transform: uppercase; margin-top: 8px; }
+            .badge { display: inline-block; background: #d4f1ec; color: #074341; padding: 4px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-top: 6px; }
+            .patient-strip { display: flex; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 14px; margin-bottom: 18px; font-size: 13px; font-weight: bold; }
+            .card { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+            .eat-card { background: #f0fdf4; border: 1.5px solid #86efac; color: #14532d; }
+            .avoid-card { background: #fef2f2; border: 1.5px solid #fca5a5; color: #7f1d1d; }
+            .lifestyle-card { background: #eff6ff; border: 1.5px solid #93c5fd; color: #1e3a8a; }
+            .card-title { font-size: 15px; font-weight: bold; margin-bottom: 6px; display: flex; align-items: center; }
+            .card-text { font-size: 13.5px; line-height: 1.7; }
+            .footer { margin-top: 30px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px solid #cbd5e1; padding-top: 14px; }
+            .sig-box { text-align: right; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div style="font-size: 19px; font-weight: bold; color: #0b5e5b;">${escapeHtml(clinic.clinicName)}</div>
+            <div style="font-size: 13px; color: #555;">Dr. ${escapeHtml(clinic.doctorName)} &middot; ${escapeHtml(clinic.qualification)}</div>
+            <div style="font-size: 11px; color: #777;">${escapeHtml(clinic.address)} | Tel: ${escapeHtml(clinic.contactNumber)}</div>
+            <div class="title">Clinical Diet &amp; Lifestyle Plan</div>
+            <div class="badge">Condition: ${escapeHtml(condition)}</div>
+          </div>
+
+          <div class="patient-strip">
+            <span>Patient: ${escapeHtml(patientName)}</span>
+            <span>Date: ${formatDisplayDate(todayIso())}</span>
+          </div>
+
+          <div class="card eat-card">
+            <div class="card-title">&#128994; Foods to Eat (क्या खाएं / अनुशंसित आहार):</div>
+            <div class="card-text">${escapeHtml(foodsToEat)}</div>
+          </div>
+
+          <div class="card avoid-card">
+            <div class="card-title">&#128308; Foods to Avoid (क्या न खाएं / परहेज):</div>
+            <div class="card-text">${escapeHtml(foodsToAvoid)}</div>
+          </div>
+
+          <div class="card lifestyle-card">
+            <div class="card-title">&#127939; Daily Routine &amp; Lifestyle Habits (दिनचर्या एवं व्यायाम):</div>
+            <div class="card-text">${escapeHtml(lifestyleAdvice)}</div>
+          </div>
+
+          <div class="footer">
+            <div style="font-size: 11.5px; color: #64748b;">
+              <p>Generated by MediRx Pro Digital Clinic</p>
+              <p>Follow advice consistently for faster clinical recovery.</p>
+            </div>
+            <div class="sig-box">
+              <div style="font-weight: bold;">Dr. ${escapeHtml(clinic.doctorName)}</div>
+              <div style="font-size: 11px; color: #64748b;">${escapeHtml(clinic.registrationNo)}</div>
+            </div>
+          </div>
+        </body>
+        </html>
+        """.trimIndent()
+    }
+
     private fun escapeHtml(input: String): String =
         input
             .replace("&", "&amp;")

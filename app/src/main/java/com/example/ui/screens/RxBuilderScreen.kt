@@ -103,9 +103,20 @@ import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Healing
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.DeleteOutline
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.example.util.ParsedVoiceRx
+import com.example.util.VoiceRxParser
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -131,6 +142,7 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.SourceSerifFontFamily
 import com.example.ui.viewmodel.ReportScanUiState
 import com.example.ui.viewmodel.RxFormState
+import com.example.ui.viewmodel.VoiceDictationMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -196,6 +208,10 @@ fun RxBuilderScreen(
     onResetClick: () -> Unit,
     onConvertToHindi: () -> Unit,
     onRevertHindi: () -> Unit,
+    onOpenDietChart: () -> Unit,
+    onApplyVoiceParsed: (ParsedVoiceRx) -> Unit,
+    voiceDictationMode: VoiceDictationMode = VoiceDictationMode.AUTO,
+    onSetVoiceDictationMode: (VoiceDictationMode) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -204,6 +220,55 @@ fun RxBuilderScreen(
     var showSaveTemplateDialog by remember { mutableStateOf(false) }
     var pendingTemplateConfirm by remember { mutableStateOf<CustomProtocolTemplate?>(null) }
     var lastVisitPreviewRecord by remember { mutableStateOf<PrescriptionRecord?>(null) }
+
+    val speechRecognitionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spokenList = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            val spokenText = spokenList?.firstOrNull().orEmpty().trim()
+            if (spokenText.isNotBlank()) {
+                val parsed = VoiceRxParser.parseSpokenClinicalText(spokenText)
+                onApplyVoiceParsed(parsed)
+            }
+        }
+    }
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak complaints, vitals (BP/weight), or medicines...")
+            }
+            try {
+                speechRecognitionLauncher.launch(intent)
+            } catch (_: Exception) {
+                Toast.makeText(context, "Voice recognition not available on this device", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            Toast.makeText(context, "Audio permission needed for Voice-to-Rx", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun requestVoiceDictation() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak complaints, vitals (BP/weight), or medicines...")
+            }
+            try {
+                speechRecognitionLauncher.launch(intent)
+            } catch (_: Exception) {
+                Toast.makeText(context, "Voice recognition not available on this device", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
 
     fun resolveDisplayName(uri: Uri, fallback: String): String {
         return try {
@@ -1084,6 +1149,149 @@ fun RxBuilderScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                     }
 
+                    // Smart Voice & Diet Tools Strip
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("voice_diet_clinical_assistant_strip"),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.AutoFixHigh,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Voice-to-Rx & Auto Diet (बोलकर Rx व डाइट)",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = "Speak clinical symptoms in Hindi/English with Auto or Manual mode.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+
+                            // Mode Selector (Auto vs Manual)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Mode:",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    FilterChip(
+                                        selected = voiceDictationMode == VoiceDictationMode.AUTO,
+                                        onClick = { onSetVoiceDictationMode(VoiceDictationMode.AUTO) },
+                                        label = {
+                                            Text(
+                                                text = "⚡ Auto (ऑटो दवाई + डाइट)",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = if (voiceDictationMode == VoiceDictationMode.AUTO) FontWeight.Bold else FontWeight.Normal,
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("mode_auto_chip"),
+                                    )
+                                    FilterChip(
+                                        selected = voiceDictationMode == VoiceDictationMode.MANUAL,
+                                        onClick = { onSetVoiceDictationMode(VoiceDictationMode.MANUAL) },
+                                        label = {
+                                            Text(
+                                                text = "✍️ Manual (मैन्युअल)",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = if (voiceDictationMode == VoiceDictationMode.MANUAL) FontWeight.Bold else FontWeight.Normal,
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("mode_manual_chip"),
+                                    )
+                                }
+                            }
+
+                            // Mode explanation badge
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = if (voiceDictationMode == VoiceDictationMode.AUTO) {
+                                        "⚡ Auto Mode ON: लक्षण बोलते ही ऑटोमैटिक दवाइयां Rx में जुड़ जाएंगी और डाइट चार्ट तैयार होकर खुल जाएगा।"
+                                    } else {
+                                        "✍️ Manual Mode ON: सिर्फ वही दवाइयां और नोट्स लिखे जाएंगे जो आप स्पष्ट रूप से बोलेंगे।"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (voiceDictationMode == VoiceDictationMode.AUTO) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Button(
+                                    onClick = { requestVoiceDictation() },
+                                    modifier = Modifier
+                                        .weight(1.15f)
+                                        .height(46.dp)
+                                        .testTag("voice_to_rx_button"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    ),
+                                ) {
+                                    Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = if (voiceDictationMode == VoiceDictationMode.AUTO) "🎙️ Speak (Auto Rx)" else "🎙️ Speak (Manual)",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                    )
+                                }
+
+                                FilledTonalButton(
+                                    onClick = onOpenDietChart,
+                                    modifier = Modifier
+                                        .weight(0.85f)
+                                        .height(46.dp)
+                                        .testTag("auto_diet_chart_button"),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("🥗 Diet Chart", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     // Quick 1-Tap Complaint Chips
                     Text(
                         text = "Quick Add Complaints (tap multiple)",
@@ -1187,6 +1395,18 @@ fun RxBuilderScreen(
                         label = { Text("Diagnosis / Clinical Notes (Optional)") },
                         placeholder = { Text("Additional clinical findings, advice or follow-up...") },
                         leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Notes, contentDescription = null) },
+                        trailingIcon = {
+                            IconButton(
+                                onClick = { requestVoiceDictation() },
+                                modifier = Modifier.testTag("mic_diagnosis_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Mic,
+                                    contentDescription = "Speak clinical notes",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        },
                         minLines = 2,
                         maxLines = 4,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -1305,6 +1525,26 @@ fun RxBuilderScreen(
                                     maxLines = 1,
                                 )
                             }
+                        }
+
+                        FilledTonalButton(
+                            onClick = onOpenDietChart,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("smart_row_diet_chart_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Restaurant,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Diet",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }

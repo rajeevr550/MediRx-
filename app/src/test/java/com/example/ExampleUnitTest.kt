@@ -664,4 +664,57 @@ class ExampleUnitTest {
         )
         assertEquals("RX-2026-001", excludedMatch?.rxId)
     }
+
+    @Test
+    fun voiceRxParserExtractsVitalsComplaintsAndMedicinesCorrectly() {
+        val voiceInput = "Patient has high fever for 3 days and severe headache, bp 130/85, weight 68 kg, prescribe paracetamol and pantoprazole"
+        val parsed = com.example.util.VoiceRxParser.parseSpokenClinicalText(voiceInput)
+
+        assertEquals("130/85", parsed.detectedVitals["bp"])
+        assertEquals("68", parsed.detectedVitals["weight"])
+        assertTrue(parsed.detectedComplaints.any { it.text.contains("Fever", ignoreCase = true) })
+        assertTrue(parsed.detectedMedicines.any { it.name.contains("Paracetamol", ignoreCase = true) })
+        assertTrue(parsed.detectedMedicines.any { it.name.contains("Pantoprazole", ignoreCase = true) })
+    }
+
+    @Test
+    fun dietChartPresetMatchesClinicalProblemsAccurately() {
+        val acidityIndex = com.example.ui.components.findBestDietPreset("Acute Acidity & GERD", "burning chest")
+        val acidityPreset = com.example.ui.components.expandedDietPresets[acidityIndex]
+        assertTrue(acidityPreset.condition.contains("Acidity", ignoreCase = true))
+
+        val diabetesIndex = com.example.ui.components.findBestDietPreset("Type 2 Diabetes", "high sugar")
+        val diabetesPreset = com.example.ui.components.expandedDietPresets[diabetesIndex]
+        assertTrue(diabetesPreset.condition.contains("Diabetes", ignoreCase = true))
+
+        val stoneIndex = com.example.ui.components.findBestDietPreset("Renal Calculus", "kidney stone pain")
+        val stonePreset = com.example.ui.components.expandedDietPresets[stoneIndex]
+        assertTrue(stonePreset.condition.contains("Stone", ignoreCase = true))
+    }
+
+    @Test
+    fun voiceRxParserExtractsHindiSymptomWords() {
+        val hindiVoiceInput = "Mariz ko bukhar aur khansi hai 3 din se, pet dard aur ulti bhi hai"
+        val parsed = com.example.util.VoiceRxParser.parseSpokenClinicalText(hindiVoiceInput)
+
+        assertTrue(parsed.detectedComplaints.any { it.text.contains("Fever", ignoreCase = true) })
+        assertTrue(parsed.detectedComplaints.any { it.text.contains("Cough", ignoreCase = true) })
+        assertTrue(parsed.detectedComplaints.any { it.text.contains("Abdominal Pain", ignoreCase = true) })
+        assertTrue(parsed.detectedComplaints.any { it.text.contains("Vomiting", ignoreCase = true) })
+    }
+
+    @Test
+    fun autoModeGeneratesStandardMedicinesFromDetectedSymptoms() {
+        val voiceInput = "Patient has acute acidity and stomach pain"
+        val parsed = com.example.util.VoiceRxParser.parseSpokenClinicalText(voiceInput)
+
+        val autoRx = com.example.data.model.RxAutoGenerator.generate(
+            diagnosisInput = parsed.detectedComplaints.joinToString(" ") { it.text } + " " + parsed.rawText,
+            ageValue = "35",
+            ageUnit = com.example.data.model.AgeUnit.YEARS,
+        )
+
+        assertTrue("Auto mode should suggest medicines for acidity", autoRx.medicines.isNotEmpty())
+        assertTrue(autoRx.medicines.any { it.name.contains("Rabeprazole", ignoreCase = true) || it.name.contains("Antacid", ignoreCase = true) })
+    }
 }
