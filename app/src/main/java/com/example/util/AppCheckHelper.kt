@@ -92,13 +92,13 @@ fun configureAppCheck(context: Context, intent: Intent?) {
         synchronized(firebaseInitLock) {
             if (BuildConfig.DEBUG) {
                 val debugToken = intent?.getStringExtra(DEBUG_TOKEN_EXTRA)
+                val persistenceKey = firebaseApp.persistenceKey
+                val prefs = appContext.getSharedPreferences(
+                    "$DEBUG_STORE_PREFIX$persistenceKey",
+                    Context.MODE_PRIVATE
+                )
 
                 if (!debugToken.isNullOrEmpty()) {
-                    val persistenceKey = firebaseApp.persistenceKey
-                    val prefs = appContext.getSharedPreferences(
-                        "$DEBUG_STORE_PREFIX$persistenceKey",
-                        Context.MODE_PRIVATE
-                    )
                     // Synchronous commit() ensures the debug token is persisted before factory init.
                     prefs.edit()
                         .putString(DEBUG_SECRET_KEY, debugToken)
@@ -108,12 +108,24 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     Log.w(TAG, "No debug token found in Intent extra.")
                 }
 
-                if (!appCheckInstalled || !debugToken.isNullOrEmpty()) {
+                val hasStoredDebugToken = !debugToken.isNullOrEmpty() ||
+                    !prefs.getString(DEBUG_SECRET_KEY, null).isNullOrEmpty()
+                val siteKey = resolveRecaptchaSiteKey(appContext)
+
+                if (hasStoredDebugToken || siteKey.isNullOrBlank()) {
+                    if (!appCheckInstalled || !debugToken.isNullOrEmpty()) {
+                        FirebaseAppCheck.getInstance(firebaseApp).installAppCheckProviderFactory(
+                            DebugAppCheckProviderFactory.getInstance()
+                        )
+                        appCheckInstalled = true
+                        Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+                    }
+                } else if (!appCheckInstalled) {
                     FirebaseAppCheck.getInstance(firebaseApp).installAppCheckProviderFactory(
-                        DebugAppCheckProviderFactory.getInstance()
+                        RecaptchaAppCheckProviderFactory.getInstance(siteKey)
                     )
                     appCheckInstalled = true
-                    Log.d(TAG, "DebugAppCheckProviderFactory installed.")
+                    Log.d(TAG, "RecaptchaAppCheckProviderFactory installed for standalone debug launch.")
                 }
             } else if (!appCheckInstalled) {
                 val siteKey = resolveRecaptchaSiteKey(appContext)

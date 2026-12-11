@@ -87,6 +87,10 @@ jobs:
               exit 1
             fi
           fi
+          if ! grep -q "com.aistudio.medirxpro.kqzmxv" app/google-services.json; then
+            echo "::error::app/google-services.json does not contain com.aistudio.medirxpro.kqzmxv. Update your GOOGLE_SERVICES_JSON GitHub secret with the latest app/google-services.json from AI Studio."
+            exit 1
+          fi
 
       - name: Build Release APK (in-place update compatible)
         run: |
