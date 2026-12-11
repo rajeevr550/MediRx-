@@ -83,11 +83,11 @@
   <!-- MAIN DESKTOP SHELL -->
   <div id="app-shell" class="min-h-screen flex flex-col">
 
-    <!-- STICKY MODERN CLINIC HEADER -->
-    <header id="main-clinic-header" class="glass-header text-white sticky top-0 z-30 shadow-md">
-      <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-3.5 min-w-0">
-          <div class="w-11 h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
+    <!-- STICKY MODERN CLINIC HEADER (scrolls naturally on mobile to maximize form space; sticky on xl desktop) -->
+    <header id="main-clinic-header" class="glass-header text-white relative xl:sticky xl:top-0 z-30 shadow-md">
+      <div class="max-w-[1520px] mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
             <span class="font-serif text-2xl font-bold tracking-tight text-white leading-none">℞</span>
           </div>
           <div class="min-w-0">
@@ -144,24 +144,24 @@
     </header>
 
     <!-- COMPACT COLLAPSED HEADER BAR (shown when user hides workspace header) -->
-    <div id="collapsed-header-bar" class="hidden bg-white border-b border-tealx-200 sticky top-0 z-30 shadow-2xs">
-      <div class="max-w-[1520px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+    <div id="collapsed-header-bar" class="hidden bg-white border-b border-tealx-200 relative xl:sticky xl:top-0 z-30 shadow-2xs">
+      <div class="max-w-[1520px] mx-auto px-3.5 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="w-7 h-7 rounded-lg bg-tealx-600 text-white font-serif font-bold text-base flex items-center justify-center shrink-0">℞</span>
           <span id="hdr-mini-clinic-name" class="text-sm font-bold text-tealx-900 truncate">MediRx Care Clinic</span>
           <span id="hdr-print-hidden-badge" class="hidden text-[10.5px] font-semibold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md shrink-0">Print Header Hidden</span>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
           <button type="button" id="btn-open-opd-register-mini"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
             <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> OPD Register
           </button>
           <button type="button" id="btn-show-header"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show Header
           </button>
           <button type="button" id="btn-open-clinic-modal-mini"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
             <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Edit Clinic
           </button>
         </div>
@@ -169,7 +169,7 @@
     </div>
 
     <!-- MOBILE/TABLET TAB SWITCHER (hidden on xl desktop where split-pane shows both!) -->
-    <div id="mobile-tab-bar" class="xl:hidden bg-white border-b border-slate-200 px-4 py-2 flex gap-2 sticky top-[72px] z-20">
+    <div id="mobile-tab-bar" class="xl:hidden bg-white border-b border-slate-200 px-3.5 sm:px-4 py-2 flex gap-2 sticky top-0 z-30 shadow-2xs">
       <button type="button" id="tab-btn-builder"
         class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-tealx-600 text-white flex items-center justify-center gap-2 transition">
         <i data-lucide="file-plus-2" class="w-4 h-4"></i> Rx Builder
@@ -618,12 +618,12 @@
             </datalist>
           </div>
 
-          <!-- ACTION BAR WITH CONSULTATION FEE TRACKER -->
-          <div class="bento-card rounded-2xl p-4 space-y-3 sticky bottom-3 z-20 shadow-lg">
+          <!-- CARD 4: CONSULTATION FEE & PRINT LAYOUT OPTIONS (non-sticky so mobile screen stays completely unobstructed) -->
+          <div class="bento-card rounded-2xl p-3.5 sm:p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs font-bold text-slate-700">Consultation Fee (₹):</span>
-                <div class="relative w-28">
+                <div class="relative w-24 sm:w-28">
                   <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-tealx-700 pointer-events-none">₹</span>
                   <input type="number" id="consultation-fee-input" min="0" step="10" placeholder="0"
                     class="input-clean w-full pl-6 pr-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 font-mono text-xs font-bold text-slate-900" />
@@ -637,18 +637,18 @@
             </div>
 
             <!-- PRINT LAYOUT MODE SWITCHER (FULL HEADER vs PRE-PRINTED LETTERHEAD) -->
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-bold text-slate-700 flex items-center gap-1">
                   <i data-lucide="layout-template" class="w-3.5 h-3.5 text-tealx-600"></i>
                   Print Mode:
                 </span>
                 <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-                  <button type="button" data-print-mode="full" class="print-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">Full Clinic Header</button>
+                  <button type="button" data-print-mode="full" class="print-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">Full Header</button>
                   <button type="button" data-print-mode="letterhead" class="print-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">Pre-Printed Letterhead</button>
                 </div>
                 <div id="letterhead-margin-wrap" class="hidden inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1">
-                  <span class="text-[11px] font-bold text-amber-900">Top Blank Margin:</span>
+                  <span class="text-[11px] font-bold text-amber-900">Top Margin:</span>
                   <input type="number" id="letterhead-margin-input" min="0.5" max="5" step="0.1" value="2.5"
                     class="w-14 px-1.5 py-0.5 rounded-md border border-amber-300 bg-white font-mono text-xs font-bold text-amber-950 focus:outline-none" />
                   <span class="text-[11px] font-semibold text-amber-800">in</span>
@@ -659,31 +659,34 @@
                 <button type="button" data-paper-size="A5" class="paper-size-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">A5</button>
               </div>
             </div>
+          </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-              <div class="flex flex-wrap items-center gap-2">
+          <!-- COMPACT ACTION BAR (inline on mobile so it never blocks form fields; sleek sticky bar on xl desktop) -->
+          <div class="bento-card rounded-2xl p-3 sm:p-4 xl:sticky xl:bottom-3 z-20 shadow-sm xl:shadow-lg">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-between gap-2">
+              <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                 <button type="button" id="btn-reset-form"
-                  class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                  class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Clear / Reset
                 </button>
                 <button type="button" id="btn-save-template"
-                  class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-tealx-300 bg-tealx-50/80 hover:bg-tealx-100 text-tealx-900 text-xs sm:text-sm font-bold transition">
-                  <span>💾 Save as Template</span>
+                  class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-tealx-300 bg-tealx-50/80 hover:bg-tealx-100 text-tealx-900 text-xs sm:text-sm font-bold transition">
+                  <span>💾 Save Template</span>
                 </button>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                 <button type="button" id="btn-save-rx"
-                  class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-tealx-100 hover:bg-tealx-200/80 text-tealx-900 text-xs sm:text-sm font-bold transition">
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-tealx-100 hover:bg-tealx-200/80 text-tealx-900 text-xs sm:text-sm font-bold transition">
                   <i data-lucide="save" class="w-4 h-4"></i>
                   <span id="save-rx-label">Save Prescription</span>
                 </button>
                 <button type="button" id="btn-whatsapp-form"
-                  class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                  class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
                   <i data-lucide="message-circle" class="w-4 h-4"></i>
                   <span>WhatsApp Rx</span>
                 </button>
                 <button type="button" id="btn-save-print-rx"
-                  class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                  class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
                   <i data-lucide="printer" class="w-4 h-4"></i>
                   <span>Save &amp; Print Rx</span>
                 </button>
@@ -2622,11 +2625,7 @@
         document.getElementById('collapsed-header-bar').classList.toggle('hidden', !isHidden);
         document.getElementById('hdr-print-hidden-badge').classList.toggle('hidden', !clinic.hideHeaderOnPrint);
 
-        const mobileTabBar = document.getElementById('mobile-tab-bar');
         const recordsAside = document.getElementById('panel-records');
-        if (mobileTabBar) {
-          mobileTabBar.style.top = isHidden ? '45px' : '72px';
-        }
         if (recordsAside) {
           recordsAside.style.top = isHidden ? '60px' : '92px';
         }
