@@ -157,10 +157,43 @@ object RxPrintHelper {
         try {
             val summary = buildWhatsAppRxSummary(clinic, record)
             val url = buildWhatsAppShareUrl(record.phone, summary)
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
             context.startActivity(intent)
         } catch (e: Exception) {
             onError(e.localizedMessage ?: "Unable to open WhatsApp share link.")
+        }
+    }
+
+    fun openWhatsAppFollowUpReminder(
+        context: Context,
+        clinic: ClinicProfile,
+        record: PrescriptionRecord,
+        onError: (String) -> Unit = {},
+    ) {
+        try {
+            val message = buildString {
+                appendLine("Hello *${record.patientName}*,")
+                appendLine()
+                appendLine("This is a gentle follow-up reminder regarding your visit to *${clinic.clinicName}* (Dr. ${clinic.doctorName}).")
+                if (record.followUpDateIso.isNotBlank()) {
+                    appendLine("Your scheduled follow-up / next visit date is *${formatDisplayDate(record.followUpDateIso)}*.")
+                }
+                appendLine()
+                appendLine("Please feel free to visit the clinic or contact us at ${clinic.contactNumber.ifBlank { "the clinic" }} if you have any questions.")
+                appendLine()
+                appendLine("Regards,")
+                appendLine("*${clinic.clinicName}*")
+            }.trim()
+
+            val url = buildWhatsAppShareUrl(record.phone, message)
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            onError(e.localizedMessage ?: "Unable to open WhatsApp.")
         }
     }
 
@@ -575,6 +608,89 @@ object RxPrintHelper {
 
           $followUpHtml
           $footerHtml
+        </body>
+        </html>
+        """.trimIndent()
+    }
+
+    fun printPrescriptionThermal80mm(
+        context: Context,
+        clinic: ClinicProfile,
+        record: PrescriptionRecord,
+        onError: (String) -> Unit = {},
+    ) {
+        try {
+            val webView = WebView(context)
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): Boolean = false
+
+                override fun onPageFinished(view: WebView, url: String?) {
+                    val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                    if (printManager == null) {
+                        onError("Print service is unavailable on this device.")
+                        return
+                    }
+                    val safeName = record.rxId.replace(Regex("[^A-Za-z0-9_-]"), "_")
+                    val jobName = "MediRx_Thermal_${safeName}"
+                    val adapter = view.createPrintDocumentAdapter(jobName)
+                    val thermalSize = PrintAttributes.MediaSize("thermal_80mm", "80mm Thermal Receipt", 3150, 11690)
+                    val attributes = PrintAttributes.Builder()
+                        .setMediaSize(thermalSize)
+                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                        .build()
+                    printManager.print(jobName, adapter, attributes)
+                }
+            }
+            val html = buildThermalReceiptHtml(clinic, record)
+            webView.loadDataWithBaseURL(null, html, "text/HTML", "UTF-8", null)
+        } catch (e: Exception) {
+            onError(e.localizedMessage ?: "Unable to launch thermal print.")
+        }
+    }
+
+    private fun buildThermalReceiptHtml(clinic: ClinicProfile, record: PrescriptionRecord): String {
+        val medsList = record.medicines.mapIndexed { idx, m ->
+            val details = listOf(m.doseFrequency, m.timingInstructions, m.duration).filter { it.isNotBlank() }.joinToString(" • ")
+            """
+            <div style="margin-top: 4px;"><strong>${idx + 1}. ${escapeHtml(m.name)}</strong></div>
+            ${if (details.isNotBlank()) "<div style=\"font-size: 10px; margin-left: 10px;\">${escapeHtml(details)}</div>" else ""}
+            ${if (m.hindiInstruction.isNotBlank()) "<div style=\"font-size: 10px; margin-left: 10px; font-style: italic;\">${escapeHtml(m.hindiInstruction)}</div>" else ""}
+            """.trimIndent()
+        }.joinToString("\n")
+
+        return """
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { font-family: 'Courier New', monospace; font-size: 12px; width: 72mm; margin: 0; padding: 4mm; color: #000; background: #fff; }
+            .center { text-align: center; }
+            .bold { font-weight: bold; }
+            .line { border-bottom: 1px dashed #000; margin: 6px 0; }
+          </style>
+        </head>
+        <body>
+          <div class="center bold" style="font-size: 14px;">${escapeHtml(clinic.clinicName)}</div>
+          ${if (clinic.doctorName.isNotBlank()) "<div class=\"center\">Dr. ${escapeHtml(clinic.doctorName)} (${escapeHtml(clinic.qualification)})</div>" else ""}
+          ${if (clinic.address.isNotBlank()) "<div class=\"center\" style=\"font-size: 10px;\">${escapeHtml(clinic.address)}</div>" else ""}
+          ${if (clinic.contactNumber.isNotBlank()) "<div class=\"center\" style=\"font-size: 10px;\">Tel: ${escapeHtml(clinic.contactNumber)}</div>" else ""}
+          <div class="line"></div>
+          <div><strong>Rx ID:</strong> ${escapeHtml(record.rxId)} &nbsp;&nbsp; <strong>Date:</strong> ${formatDisplayDate(record.dateIso)}</div>
+          <div><strong>Patient:</strong> ${escapeHtml(record.patientName)} (${escapeHtml(record.formattedAge)}, ${record.gender.label})</div>
+          ${if (record.phone.isNotBlank()) "<div><strong>Phone:</strong> ${escapeHtml(record.phone)}</div>" else ""}
+          ${if (record.bloodPressure.isNotBlank() || record.weight.isNotBlank()) "<div><strong>Vitals:</strong> BP: ${escapeHtml(record.bloodPressure.ifBlank { "—" })} | Wt: ${escapeHtml(record.weight.ifBlank { "—" })}</div>" else ""}
+          <div class="line"></div>
+          ${if (record.diagnosis.isNotBlank()) "<div><strong>Diagnosis:</strong> ${escapeHtml(record.diagnosis)}</div><div class=\"line\"></div>" else ""}
+          <div class="bold">PRESCRIBED MEDICINES:</div>
+          ${if (record.medicines.isEmpty()) "<div>No medicines prescribed.</div>" else medsList}
+          ${if (record.labTests.isNotEmpty()) "<div class=\"line\"></div><div><strong>Advised Labs:</strong> ${escapeHtml(record.labTests.joinToString(", "))}</div>" else ""}
+          ${if (record.followUpDateIso.isNotBlank()) "<div class=\"line\"></div><div class=\"center\"><strong>Follow-up:</strong> ${formatDisplayDate(record.followUpDateIso)}</div>" else ""}
+          <div class="line"></div>
+          <div class="center" style="font-size: 10px;">Thank You • Get Well Soon!</div>
         </body>
         </html>
         """.trimIndent()

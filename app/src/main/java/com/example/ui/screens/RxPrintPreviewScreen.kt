@@ -86,6 +86,7 @@ fun RxPrintPreviewScreen(
     var isHindiPreview by remember(record.rxId, record.diagnosis, record.medicines) {
         mutableStateOf(false)
     }
+    var isThermalMode by remember { mutableStateOf(false) }
     val effectiveRecord = remember(record, isHindiPreview) {
         if (isHindiPreview) RxCatalog.convertRecordToHindi(record) else record
     }
@@ -149,65 +150,104 @@ fun RxPrintPreviewScreen(
                 tonalElevation = 4.dp,
                 shadowElevation = 6.dp,
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Button(
-                        onClick = {
-                            RxPrintHelper.openWhatsAppRxShare(
-                                context = context,
-                                clinic = clinicProfile,
-                                record = effectiveRecord,
-                                onError = onPrintError,
-                            )
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF15803D),
-                            contentColor = Color.White,
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .widthIn(max = 300.dp)
-                            .height(52.dp)
-                            .testTag("whatsapp_share_preview_button"),
-                        shape = RoundedCornerShape(14.dp),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.send_whatsapp_rx),
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Button(
+                            onClick = {
+                                RxPrintHelper.openWhatsAppRxShare(
+                                    context = context,
+                                    clinic = clinicProfile,
+                                    record = effectiveRecord,
+                                    onError = onPrintError,
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF15803D),
+                                contentColor = Color.White,
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("whatsapp_share_preview_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.send_whatsapp_rx),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+
+                        Button(
+                            onClick = {
+                                RxPrintHelper.openWhatsAppFollowUpReminder(
+                                    context = context,
+                                    clinic = clinicProfile,
+                                    record = effectiveRecord,
+                                    onError = onPrintError,
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF0D9488),
+                                contentColor = Color.White,
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("whatsapp_followup_reminder_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(
+                                text = "💬 Follow-up",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
 
                     Button(
                         onClick = {
-                            RxPrintHelper.printPrescriptionA4(
-                                context = context,
-                                clinic = clinicProfile,
-                                record = effectiveRecord,
-                                onError = onPrintError,
-                            )
+                            if (isThermalMode) {
+                                RxPrintHelper.printPrescriptionThermal80mm(
+                                    context = context,
+                                    clinic = clinicProfile,
+                                    record = effectiveRecord,
+                                    onError = onPrintError,
+                                )
+                            } else {
+                                RxPrintHelper.printPrescriptionA4(
+                                    context = context,
+                                    clinic = clinicProfile,
+                                    record = effectiveRecord,
+                                    onError = onPrintError,
+                                )
+                            }
                         },
                         modifier = Modifier
-                            .weight(1f)
-                            .widthIn(max = 300.dp)
-                            .height(52.dp)
-                            .testTag("launch_a4_print_button"),
-                        shape = RoundedCornerShape(14.dp),
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("launch_print_button"),
+                        shape = RoundedCornerShape(12.dp),
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Print,
                             contentDescription = null,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = stringResource(R.string.print_rx_pdf),
+                            text = if (isThermalMode) "🖨️ Print 80mm Thermal Receipt" else stringResource(R.string.print_rx_pdf),
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -234,6 +274,28 @@ fun RxPrintPreviewScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                FilterChip(
+                    selected = isThermalMode,
+                    onClick = { isThermalMode = !isThermalMode },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Print,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = if (isThermalMode) "Thermal 80mm Mode" else "A4 Full Sheet",
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Color(0xFFF0FDF4),
+                        selectedLabelColor = Color(0xFF166534),
+                    ),
+                    modifier = Modifier.testTag("toggle_thermal_mode_button"),
+                )
                 FilterChip(
                     selected = isHindiPreview,
                     onClick = { isHindiPreview = !isHindiPreview },
