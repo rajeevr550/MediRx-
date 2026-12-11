@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.medirxpro.kqzmxv"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 2
+    versionName = System.getenv("APP_VERSION_NAME") ?: "1.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
