@@ -71,4 +71,9 @@
     <string name="protocol_templates_header">⚡ Full-Rx Protocol Templates</string>
     <string name="repeat_followup_rx">🔄 Repeat / Follow-up Rx</string>
     <string name="view_last_rx">👁️ View Last Rx</string>
+    <string name="one_click_hindi_label">1-Click Hindi (Problem + Dawai)</string>
+    <string name="dawai_timing_hindi_label">Dawai Hindi</string>
+    <string name="revert_english_label">English</string>
+    <string name="preview_hindi_me">Hindi Me</string>
+    <string name="preview_hindi_active">Hindi Active</string>
 </resources>

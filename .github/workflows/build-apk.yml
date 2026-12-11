@@ -35,6 +35,12 @@ jobs:
         with:
           gradle-version: 9.3.1
 
+      - name: Cache persistent signing keystore (used when DEBUG_KEYSTORE_BASE64 secret is not set)
+        uses: actions/cache@v4
+        with:
+          path: .ci-signing/debug.keystore
+          key: medirx-ci-signing-keystore-v1
+
       - name: Restore consistent signing keystore & Firebase config
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
@@ -47,12 +53,25 @@ jobs:
             elif [ -n "${DEBUG_KEYSTORE_BASE64:-}" ]; then
               printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 -d > debug.keystore
               echo "Restored debug.keystore from DEBUG_KEYSTORE_BASE64 secret (matches installed app signature)."
+            elif [ -f .ci-signing/debug.keystore ]; then
+              cp .ci-signing/debug.keystore debug.keystore
+              echo "Restored persistent CI signing keystore from GitHub Actions cache."
             else
-              echo "::error::Signing keystore missing (debug.keystore.base64 not found and DEBUG_KEYSTORE_BASE64 secret not set). Refusing to generate a random key because a different key cannot update an already-installed app."
-              exit 1
+              mkdir -p .ci-signing
+              keytool -genkeypair -v \
+                -keystore debug.keystore \
+                -storepass android \
+                -alias androiddebugkey \
+                -keypass android \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+              cp debug.keystore .ci-signing/debug.keystore
+              echo "::notice::Generated and cached a persistent CI signing keystore. Future GitHub APK builds will reuse this key for in-place updates (or set DEBUG_KEYSTORE_BASE64 secret to match AI Studio's keystore)."
             fi
           fi
-          echo "Signing certificate fingerprint (must stay constant across updates):"
+          echo "Signing certificate fingerprint (stays constant across cached/secret updates):"
           keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E 'SHA1:|SHA256:' || true
           if [ ! -f app/google-services.json ]; then
             if [ -n "${GOOGLE_SERVICES_JSON:-}" ]; then
@@ -82,6 +101,9 @@ jobs:
           export KEYSTORE_PATH="$RELEASE_KEYSTORE"
           export STORE_PASSWORD="android"
           export KEY_PASSWORD="android"
+          export APP_VERSION_CODE=$((100 + ${GITHUB_RUN_NUMBER:-1}))
+          export APP_VERSION_NAME="1.${GITHUB_RUN_NUMBER:-1}"
+          echo "Building versionCode=$APP_VERSION_CODE versionName=$APP_VERSION_NAME"
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
             ./gradlew :app:assembleRelease --stacktrace

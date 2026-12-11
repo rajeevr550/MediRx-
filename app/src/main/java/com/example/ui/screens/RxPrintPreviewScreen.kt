@@ -27,12 +27,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -51,11 +57,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.model.ClinicProfile
 import com.example.data.model.PrescriptionRecord
+import com.example.data.model.RxCatalog
 import com.example.ui.theme.HairlineSlate
 import com.example.ui.theme.InkCharcoal
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -75,6 +83,12 @@ fun RxPrintPreviewScreen(
     onPrintError: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    var isHindiPreview by remember(record.rxId, record.diagnosis, record.medicines) {
+        mutableStateOf(false)
+    }
+    val effectiveRecord = remember(record, isHindiPreview) {
+        if (isHindiPreview) RxCatalog.convertRecordToHindi(record) else record
+    }
 
     BackHandler(onBack = onClose)
 
@@ -88,11 +102,15 @@ fun RxPrintPreviewScreen(
                         Text(
                             text = "A4 Prescription Preview",
                             style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            text = "${record.rxId} · ${record.patientName}",
+                            text = "${effectiveRecord.rxId} · ${effectiveRecord.patientName}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
@@ -110,7 +128,7 @@ fun RxPrintPreviewScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            RxPrintHelper.sharePrescriptionSummary(context, clinicProfile, record)
+                            RxPrintHelper.sharePrescriptionSummary(context, clinicProfile, effectiveRecord)
                         },
                         modifier = Modifier.testTag("share_rx_button"),
                     ) {
@@ -143,7 +161,7 @@ fun RxPrintPreviewScreen(
                             RxPrintHelper.openWhatsAppRxShare(
                                 context = context,
                                 clinic = clinicProfile,
-                                record = record,
+                                record = effectiveRecord,
                                 onError = onPrintError,
                             )
                         },
@@ -162,6 +180,7 @@ fun RxPrintPreviewScreen(
                             text = stringResource(R.string.send_whatsapp_rx),
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
 
@@ -170,7 +189,7 @@ fun RxPrintPreviewScreen(
                             RxPrintHelper.printPrescriptionA4(
                                 context = context,
                                 clinic = clinicProfile,
-                                record = record,
+                                record = effectiveRecord,
                                 onError = onPrintError,
                             )
                         },
@@ -191,6 +210,7 @@ fun RxPrintPreviewScreen(
                             text = stringResource(R.string.print_rx_pdf),
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -206,14 +226,39 @@ fun RxPrintPreviewScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Print Layout Quick Toggles (Header & Footer visibility)
-            Row(
+            // Print Layout Quick Toggles (Hindi Mode, Header & Footer visibility)
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 680.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                FilterChip(
+                    selected = isHindiPreview,
+                    onClick = { isHindiPreview = !isHindiPreview },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Filled.Translate,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = stringResource(
+                                if (isHindiPreview) R.string.preview_hindi_active else R.string.preview_hindi_me
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Color(0xFFFFF7ED),
+                        selectedLabelColor = Color(0xFF9A3412),
+                        selectedLeadingIconColor = Color(0xFFEA580C),
+                    ),
+                    modifier = Modifier.testTag("toggle_preview_hindi_button"),
+                )
                 FilterChip(
                     selected = clinicProfile.hideHeaderOnPrint,
                     onClick = onTogglePrintHeader,
@@ -432,7 +477,7 @@ fun RxPrintPreviewScreen(
                     }
 
                     // 5. Diagnosis
-                    if (record.diagnosis.isNotBlank()) {
+                    if (effectiveRecord.diagnosis.isNotBlank()) {
                         Spacer(modifier = Modifier.height(14.dp))
                         Surface(
                             color = Color(0xFFF8FAFA),
@@ -448,7 +493,7 @@ fun RxPrintPreviewScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = record.diagnosis,
+                                    text = effectiveRecord.diagnosis,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = InkCharcoal,
                                 )
@@ -566,7 +611,7 @@ fun RxPrintPreviewScreen(
                         }
                     }
 
-                    if (record.medicines.isEmpty()) {
+                    if (effectiveRecord.medicines.isEmpty()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -580,7 +625,7 @@ fun RxPrintPreviewScreen(
                             )
                         }
                     } else {
-                        record.medicines.forEachIndexed { idx, med ->
+                        effectiveRecord.medicines.forEachIndexed { idx, med ->
                             val rowBg = if (idx % 2 == 1) Color(0xFFFAFCFC) else Color.White
                             Row(
                                 modifier = Modifier

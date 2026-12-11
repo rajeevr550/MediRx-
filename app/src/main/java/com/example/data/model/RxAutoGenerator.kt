@@ -29,7 +29,7 @@ object RxAutoGenerator {
     private val rules = listOf(
         ClinicalRule(
             label = "Fever / Pyrexia",
-            keywords = listOf("fever", "bukhar", "pyrexia", "viral", "chills", "temp", "temperature", "body ache", "bodyache"),
+            keywords = listOf("fever", "bukhar", "pyrexia", "viral", "chills", "temp", "temperature", "body ache", "bodyache", "बुखार", "बदन दर्द"),
             defaultDiagnosis = "Acute viral pyrexia with generalized body ache. Advise adequate hydration & rest.",
             adultMedicines = listOf(
                 MedicineItem(name = "Tab. Paracetamol 650mg", doseFrequency = "1-1-1 (TDS)", timingInstructions = "After Food", duration = "3 Days"),
@@ -43,7 +43,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "Cough / Cold / URTI",
-            keywords = listOf("cough", "khansi", "cold", "jukam", "urti", "throat", "sore throat", "flu", "phlegm", "congestion"),
+            keywords = listOf("cough", "khansi", "cold", "jukam", "urti", "throat", "sore throat", "flu", "phlegm", "congestion", "खांसी", "जुकाम", "गले में खराश"),
             defaultDiagnosis = "Upper respiratory tract infection (URTI) with cough & throat irritation.",
             adultMedicines = listOf(
                 MedicineItem(name = "Tab. Azithromycin 500mg", doseFrequency = "1-0-0 (OD)", timingInstructions = "After Food", duration = "3 Days"),
@@ -59,7 +59,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "Gastritis / Acidity",
-            keywords = listOf("gas", "acidity", "gastritis", "gerd", "reflux", "heartburn", "stomach", "abdomen", "pet dard", "ulcer", "indigestion"),
+            keywords = listOf("gas", "acidity", "gastritis", "gerd", "reflux", "heartburn", "stomach", "abdomen", "pet dard", "ulcer", "indigestion", "एसिडिटी", "गैस", "पेट दर्द"),
             defaultDiagnosis = "Acid peptic disease / acute gastritis. Avoid spicy & oily food.",
             adultMedicines = listOf(
                 MedicineItem(name = "Cap. Rabeprazole + Domperidone", doseFrequency = "1-0-0 (OD)", timingInstructions = "Empty Stomach", duration = "10 Days"),
@@ -72,7 +72,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "Allergy / Rhinitis",
-            keywords = listOf("allergy", "rhinitis", "sneezing", "itching", "urticaria", "hives", "dust"),
+            keywords = listOf("allergy", "rhinitis", "sneezing", "itching", "urticaria", "hives", "dust", "एलर्जी", "खुजली", "छींक"),
             defaultDiagnosis = "Allergic rhinitis / hypersensitivity reaction.",
             adultMedicines = listOf(
                 MedicineItem(name = "Tab. Montelukast + Levocetirizine", doseFrequency = "0-0-1 (HS)", timingInstructions = "At Bedtime", duration = "7 Days"),
@@ -85,7 +85,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "Pain / Headache / Back Pain",
-            keywords = listOf("pain", "dard", "headache", "sir dard", "migraine", "joint", "back", "sprain", "muscle", "tooth", "dental"),
+            keywords = listOf("pain", "dard", "headache", "sir dard", "migraine", "joint", "back", "sprain", "muscle", "tooth", "dental", "सिरदर्द", "जोड़ों", "कमर दर्द", "दर्द"),
             defaultDiagnosis = "Acute musculoskeletal pain / cephalalgia.",
             adultMedicines = listOf(
                 MedicineItem(name = "Tab. Aceclofenac + Paracetamol", doseFrequency = "1-0-1 (BD)", timingInstructions = "After Food", duration = "5 Days"),
@@ -99,7 +99,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "Diarrhea / Gastroenteritis",
-            keywords = listOf("diarrhea", "diarrhoea", "loose motion", "dast", "dysentery", "gastroenteritis", "stool"),
+            keywords = listOf("diarrhea", "diarrhoea", "loose motion", "dast", "dysentery", "gastroenteritis", "stool", "दस्त", "पेचिश"),
             defaultDiagnosis = "Acute gastroenteritis. Advise ORS hydration after every loose stool.",
             adultMedicines = listOf(
                 MedicineItem(name = "Tab. Ofloxacin + Ornidazole", doseFrequency = "1-0-1 (BD)", timingInstructions = "After Food", duration = "5 Days"),
@@ -115,7 +115,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "Nausea / Vomiting",
-            keywords = listOf("vomit", "vomiting", "nausea", "ulti"),
+            keywords = listOf("vomit", "vomiting", "nausea", "ulti", "उल्टी", "मतली"),
             defaultDiagnosis = "Acute nausea / emesis. Advise small sips of oral fluids.",
             adultMedicines = listOf(
                 MedicineItem(name = "Tab. Ondansetron 4mg", doseFrequency = "1-0-1 (BD)", timingInstructions = "Before Food", duration = "3 Days"),
@@ -128,7 +128,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "Hypertension / High BP",
-            keywords = listOf("hypertension", "htn", "high bp", "blood pressure", "bp high"),
+            keywords = listOf("hypertension", "htn", "high bp", "blood pressure", "bp high", "हाई बीपी", "रक्तचाप"),
             defaultDiagnosis = "Essential hypertension. Advise low-salt diet & regular BP monitoring.",
             adultMedicines = listOf(
                 MedicineItem(name = "Tab. Amlodipine 5mg", doseFrequency = "1-0-0 (OD)", timingInstructions = "After Food", duration = "1 Month"),
@@ -139,7 +139,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "Diabetes Management",
-            keywords = listOf("diabetes", "sugar", "dm", "hyperglycemia", "t2dm"),
+            keywords = listOf("diabetes", "sugar", "dm", "hyperglycemia", "t2dm", "मधुमेह", "शुगर"),
             defaultDiagnosis = "Type 2 Diabetes Mellitus review. Advise diabetic diet & daily walk.",
             adultMedicines = listOf(
                 MedicineItem(name = "Tab. Metformin 500mg", doseFrequency = "1-0-1 (BD)", timingInstructions = "After Food", duration = "1 Month"),
@@ -150,7 +150,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "UTI / Urinary Infection",
-            keywords = listOf("uti", "urine", "burning micturition", "urinary"),
+            keywords = listOf("uti", "urine", "burning micturition", "urinary", "पेशाब में जलन", "यूरिन"),
             defaultDiagnosis = "Uncomplicated urinary tract infection. Advise plenty of oral water intake.",
             adultMedicines = listOf(
                 MedicineItem(name = "Tab. Cefixime 200mg", doseFrequency = "1-0-1 (BD)", timingInstructions = "After Food", duration = "5 Days"),
@@ -163,7 +163,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "Skin Infection / Rash",
-            keywords = listOf("skin", "rash", "wound", "cut", "boil", "fungal", "dermatitis", "eczema"),
+            keywords = listOf("skin", "rash", "wound", "cut", "boil", "fungal", "dermatitis", "eczema", "त्वचा", "दाने", "घाव", "फंगल"),
             defaultDiagnosis = "Localized skin infection / dermatitis. Keep affected area clean & dry.",
             adultMedicines = listOf(
                 MedicineItem(name = "Oint. Mupirocin 2%", doseFrequency = "1-0-1 (BD)", timingInstructions = "Apply Locally", duration = "7 Days"),
@@ -177,7 +177,7 @@ object RxAutoGenerator {
         ),
         ClinicalRule(
             label = "General Weakness / Vitamin",
-            keywords = listOf("weakness", "fatigue", "kamzori", "tired", "vitamin", "anemia", "appetite"),
+            keywords = listOf("weakness", "fatigue", "kamzori", "tired", "vitamin", "anemia", "appetite", "कमजोरी", "थकान"),
             defaultDiagnosis = "General debility / nutritional deficiency. Advise balanced protein-rich diet.",
             adultMedicines = listOf(
                 MedicineItem(name = "Cap. B-Complex + Zinc", doseFrequency = "1-0-0 (OD)", timingInstructions = "After Food", duration = "15 Days"),
@@ -192,43 +192,43 @@ object RxAutoGenerator {
 
     private val extraProblemLabRules = listOf(
         ProblemLabRule(
-            keywords = listOf("dengue", "platelet", "ns1"),
+            keywords = listOf("dengue", "platelet", "ns1", "डेंगू", "प्लेटलेट्स"),
             tests = listOf("CBC, ESR", "Dengue Test", "Dengue NS1"),
         ),
         ProblemLabRule(
-            keywords = listOf("typhoid", "enteric", "widal"),
+            keywords = listOf("typhoid", "enteric", "widal", "टाइफाइड"),
             tests = listOf("CBC, ESR", "MP Kit, Typhoid Kit", "Widal Test"),
         ),
         ProblemLabRule(
-            keywords = listOf("malaria", "chills", "rigors"),
+            keywords = listOf("malaria", "chills", "rigors", "मलेरिया"),
             tests = listOf("CBC, ESR", "MP Kit, Typhoid Kit", "Malaria Antigen"),
         ),
         ProblemLabRule(
-            keywords = listOf("jaundice", "piliya", "liver", "hepatitis", "bilirubin", "sgpt", "fatty liver"),
+            keywords = listOf("jaundice", "piliya", "liver", "hepatitis", "bilirubin", "sgpt", "fatty liver", "पीलिया", "लिवर"),
             tests = listOf("Serum Bilirubin", "SGPT", "LFT", "HIV I/II, HBsAg", "Anti HCV"),
         ),
         ProblemLabRule(
-            keywords = listOf("chest pain", "cardiac", "heart", "angina", "mi", "palpitation", "troponin"),
+            keywords = listOf("chest pain", "cardiac", "heart", "angina", "mi", "palpitation", "troponin", "सीने में दर्द"),
             tests = listOf("Tropo Kit", "Total Lipid Profile", "Chest X-Ray", "B. Sugar (R)"),
         ),
         ProblemLabRule(
-            keywords = listOf("joint", "arthritis", "gout", "uric", "rheumatic", "swelling", "knee"),
+            keywords = listOf("joint", "arthritis", "gout", "uric", "rheumatic", "swelling", "knee", "जोड़ों", "यूरिक", "सूजन"),
             tests = listOf("CBC, ESR", "S. Uric Acid", "RA Factor", "ASO Titer"),
         ),
         ProblemLabRule(
-            keywords = listOf("throat", "tonsil", "tonsillitis", "pharyngitis", "rheumatic"),
+            keywords = listOf("throat", "tonsil", "tonsillitis", "pharyngitis", "rheumatic", "गले", "टॉन्सिल"),
             tests = listOf("CBC, ESR", "ASO Titer"),
         ),
         ProblemLabRule(
-            keywords = listOf("thyroid", "tsh", "t3", "t4", "hypothyroid", "hyperthyroid", "goiter"),
+            keywords = listOf("thyroid", "tsh", "t3", "t4", "hypothyroid", "hyperthyroid", "goiter", "थायराइड"),
             tests = listOf("T3, T4, TSH", "CBC, ESR"),
         ),
         ProblemLabRule(
-            keywords = listOf("kidney", "renal", "creatinine", "urea", "kft", "edema", "swelling"),
+            keywords = listOf("kidney", "renal", "creatinine", "urea", "kft", "edema", "swelling", "किडनी"),
             tests = listOf("B. Urea, S. Creat.", "KFT", "Serum Electrolyte", "R/E of Urine/Stool"),
         ),
         ProblemLabRule(
-            keywords = listOf("asthma", "wheeze", "wheezing", "breath", "eosinophil", "ige", "allergy"),
+            keywords = listOf("asthma", "wheeze", "wheezing", "breath", "eosinophil", "ige", "allergy", "सांस", "एलर्जी"),
             tests = listOf("CBC, ESR", "Total IgE levels", "Chest X-Ray"),
         ),
         ProblemLabRule(
@@ -240,7 +240,7 @@ object RxAutoGenerator {
             tests = listOf("CBC, ESR", "ABO RH Typing (H/W)", "RPR (H/W)", "HIV I/II, HBsAg", "Anti HCV", "B. Sugar (R)", "T3, T4, TSH", "R/E of Urine/Stool"),
         ),
         ProblemLabRule(
-            keywords = listOf("cholesterol", "lipid", "triglyceride", "obesity"),
+            keywords = listOf("cholesterol", "lipid", "triglyceride", "obesity", "कोलेस्ट्रॉल"),
             tests = listOf("Total Lipid Profile", "B. Sugar (F) & (PP)", "T3, T4, TSH"),
         ),
     )

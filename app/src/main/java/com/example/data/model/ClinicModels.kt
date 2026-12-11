@@ -468,6 +468,211 @@ object RxCatalog {
             ),
         ),
     )
+
+    private val hindiProblemTranslations: List<Pair<String, String>> = listOf(
+        "Upper respiratory tract infection (URTI) with cough & throat irritation" to "ऊपरी श्वसन तंत्र का संक्रमण (खांसी व गले में खराश)",
+        "Acute viral pyrexia with generalized body ache" to "तेज वायरल बुखार व पूरे शरीर में बदन दर्द",
+        "Upper respiratory tract infection (URTI) with cough" to "गले व श्वसन तंत्र का संक्रमण व खांसी",
+        "Upper respiratory tract infection (URTI)" to "गले व श्वसन तंत्र का संक्रमण (URTI)",
+        "Acid peptic disease / epigastric discomfort" to "एसिडिटी व पेट में जलन",
+        "Acid peptic disease / acute gastritis" to "एसिडिटी व गैस की समस्या",
+        "Allergic rhinitis with sneezing and congestion" to "एलर्जी, छींक व नाक बंद होना",
+        "Allergic rhinitis / hypersensitivity reaction" to "एलर्जी / छींक व नाक बहना",
+        "Acute musculoskeletal pain / cephalalgia" to "मांसपेशियों / जोड़ों का दर्द व सिरदर्द",
+        "Uncomplicated urinary tract infection" to "पेशाब नली का संक्रमण (UTI)",
+        "Localized skin infection / dermatitis" to "त्वचा का संक्रमण / एलर्जी",
+        "General debility / nutritional deficiency" to "शारीरिक कमजोरी व पोषण की कमी",
+        "Type 2 Diabetes Mellitus review" to "डायबिटीज (शुगर) जांच",
+        "Acute viral pyrexia" to "तेज वायरल बुखार",
+        "Acute gastroenteritis" to "पेट का संक्रमण / दस्त",
+        "Acute nausea / emesis" to "मतली व उल्टी की समस्या",
+        "Essential hypertension" to "उच्च रक्तचाप (हाई बीपी)",
+        "Advise hydration, rest & temperature charting" to "खूब पानी पिएं, आराम करें और बुखार की जांच करते रहें",
+        "Advise adequate hydration & rest" to "पर्याप्त पानी पिएं और पूरा आराम करें",
+        "Advise ORS hydration after every loose stool" to "हर दस्त के बाद ORS घोल पिएं",
+        "Advise warm saline gargles & steam inhalation" to "गुनगुने नमक के पानी से गरारे करें और भाप लें",
+        "Advise warm saline gargles 3 times daily" to "दिन में 3 बार गुनगुने नमक के पानी से गरारे करें",
+        "Advise plenty of oral water intake" to "दिन भर खूब पानी पिएं",
+        "Advise small sips of oral fluids" to "थोड़ा-थोड़ा करके पानी व तरल पदार्थ पिएं",
+        "Advise low-salt diet & regular BP monitoring" to "कम नमक वाला भोजन लें और नियमित बीपी जांच कराएं",
+        "Advise diabetic diet & daily walk" to "कम चीनी वाला संतुलित आहार लें और रोज टहलें",
+        "Advise balanced protein-rich diet" to "संतुलित व प्रोटीन युक्त पौष्टिक आहार लें",
+        "Avoid spicy, oily & late-night meals" to "मसालेदार, तला-भुना और देर रात भोजन न करें",
+        "Avoid spicy & oily food" to "मसालेदार व तला-भुना खाना न खाएं",
+        "Keep affected area clean & dry" to "प्रभावित हिस्से को साफ व सूखा रखें",
+        "Cold / Runny Nose" to "जुकाम / नाक बहना",
+        "Cold / Sore Throat" to "जुकाम / गले में खराश",
+        "Acidity / Gas" to "एसिडिटी / गैस",
+        "Allergy / Itching" to "एलर्जी / खुजली",
+        "Back / Joint Pain" to "कमर / जोड़ों का दर्द",
+        "Joint / Back Pain" to "जोड़ों / कमर दर्द",
+        "Nausea / Vomiting" to "मतली / उल्टी",
+        "Abdominal Pain" to "पेट दर्द",
+        "Stomach Pain" to "पेट दर्द",
+        "Loose Motion" to "दस्त",
+        "Burning Urine" to "पेशाब में जलन",
+        "Sore Throat" to "गले में खराश",
+        "Body Ache" to "बदन दर्द",
+        "High BP" to "हाई बीपी (उच्च रक्तचाप)",
+        "Chest Pain" to "सीने में दर्द",
+        "Shortness of Breath" to "सांस फूलना",
+        "Breathlessness" to "सांस फूलना",
+        "Skin Rash" to "त्वचा पर दाने",
+        "Headache" to "सिरदर्द",
+        "Weakness" to "कमजोरी",
+        "Vomiting" to "उल्टी",
+        "Constipation" to "कब्ज",
+        "Dizziness" to "चक्कर आना",
+        "Fever" to "बुखार",
+        "Cough" to "खांसी",
+        "Nausea" to "मतली",
+        "Pain" to "दर्द",
+    ).sortedByDescending { it.first.length }
+
+    fun translateProblemToHindi(raw: String): String {
+        if (raw.isBlank()) return raw
+        return raw.lines().joinToString("\n") { line ->
+            var out = line
+            for ((en, hi) in hindiProblemTranslations) {
+                val escaped = Regex.escape(en)
+                val isSingleWord = en.all { it.isLetter() }
+                val pattern = if (isSingleWord) {
+                    Regex("\\b$escaped\\b", RegexOption.IGNORE_CASE)
+                } else {
+                    Regex(escaped, RegexOption.IGNORE_CASE)
+                }
+                out = pattern.replace(out, hi)
+            }
+            out
+        }
+    }
+
+    fun translateDurationToHindi(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return trimmed
+        if (trimmed.equals("From Disease Photo", ignoreCase = true)) return "फोटो से पहचाना गया"
+        return trimmed
+            .replace(Regex("\\byesterday\\b", RegexOption.IGNORE_CASE), "कल से")
+            .replace(Regex("\\btoday\\b", RegexOption.IGNORE_CASE), "आज से")
+            .replace(Regex("\\bdays?\\b", RegexOption.IGNORE_CASE), "दिन")
+            .replace(Regex("\\bweeks?\\b", RegexOption.IGNORE_CASE), "सप्ताह")
+            .replace(Regex("\\bmonths?\\b", RegexOption.IGNORE_CASE), "महीने")
+            .replace(Regex("\\bhours?\\b", RegexOption.IGNORE_CASE), "घंटे")
+            .replace(Regex("\\byears?\\b", RegexOption.IGNORE_CASE), "साल")
+            .replace(Regex("\\bsince\\b", RegexOption.IGNORE_CASE), "से")
+    }
+
+    fun translateTimingToHindi(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return trimmed
+        val lower = trimmed.lowercase()
+        return when {
+            Regex("empty\\s*stomach").containsMatchIn(lower) -> "खाली पेट (नाश्ते से पहले)"
+            Regex("after\\s*(food|meal)").containsMatchIn(lower) -> "खाना खाने के बाद"
+            Regex("before\\s*(food|meal)").containsMatchIn(lower) -> "खाना खाने से पहले"
+            Regex("bedtime").containsMatchIn(lower) -> "रात को सोने से पहले"
+            Regex("warm\\s*water").containsMatchIn(lower) -> "गुनगुने पानी के साथ"
+            Regex("apply\\s*locally|topical").containsMatchIn(lower) -> "प्रभावित जगह पर लगाएं"
+            else -> trimmed
+        }
+    }
+
+    fun translateMedicineDurationToHindi(raw: String): String {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return trimmed
+        if (trimmed.equals("Continue", ignoreCase = true)) return "जारी रखें"
+        return trimmed
+            .replace(Regex("\\bdays?\\b", RegexOption.IGNORE_CASE), "दिन")
+            .replace(Regex("\\bweeks?\\b", RegexOption.IGNORE_CASE), "सप्ताह")
+            .replace(Regex("\\bmonths?\\b", RegexOption.IGNORE_CASE), "महीना")
+    }
+
+    fun translateDoseTimingToHindi(dose: String, timing: String): String {
+        val d = dose.trim().lowercase()
+        val t = timing.trim().lowercase()
+        var freqHi = when {
+            Regex("\\b1-0-1-1\\b|\\b1-1-1-1\\b|\\bqid\\b").containsMatchIn(d) -> "दिन में 4 बार"
+            Regex("\\b1-1-1\\b|\\btds\\b").containsMatchIn(d) -> "सुबह - दोपहर - शाम"
+            Regex("\\b1-0-1\\b|\\bbd\\b").containsMatchIn(d) -> "सुबह - रात"
+            Regex("\\b0-1-1\\b").containsMatchIn(d) -> "दोपहर - रात"
+            Regex("\\b1-1-0\\b").containsMatchIn(d) -> "सुबह - दोपहर"
+            Regex("\\b0-0-1\\b|\\bhs\\b").containsMatchIn(d) -> "रात को"
+            Regex("\\b0-1-0\\b").containsMatchIn(d) -> "दोपहर में"
+            Regex("\\b1-0-0\\b|\\bod\\b").containsMatchIn(d) -> "सुबह (दिन में 1 बार)"
+            Regex("\\bsos\\b").containsMatchIn(d) -> "जरूरत पड़ने पर"
+            Regex("\\bstat\\b").containsMatchIn(d) -> "तुरंत (1 खुराक)"
+            else -> ""
+        }
+        val qtyMatch = Regex("\\b(2\\s*tsf|1\\s*tsf|5\\s*ml|10\\s*ml)\\b", RegexOption.IGNORE_CASE).find(d)
+        if (qtyMatch != null && freqHi.isNotEmpty()) {
+            val qtyHi = qtyMatch.value.lowercase()
+                .replace(Regex("\\s*tsf"), " चम्मच")
+                .replace(Regex("\\s*ml"), " मिली")
+            freqHi = "$qtyHi $freqHi"
+        }
+        val timingHi = when {
+            Regex("empty\\s*stomach|खाली\\s*पेट").containsMatchIn(t) -> "खाली पेट (नाश्ते से पहले)"
+            Regex("after\\s*(food|meal)|खाना\\s*खाने\\s*के\\s*बाद|खाने\\s*के\\s*बाद").containsMatchIn(t) -> "खाना खाने के बाद"
+            Regex("before\\s*(food|meal)|खाना\\s*खाने\\s*से\\s*पहले|खाने\\s*से\\s*पहले").containsMatchIn(t) -> "खाना खाने से पहले"
+            Regex("bedtime|सोने\\s*से\\s*पहले").containsMatchIn(t) -> "रात को सोने से पहले"
+            Regex("warm\\s*water|गुनगुने\\s*पानी").containsMatchIn(t) -> "गुनगुने पानी के साथ"
+            Regex("apply\\s*locally|topical|प्रभावित\\s*जगह").containsMatchIn(t) -> "प्रभावित जगह पर लगाएं"
+            else -> ""
+        }
+        if (freqHi.isNotEmpty() && timingHi.isNotEmpty()) {
+            if (timingHi.contains("सोने से पहले") && freqHi == "रात को") return timingHi
+            if (timingHi.contains("खाली पेट") && freqHi.startsWith("सुबह")) return "सुबह $timingHi"
+            return "$freqHi ($timingHi)"
+        }
+        return freqHi.ifEmpty { timingHi }
+    }
+
+    fun convertRecordToHindi(record: PrescriptionRecord): PrescriptionRecord {
+        val translatedDiagnosis = if (record.diagnosis.isBlank()) {
+            record.diagnosis
+        } else {
+            val (parsedComplaints, parsedNotes) = parseComplaintsAndNotes(record.diagnosis)
+            val hasBullets = parsedComplaints.any { it.text.isNotBlank() }
+            if (hasBullets) {
+                val hiComplaints = parsedComplaints.map { c ->
+                    c.copy(
+                        text = translateProblemToHindi(c.text),
+                        duration = translateDurationToHindi(c.duration),
+                    )
+                }
+                val hiNotes = translateProblemToHindi(parsedNotes)
+                formatComplaintsAndNotes(hiComplaints, hiNotes)
+            } else {
+                translateProblemToHindi(record.diagnosis)
+            }
+        }
+
+        val devanagariRegex = Regex("[\\u0900-\\u097F]")
+        val translatedMedicines = record.medicines.map { med ->
+            val hiTiming = translateTimingToHindi(med.timingInstructions)
+            val hiDuration = translateMedicineDurationToHindi(med.duration)
+            val hasDevanagari = devanagariRegex.containsMatchIn(med.hindiInstruction)
+            val autoHi = translateDoseTimingToHindi(
+                dose = med.doseFrequency,
+                timing = med.timingInstructions.ifBlank { hiTiming },
+            )
+            val finalHi = when {
+                hasDevanagari -> med.hindiInstruction
+                autoHi.isNotBlank() -> autoHi
+                else -> med.hindiInstruction
+            }
+            med.copy(
+                timingInstructions = hiTiming,
+                duration = hiDuration,
+                hindiInstruction = finalHi,
+            )
+        }
+
+        return record.copy(
+            diagnosis = translatedDiagnosis,
+            medicines = translatedMedicines,
+        )
+    }
 }
 
 data class RxQuickTemplate(

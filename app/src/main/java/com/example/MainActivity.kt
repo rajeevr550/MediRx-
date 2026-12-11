@@ -294,6 +294,8 @@ fun MediRxApp(
                             onSaveClick = { viewModel.savePrescription(openPrintPreviewAfterSave = false) },
                             onSaveAndPrintClick = { viewModel.savePrescription(openPrintPreviewAfterSave = true) },
                             onResetClick = viewModel::resetForm,
+                            onConvertToHindi = viewModel::convertProblemAndTimingToHindi,
+                            onRevertHindi = viewModel::revertHindiConversion,
                         )
                     }
                     Box(modifier = Modifier.weight(1f)) {
@@ -385,6 +387,8 @@ fun MediRxApp(
                                     onSaveClick = { viewModel.savePrescription(openPrintPreviewAfterSave = false) },
                                     onSaveAndPrintClick = { viewModel.savePrescription(openPrintPreviewAfterSave = true) },
                                     onResetClick = viewModel::resetForm,
+                                    onConvertToHindi = viewModel::convertProblemAndTimingToHindi,
+                                    onRevertHindi = viewModel::revertHindiConversion,
                                 )
                             }
 

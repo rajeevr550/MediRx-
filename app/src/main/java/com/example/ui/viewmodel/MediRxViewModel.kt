@@ -50,6 +50,12 @@ enum class RecordDateFilter(val label: String) {
     THIS_WEEK("7 Days"),
 }
 
+data class HindiConversionSnapshot(
+    val complaints: List<ComplaintItem>,
+    val diagnosis: String,
+    val medicines: List<MedicineItem>,
+)
+
 data class RxFormState(
     val editingLocalId: Long? = null,
     val editingCreatedAtMillis: Long = 0L,
@@ -75,8 +81,10 @@ data class RxFormState(
     val consultationFeeText: String = "",
     val paymentMode: PaymentMode = PaymentMode.CASH,
     val attachedReports: List<ReportAttachment> = emptyList(),
+    val hindiSnapshot: HindiConversionSnapshot? = null,
 ) {
     val isEditing: Boolean get() = editingLocalId != null
+    val canRevertHindi: Boolean get() = hindiSnapshot != null
 }
 
 sealed interface ReportScanUiState {
@@ -613,12 +621,78 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                     diagnosis = parsedNotes,
                     labTests = lastRecord.labTests,
                     medicines = copiedMedicines,
+                    hindiSnapshot = null,
                 )
             }
             _snackbarEvents.tryEmit(
                 "Repeated last Rx (${RxPrintHelper.formatDisplayDate(lastRecord.dateIso)}) as $nextId"
             )
         }
+    }
+
+    fun convertProblemAndTimingToHindi() {
+        val current = _formState.value
+        val snapshot = current.hindiSnapshot ?: HindiConversionSnapshot(
+            complaints = current.complaints,
+            diagnosis = current.diagnosis,
+            medicines = current.medicines,
+        )
+        var changedCount = 0
+        val convertedComplaints = current.complaints.map { item ->
+            val nextText = RxCatalog.translateProblemToHindi(item.text)
+            val nextDuration = RxCatalog.translateDurationToHindi(item.duration)
+            if (nextText != item.text || nextDuration != item.duration) changedCount++
+            item.copy(text = nextText, duration = nextDuration)
+        }
+        val convertedDiagnosis = RxCatalog.translateProblemToHindi(current.diagnosis)
+        if (convertedDiagnosis != current.diagnosis) changedCount++
+
+        val devanagariRegex = Regex("[\\u0900-\\u097F]")
+        val convertedMeds = current.medicines.map { med ->
+            val nextTiming = RxCatalog.translateTimingToHindi(med.timingInstructions)
+            val nextDuration = RxCatalog.translateMedicineDurationToHindi(med.duration)
+            val autoHi = RxCatalog.translateDoseTimingToHindi(med.doseFrequency, med.timingInstructions)
+            val existingHi = med.hindiInstruction.trim()
+            val nextHi = if (devanagariRegex.containsMatchIn(existingHi)) {
+                existingHi
+            } else {
+                autoHi.ifBlank { nextTiming.ifBlank { existingHi } }
+            }
+            if (nextTiming != med.timingInstructions || nextDuration != med.duration || nextHi != existingHi) {
+                changedCount++
+            }
+            med.copy(
+                timingInstructions = nextTiming,
+                duration = nextDuration,
+                hindiInstruction = nextHi,
+            )
+        }
+
+        _formState.update { state ->
+            state.copy(
+                complaints = convertedComplaints,
+                diagnosis = convertedDiagnosis,
+                medicines = convertedMeds,
+                hindiSnapshot = snapshot,
+            )
+        }
+        _snackbarEvents.tryEmit(
+            if (changedCount > 0) "मरीज की समस्या और दवाई का समय हिंदी में बदल दिया गया है"
+            else "समस्या व दवाई का समय पहले से हिंदी में है"
+        )
+    }
+
+    fun revertHindiConversion() {
+        val snapshot = _formState.value.hindiSnapshot ?: return
+        _formState.update { state ->
+            state.copy(
+                complaints = snapshot.complaints,
+                diagnosis = snapshot.diagnosis,
+                medicines = snapshot.medicines,
+                hindiSnapshot = null,
+            )
+        }
+        _snackbarEvents.tryEmit("Restored original English problems & medicine timing")
     }
 
     fun autoGeneratePrescription(conditionOverride: String? = null) {

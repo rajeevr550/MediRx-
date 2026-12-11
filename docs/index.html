@@ -494,6 +494,16 @@
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                     <span id="auto-gen-btn-label">Auto-Generate Rx</span>
                   </button>
+                  <button type="button" id="btn-one-click-hindi" title="Convert Patient Problem &amp; Medicine Eating Time into Hindi in 1 Click"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition">
+                    <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+                    <span>1-Click Hindi (Problem + Dawai)</span>
+                  </button>
+                  <button type="button" id="btn-revert-hindi" title="Restore original English text"
+                    class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition">
+                    <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                    <span>English</span>
+                  </button>
                 </div>
               </div>
 
@@ -559,10 +569,16 @@
                   <p class="text-xs text-slate-500">Smart drug autocomplete, dosage chips, and 1-click presets</p>
                 </div>
               </div>
-              <button type="button" id="btn-add-med"
-                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-tealx-50 hover:bg-tealx-100 text-tealx-700 border border-tealx-200 text-xs font-bold transition">
-                <i data-lucide="plus" class="w-4 h-4"></i> Add Medicine
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-meds-one-click-hindi" title="Convert Medicine Timing &amp; Problem to Hindi in 1 Click"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition">
+                  <i data-lucide="languages" class="w-3.5 h-3.5"></i> Dawai Timing Hindi
+                </button>
+                <button type="button" id="btn-add-med"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-tealx-50 hover:bg-tealx-100 text-tealx-700 border border-tealx-200 text-xs font-bold transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Add Medicine
+                </button>
+              </div>
             </div>
 
             <!-- 1-CLICK FAST PRESETS -->
@@ -673,6 +689,11 @@
                   class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-tealx-300 bg-tealx-50/80 hover:bg-tealx-100 text-tealx-900 text-xs sm:text-sm font-bold transition">
                   <span>💾 Save Template</span>
                 </button>
+                <button type="button" id="btn-bottom-one-click-hindi"
+                  class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold transition">
+                  <i data-lucide="languages" class="w-4 h-4 text-amber-700"></i>
+                  <span>1-Click Hindi</span>
+                </button>
               </div>
               <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
                 <button type="button" id="btn-save-rx"
@@ -745,8 +766,8 @@
   </div>
 
   <!-- EDIT CLINIC HEADER MODAL -->
-  <div id="clinic-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+  <div id="clinic-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-6 py-4 bg-tealx-700 text-white flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-lg font-bold">Edit Clinic &amp; Doctor Letterhead</h3>
@@ -857,52 +878,61 @@
   </div>
 
   <!-- A4 PRINT PREVIEW MODAL -->
-  <div id="print-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-slate-100 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <i data-lucide="file-check-2" class="w-5 h-5 text-tealx-600"></i>
-          <div>
-            <h3 class="text-sm font-bold text-slate-900">A4 Prescription Print Preview</h3>
-            <p id="preview-meta-sub" class="text-xs text-slate-500"></p>
+  <div id="print-preview-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-stretch sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-100 rounded-none sm:rounded-2xl max-w-4xl w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-3.5 sm:px-5 py-2.5 sm:py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="file-check-2" class="w-5 h-5 text-tealx-600 shrink-0"></i>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-slate-900 truncate">A4 Prescription Print Preview</h3>
+            <p id="preview-meta-sub" class="text-[11px] sm:text-xs text-slate-500 truncate"></p>
           </div>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-          <div id="preview-margin-wrap" class="hidden inline-flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs">
-            <span class="font-bold text-amber-900">Top Margin:</span>
-            <input type="number" id="preview-letterhead-margin" min="0.5" max="5" step="0.1" value="2.5"
-              class="w-12 px-1 py-0.5 rounded border border-amber-300 bg-white font-mono text-xs font-bold text-amber-950 focus:outline-none" />
-            <span class="font-semibold text-amber-800">in</span>
-          </div>
-          <button type="button" id="btn-toggle-paper-size"
-            class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition">
-            <span>A4</span>
-          </button>
-          <button type="button" id="btn-toggle-print-header"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition">
-            <i data-lucide="eye-off" class="w-4 h-4"></i>
-            <span>Hide Header</span>
-          </button>
-          <button type="button" id="btn-toggle-print-footer"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition">
-            <i data-lucide="eye-off" class="w-4 h-4"></i>
-            <span>Hide Footer</span>
-          </button>
-          <button type="button" id="btn-whatsapp-preview"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
-            <span>📲 Send Rx on WhatsApp</span>
-          </button>
-          <button type="button" id="btn-print-now"
-            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
-            <i data-lucide="printer" class="w-4 h-4"></i> Print / Save PDF
-          </button>
-          <button type="button" id="btn-close-preview" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
-        </div>
+        <button type="button" id="btn-close-preview" aria-label="Close print preview"
+          class="p-2 rounded-xl hover:bg-slate-100 text-slate-600 shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
-      <div class="p-5 sm:p-8 overflow-y-auto custom-scroll flex-1">
-        <div id="preview-paper-target" class="bg-white max-w-[794px] mx-auto p-8 sm:p-10 rounded-lg shadow-lg border border-slate-200"></div>
+      <div class="px-3 sm:px-5 py-2 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto sm:flex-wrap shrink-0">
+        <button type="button" id="btn-preview-hindi-toggle"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold whitespace-nowrap shrink-0 transition">
+          <i data-lucide="languages" class="w-3.5 h-3.5"></i>
+          <span>Hindi Me</span>
+        </button>
+        <div id="preview-margin-wrap" class="hidden inline-flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-xl px-2 py-1 text-xs whitespace-nowrap shrink-0">
+          <span class="font-bold text-amber-900">Top:</span>
+          <input type="number" id="preview-letterhead-margin" min="0.5" max="5" step="0.1" value="2.5"
+            class="w-11 px-1 py-0.5 rounded border border-amber-300 bg-white font-mono text-xs font-bold text-amber-950 focus:outline-none" />
+          <span class="font-semibold text-amber-800">in</span>
+        </div>
+        <button type="button" id="btn-toggle-paper-size"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold whitespace-nowrap shrink-0 transition">
+          <span>Paper: A4</span>
+        </button>
+        <button type="button" id="btn-toggle-print-header"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold whitespace-nowrap shrink-0 transition">
+          <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+          <span>Full Header</span>
+        </button>
+        <button type="button" id="btn-toggle-print-footer"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold whitespace-nowrap shrink-0 transition">
+          <i data-lucide="eye-off" class="w-3.5 h-3.5"></i>
+          <span>Hide Footer</span>
+        </button>
+      </div>
+      <div class="p-2.5 sm:p-6 overflow-y-auto custom-scroll flex-1">
+        <div id="preview-paper-target" class="bg-white max-w-[794px] mx-auto p-3.5 sm:p-9 rounded-lg shadow-lg border border-slate-200"></div>
+      </div>
+      <div class="px-3 sm:px-5 py-2.5 bg-white border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 shrink-0">
+        <button type="button" id="btn-whatsapp-preview"
+          class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+          <span>📲 WhatsApp Rx</span>
+        </button>
+        <button type="button" id="btn-print-now"
+          class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Print / Save PDF</span>
+        </button>
       </div>
     </div>
   </div>
@@ -961,8 +991,8 @@
   </div>
 
   <!-- READ-ONLY VIEW LAST VISIT MODAL -->
-  <div id="last-visit-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+  <div id="last-visit-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[88dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-3.5 bg-amber-600 text-white flex items-center justify-between gap-3">
         <div>
           <h3 id="last-visit-title" class="text-base font-bold">Previous Visit Summary</h3>
@@ -981,8 +1011,8 @@
   </div>
 
   <!-- PATIENT PAST VISITS & VITAL TRENDS MODAL -->
-  <div id="patient-history-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+  <div id="patient-history-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-4 bg-tealx-700 text-white flex items-center justify-between gap-3 shrink-0">
         <div class="min-w-0">
           <h3 id="history-modal-title" class="text-base sm:text-lg font-bold truncate">Patient Visit History &amp; Vital Trends</h3>
@@ -1003,8 +1033,8 @@
   </div>
 
   <!-- DAILY OPD & LAB REFERRAL REGISTER MODAL -->
-  <div id="opd-register-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+  <div id="opd-register-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 py-4 bg-tealx-700 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
@@ -1491,7 +1521,7 @@
       const AUTO_RX_RULES = [
         {
           label: 'Fever / Pyrexia',
-          keywords: ['fever', 'bukhar', 'pyrexia', 'viral', 'chills', 'temp', 'body ache', 'bodyache'],
+          keywords: ['fever', 'bukhar', 'pyrexia', 'viral', 'chills', 'temp', 'body ache', 'bodyache', 'बुखार', 'बदन दर्द'],
           diagnosis: 'Acute viral pyrexia with generalized body ache. Advise adequate hydration & rest.',
           recommendedLabTests: ['CBC, ESR', 'MP Kit, Typhoid Kit', 'Dengue Test'],
           adult: [
@@ -1505,7 +1535,7 @@
         },
         {
           label: 'Cough / Cold / URTI',
-          keywords: ['cough', 'khansi', 'cold', 'jukam', 'urti', 'throat', 'sore throat', 'flu', 'phlegm', 'congestion'],
+          keywords: ['cough', 'khansi', 'cold', 'jukam', 'urti', 'throat', 'sore throat', 'flu', 'phlegm', 'congestion', 'खांसी', 'जुकाम', 'गले में खराश'],
           diagnosis: 'Upper respiratory tract infection (URTI) with cough & throat irritation.',
           recommendedLabTests: ['CBC, ESR', 'Chest X-Ray'],
           adult: [
@@ -1521,7 +1551,7 @@
         },
         {
           label: 'Gastritis / Acidity',
-          keywords: ['gas', 'acidity', 'gastritis', 'gerd', 'reflux', 'heartburn', 'stomach', 'abdomen', 'pet dard', 'indigestion'],
+          keywords: ['gas', 'acidity', 'gastritis', 'gerd', 'reflux', 'heartburn', 'stomach', 'abdomen', 'pet dard', 'indigestion', 'एसिडिटी', 'गैस', 'पेट दर्द', 'पेट में जलन'],
           diagnosis: 'Acid peptic disease / acute gastritis. Avoid spicy & oily food.',
           recommendedLabTests: ['CBC, ESR', 'LFT', 'SGPT', 'Serum Bilirubin'],
           adult: [
@@ -1534,7 +1564,7 @@
         },
         {
           label: 'Allergy / Rhinitis',
-          keywords: ['allergy', 'rhinitis', 'sneezing', 'itching', 'urticaria', 'hives', 'dust'],
+          keywords: ['allergy', 'rhinitis', 'sneezing', 'itching', 'urticaria', 'hives', 'dust', 'एलर्जी', 'खुजली', 'छींक'],
           diagnosis: 'Allergic rhinitis / hypersensitivity reaction.',
           recommendedLabTests: ['CBC, ESR', 'Total IgE levels'],
           adult: [
@@ -1547,7 +1577,7 @@
         },
         {
           label: 'Pain / Headache / Back Pain',
-          keywords: ['pain', 'dard', 'headache', 'sir dard', 'migraine', 'joint', 'back', 'sprain', 'muscle', 'tooth', 'dental'],
+          keywords: ['pain', 'dard', 'headache', 'sir dard', 'migraine', 'joint', 'back', 'sprain', 'muscle', 'tooth', 'dental', 'सिरदर्द', 'जोड़ों', 'कमर दर्द', 'दर्द'],
           diagnosis: 'Acute musculoskeletal pain / cephalalgia.',
           recommendedLabTests: ['CBC, ESR', 'S. Uric Acid', 'RA Factor'],
           adult: [
@@ -1561,7 +1591,7 @@
         },
         {
           label: 'Diarrhea / Gastroenteritis',
-          keywords: ['diarrhea', 'diarrhoea', 'loose motion', 'dast', 'dysentery', 'gastroenteritis', 'stool'],
+          keywords: ['diarrhea', 'diarrhoea', 'loose motion', 'dast', 'dysentery', 'gastroenteritis', 'stool', 'दस्त', 'पेचिश'],
           diagnosis: 'Acute gastroenteritis. Advise ORS hydration after every loose stool.',
           recommendedLabTests: ['R/E of Urine/Stool', 'C/S of Urine/Stool', 'Serum Electrolyte'],
           adult: [
@@ -1577,7 +1607,7 @@
         },
         {
           label: 'Nausea / Vomiting',
-          keywords: ['vomit', 'vomiting', 'nausea', 'ulti'],
+          keywords: ['vomit', 'vomiting', 'nausea', 'ulti', 'उल्टी', 'मतली'],
           diagnosis: 'Acute nausea / emesis. Advise small sips of oral fluids.',
           recommendedLabTests: ['LFT', 'Serum Bilirubin', 'SGPT', 'Serum Electrolyte'],
           adult: [
@@ -1590,7 +1620,7 @@
         },
         {
           label: 'Hypertension / High BP',
-          keywords: ['hypertension', 'htn', 'high bp', 'blood pressure', 'bp high'],
+          keywords: ['hypertension', 'htn', 'high bp', 'blood pressure', 'bp high', 'हाई बीपी', 'रक्तचाप'],
           diagnosis: 'Essential hypertension. Advise low-salt diet & regular BP monitoring.',
           recommendedLabTests: ['Total Lipid Profile', 'B. Urea, S. Creat.', 'Serum Electrolyte', 'B. Sugar (F) & (PP)'],
           adult: [
@@ -1601,7 +1631,7 @@
         },
         {
           label: 'Diabetes Management',
-          keywords: ['diabetes', 'sugar', 'dm', 'hyperglycemia', 't2dm'],
+          keywords: ['diabetes', 'sugar', 'dm', 'hyperglycemia', 't2dm', 'मधुमेह', 'शुगर'],
           diagnosis: 'Type 2 Diabetes Mellitus review. Advise diabetic diet & daily walk.',
           recommendedLabTests: ['B. Sugar (F) & (PP)', 'HbA1c', 'B. Urea, S. Creat.', 'Total Lipid Profile'],
           adult: [
@@ -1612,7 +1642,7 @@
         },
         {
           label: 'UTI / Urinary Infection',
-          keywords: ['uti', 'urine', 'burning micturition', 'urinary'],
+          keywords: ['uti', 'urine', 'burning micturition', 'urinary', 'पेशाब में जलन', 'यूरिन'],
           diagnosis: 'Uncomplicated urinary tract infection. Advise plenty of oral water intake.',
           recommendedLabTests: ['R/E of Urine/Stool', 'C/S of Urine/Stool', 'B. Urea, S. Creat.'],
           adult: [
@@ -1625,7 +1655,7 @@
         },
         {
           label: 'Skin Infection / Rash',
-          keywords: ['skin', 'rash', 'wound', 'cut', 'boil', 'fungal', 'dermatitis', 'eczema'],
+          keywords: ['skin', 'rash', 'wound', 'cut', 'boil', 'fungal', 'dermatitis', 'eczema', 'त्वचा', 'दाने', 'घाव', 'फंगल'],
           diagnosis: 'Localized skin infection / dermatitis. Keep affected area clean & dry.',
           recommendedLabTests: ['CBC, ESR', 'Total IgE levels', 'B. Sugar (R)'],
           adult: [
@@ -1639,7 +1669,7 @@
         },
         {
           label: 'General Weakness / Vitamin',
-          keywords: ['weakness', 'fatigue', 'kamzori', 'tired', 'vitamin', 'anemia', 'appetite'],
+          keywords: ['weakness', 'fatigue', 'kamzori', 'tired', 'vitamin', 'anemia', 'appetite', 'कमजोरी', 'थकान'],
           diagnosis: 'General debility / nutritional deficiency. Advise balanced protein-rich diet.',
           recommendedLabTests: ['CBC, ESR', 'T3, T4, TSH', 'B. Sugar (R)', 'B. Urea, S. Creat.'],
           adult: [
@@ -1653,19 +1683,19 @@
       ];
 
       const EXTRA_PROBLEM_LAB_RULES = [
-        { keywords: ['dengue', 'platelet', 'ns1'], tests: ['CBC, ESR', 'Dengue Test', 'Dengue NS1'] },
-        { keywords: ['typhoid', 'enteric', 'widal'], tests: ['CBC, ESR', 'MP Kit, Typhoid Kit', 'Widal Test'] },
-        { keywords: ['malaria', 'chills', 'rigors'], tests: ['CBC, ESR', 'MP Kit, Typhoid Kit', 'Malaria Antigen'] },
-        { keywords: ['jaundice', 'piliya', 'liver', 'hepatitis', 'bilirubin', 'sgpt', 'fatty liver'], tests: ['Serum Bilirubin', 'SGPT', 'LFT', 'HIV I/II, HBsAg', 'Anti HCV'] },
-        { keywords: ['chest pain', 'cardiac', 'heart', 'angina', 'mi', 'palpitation', 'troponin'], tests: ['Tropo Kit', 'Total Lipid Profile', 'Chest X-Ray', 'B. Sugar (R)'] },
-        { keywords: ['joint', 'arthritis', 'gout', 'uric', 'rheumatic', 'swelling', 'knee'], tests: ['CBC, ESR', 'S. Uric Acid', 'RA Factor', 'ASO Titer'] },
-        { keywords: ['throat', 'tonsil', 'tonsillitis', 'pharyngitis', 'rheumatic'], tests: ['CBC, ESR', 'ASO Titer'] },
-        { keywords: ['thyroid', 'tsh', 't3', 't4', 'hypothyroid', 'hyperthyroid', 'goiter'], tests: ['T3, T4, TSH', 'CBC, ESR'] },
-        { keywords: ['kidney', 'renal', 'creatinine', 'urea', 'kft', 'edema', 'swelling'], tests: ['B. Urea, S. Creat.', 'KFT', 'Serum Electrolyte', 'R/E of Urine/Stool'] },
-        { keywords: ['asthma', 'wheeze', 'wheezing', 'breath', 'eosinophil', 'ige', 'allergy'], tests: ['CBC, ESR', 'Total IgE levels', 'Chest X-Ray'] },
+        { keywords: ['dengue', 'platelet', 'ns1', 'डेंगू', 'प्लेटलेट्स'], tests: ['CBC, ESR', 'Dengue Test', 'Dengue NS1'] },
+        { keywords: ['typhoid', 'enteric', 'widal', 'टाइफाइड'], tests: ['CBC, ESR', 'MP Kit, Typhoid Kit', 'Widal Test'] },
+        { keywords: ['malaria', 'chills', 'rigors', 'मलेरिया'], tests: ['CBC, ESR', 'MP Kit, Typhoid Kit', 'Malaria Antigen'] },
+        { keywords: ['jaundice', 'piliya', 'liver', 'hepatitis', 'bilirubin', 'sgpt', 'fatty liver', 'पीलिया', 'लिवर'], tests: ['Serum Bilirubin', 'SGPT', 'LFT', 'HIV I/II, HBsAg', 'Anti HCV'] },
+        { keywords: ['chest pain', 'cardiac', 'heart', 'angina', 'mi', 'palpitation', 'troponin', 'सीने में दर्द'], tests: ['Tropo Kit', 'Total Lipid Profile', 'Chest X-Ray', 'B. Sugar (R)'] },
+        { keywords: ['joint', 'arthritis', 'gout', 'uric', 'rheumatic', 'swelling', 'knee', 'जोड़ों', 'यूरिक', 'सूजन'], tests: ['CBC, ESR', 'S. Uric Acid', 'RA Factor', 'ASO Titer'] },
+        { keywords: ['throat', 'tonsil', 'tonsillitis', 'pharyngitis', 'rheumatic', 'गले', 'टॉन्सिल'], tests: ['CBC, ESR', 'ASO Titer'] },
+        { keywords: ['thyroid', 'tsh', 't3', 't4', 'hypothyroid', 'hyperthyroid', 'goiter', 'थायराइड'], tests: ['T3, T4, TSH', 'CBC, ESR'] },
+        { keywords: ['kidney', 'renal', 'creatinine', 'urea', 'kft', 'edema', 'swelling', 'किडनी', 'सूजन'], tests: ['B. Urea, S. Creat.', 'KFT', 'Serum Electrolyte', 'R/E of Urine/Stool'] },
+        { keywords: ['asthma', 'wheeze', 'wheezing', 'breath', 'eosinophil', 'ige', 'allergy', 'सांस', 'एलर्जी'], tests: ['CBC, ESR', 'Total IgE levels', 'Chest X-Ray'] },
         { keywords: ['bleeding', 'clotting', 'surgery', 'pre-op', 'preop', 'bt', 'ct', 'epistaxis'], tests: ['CBC, ESR', 'BT, CT', 'ABO RH Typing (H/W)', 'HIV I/II, HBsAg', 'Anti HCV'] },
-        { keywords: ['pregnancy', 'pregnant', 'anc', 'antenatal', 'husband', 'wife'], tests: ['CBC, ESR', 'ABO RH Typing (H/W)', 'RPR (H/W)', 'HIV I/II, HBsAg', 'Anti HCV', 'B. Sugar (R)', 'T3, T4, TSH', 'R/E of Urine/Stool'] },
-        { keywords: ['cholesterol', 'lipid', 'triglyceride', 'obesity'], tests: ['Total Lipid Profile', 'B. Sugar (F) & (PP)', 'T3, T4, TSH'] }
+        { keywords: ['pregnancy', 'pregnant', 'anc', 'antenatal', 'husband', 'wife', 'गर्भावस्था'], tests: ['CBC, ESR', 'ABO RH Typing (H/W)', 'RPR (H/W)', 'HIV I/II, HBsAg', 'Anti HCV', 'B. Sugar (R)', 'T3, T4, TSH', 'R/E of Urine/Stool'] },
+        { keywords: ['cholesterol', 'lipid', 'triglyceride', 'obesity', 'कोलेस्ट्रॉल'], tests: ['Total Lipid Profile', 'B. Sugar (F) & (PP)', 'T3, T4, TSH'] }
       ];
 
       const STORAGE_SAVED_MEDS = 'medirx_pro_saved_meds_v1';
@@ -1849,6 +1879,8 @@
       let pendingClinicSignature = '';
       let pendingClinicStamp = '';
       let opdRegisterRange = 'TODAY';
+      let hindiConversionSnapshot = null;
+      let previewHindiOverride = false;
 
       // Helpers
       function uid() {
@@ -2116,15 +2148,28 @@
         else if (/\bsos\b/.test(d)) freqHi = 'जरूरत पड़ने पर';
         else if (/\bstat\b/.test(d)) freqHi = 'तुरंत (1 खुराक)';
 
-        let timingHi = '';
-        if (/empty\s*stomach/.test(t)) timingHi = 'खाली पेट (नाश्ते से पहले)';
-        else if (/after\s*(food|meal)/.test(t)) timingHi = 'खाना खाने के बाद';
-        else if (/before\s*(food|meal)/.test(t)) timingHi = 'खाना खाने से पहले';
-        else if (/bedtime/.test(t)) timingHi = 'सोने से पहले';
-        else if (/warm\s*water/.test(t)) timingHi = 'गुनगुने पानी के साथ';
-        else if (/apply\s*locally|topical/.test(t)) timingHi = 'प्रभावित जगह पर लगाएं';
+        const qtyMatch = d.match(/\b(2\s*tsf|1\s*tsf|5\s*ml|10\s*ml)\b/i);
+        if (qtyMatch && freqHi) {
+          const qtyHi = qtyMatch[1]
+            .toLowerCase()
+            .replace(/\s*tsf/, ' चम्मच')
+            .replace(/\s*ml/, ' मिली');
+          freqHi = `${qtyHi} ${freqHi}`;
+        }
 
-        if (freqHi && timingHi) return `${freqHi} (${timingHi})`;
+        let timingHi = '';
+        if (/empty\s*stomach|खाली\s*पेट/.test(t)) timingHi = 'खाली पेट (नाश्ते से पहले)';
+        else if (/after\s*(food|meal)|खाना\s*खाने\s*के\s*बाद|खाने\s*के\s*बाद/.test(t)) timingHi = 'खाना खाने के बाद';
+        else if (/before\s*(food|meal)|खाना\s*खाने\s*से\s*पहले|खाने\s*से\s*पहले/.test(t)) timingHi = 'खाना खाने से पहले';
+        else if (/bedtime|सोने\s*से\s*पहले/.test(t)) timingHi = 'रात को सोने से पहले';
+        else if (/warm\s*water|गुनगुने\s*पानी/.test(t)) timingHi = 'गुनगुने पानी के साथ';
+        else if (/apply\s*locally|topical|प्रभावित\s*जगह/.test(t)) timingHi = 'प्रभावित जगह पर लगाएं';
+
+        if (freqHi && timingHi) {
+          if (timingHi.includes('सोने से पहले') && freqHi === 'रात को') return timingHi;
+          if (timingHi.includes('खाली पेट') && freqHi.startsWith('सुबह')) return `सुबह ${timingHi}`;
+          return `${freqHi} (${timingHi})`;
+        }
         return freqHi || timingHi || '';
       }
 
@@ -2136,6 +2181,268 @@
           english,
           hindi: custom || autoHi
         };
+      }
+
+      const HINDI_PROBLEM_TRANSLATIONS = [
+        ['Upper respiratory tract infection (URTI) with cough & throat irritation', 'ऊपरी श्वसन तंत्र का संक्रमण (खांसी व गले में खराश)'],
+        ['Avoid spicy/oily food, tea/coffee on empty stomach, and late-night heavy meals', 'मसालेदार व तला-भुना खाना, खाली पेट चाय/कॉफी और देर रात भारी भोजन न करें'],
+        ['Thrombocytopenia / Dengue fever suspect. Strict hydration & daily platelet monitoring; avoid NSAIDs', 'प्लेटलेट्स कम / डेंगू संदेह। खूब पानी पिएं, रोज प्लेटलेट्स जांच कराएं और दर्द की दवा (NSAIDs) न लें'],
+        ['Acute viral pyrexia with generalized body ache', 'तेज वायरल बुखार व पूरे शरीर में बदन दर्द'],
+        ['Upper respiratory tract infection (URTI)', 'गले व श्वसन तंत्र का संक्रमण (URTI)'],
+        ['Superficial dermatophytosis (Tinea / fungal skin infection)', 'दाद / फंगल त्वचा संक्रमण'],
+        ['Keep area dry & avoid tight synthetic clothing', 'प्रभावित हिस्से को सूखा रखें व तंग कपड़े न पहनें'],
+        ['Maintain strict hand hygiene; avoid rubbing eye', 'हाथ साफ रखें और आंख को न मलें'],
+        ['Hyperglycemia / Diabetes Mellitus indicated on blood glucose / HbA1c report', 'रिपोर्ट के अनुसार ब्लड शुगर (मधुमेह) बढ़ा हुआ है'],
+        ['Hepatic dysfunction / fatty liver / hyperbilirubinemia. Avoid alcohol & oily food', 'लिवर की समस्या / फैटी लिवर / पीलिया। शराब व तला-भुना भोजन न लें'],
+        ['Urinary tract infection (pus cells / bacteria in urine). Advise liberal fluid intake', 'पेशाब नली में संक्रमण (UTI)। खूब पानी पिएं'],
+        ['Dyslipidemia / elevated serum cholesterol & triglycerides. Advise low-salt/low-fat diet & exercise', 'कोलेस्ट्रॉल व ट्राइग्लिसराइड बढ़ा हुआ है। कम चिकनाई वाला भोजन व व्यायाम करें'],
+        ['Dyslipidemia / elevated serum cholesterol & triglycerides', 'कोलेस्ट्रॉल व ट्राइग्लिसराइड बढ़ा हुआ है'],
+        ['Acute pharyngotonsillitis', 'गले व टॉन्सिल की सूजन'],
+        ['Aphthous stomatitis / oral mucosal ulceration', 'मुंह के छाले'],
+        ['Localized bacterial skin / soft tissue infection', 'त्वचा व घाव का बैक्टीरियल संक्रमण'],
+        ['Allergic dermatitis / eczematous skin eruption', 'एलर्जिक त्वचा संक्रमण / एक्जिमा'],
+        ['Acute infective conjunctivitis / ocular irritation', 'आंख आना / आंख में संक्रमण'],
+        ['Superficial thermal burn / blister', 'जलने का घाव / फफोला'],
+        ['Herpes zoster / viral vesicular eruption', 'हर्पीज / वायरल त्वचा संक्रमण'],
+        ['Acid peptic disease / acute gastritis', 'एसिडिटी व गैस की समस्या'],
+        ['Acute acid peptic gastritis', 'एसिडिटी व पेट की सूजन (गैस्ट्राइटिस)'],
+        ['Allergic rhinitis / hypersensitivity reaction', 'एलर्जी / छींक व नाक बहना'],
+        ['Acute musculoskeletal pain / cephalalgia', 'मांसपेशियों / जोड़ों का दर्द व सिरदर्द'],
+        ['Uncomplicated urinary tract infection', 'पेशाब नली का संक्रमण (UTI)'],
+        ['Localized skin infection / dermatitis', 'त्वचा का संक्रमण / एलर्जी'],
+        ['General debility / nutritional deficiency', 'शारीरिक कमजोरी व पोषण की कमी'],
+        ['Type 2 Diabetes Mellitus review', 'डायबिटीज (शुगर) जांच'],
+        ['Acute viral pyrexia', 'तेज वायरल बुखार'],
+        ['Acute gastroenteritis', 'पेट का संक्रमण / दस्त'],
+        ['Acute nausea / emesis', 'मतली व उल्टी की समस्या'],
+        ['Essential hypertension', 'उच्च रक्तचाप (हाई बीपी)'],
+        ['Iron deficiency / nutritional anemia', 'खून की कमी (आयरन की कमी / एनीमिया)'],
+        ['Leukocytosis / acute bacterial infection', 'बैक्टीरियल संक्रमण (WBC बढ़ा हुआ)'],
+        ['Enteric fever (Widal / Typhi IgM positive)', 'टाइफाइड बुखार'],
+        ['Malaria parasite positive', 'मलेरिया संक्रमण'],
+        ['Hypothyroidism (elevated TSH)', 'थायराइड (TSH बढ़ा हुआ)'],
+        ['Vitamin D3 / B12 deficiency', 'विटामिन D3 / B12 की कमी'],
+        ['Advise ORS hydration after every loose stool', 'हर दस्त के बाद ORS घोल पिएं'],
+        ['Advise warm saline gargles 3 times daily', 'दिन में 3 बार गुनगुने नमक के पानी से गरारे करें'],
+        ['Advise plenty of oral fluids', 'पर्याप्त मात्रा में पानी व तरल पदार्थ लें'],
+        ['Advise plenty of oral water intake', 'दिन भर खूब पानी पिएं'],
+        ['Advise adequate hydration & rest', 'पर्याप्त पानी पिएं और पूरा आराम करें'],
+        ['Advise low-salt diet & regular BP monitoring', 'कम नमक वाला भोजन लें और नियमित बीपी जांच कराएं'],
+        ['Advise diabetic diet & daily walk', 'कम चीनी वाला संतुलित आहार लें और रोज टहलें'],
+        ['Advise balanced protein-rich diet', 'संतुलित व प्रोटीन युक्त पौष्टिक आहार लें'],
+        ['Advise small sips of oral fluids', 'थोड़ा-थोड़ा करके पानी व तरल पदार्थ पिएं'],
+        ['Advise soft diet & plenty of fluids', 'हल्का व सुपाच्य भोजन और खूब तरल पदार्थ लें'],
+        ['Advise morning empty-stomach dosing', 'सुबह खाली पेट दवा लें'],
+        ['Advise reduced purine intake & adequate hydration', 'प्रोटीन/दालें सीमित रखें और खूब पानी पिएं'],
+        ['Advise low-fat diet & exercise', 'कम चिकनाई वाला भोजन लें और रोज व्यायाम करें'],
+        ['Clean daily with antiseptic dressing', 'रोज एंटीसेप्टिक से साफ कर पट्टी कराएं'],
+        ['Keep affected area clean & dry', 'प्रभावित हिस्से को साफ व सूखा रखें'],
+        ['Avoid harsh soaps & allergens', 'तेज साबुन व एलर्जी वाली चीजों से बचें'],
+        ['Avoid spicy & hot foods', 'मसालेदार व बहुत गर्म भोजन न खाएं'],
+        ['Avoid spicy & oily food', 'मसालेदार व तला-भुना खाना न खाएं'],
+        ['Complete full anti-malarial course', 'मलेरिया की पूरी दवा का कोर्स पूरा करें'],
+        ['sponge bath if temp >102°F', 'बुखार 102°F से ज्यादा हो तो ठंडे पानी की पट्टी करें'],
+        ['and complete rest', 'और पूरा आराम करें'],
+        ['steam inhalation', 'भाप लें'],
+        ['and warm fluids', 'और गुनगुने तरल पदार्थ लें'],
+        ['complete rest', 'पूरा आराम करें'],
+        ['High-grade Fever', 'तेज बुखार'],
+        ['Body Ache & Weakness', 'बदन दर्द व कमजोरी'],
+        ['Acidity / Epigastric Burning', 'एसिडिटी / सीने व पेट में जलन'],
+        ['Nausea & Bloating', 'मतली व पेट फूलना'],
+        ['Sore Throat & Coryza', 'गले में खराश व जुकाम'],
+        ['Dry / Productive Cough', 'सूखी / बलगम वाली खांसी'],
+        ['Dry Cough', 'सूखी खांसी'],
+        ['Productive Cough', 'बलगम वाली खांसी'],
+        ['Cold / Sore Throat', 'जुकाम / गले में खराश'],
+        ['Cold / Runny Nose', 'जुकाम / नाक बहना'],
+        ['Acidity / Gas', 'एसिडिटी / गैस'],
+        ['Allergy / Itching', 'एलर्जी / खुजली'],
+        ['Joint / Back Pain', 'जोड़ों / कमर दर्द'],
+        ['Back / Joint Pain', 'कमर / जोड़ों का दर्द'],
+        ['Abdominal Pain', 'पेट दर्द'],
+        ['Stomach Pain', 'पेट दर्द'],
+        ['Loose Motion', 'दस्त'],
+        ['Burning Urine', 'पेशाब में जलन'],
+        ['Body Ache', 'बदन दर्द'],
+        ['High BP', 'हाई बीपी (उच्च रक्तचाप)'],
+        ['Chest Pain', 'सीने में दर्द'],
+        ['Shortness of Breath', 'सांस फूलना'],
+        ['Breathlessness', 'सांस फूलना'],
+        ['Dizziness', 'चक्कर आना'],
+        ['Vertigo', 'चक्कर आना'],
+        ['Skin Rash', 'त्वचा पर दाने'],
+        ['Sore Throat', 'गले में खराश'],
+        ['Loss of Appetite', 'भूख न लगना'],
+        ['Ringworm / Fungal Rash', 'दाद / फंगल संक्रमण'],
+        ['Skin Allergy / Eczema', 'त्वचा एलर्जी / खुजली'],
+        ['Wound / Boil / Pus', 'घाव / फोड़ा / मवाद'],
+        ['Red Eye / Conjunctivitis', 'आंख आना / आंख लाल होना'],
+        ['Throat / Tonsil Infection', 'गले / टॉन्सिल में संक्रमण'],
+        ['Mouth Ulcer / Chhale', 'मुंह के छाले'],
+        ['Acne / Pimples', 'मुंहासे / दाने'],
+        ['Burn / Blister', 'जलने का घाव / फफोला'],
+        ['Herpes / Shingles', 'हर्पीज / त्वचा संक्रमण'],
+        ['Low Hemoglobin / Anemia', 'खून की कमी (एनीमिया)'],
+        ['Elevated WBC / Bacterial Infection', 'संक्रमण (WBC बढ़ा हुआ)'],
+        ['Low Platelets / Dengue Suspect', 'प्लेटलेट्स कम / डेंगू संदेह'],
+        ['Enteric Fever (Typhoid Positive)', 'टाइफाइड बुखार'],
+        ['Malaria Positive', 'मलेरिया पॉजिटिव'],
+        ['Elevated Blood Sugar / Diabetes', 'बढ़ी हुई शुगर (मधुमेह)'],
+        ['Elevated TSH (Hypothyroidism)', 'थायराइड (TSH बढ़ा हुआ)'],
+        ['Elevated Liver Enzymes / Bilirubin', 'लिवर में सूजन / पीलिया'],
+        ['Urinary Tract Infection (UTI)', 'पेशाब में संक्रमण (UTI)'],
+        ['Dyslipidemia / High Cholesterol', 'कोलेस्ट्रॉल बढ़ा हुआ'],
+        ['Elevated Uric Acid (Hyperuricemia)', 'यूरिक एसिड बढ़ा हुआ'],
+        ['Vitamin D / B12 Deficiency', 'विटामिन D / B12 की कमी'],
+        ['Headache', 'सिरदर्द'],
+        ['Weakness', 'कमजोरी'],
+        ['Vomiting', 'उल्टी'],
+        ['Constipation', 'कब्ज'],
+        ['Swelling', 'सूजन'],
+        ['Itching', 'खुजली'],
+        ['Insomnia', 'नींद न आना'],
+        ['Fever', 'बुखार'],
+        ['Cough', 'खांसी'],
+        ['Nausea', 'मतली'],
+        ['Pain', 'दर्द']
+      ].sort((a, b) => b[0].length - a[0].length);
+
+      function escapeRegExp(str) {
+        return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function translateProblemTextToHindi(raw) {
+        const text = String(raw || '');
+        if (!text.trim()) return text;
+        const lines = text.split('\n');
+        const translatedLines = lines.map((line) => {
+          let out = line;
+          for (const [en, hi] of HINDI_PROBLEM_TRANSLATIONS) {
+            const escaped = escapeRegExp(en);
+            const isSingleWord = /^[A-Za-z]+$/.test(en);
+            const re = new RegExp(isSingleWord ? `\\b${escaped}\\b` : escaped, 'gi');
+            out = out.replace(re, hi);
+          }
+          return out;
+        });
+        return translatedLines.join('\n');
+      }
+
+      function translateDurationToHindi(raw) {
+        let s = String(raw || '').trim();
+        if (!s) return s;
+        if (/^from\s+disease\s+photo$/i.test(s)) return 'फोटो से पहचाना गया';
+        if (/^visible\s+on\s+photo$/i.test(s)) return 'फोटो में दिख रहा है';
+        s = s
+          .replace(/\byesterday\b/gi, 'कल से')
+          .replace(/\btoday\b/gi, 'आज से')
+          .replace(/\bdays?\b/gi, 'दिन')
+          .replace(/\bweeks?\b/gi, 'सप्ताह')
+          .replace(/\bmonths?\b/gi, 'महीने')
+          .replace(/\bhours?\b/gi, 'घंटे')
+          .replace(/\byears?\b/gi, 'साल')
+          .replace(/\bsince\b/gi, 'से');
+        return s;
+      }
+
+      function translateMedicineTimingToHindi(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return s;
+        const lower = s.toLowerCase();
+        if (/empty\s*stomach/.test(lower)) return 'खाली पेट (नाश्ते से पहले)';
+        if (/after\s*(food|meal)/.test(lower)) return 'खाना खाने के बाद';
+        if (/before\s*(food|meal)/.test(lower)) return 'खाना खाने से पहले';
+        if (/bedtime/.test(lower)) return 'रात को सोने से पहले';
+        if (/warm\s*water/.test(lower)) return 'गुनगुने पानी के साथ';
+        if (/apply\s*locally|topical/.test(lower)) return 'प्रभावित जगह पर लगाएं';
+        return s;
+      }
+
+      function translateMedicineDurationToHindi(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return s;
+        if (/^continue$/i.test(s)) return 'जारी रखें';
+        return s
+          .replace(/\bdays?\b/gi, 'दिन')
+          .replace(/\bweeks?\b/gi, 'सप्ताह')
+          .replace(/\bmonths?\b/gi, 'महीना');
+      }
+
+      function syncHindiRevertButton() {
+        const btn = document.getElementById('btn-revert-hindi');
+        if (!btn) return;
+        btn.classList.toggle('hidden', !hindiConversionSnapshot);
+      }
+
+      function convertProblemAndTimingToHindi() {
+        const diagEl = document.getElementById('rx-diagnosis');
+        if (!hindiConversionSnapshot) {
+          hindiConversionSnapshot = {
+            complaints: complaintRows.map((c) => ({ ...c })),
+            diagnosis: diagEl ? diagEl.value : '',
+            medicines: medicineRows.map((m) => ({ ...m }))
+          };
+        }
+
+        let updatedFields = 0;
+        complaintRows = complaintRows.map((c) => {
+          const nextText = translateProblemTextToHindi(c.text);
+          const nextDur = translateDurationToHindi(c.duration);
+          if (nextText !== c.text || nextDur !== c.duration) updatedFields++;
+          return { ...c, text: nextText, duration: nextDur };
+        });
+
+        if (diagEl && diagEl.value.trim()) {
+          const nextDiag = translateProblemTextToHindi(diagEl.value);
+          if (nextDiag !== diagEl.value) {
+            diagEl.value = nextDiag;
+            updatedFields++;
+          }
+        }
+
+        medicineRows = medicineRows.map((m) => {
+          const nextTiming = translateMedicineTimingToHindi(m.timing);
+          const nextDur = translateMedicineDurationToHindi(m.duration);
+          const autoHi = translateDoseTimingToHindi(m.dose, m.timing);
+          const existingHi = String(m.hindiInstruction || '').trim();
+          const hasDevanagari = /[\u0900-\u097F]/.test(existingHi);
+          const nextHi = hasDevanagari ? existingHi : (autoHi || nextTiming || existingHi);
+          if (nextTiming !== m.timing || nextDur !== m.duration || nextHi !== existingHi) {
+            updatedFields++;
+          }
+          return {
+            ...m,
+            timing: nextTiming,
+            duration: nextDur,
+            hindiInstruction: nextHi
+          };
+        });
+
+        renderComplaints();
+        renderMedicines();
+        syncHindiRevertButton();
+
+        if (updatedFields > 0) {
+          showToast('मरीज की समस्या और दवाई खाने का समय हिंदी में बदल दिया गया है', 'teal');
+        } else {
+          showToast('समस्या व दवाई का समय पहले से हिंदी में है (या पहले कोई समस्या/दवाई चुनें)', 'amber');
+        }
+      }
+
+      function revertRxFromHindiSnapshot() {
+        if (!hindiConversionSnapshot) return;
+        complaintRows = (hindiConversionSnapshot.complaints || []).map((c) => ({ ...c }));
+        if (!complaintRows.length) complaintRows = [createEmptyComplaint()];
+        const diagEl = document.getElementById('rx-diagnosis');
+        if (diagEl) diagEl.value = hindiConversionSnapshot.diagnosis || '';
+        medicineRows = (hindiConversionSnapshot.medicines || []).map((m) => ({ ...m }));
+        if (!medicineRows.length) medicineRows = [createEmptyMed()];
+        hindiConversionSnapshot = null;
+        renderComplaints();
+        renderMedicines();
+        syncHindiRevertButton();
+        showToast('Restored original English problems & medicine timing');
       }
 
       function generateRxQrSvg(rec) {
@@ -3234,6 +3541,8 @@
         }
 
         const parsedDiag = parseComplaintsAndNotes(rec.diagnosis || '');
+        hindiConversionSnapshot = null;
+        syncHindiRevertButton();
         complaintRows = parsedDiag.complaints;
         renderComplaints();
         document.getElementById('rx-diagnosis').value = parsedDiag.notes;
@@ -3769,13 +4078,13 @@
                    <div class="text-xs font-bold text-amber-900">Pre-Printed Letterhead Mode · Top Blank Margin: ${marginIn.toFixed(1)} in</div>
                    <div class="text-[11px] text-amber-700 mt-0.5">Clean ${marginIn.toFixed(1)}" blank space reserved at top for your pre-printed clinic pad (${isA5 ? 'A5' : 'A4'})</div>
                  </div>`)
-          : `<div class="flex justify-between items-start gap-6 pb-3.5 border-b-[3px] border-tealx-600">
+          : `<div class="flex ${isForPrint ? 'justify-between items-start gap-6' : 'flex-col sm:flex-row sm:justify-between items-start gap-2 sm:gap-6'} pb-3.5 border-b-[3px] border-tealx-600">
               <div>
                 <h1 class="font-serif ${isA5 ? 'text-xl' : 'text-2xl'} font-bold text-tealx-700">${esc(clinic.clinicName)}</h1>
                 ${clinic.address ? `<p class="${isA5 ? 'text-[11px]' : 'text-xs'} text-slate-600 mt-1">${esc(clinic.address)}</p>` : ''}
                 ${clinic.contactNumber ? `<p class="${isA5 ? 'text-[11px]' : 'text-xs'} text-slate-600">Contact: ${esc(clinic.contactNumber)}</p>` : ''}
               </div>
-              <div class="text-right shrink-0">
+              <div class="${isForPrint ? 'text-right shrink-0' : 'sm:text-right sm:shrink-0'}">
                 <div class="${isA5 ? 'text-sm' : 'text-base'} font-bold text-slate-900">${esc(clinic.doctorName)}</div>
                 ${clinic.qualification ? `<div class="${isA5 ? 'text-[11px]' : 'text-xs'} font-semibold text-tealx-700">${esc(clinic.qualification)}</div>` : ''}
                 ${clinic.registrationNo ? `<div class="text-[10.5px] font-mono text-slate-500 mt-0.5">${esc(clinic.registrationNo)}</div>` : ''}
@@ -3795,13 +4104,13 @@
           <div class="text-slate-900 ${isA5 ? 'text-[11px]' : ''}">
             ${headerHtml}
 
-            <div class="${isA5 ? 'mt-3 px-3 py-1.5' : 'mt-4 px-4 py-2'} flex justify-between items-center bg-tealx-50/70 border border-tealx-200 rounded-lg ${bodyTextCls}">
+            <div class="${isA5 ? 'mt-3 px-3 py-1.5' : 'mt-4 px-3 sm:px-4 py-2'} flex flex-wrap justify-between items-center gap-x-4 gap-y-1 bg-tealx-50/70 border border-tealx-200 rounded-lg ${bodyTextCls}">
               <div><span class="uppercase tracking-wider text-slate-500 font-semibold">Prescription ID: </span><span class="font-mono font-bold text-tealx-900 ${isA5 ? 'text-xs' : 'text-sm'}">${esc(rec.rxId)}</span></div>
-              <div><span class="uppercase tracking-wider text-slate-500 font-semibold">Date: </span><span class="font-bold text-slate-900">${esc(formatDate(rec.dateIso))}</span></div>
+              <div><span class="uppercase tracking-wider text-slate-500 font-semibold">Date: </span><span class="font-bold text-slate-900 whitespace-nowrap">${esc(formatDate(rec.dateIso))}</span></div>
             </div>
 
-            <div class="${isA5 ? 'mt-3 gap-2.5' : 'mt-4 gap-4'} grid grid-cols-3 ${bodyTextCls}">
-              <div>
+            <div class="${isA5 ? 'mt-3 gap-2.5' : 'mt-4 gap-3 sm:gap-4'} grid ${isForPrint ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3'} ${bodyTextCls}">
+              <div class="${isForPrint ? '' : 'col-span-2 sm:col-span-1'}">
                 <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Patient Name</div>
                 <div class="${isA5 ? 'text-xs' : 'text-sm'} font-bold text-slate-900 mt-0.5">${esc(rec.patientName)}</div>
               </div>
@@ -3814,7 +4123,7 @@
                 <div class="${isA5 ? 'text-xs' : 'text-sm'} font-semibold text-slate-900 mt-0.5">${esc(rec.phone || '—')}</div>
               </div>
               ${rec.address ? `
-                <div class="col-span-3">
+                <div class="${isForPrint ? 'col-span-3' : 'col-span-2 sm:col-span-3'}">
                   <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Address</div>
                   <div class="${bodyTextCls} font-medium text-slate-800 mt-0.5">${esc(rec.address)}</div>
                 </div>` : ''}
@@ -3826,14 +4135,14 @@
                 ${rec.pregnantLactating ? `<span class="font-bold text-pink-800">⚠️ Pregnant / Lactating</span>` : ''}
               </div>` : ''}
 
-            <div class="${isA5 ? 'mt-3 gap-1.5' : 'mt-4 gap-2.5'} grid grid-cols-4">
+            <div class="${isA5 ? 'mt-3 gap-1.5' : 'mt-4 gap-2 sm:gap-2.5'} grid ${isForPrint ? 'grid-cols-4' : 'grid-cols-2 sm:grid-cols-4'}">
               ${[
                 ['BP', rec.bp || '—'],
                 ['Weight', rec.weight || '—'],
                 ['Pulse', rec.pulse || '—'],
                 ['SpO2', rec.spo2 || '—']
               ].map(([k, v]) => `
-                <div class="border border-slate-200 rounded-lg ${isA5 ? 'px-2 py-1.5' : 'px-3 py-2'} bg-slate-50/60">
+                <div class="border border-slate-200 rounded-lg ${isA5 ? 'px-2 py-1.5' : 'px-2.5 sm:px-3 py-1.5 sm:py-2'} bg-slate-50/60">
                   <div class="text-[9px] uppercase tracking-wider font-bold text-slate-500">${k}</div>
                   <div class="font-mono ${bodyTextCls} font-bold text-slate-900 mt-0.5">${esc(v)}</div>
                 </div>
@@ -3841,39 +4150,41 @@
             </div>
 
             ${rec.diagnosis ? `
-              <div class="${isA5 ? 'mt-3 px-3 py-2' : 'mt-4 px-4 py-2.5'} border-l-[3px] border-tealx-600 bg-slate-50 rounded-r-lg">
+              <div class="${isA5 ? 'mt-3 px-3 py-2' : 'mt-4 px-3 sm:px-4 py-2.5'} border-l-[3px] border-tealx-600 bg-slate-50 rounded-r-lg">
                 <div class="text-[10px] uppercase tracking-wider font-bold text-tealx-700">Diagnosis / Chief Complaints</div>
                 <div class="${bodyTextCls} text-slate-800 mt-1 whitespace-pre-line">${esc(rec.diagnosis)}</div>
               </div>` : ''}
 
             ${(rec.labTests && rec.labTests.length) ? `
-              <div class="${isA5 ? 'mt-3 px-3 py-2' : 'mt-4 px-4 py-2.5'} border border-sky-200 border-l-[3px] border-l-sky-600 bg-sky-50/70 rounded-lg">
+              <div class="${isA5 ? 'mt-3 px-3 py-2' : 'mt-4 px-3 sm:px-4 py-2.5'} border border-sky-200 border-l-[3px] border-l-sky-600 bg-sky-50/70 rounded-lg">
                 <div class="text-[10px] uppercase tracking-wider font-bold text-sky-800 mb-1.5">Advised Investigations / Lab Tests</div>
                 <div class="flex flex-wrap gap-1.5">
                   ${rec.labTests.map((t) => `<span class="inline-block text-[10.5px] font-semibold bg-sky-100 text-sky-900 border border-sky-200 px-2 py-0.5 rounded-md">${esc(t)}</span>`).join('')}
                 </div>
               </div>` : ''}
 
-            <div class="${isA5 ? 'mt-4' : 'mt-6'} flex items-baseline gap-2">
+            <div class="${isA5 ? 'mt-4' : 'mt-5 sm:mt-6'} flex items-baseline gap-2">
               <span class="font-serif ${isA5 ? 'text-2xl' : 'text-3xl'} font-bold text-tealx-700 leading-none">℞</span>
               <span class="text-[11px] uppercase tracking-widest font-bold text-slate-500">Prescribed Medicines (English + Hindi)</span>
             </div>
 
-            <table class="w-full mt-2 border-collapse ${bodyTextCls}">
-              <thead>
-                <tr class="bg-tealx-700 text-white">
-                  <th class="${cellPad} text-left font-bold uppercase tracking-wider">#</th>
-                  <th class="${cellPad} text-left font-bold uppercase tracking-wider">Medicine &amp; Hindi Instructions</th>
-                  <th class="${cellPad} text-left font-bold uppercase tracking-wider">Dose / Freq</th>
-                  <th class="${cellPad} text-left font-bold uppercase tracking-wider">Timing</th>
-                  <th class="${cellPad} text-right font-bold uppercase tracking-wider">Duration</th>
-                </tr>
-              </thead>
-              <tbody>${medsHtml}</tbody>
-            </table>
+            <div class="${isForPrint ? '' : 'overflow-x-auto'}">
+              <table class="w-full mt-2 border-collapse ${bodyTextCls}">
+                <thead>
+                  <tr class="bg-tealx-700 text-white">
+                    <th class="${cellPad} text-left font-bold uppercase tracking-wider">#</th>
+                    <th class="${cellPad} text-left font-bold uppercase tracking-wider">Medicine &amp; Hindi Instructions</th>
+                    <th class="${cellPad} text-left font-bold uppercase tracking-wider">Dose / Freq</th>
+                    <th class="${cellPad} text-left font-bold uppercase tracking-wider">Timing</th>
+                    <th class="${cellPad} text-right font-bold uppercase tracking-wider">Duration</th>
+                  </tr>
+                </thead>
+                <tbody>${medsHtml}</tbody>
+              </table>
+            </div>
 
             ${rec.followUpDateIso ? `
-              <div class="${isA5 ? 'mt-3 px-3 py-1.5' : 'mt-4 px-4 py-2'} flex items-center justify-between rounded-lg bg-tealx-50 border border-tealx-200 border-l-4 border-l-tealx-600 ${bodyTextCls}">
+              <div class="${isA5 ? 'mt-3 px-3 py-1.5' : 'mt-4 px-3 sm:px-4 py-2'} flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tealx-50 border border-tealx-200 border-l-4 border-l-tealx-600 ${bodyTextCls}">
                 <span class="font-bold uppercase tracking-wider text-tealx-800">Next Visit / Follow-up Date</span>
                 <span class="font-bold text-slate-900 ${isA5 ? 'text-xs' : 'text-sm'}">${esc(formatDate(rec.followUpDateIso))}</span>
               </div>` : ''}
@@ -3885,7 +4196,7 @@
                        <div class="text-xs font-bold text-slate-600">Footer Hidden on Print</div>
                        <div class="text-[11px] text-slate-400">QR code, disclaimer &amp; signature block will be omitted on printed paper</div>
                      </div>`)
-              : `<div class="${isA5 ? 'mt-8 pt-4' : 'mt-12 pt-5'} border-t border-slate-200 flex justify-between items-end gap-4">
+              : `<div class="${isA5 ? 'mt-8 pt-4' : 'mt-10 sm:mt-12 pt-5'} border-t border-slate-200 flex ${isForPrint ? 'justify-between items-end' : 'flex-col sm:flex-row sm:justify-between sm:items-end'} gap-4">
                   <div class="flex items-center gap-3 max-w-sm">
                     <div class="w-16 h-16 shrink-0 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full">
                       ${qrSvgHtml}
@@ -3896,9 +4207,9 @@
                       <div>Scan QR for Rx ID, Date &amp; Clinic Contact.</div>
                     </div>
                   </div>
-                  <div class="text-right min-w-[190px]">
+                  <div class="${isForPrint ? 'text-right min-w-[190px]' : 'sm:text-right sm:min-w-[190px]'}">
                     ${(sigImgHtml || stampImgHtml) ? `
-                      <div class="flex items-end justify-end gap-2 mb-1 min-h-[42px]">
+                      <div class="flex items-end ${isForPrint ? 'justify-end' : 'sm:justify-end'} gap-2 mb-1 min-h-[42px]">
                         ${stampImgHtml}
                         ${sigImgHtml}
                       </div>` : ''}
@@ -3911,14 +4222,66 @@
         `;
       }
 
+      function buildHindiTranslatedRecord(rec) {
+        if (!rec) return rec;
+        const parsedDiag = parseComplaintsAndNotes(rec.diagnosis || '');
+        const translatedComplaints = parsedDiag.complaints
+          .filter((c) => (c.text || '').trim())
+          .map((c) => ({
+            ...c,
+            text: translateProblemTextToHindi(c.text),
+            duration: translateDurationToHindi(c.duration)
+          }));
+        const translatedNotes = translateProblemTextToHindi(parsedDiag.notes || '');
+        const combinedDiagnosis = translatedComplaints.length || translatedNotes
+          ? formatComplaintsAndNotes(translatedComplaints, translatedNotes)
+          : translateProblemTextToHindi(rec.diagnosis || '');
+
+        const translatedMeds = (rec.medicines || []).map((m) => {
+          const nextTiming = translateMedicineTimingToHindi(m.timing);
+          const nextDur = translateMedicineDurationToHindi(m.duration);
+          const autoHi = translateDoseTimingToHindi(m.dose, m.timing);
+          const existingHi = String(m.hindiInstruction || '').trim();
+          const hasDevanagari = /[\u0900-\u097F]/.test(existingHi);
+          return {
+            ...m,
+            timing: nextTiming,
+            duration: nextDur,
+            hindiInstruction: hasDevanagari ? existingHi : (autoHi || nextTiming || existingHi)
+          };
+        });
+
+        return {
+          ...rec,
+          diagnosis: combinedDiagnosis,
+          medicines: translatedMeds
+        };
+      }
+
+      function getPreviewEffectiveRecord() {
+        if (!currentPreviewRecord) return null;
+        return previewHindiOverride ? buildHindiTranslatedRecord(currentPreviewRecord) : currentPreviewRecord;
+      }
+
       function refreshPrintPreviewContent() {
-        if (!currentPreviewRecord) return;
+        const effectiveRecord = getPreviewEffectiveRecord();
+        if (!effectiveRecord) return;
         applyPageSizeStyle();
         const isA5 = clinic.printPaperSize === 'A5';
         const paperTarget = document.getElementById('preview-paper-target');
-        paperTarget.className = `bg-white ${isA5 ? 'max-w-[560px] p-5 sm:p-6' : 'max-w-[794px] p-8 sm:p-10'} mx-auto rounded-lg shadow-lg border border-slate-200 transition-all`;
-        paperTarget.innerHTML = buildA4Html(currentPreviewRecord, false);
-        document.getElementById('print-sheet-container').innerHTML = buildA4Html(currentPreviewRecord, true);
+        paperTarget.className = `bg-white ${isA5 ? 'max-w-[560px] p-3.5 sm:p-6' : 'max-w-[794px] p-3.5 sm:p-9'} mx-auto rounded-lg shadow-lg border border-slate-200 transition-all`;
+        paperTarget.innerHTML = buildA4Html(effectiveRecord, false);
+        document.getElementById('print-sheet-container').innerHTML = buildA4Html(effectiveRecord, true);
+
+        const btnPreviewHindi = document.getElementById('btn-preview-hindi-toggle');
+        if (btnPreviewHindi) {
+          btnPreviewHindi.innerHTML = previewHindiOverride
+            ? '<i data-lucide="undo-2" class="w-3.5 h-3.5"></i><span>Hindi Active (English)</span>'
+            : '<i data-lucide="languages" class="w-3.5 h-3.5"></i><span>Hindi Me</span>';
+          btnPreviewHindi.className = previewHindiOverride
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-500 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold whitespace-nowrap shrink-0 transition'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold whitespace-nowrap shrink-0 transition';
+        }
 
         const prevMarginWrap = document.getElementById('preview-margin-wrap');
         const prevMarginInput = document.getElementById('preview-letterhead-margin');
@@ -3931,33 +4294,34 @@
         if (btnPaperSize) {
           btnPaperSize.innerHTML = `<span>Paper: ${isA5 ? 'A5' : 'A4'}</span>`;
           btnPaperSize.className = isA5
-            ? 'inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-tealx-300 bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-xs font-bold transition'
-            : 'inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition';
+            ? 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-tealx-300 bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-xs font-bold whitespace-nowrap shrink-0 transition'
+            : 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold whitespace-nowrap shrink-0 transition';
         }
 
         const btnHeader = document.getElementById('btn-toggle-print-header');
         if (btnHeader) {
           btnHeader.innerHTML = clinic.hideHeaderOnPrint
-            ? '<i data-lucide="eye" class="w-4 h-4"></i><span>Letterhead Mode</span>'
-            : '<i data-lucide="eye-off" class="w-4 h-4"></i><span>Full Header</span>';
+            ? '<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Letterhead Mode</span>'
+            : '<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>Full Header</span>';
           btnHeader.className = clinic.hideHeaderOnPrint
-            ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition'
-            : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition';
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold whitespace-nowrap shrink-0 transition'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold whitespace-nowrap shrink-0 transition';
         }
         const btnFooter = document.getElementById('btn-toggle-print-footer');
         if (btnFooter) {
           btnFooter.innerHTML = clinic.hideFooterOnPrint
-            ? '<i data-lucide="eye" class="w-4 h-4"></i><span>Show Footer</span>'
-            : '<i data-lucide="eye-off" class="w-4 h-4"></i><span>Hide Footer</span>';
+            ? '<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Show Footer</span>'
+            : '<i data-lucide="eye-off" class="w-3.5 h-3.5"></i><span>Hide Footer</span>';
           btnFooter.className = clinic.hideFooterOnPrint
-            ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition'
-            : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition';
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold whitespace-nowrap shrink-0 transition'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold whitespace-nowrap shrink-0 transition';
         }
         lucide.createIcons();
       }
 
       function openPrintPreview(record) {
         currentPreviewRecord = record;
+        previewHindiOverride = false;
         document.getElementById('preview-meta-sub').textContent = `${record.rxId} · ${record.patientName} · ${formatDate(record.dateIso)}`;
         refreshPrintPreviewContent();
         document.getElementById('print-preview-modal').classList.remove('hidden');
@@ -4007,6 +4371,8 @@
         document.getElementById('vital-pulse').value = '';
         document.getElementById('vital-spo2').value = '';
         complaintRows = [createEmptyComplaint()];
+        hindiConversionSnapshot = null;
+        syncHindiRevertButton();
         renderComplaints();
         document.getElementById('rx-diagnosis').value = '';
         selectedLabTests = [];
@@ -4055,6 +4421,8 @@
         document.getElementById('vital-pulse').value = isEditMode ? (record.pulse || '') : '';
         document.getElementById('vital-spo2').value = isEditMode ? (record.spo2 || '') : '';
         const parsedDiag = parseComplaintsAndNotes(record.diagnosis || '');
+        hindiConversionSnapshot = null;
+        syncHindiRevertButton();
         complaintRows = parsedDiag.complaints;
         renderComplaints();
         document.getElementById('rx-diagnosis').value = parsedDiag.notes;
@@ -5587,6 +5955,9 @@
           }
         });
         document.getElementById('btn-auto-generate-rx').addEventListener('click', () => autoGenerateRx(null));
+        document.getElementById('btn-one-click-hindi').addEventListener('click', convertProblemAndTimingToHindi);
+        document.getElementById('btn-meds-one-click-hindi').addEventListener('click', convertProblemAndTimingToHindi);
+        document.getElementById('btn-revert-hindi').addEventListener('click', revertRxFromHindiSnapshot);
         document.getElementById('btn-add-complaint').addEventListener('click', () => {
           complaintRows.push(createEmptyComplaint());
           renderComplaints();
@@ -5948,8 +6319,15 @@
           showToast('Clinic settings, signature & stamp updated');
         });
 
+        document.getElementById('btn-bottom-one-click-hindi').addEventListener('click', convertProblemAndTimingToHindi);
+
         // Print Preview Modal
         document.getElementById('btn-close-preview').addEventListener('click', closePrintPreview);
+        document.getElementById('btn-preview-hindi-toggle').addEventListener('click', () => {
+          previewHindiOverride = !previewHindiOverride;
+          refreshPrintPreviewContent();
+          showToast(previewHindiOverride ? 'Print Preview Hindi me convert ho gaya hai' : 'Print Preview English me wapas aa gaya');
+        });
         document.getElementById('btn-toggle-paper-size').addEventListener('click', () => {
           clinic.printPaperSize = clinic.printPaperSize === 'A5' ? 'A4' : 'A5';
           saveClinicStorage();
@@ -5981,14 +6359,16 @@
           showToast(clinic.hideFooterOnPrint ? 'Print footer hidden' : 'Print footer shown');
         });
         document.getElementById('btn-whatsapp-preview').addEventListener('click', () => {
-          if (currentPreviewRecord) {
-            openWhatsAppShare(currentPreviewRecord);
+          const eff = getPreviewEffectiveRecord();
+          if (eff) {
+            openWhatsAppShare(eff);
           }
         });
         document.getElementById('btn-print-now').addEventListener('click', () => {
-          if (currentPreviewRecord) {
+          const eff = getPreviewEffectiveRecord();
+          if (eff) {
             applyPageSizeStyle();
-            document.getElementById('print-sheet-container').innerHTML = buildA4Html(currentPreviewRecord, true);
+            document.getElementById('print-sheet-container').innerHTML = buildA4Html(eff, true);
           }
           window.print();
         });

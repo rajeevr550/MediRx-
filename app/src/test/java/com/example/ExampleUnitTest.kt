@@ -318,8 +318,9 @@ class ExampleUnitTest {
 
     @Test
     fun bilingualDosageChipsAndAddDaysHelperWorkProperly() {
-        assertEquals(5, RxCatalog.bilingualDosageInstructions.size)
+        assertEquals(6, RxCatalog.bilingualDosageInstructions.size)
         assertTrue(RxCatalog.bilingualDosageInstructions.contains("सुबह - शाम (खाने के बाद)"))
+        assertTrue(RxCatalog.bilingualDosageInstructions.contains("सुबह - दोपहर - शाम (खाने के बाद)"))
         assertTrue(RxCatalog.bilingualDosageInstructions.contains("सुबह खाली पेट (नाश्ते से पहले)"))
         assertTrue(RxCatalog.bilingualDosageInstructions.contains("रात को सोने से पहले"))
         assertTrue(RxCatalog.bilingualDosageInstructions.contains("दोपहर - रात (खाने के बाद)"))
@@ -327,6 +328,63 @@ class ExampleUnitTest {
 
         assertEquals("2026-12-14", RxPrintHelper.addDaysToIso("2026-12-09", 5))
         assertEquals("2027-01-03", RxPrintHelper.addDaysToIso("2026-12-29", 5))
+    }
+
+    @Test
+    fun oneClickHindiTranslatorsCoverProblemsDurationAndDosing() {
+        assertEquals("बुखार", RxCatalog.translateProblemToHindi("Fever"))
+        assertEquals("जुकाम / गले में खराश", RxCatalog.translateProblemToHindi("Cold / Sore Throat"))
+        assertEquals(
+            "तेज वायरल बुखार व पूरे शरीर में बदन दर्द. पर्याप्त पानी पिएं और पूरा आराम करें.",
+            RxCatalog.translateProblemToHindi("Acute viral pyrexia with generalized body ache. Advise adequate hydration & rest.")
+        )
+        assertEquals("3 दिन", RxCatalog.translateDurationToHindi("3 days"))
+        assertEquals("खाना खाने के बाद", RxCatalog.translateTimingToHindi("After Food"))
+        assertEquals("खाली पेट (नाश्ते से पहले)", RxCatalog.translateTimingToHindi("Empty Stomach"))
+        assertEquals("5 दिन", RxCatalog.translateMedicineDurationToHindi("5 Days"))
+        assertEquals(
+            "सुबह - दोपहर - शाम (खाना खाने के बाद)",
+            RxCatalog.translateDoseTimingToHindi("1-1-1 (TDS)", "After Food")
+        )
+        assertEquals(
+            "2 चम्मच सुबह - दोपहर - शाम (खाना खाने के बाद)",
+            RxCatalog.translateDoseTimingToHindi("2 TSF (TDS)", "खाना खाने के बाद")
+        )
+
+        val englishRecord = PrescriptionRecord(
+            localId = 99L,
+            rxId = "RX-2026-099",
+            dateIso = "2026-12-11",
+            patientName = "Rajeev Ranjan",
+            ageValue = "32",
+            ageUnit = AgeUnit.YEARS,
+            gender = Gender.MALE,
+            phone = "",
+            address = "",
+            bloodPressure = "",
+            weight = "",
+            pulse = "",
+            spo2 = "",
+            diagnosis = "• Fever (2 days)\n• Acidity / Gas (1 day)\nNotes: Avoid spicy & oily food.",
+            medicines = listOf(
+                MedicineItem(
+                    name = "Tab. Paracetamol 650mg",
+                    doseFrequency = "1-1-1 (TDS)",
+                    timingInstructions = "After Food",
+                    duration = "3 Days",
+                    hindiInstruction = "",
+                )
+            ),
+            createdAtMillis = 1L,
+            updatedAtMillis = 1L,
+        )
+        val hindiRecord = RxCatalog.convertRecordToHindi(englishRecord)
+        assertTrue(hindiRecord.diagnosis.contains("• बुखार (2 दिन)"))
+        assertTrue(hindiRecord.diagnosis.contains("• एसिडिटी / गैस (1 दिन)"))
+        assertTrue(hindiRecord.diagnosis.contains("मसालेदार व तला-भुना खाना न खाएं"))
+        assertEquals("खाना खाने के बाद", hindiRecord.medicines.first().timingInstructions)
+        assertEquals("3 दिन", hindiRecord.medicines.first().duration)
+        assertEquals("सुबह - दोपहर - शाम (खाना खाने के बाद)", hindiRecord.medicines.first().hindiInstruction)
     }
 
     @Test
