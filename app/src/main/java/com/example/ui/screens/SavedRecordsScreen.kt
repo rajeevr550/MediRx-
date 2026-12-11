@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Medication
@@ -89,9 +90,11 @@ fun SavedRecordsScreen(
     onDeleteRecord: (Long) -> Unit,
     onCreateFirstRx: () -> Unit,
     onOpenJoinCodeDialog: () -> Unit,
+    onOpenMedicalCertificateDialog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var pendingDeleteRecord by remember { mutableStateOf<PrescriptionRecord?>(null) }
+    var selectedTrendPatient by remember { mutableStateOf<String?>(null) }
 
     pendingDeleteRecord?.let { target ->
         AlertDialog(
@@ -157,23 +160,37 @@ fun SavedRecordsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        FilledTonalButton(
-                            onClick = onOpenJoinCodeDialog,
-                            modifier = Modifier.testTag("open_join_code_dialog_button"),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        ) {
-                            Icon(
-                                imageVector = androidx.compose.material.icons.Icons.Filled.CloudSync,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Join Code Sync",
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalButton(
+                                onClick = onOpenMedicalCertificateDialog,
+                                modifier = Modifier.testTag("open_medical_cert_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            ) {
+                                Text(
+                                    text = "📋 Certificate",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                )
+                            }
+                            FilledTonalButton(
+                                onClick = onOpenJoinCodeDialog,
+                                modifier = Modifier.testTag("open_join_code_dialog_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = androidx.compose.material.icons.Icons.Filled.CloudSync,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Join Sync",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
 
@@ -337,6 +354,7 @@ fun SavedRecordsScreen(
                         onWhatsAppShare = { onWhatsAppShareRecord(record) },
                         onDuplicate = { onDuplicateRecord(record) },
                         onDelete = { pendingDeleteRecord = record },
+                        onViewVitalsTrend = { selectedTrendPatient = record.patientName },
                     )
                 }
             }
@@ -345,6 +363,18 @@ fun SavedRecordsScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+    }
+
+    selectedTrendPatient?.let { pName ->
+        val patientHistory = remember(pName, records) {
+            records.filter { it.patientName.equals(pName, ignoreCase = true) }
+        }
+        com.example.ui.components.PatientVitalsTrendDialog(
+            isOpen = true,
+            patientName = pName,
+            patientRecords = patientHistory,
+            onDismiss = { selectedTrendPatient = null },
+        )
     }
 }
 
@@ -420,6 +450,7 @@ private fun PatientRecordCard(
     onWhatsAppShare: () -> Unit,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
+    onViewVitalsTrend: () -> Unit,
 ) {
     Surface(
         modifier = Modifier
@@ -734,6 +765,28 @@ private fun PatientRecordCard(
                         maxLines = 1,
                     )
                 }
+            }
+
+            OutlinedButton(
+                onClick = onViewVitalsTrend,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .testTag("vitals_trend_record_${record.rxId}"),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.ShowChart,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "📈 View Patient Vitals Trend & History",
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                )
             }
         }
     }

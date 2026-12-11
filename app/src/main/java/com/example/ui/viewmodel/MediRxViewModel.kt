@@ -162,6 +162,17 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
     private val _isClinicEditorOpen = MutableStateFlow(false)
     val isClinicEditorOpen: StateFlow<Boolean> = _isClinicEditorOpen.asStateFlow()
 
+    private val _isMedicalCertificateOpen = MutableStateFlow(false)
+    val isMedicalCertificateOpen: StateFlow<Boolean> = _isMedicalCertificateOpen.asStateFlow()
+
+    fun openMedicalCertificate() {
+        _isMedicalCertificateOpen.value = true
+    }
+
+    fun closeMedicalCertificate() {
+        _isMedicalCertificateOpen.value = false
+    }
+
     private val _reportScanState = MutableStateFlow<ReportScanUiState>(ReportScanUiState.Idle)
     val reportScanState: StateFlow<ReportScanUiState> = _reportScanState.asStateFlow()
 

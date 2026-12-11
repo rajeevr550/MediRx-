@@ -95,6 +95,7 @@ fun MediRxApp(
     val previewRecord by viewModel.previewRecord.collectAsStateWithLifecycle()
     val isClinicEditorOpen by viewModel.isClinicEditorOpen.collectAsStateWithLifecycle()
     val isJoinCodeDialogOpen by viewModel.isJoinCodeDialogOpen.collectAsStateWithLifecycle()
+    val isMedicalCertificateOpen by viewModel.isMedicalCertificateOpen.collectAsStateWithLifecycle()
     val reportScanState by viewModel.reportScanState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
@@ -390,6 +391,7 @@ fun MediRxApp(
                             onDeleteRecord = viewModel::deleteRecord,
                             onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
                             onOpenJoinCodeDialog = viewModel::openJoinCodeDialog,
+                            onOpenMedicalCertificateDialog = viewModel::openMedicalCertificate,
                         )
                     }
                 } else {
@@ -485,6 +487,7 @@ fun MediRxApp(
                                     onDeleteRecord = viewModel::deleteRecord,
                                     onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
                                     onOpenJoinCodeDialog = viewModel::openJoinCodeDialog,
+                                    onOpenMedicalCertificateDialog = viewModel::openMedicalCertificate,
                                 )
                             }
                         }
@@ -508,6 +511,17 @@ fun MediRxApp(
             onDismiss = viewModel::closeJoinCodeDialog,
             onPublish = viewModel::publishJoinCode,
             onJoinAndSync = viewModel::joinAndSyncClinic,
+        )
+    }
+
+    if (isMedicalCertificateOpen) {
+        com.example.ui.components.MedicalCertificateDialog(
+            isOpen = isMedicalCertificateOpen,
+            clinicProfile = clinicProfile,
+            onDismiss = viewModel::closeMedicalCertificate,
+            onPrintError = { err ->
+                coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+            },
         )
     }
 }

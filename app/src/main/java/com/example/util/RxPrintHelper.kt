@@ -780,6 +780,97 @@ object RxPrintHelper {
         """.trimIndent()
     }
 
+    fun printMedicalCertificate(
+        context: Context,
+        clinic: ClinicProfile,
+        patientName: String,
+        ageGender: String,
+        fromDate: String,
+        toDate: String,
+        diagnosis: String,
+        fitDate: String,
+        onError: (String) -> Unit = {},
+    ) {
+        try {
+            val webView = WebView(context)
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean = false
+                override fun onPageFinished(view: WebView, url: String?) {
+                    val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                    if (printManager == null) {
+                        onError("Print service is unavailable.")
+                        return
+                    }
+                    val jobName = "Medical_Certificate_${patientName.take(15)}"
+                    val adapter = view.createPrintDocumentAdapter(jobName)
+                    val attributes = PrintAttributes.Builder()
+                        .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                        .setMinMargins(PrintAttributes.Margins.NO_MARGINS)
+                        .build()
+                    printManager.print(jobName, adapter, attributes)
+                }
+            }
+            val html = buildMedicalCertificateHtml(clinic, patientName, ageGender, fromDate, toDate, diagnosis, fitDate)
+            webView.loadDataWithBaseURL(null, html, "text/HTML", "UTF-8", null)
+        } catch (e: Exception) {
+            onError(e.localizedMessage ?: "Unable to launch medical certificate print.")
+        }
+    }
+
+    private fun buildMedicalCertificateHtml(
+        clinic: ClinicProfile,
+        patientName: String,
+        ageGender: String,
+        fromDate: String,
+        toDate: String,
+        diagnosis: String,
+        fitDate: String,
+    ): String {
+        return """
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="utf-8">
+          <style>
+            body { font-family: 'Plus Jakarta Sans', Arial, sans-serif; margin: 0; padding: 20mm; color: #0f2020; background: #fff; }
+            .header { text-align: center; border-bottom: 2px solid #0b5e5b; padding-bottom: 12px; margin-bottom: 20px; }
+            .title { font-size: 22px; font-weight: bold; color: #074341; text-transform: uppercase; letter-spacing: 1px; margin-top: 10px; }
+            .subtitle { font-size: 14px; color: #555; }
+            .content { font-size: 15px; line-height: 1.8; margin-top: 30px; }
+            .bold { font-weight: bold; }
+            .footer { margin-top: 60px; display: flex; justify-content: space-between; align-items: flex-end; }
+            .sig-box { text-align: right; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="subtitle bold" style="font-size: 18px; color: #0b5e5b;">${escapeHtml(clinic.clinicName)}</div>
+            <div class="subtitle">Dr. ${escapeHtml(clinic.doctorName)} &middot; ${escapeHtml(clinic.qualification)}</div>
+            <div class="subtitle" style="font-size: 11px;">${escapeHtml(clinic.address)} | Tel: ${escapeHtml(clinic.contactNumber)}</div>
+            <div class="title">Medical Fitness &amp; Leave Certificate</div>
+          </div>
+          <div class="content">
+            <p>This is to certify that Mr./Ms. <strong>${escapeHtml(patientName)}</strong> (${escapeHtml(ageGender)}), residing at clinic records, has been under my medical observation / treatment.</p>
+            <p>Diagnosis / Illness: <strong>${escapeHtml(diagnosis.ifBlank { "General Debility / Viral Illness" })}</strong>.</p>
+            <p>In my medical opinion, the patient required medical rest and was unfit for duty / attendance from <strong>${formatDisplayDate(fromDate)}</strong> to <strong>${formatDisplayDate(toDate)}</strong>.</p>
+            <p>The patient has recovered satisfactorily and is now <strong style="color: #0b5e5b;">fit to resume normal duties / school</strong> with effect from <strong>${formatDisplayDate(fitDate)}</strong>.</p>
+          </div>
+          <div class="footer">
+            <div>
+              <p style="font-size: 12px; color: #666;">Date: ${formatDisplayDate(todayIso())}</p>
+              <p style="font-size: 12px; color: #666;">Place: Clinic Premises</p>
+            </div>
+            <div class="sig-box">
+              <div style="height: 45px;"></div>
+              <div style="border-top: 1px solid #333; width: 200px; padding-top: 4px; font-weight: bold;">Dr. ${escapeHtml(clinic.doctorName)}</div>
+              <div style="font-size: 11px; color: #555;">${escapeHtml(clinic.registrationNo)}</div>
+            </div>
+          </div>
+        </body>
+        </html>
+        """.trimIndent()
+    }
+
     private fun escapeHtml(input: String): String =
         input
             .replace("&", "&amp;")
