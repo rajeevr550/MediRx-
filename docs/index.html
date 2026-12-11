@@ -11,6 +11,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -60,12 +61,11 @@
     .custom-scroll::-webkit-scrollbar-thumb { background: #cbdada; border-radius: 999px; }
     .custom-scroll::-webkit-scrollbar-thumb:hover { background: #9db7b7; }
 
-    /* Dedicated A4 Print Layout */
+    /* Dedicated A4/A5 Print Layout */
     #print-sheet-container { display: none; }
-    @page { size: A4; margin: 12mm; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #app-shell, #clinic-modal, #print-preview-modal, #toast-container { display: none !important; }
+      #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -76,6 +76,7 @@
       }
     }
   </style>
+  <style id="dynamic-page-size-style">@page { size: A4; margin: 12mm; }</style>
 </head>
 <body class="font-sans antialiased selection:bg-tealx-100 selection:text-tealx-900">
 
@@ -112,6 +113,11 @@
             <span class="opacity-40">|</span>
             <span class="font-mono bg-white/15 px-1.5 py-0.5 rounded text-white">Alt+M</span> +Med
           </div>
+          <button type="button" id="btn-open-opd-register" title="Daily OPD &amp; Lab Referral Register"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition">
+            <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">OPD Register</span>
+          </button>
           <button type="button" id="btn-export-backup" title="Export JSON Backup"
             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
             <i data-lucide="download" class="w-4 h-4"></i>
@@ -146,6 +152,10 @@
           <span id="hdr-print-hidden-badge" class="hidden text-[10.5px] font-semibold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md shrink-0">Print Header Hidden</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-open-opd-register-mini"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
+            <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> OPD Register
+          </button>
           <button type="button" id="btn-show-header"
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show Header
@@ -339,6 +349,28 @@
                   class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/60 text-sm" />
               </div>
 
+              <!-- CLINICAL SAFETY GUARD: KNOWN ALLERGIES & PREGNANCY / LACTATION -->
+              <div class="md:col-span-12 pt-2.5 border-t border-slate-100 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-700 flex items-center gap-1 mr-0.5">
+                      <i data-lucide="shield-alert" class="w-3.5 h-3.5 text-rose-600"></i>
+                      Known Allergies:
+                    </span>
+                    <div id="allergy-chips-container" class="flex flex-wrap items-center gap-1"></div>
+                  </div>
+                  <label id="pregnant-toggle-wrap" class="hidden inline-flex items-center gap-2 px-2.5 py-1 rounded-xl border border-pink-200 bg-pink-50/80 hover:bg-pink-100/70 cursor-pointer transition select-none">
+                    <input type="checkbox" id="patient-pregnant-toggle" class="w-3.5 h-3.5 accent-rose-600 rounded cursor-pointer" />
+                    <span class="text-xs font-bold text-rose-900">Pregnant / Lactating</span>
+                  </label>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input type="text" id="patient-allergies-custom" placeholder="Other drug/food allergy (comma separated, e.g., Aspirin, Cephalosporin)..."
+                    class="input-clean flex-1 min-w-[200px] px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-medium" />
+                  <span id="allergy-active-badge" class="hidden text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-1 rounded-lg"></span>
+                </div>
+              </div>
+
               <div class="md:col-span-12 pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="text-xs font-bold text-slate-700 mr-1 flex items-center gap-1">
@@ -375,6 +407,11 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button type="button" id="btn-returning-history"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
+                  <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+                  <span id="returning-history-btn-label">Past Visits (History)</span>
+                </button>
                 <button type="button" id="btn-returning-repeat-rx"
                   class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition">
                   <span>🔄 Repeat / Follow-up Rx</span>
@@ -544,6 +581,9 @@
               <div id="saved-meds-chips" class="flex flex-wrap gap-1.5"></div>
             </div>
 
+            <!-- CLINICAL SAFETY & DUPLICATE SALT ALERTS -->
+            <div id="clinical-safety-alerts" class="hidden space-y-2 mb-3"></div>
+
             <!-- MEDICINE ROWS -->
             <div id="medicines-container" class="space-y-2.5"></div>
 
@@ -596,25 +636,54 @@
               </div>
             </div>
 
+            <!-- PRINT LAYOUT MODE SWITCHER (FULL HEADER vs PRE-PRINTED LETTERHEAD) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-700 flex items-center gap-1">
+                  <i data-lucide="layout-template" class="w-3.5 h-3.5 text-tealx-600"></i>
+                  Print Mode:
+                </span>
+                <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                  <button type="button" data-print-mode="full" class="print-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">Full Clinic Header</button>
+                  <button type="button" data-print-mode="letterhead" class="print-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">Pre-Printed Letterhead</button>
+                </div>
+                <div id="letterhead-margin-wrap" class="hidden inline-flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1">
+                  <span class="text-[11px] font-bold text-amber-900">Top Blank Margin:</span>
+                  <input type="number" id="letterhead-margin-input" min="0.5" max="5" step="0.1" value="2.5"
+                    class="w-14 px-1.5 py-0.5 rounded-md border border-amber-300 bg-white font-mono text-xs font-bold text-amber-950 focus:outline-none" />
+                  <span class="text-[11px] font-semibold text-amber-800">in</span>
+                </div>
+              </div>
+              <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                <button type="button" data-paper-size="A4" class="paper-size-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">A4</button>
+                <button type="button" data-paper-size="A5" class="paper-size-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">A5</button>
+              </div>
+            </div>
+
             <div class="flex flex-wrap items-center justify-between gap-2.5">
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="btn-reset-form"
-                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition">
+                  class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Clear / Reset
                 </button>
                 <button type="button" id="btn-save-template"
-                  class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-tealx-300 bg-tealx-50/80 hover:bg-tealx-100 text-tealx-900 text-sm font-bold transition">
+                  class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-tealx-300 bg-tealx-50/80 hover:bg-tealx-100 text-tealx-900 text-xs sm:text-sm font-bold transition">
                   <span>💾 Save as Template</span>
                 </button>
               </div>
-              <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="btn-save-rx"
-                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-tealx-100 hover:bg-tealx-200/80 text-tealx-900 text-sm font-bold transition">
+                  class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-tealx-100 hover:bg-tealx-200/80 text-tealx-900 text-xs sm:text-sm font-bold transition">
                   <i data-lucide="save" class="w-4 h-4"></i>
                   <span id="save-rx-label">Save Prescription</span>
                 </button>
+                <button type="button" id="btn-whatsapp-form"
+                  class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                  <span>WhatsApp Rx</span>
+                </button>
                 <button type="button" id="btn-save-print-rx"
-                  class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition">
+                  class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
                   <i data-lucide="printer" class="w-4 h-4"></i>
                   <span>Save &amp; Print Rx</span>
                 </button>
@@ -674,17 +743,17 @@
 
   <!-- EDIT CLINIC HEADER MODAL -->
   <div id="clinic-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 bg-tealx-700 text-white flex items-center justify-between">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-tealx-700 text-white flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-lg font-bold">Edit Clinic &amp; Doctor Letterhead</h3>
-          <p class="text-xs text-tealx-100/85">Saved permanently and printed on every A4 prescription</p>
+          <p class="text-xs text-tealx-100/85">Saved permanently and printed on every prescription</p>
         </div>
         <button type="button" id="btn-close-clinic-modal" class="p-1.5 rounded-lg hover:bg-white/15">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-      <form id="clinic-form" class="p-6 space-y-3.5">
+      <form id="clinic-form" class="p-6 space-y-3.5 overflow-y-auto custom-scroll flex-1">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Clinic / Hospital Name</label>
           <input type="text" id="cf-clinic-name" required class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium" />
@@ -738,6 +807,38 @@
             <input type="checkbox" id="cf-hide-screen-header" class="mt-0.5 w-4 h-4 accent-tealx-600 rounded cursor-pointer" />
           </label>
         </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold text-slate-800">Doctor Signature &amp; Clinic Stamp / Seal</div>
+              <div class="text-[11px] text-slate-500">Saved locally (Base64) &amp; rendered at bottom-right of printed prescriptions</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-700">Doctor Signature (PNG)</span>
+                <button type="button" id="btn-remove-signature" class="hidden text-[11px] font-bold text-rose-600 hover:underline">Remove</button>
+              </div>
+              <div id="cf-signature-preview" class="h-14 rounded-lg border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden text-[11px] text-slate-400">No signature uploaded</div>
+              <label class="inline-flex w-full items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-[11px] font-bold cursor-pointer transition">
+                <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i> Upload Signature
+                <input type="file" id="cf-signature-file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              </label>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-700">Clinic Stamp / Seal</span>
+                <button type="button" id="btn-remove-stamp" class="hidden text-[11px] font-bold text-rose-600 hover:underline">Remove</button>
+              </div>
+              <div id="cf-stamp-preview" class="h-14 rounded-lg border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden text-[11px] text-slate-400">No stamp uploaded</div>
+              <label class="inline-flex w-full items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-[11px] font-bold cursor-pointer transition">
+                <i data-lucide="stamp" class="w-3.5 h-3.5"></i> Upload Stamp
+                <input type="file" id="cf-stamp-file" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              </label>
+            </div>
+          </div>
+        </div>
         <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/80 p-3 space-y-1.5">
           <label class="block text-xs font-bold text-tealx-900">Gemini API Key <span class="font-normal text-tealx-700">(Optional &middot; Web Cloud Vision)</span></label>
           <input type="password" id="cf-web-gemini-key" placeholder="Optional — leave blank to use built-in browser OCR &amp; lab parser"
@@ -764,6 +865,16 @@
           </div>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+          <div id="preview-margin-wrap" class="hidden inline-flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 text-xs">
+            <span class="font-bold text-amber-900">Top Margin:</span>
+            <input type="number" id="preview-letterhead-margin" min="0.5" max="5" step="0.1" value="2.5"
+              class="w-12 px-1 py-0.5 rounded border border-amber-300 bg-white font-mono text-xs font-bold text-amber-950 focus:outline-none" />
+            <span class="font-semibold text-amber-800">in</span>
+          </div>
+          <button type="button" id="btn-toggle-paper-size"
+            class="inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition">
+            <span>A4</span>
+          </button>
           <button type="button" id="btn-toggle-print-header"
             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition">
             <i data-lucide="eye-off" class="w-4 h-4"></i>
@@ -780,7 +891,7 @@
           </button>
           <button type="button" id="btn-print-now"
             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
-            <i data-lucide="printer" class="w-4 h-4"></i> Print / Save A4 PDF
+            <i data-lucide="printer" class="w-4 h-4"></i> Print / Save PDF
           </button>
           <button type="button" id="btn-close-preview" class="p-2 rounded-xl hover:bg-slate-100 text-slate-600">
             <i data-lucide="x" class="w-5 h-5"></i>
@@ -866,7 +977,79 @@
     </div>
   </div>
 
-  <!-- DEDICATED PRINT-ONLY A4 TARGET -->
+  <!-- PATIENT PAST VISITS & VITAL TRENDS MODAL -->
+  <div id="patient-history-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-tealx-700 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <h3 id="history-modal-title" class="text-base sm:text-lg font-bold truncate">Patient Visit History &amp; Vital Trends</h3>
+          <p id="history-modal-subtitle" class="text-xs text-tealx-100 truncate"></p>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-history-repeat-last"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition">
+            <span>🔄 Repeat Last Rx</span>
+          </button>
+          <button type="button" id="btn-close-patient-history" class="p-1.5 rounded-lg hover:bg-white/15">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="patient-history-body" class="p-5 overflow-y-auto custom-scroll space-y-5 flex-1 bg-slate-50/50"></div>
+    </div>
+  </div>
+
+  <!-- DAILY OPD & LAB REFERRAL REGISTER MODAL -->
+  <div id="opd-register-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-tealx-700 text-white flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold">Daily OPD &amp; Lab Referral Register</h3>
+            <p class="text-xs text-tealx-100/90">Collection summary (Cash vs UPI), pathology referrals &amp; CSV/Excel export</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-export-opd-csv"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Export OPD CSV</span>
+          </button>
+          <button type="button" id="btn-close-opd-register" class="p-1.5 rounded-lg hover:bg-white/15">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-opd-range="TODAY" class="opd-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Today</button>
+          <button type="button" data-opd-range="YESTERDAY" class="opd-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Yesterday</button>
+          <button type="button" data-opd-range="WEEK" class="opd-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Last 7 Days</button>
+          <button type="button" data-opd-range="MONTH" class="opd-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">This Month</button>
+          <button type="button" data-opd-range="ALL" class="opd-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">All Dates</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <input type="date" id="opd-date-from" class="input-clean px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 font-semibold" />
+          <span class="text-slate-400 font-bold">to</span>
+          <input type="date" id="opd-date-to" class="input-clean px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 font-semibold" />
+          <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-900 font-bold cursor-pointer">
+            <input type="checkbox" id="opd-labs-only" class="w-3.5 h-3.5 accent-sky-600 rounded" />
+            <span>Labs Only</span>
+          </label>
+        </div>
+      </div>
+
+      <div id="opd-register-summary" class="px-5 py-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 border-b border-slate-200 shrink-0"></div>
+
+      <div id="opd-register-table-wrap" class="p-4 overflow-auto custom-scroll flex-1 bg-white"></div>
+    </div>
+  </div>
+
+  <!-- DEDICATED PRINT-ONLY A4/A5 TARGET -->
   <div id="print-sheet-container"></div>
 
   <!-- TOAST CONTAINER -->
@@ -890,7 +1073,199 @@
         hideHeaderOnPrint: false,
         hideFooterOnPrint: false,
         hideWorkspaceHeader: false,
+        letterheadTopMarginInches: 2.5,
+        printPaperSize: 'A4',
+        doctorSignatureBase64: '',
+        clinicStampBase64: '',
       };
+
+      const KNOWN_ALLERGY_CHIPS = ['None', 'Penicillin', 'Sulfa', 'NSAIDs', 'Paracetamol'];
+
+      // Generic active salt mapping for common Indian OPD brands & generics (used for Duplicate Salt & Allergy checks)
+      const GENERIC_SALT_RULES = [
+        { salt: 'Paracetamol', patterns: ['paracetamol', 'acetaminophen', '\\bpcm\\b', '\\bdolo\\b', 'calpol', 'crocin', 'pacimol', 'p-500', 'p-650', 'p 500', 'p 650', 'combiflam', 'zerodol-p', 'zerodol p', 'zerodol-sp', 'zerodol sp', 'hifenac-p', 'hifenac p', 'flexon', 'sinarest', 'cheston', 'sumo', 'meftal-p', 'meftal p', 'ultracet', 'dolonex-p'] },
+        { salt: 'Aceclofenac', patterns: ['aceclofenac', 'zerodol', 'hifenac', 'aceclo', 'aldigesic'] },
+        { salt: 'Diclofenac', patterns: ['diclofenac', 'voveran', 'dynapar', 'reactin', 'nac\\s*50', 'diclomol'] },
+        { salt: 'Ibuprofen', patterns: ['ibuprofen', 'brufen', 'combiflam', 'flexon', 'ibugesic'] },
+        { salt: 'Nimesulide', patterns: ['nimesulide', '\\bnise\\b', 'nimulid', 'sumo'] },
+        { salt: 'Mefenamic Acid', patterns: ['mefenamic', 'meftal'] },
+        { salt: 'Aspirin', patterns: ['aspirin', 'ecosprin', 'disprin'] },
+        { salt: 'Naproxen', patterns: ['naproxen', 'naprosyn'] },
+        { salt: 'Etoricoxib', patterns: ['etoricoxib', 'nucoxia', 'etoshine'] },
+        { salt: 'Ketorolac', patterns: ['ketorolac', 'ketorol'] },
+        { salt: 'Amoxicillin', patterns: ['amoxicillin', 'amoxycillin', 'augmentin', 'moxikind', 'clavam', 'amoxyclav', '\\bmox\\b', 'novamox', 'almox'] },
+        { salt: 'Clavulanate', patterns: ['clavulanate', 'clavulanic', 'augmentin', 'moxikind-cv', 'clavam', 'amoxyclav', '\\b625\\b.*amox'] },
+        { salt: 'Azithromycin', patterns: ['azithromycin', 'azithral', 'azee', 'azax'] },
+        { salt: 'Cefixime', patterns: ['cefixime', 'taxim-o', 'taxim o', 'zifi', 'mahacef', 'cefaspan'] },
+        { salt: 'Ceftriaxone', patterns: ['ceftriaxone', 'monocef', 'xone'] },
+        { salt: 'Ofloxacin', patterns: ['ofloxacin', 'zanocin', 'oflox', 'zenflox', '\\bo2\\b', 'ornof'] },
+        { salt: 'Ciprofloxacin', patterns: ['ciprofloxacin', 'ciplox', 'cifran'] },
+        { salt: 'Levofloxacin', patterns: ['levofloxacin', 'levoflox', 'lquin', 'glevo'] },
+        { salt: 'Norfloxacin', patterns: ['norfloxacin', 'norflox'] },
+        { salt: 'Ornidazole', patterns: ['ornidazole', 'ornida', 'zenflox-oz', 'zenflox oz', '\\bo2\\b', 'ornof'] },
+        { salt: 'Metronidazole', patterns: ['metronidazole', 'flagyl', 'metrogyl'] },
+        { salt: 'Doxycycline', patterns: ['doxycycline', 'doxt', 'doxy-1', 'doxy 1'] },
+        { salt: 'Pantoprazole', patterns: ['pantoprazole', 'pantocid', 'pan-40', 'pan 40', 'pan-d', 'pan d', 'pantop', 'pantodac'] },
+        { salt: 'Rabeprazole', patterns: ['rabeprazole', 'razo', 'rablet', 'rabekind', 'happi', 'cyra'] },
+        { salt: 'Omeprazole', patterns: ['omeprazole', 'omez', 'ocid'] },
+        { salt: 'Esomeprazole', patterns: ['esomeprazole', 'nexpro', 'sompraz'] },
+        { salt: 'Domperidone', patterns: ['domperidone', 'domstal', 'pan-d', 'pan d', 'razo-d', 'razo d', 'rablet-d', 'omez-d', 'rabekind-dsr', 'pantocid-d'] },
+        { salt: 'Ondansetron', patterns: ['ondansetron', 'ondem', 'emeset', 'vomikind'] },
+        { salt: 'Levocetirizine', patterns: ['levocetirizine', 'levocet', 'xyzal', 'montair-lc', 'montair lc', 'montek-lc', 'montek lc', 'lc-scope', '1-al', 'vozit'] },
+        { salt: 'Cetirizine', patterns: ['\\bcetirizine', 'cetzine', 'okacet', 'alerid', 'zyrtec'] },
+        { salt: 'Montelukast', patterns: ['montelukast', 'montair', 'montek', 'romilast'] },
+        { salt: 'Chlorpheniramine', patterns: ['chlorpheniramine', '\\bcpm\\b', 'sinarest', 'cheston'] },
+        { salt: 'Ambroxol', patterns: ['ambroxol', 'mucolite', 'ambrodil'] },
+        { salt: 'Dextromethorphan', patterns: ['dextromethorphan', 'tusq-d', 'grilinctus-dx', 'corex-dx'] },
+        { salt: 'Metformin', patterns: ['metformin', 'glycomet', 'glucophage', 'cetapin'] },
+        { salt: 'Glimepiride', patterns: ['glimepiride', 'amaryl', 'glimy', 'gemer'] },
+        { salt: 'Amlodipine', patterns: ['amlodipine', 'amlong', 'amlokind', 'stamlo'] },
+        { salt: 'Telmisartan', patterns: ['telmisartan', 'telma', 'tazloc', 'telmikind'] },
+        { salt: 'Atorvastatin', patterns: ['atorvastatin', 'atorva', 'lipitor', 'tonact'] },
+        { salt: 'Rosuvastatin', patterns: ['rosuvastatin', 'rosuvas', 'rozavel'] },
+        { salt: 'Cotrimoxazole', patterns: ['cotrimoxazole', 'sulfamethoxazole', 'trimethoprim', 'septran', 'bactrim'] },
+        { salt: 'Silver Sulfadiazine', patterns: ['silver sulfadiazine', 'silvirin', 'burnheal'] },
+        { salt: 'Terbinafine', patterns: ['terbinafine', 'tyza', 'sebifin'] },
+        { salt: 'Adapalene', patterns: ['adapalene', 'deriva'] },
+        { salt: 'Febuxostat', patterns: ['febuxostat', 'febutaz', 'febuget'] },
+        { salt: 'Levothyroxine', patterns: ['levothyroxine', 'thyronorm', 'eltroxin'] },
+        { salt: 'Serratiopeptidase', patterns: ['serratiopeptidase', 'zerodol-sp', 'zerodol sp', 'hifenac-d'] }
+      ];
+
+      const ALLERGY_CONFLICT_RULES = {
+        Penicillin: {
+          salts: ['Amoxicillin', 'Clavulanate'],
+          keywords: ['penicillin', 'amoxicillin', 'amoxycillin', 'ampicillin', 'cloxacillin', 'piperacillin', 'augmentin', 'clavam', 'moxikind', 'amoxyclav'],
+          note: 'Penicillin / Beta-lactam allergy conflict'
+        },
+        Sulfa: {
+          salts: ['Cotrimoxazole', 'Silver Sulfadiazine', 'Glimepiride'],
+          keywords: ['sulfa', 'sulfamethoxazole', 'sulfadiazine', 'sulfasalazine', 'cotrimoxazole', 'septran', 'bactrim', 'furosemide', 'hydrochlorothiazide'],
+          note: 'Sulfonamide (Sulfa) allergy conflict'
+        },
+        NSAIDs: {
+          salts: ['Aceclofenac', 'Diclofenac', 'Ibuprofen', 'Nimesulide', 'Mefenamic Acid', 'Aspirin', 'Naproxen', 'Etoricoxib', 'Ketorolac'],
+          keywords: ['nsaid', 'ibuprofen', 'diclofenac', 'aceclofenac', 'nimesulide', 'naproxen', 'piroxicam', 'ketorolac', 'mefenamic', 'aspirin', 'etoricoxib', 'indomethacin', 'combiflam', 'zerodol', 'voveran', 'brufen', 'flexon', 'meftal'],
+          note: 'NSAID hypersensitivity / allergy conflict'
+        },
+        Paracetamol: {
+          salts: ['Paracetamol'],
+          keywords: ['paracetamol', 'acetaminophen', 'dolo', 'calpol', 'crocin', 'pacimol', 'combiflam', 'flexon', 'sinarest', 'sumo'],
+          note: 'Paracetamol (Acetaminophen) allergy conflict'
+        }
+      };
+
+      const PREGNANCY_UNSAFE_RULES = [
+        { label: 'Fluoroquinolone (avoid in pregnancy/lactation)', salts: ['Ofloxacin', 'Ciprofloxacin', 'Levofloxacin', 'Norfloxacin'], keywords: ['ofloxacin', 'ciprofloxacin', 'levofloxacin', 'norfloxacin', 'moxifloxacin'] },
+        { label: 'Tetracycline (contraindicated in pregnancy/lactation)', salts: ['Doxycycline'], keywords: ['doxycycline', 'tetracycline', 'minocycline'] },
+        { label: 'NSAID (avoid in pregnancy, especially 3rd trimester)', salts: ['Aceclofenac', 'Diclofenac', 'Ibuprofen', 'Nimesulide', 'Mefenamic Acid', 'Aspirin', 'Naproxen', 'Etoricoxib', 'Ketorolac'], keywords: ['ibuprofen', 'diclofenac', 'aceclofenac', 'nimesulide', 'naproxen', 'ketorolac', 'mefenamic', 'etoricoxib', 'aspirin'] },
+        { label: 'ARB / ACE Inhibitor (teratogenic — contraindicated in pregnancy)', salts: ['Telmisartan'], keywords: ['telmisartan', 'losartan', 'olmesartan', 'valsartan', 'enalapril', 'ramipril', 'lisinopril'] },
+        { label: 'Statin (contraindicated in pregnancy/lactation)', salts: ['Atorvastatin', 'Rosuvastatin'], keywords: ['atorvastatin', 'rosuvastatin', 'simvastatin'] },
+        { label: 'Retinoid (teratogenic — avoid in pregnancy)', salts: ['Adapalene'], keywords: ['adapalene', 'isotretinoin', 'tretinoin'] },
+        { label: 'Nitroimidazole (caution in 1st trimester / lactation)', salts: ['Ornidazole', 'Metronidazole'], keywords: ['ornidazole', 'metronidazole', 'tinidazole'] },
+        { label: 'Oral Antifungal / Xanthine Oxidase Inhibitor (avoid in pregnancy)', salts: ['Terbinafine', 'Febuxostat'], keywords: ['terbinafine', 'fluconazole', 'itraconazole', 'febuxostat'] },
+        { label: 'Sulfonamide (avoid near term / lactation)', salts: ['Cotrimoxazole', 'Silver Sulfadiazine'], keywords: ['cotrimoxazole', 'sulfamethoxazole', 'silver sulfadiazine'] }
+      ];
+
+      const PEDIATRIC_DOSE_RULES = [
+        {
+          salt: 'Paracetamol',
+          keywords: ['paracetamol', 'calpol', 'crocin', 'pacimol', 'dolo', 'pcm'],
+          mgPerKgDose: 15,
+          freqLabel: 'per dose (q6-8h, max 60 mg/kg/day)',
+          defaultStrengthMg: 250,
+          defaultStrengthMl: 5,
+          maxDoseMg: 500
+        },
+        {
+          salt: 'Ibuprofen',
+          keywords: ['ibuprofen', 'ibugesic', 'brufen'],
+          mgPerKgDose: 10,
+          freqLabel: 'per dose (q8h after food)',
+          defaultStrengthMg: 100,
+          defaultStrengthMl: 5,
+          maxDoseMg: 400
+        },
+        {
+          salt: 'Amoxicillin + Clavulanate',
+          keywords: ['amoxicillin + clavulanate', 'amoxyclav', 'augmentin', 'clavam', 'moxikind'],
+          mgPerKgDay: 30,
+          dosesPerDay: 2,
+          freqLabel: 'per dose (BD · 30 mg/kg/day)',
+          defaultStrengthMg: 200,
+          defaultStrengthMl: 5,
+          maxDoseMg: 500
+        },
+        {
+          salt: 'Amoxicillin',
+          keywords: ['amoxicillin', 'amoxycillin', 'novamox', 'almox'],
+          mgPerKgDay: 40,
+          dosesPerDay: 3,
+          freqLabel: 'per dose (TDS · 40 mg/kg/day)',
+          defaultStrengthMg: 125,
+          defaultStrengthMl: 5,
+          maxDoseMg: 500
+        },
+        {
+          salt: 'Azithromycin',
+          keywords: ['azithromycin', 'azithral', 'azee'],
+          mgPerKgDay: 10,
+          dosesPerDay: 1,
+          freqLabel: 'OD (10 mg/kg/day)',
+          defaultStrengthMg: 200,
+          defaultStrengthMl: 5,
+          maxDoseMg: 500
+        },
+        {
+          salt: 'Cefixime',
+          keywords: ['cefixime', 'taxim-o', 'zifi', 'mahacef'],
+          mgPerKgDay: 8,
+          dosesPerDay: 2,
+          freqLabel: 'per dose (BD · 8 mg/kg/day)',
+          defaultStrengthMg: 50,
+          defaultStrengthMl: 5,
+          maxDoseMg: 200
+        },
+        {
+          salt: 'Ondansetron',
+          keywords: ['ondansetron', 'ondem', 'emeset', 'vomikind'],
+          mgPerKgDose: 0.15,
+          freqLabel: 'per dose (q8-12h)',
+          defaultStrengthMg: 2,
+          defaultStrengthMl: 5,
+          maxDoseMg: 4
+        },
+        {
+          salt: 'Cetirizine',
+          keywords: ['cetirizine', 'cetzine', 'okacet', 'alerid'],
+          mgPerKgDay: 0.25,
+          dosesPerDay: 1,
+          freqLabel: 'OD HS (0.25 mg/kg/day)',
+          defaultStrengthMg: 5,
+          defaultStrengthMl: 5,
+          maxDoseMg: 10
+        },
+        {
+          salt: 'Levocetirizine',
+          keywords: ['levocetirizine', 'levocet', 'montek-lc', 'montair-lc'],
+          mgPerKgDay: 0.125,
+          dosesPerDay: 1,
+          freqLabel: 'OD HS (0.125 mg/kg/day)',
+          defaultStrengthMg: 2.5,
+          defaultStrengthMl: 5,
+          maxDoseMg: 5
+        },
+        {
+          salt: 'Ambroxol',
+          keywords: ['ambroxol', 'mucolite', 'ambrodil'],
+          mgPerKgDay: 1.5,
+          dosesPerDay: 2,
+          freqLabel: 'per dose (BD · 1.5 mg/kg/day)',
+          defaultStrengthMg: 15,
+          defaultStrengthMl: 5,
+          maxDoseMg: 30
+        }
+      ];
 
       const QUICK_COMPLAINTS = [
         'Fever', 'Cough', 'Cold / Sore Throat', 'Headache', 'Body Ache',
@@ -1454,8 +1829,11 @@
       let customTemplates = loadCustomTemplates();
       let pendingApplyTemplate = null;
       let activeReturningRecord = null;
+      let activeReturningHistory = [];
       let editingId = null;
       let selectedGender = 'Male';
+      let selectedAllergies = [];
+      let isPregnantLactating = false;
       let currentFilter = 'ALL';
       let searchQuery = '';
       let activeMobileTab = 'builder';
@@ -1464,10 +1842,435 @@
       let medicineRows = [createEmptyMed()];
       let selectedLabTests = [];
       let selectedPaymentMode = 'Cash';
+      let pendingClinicSignature = '';
+      let pendingClinicStamp = '';
+      let opdRegisterRange = 'TODAY';
 
       // Helpers
       function uid() {
         return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      // ---- CLINICAL SAFETY, SALT MAPPING, PEDIATRIC CALCULATOR & BILINGUAL HELPERS ----
+      function extractGenericSalts(medName) {
+        const lower = String(medName || '').trim().toLowerCase();
+        if (!lower) return [];
+        const found = [];
+        for (const rule of GENERIC_SALT_RULES) {
+          const matched = rule.patterns.some((pat) => {
+            try {
+              return new RegExp(pat, 'i').test(lower);
+            } catch {
+              return lower.includes(pat.toLowerCase());
+            }
+          });
+          if (matched && !found.includes(rule.salt)) {
+            found.push(rule.salt);
+          }
+        }
+        return found;
+      }
+
+      function getAllActiveAllergies() {
+        const customRaw = (document.getElementById('patient-allergies-custom')?.value || '').trim();
+        const customList = customRaw
+          ? customRaw.split(/[,\n]/).map((s) => s.trim()).filter((s) => s && s.toLowerCase() !== 'none')
+          : [];
+        const combined = [...selectedAllergies.filter((a) => a && a !== 'None')];
+        for (const c of customList) {
+          if (!combined.some((x) => x.toLowerCase() === c.toLowerCase())) {
+            combined.push(c);
+          }
+        }
+        return combined;
+      }
+
+      function getPatientWeightKg() {
+        const raw = (document.getElementById('vital-weight')?.value || '').trim();
+        const m = raw.match(/(\d+(?:\.\d+)?)/);
+        if (!m) return 0;
+        const val = parseFloat(m[1]);
+        return (!isNaN(val) && val > 0 && val <= 250) ? val : 0;
+      }
+
+      function calculatePediatricDose(medName, weightKg) {
+        const clean = String(medName || '').trim();
+        if (!clean || !weightKg || weightKg <= 0) return null;
+        const lower = clean.toLowerCase();
+        const isLiquidOrPedForm = /^(syp\.|drops|susp\.|oral\s+drops|syrup)/i.test(clean) || /\b(?:syp|syrup|drops|suspension|mg\/\d*ml)\b/i.test(lower);
+
+        let matchedRule = null;
+        for (const rule of PEDIATRIC_DOSE_RULES) {
+          if (rule.keywords.some((kw) => lower.includes(kw))) {
+            matchedRule = rule;
+            break;
+          }
+        }
+        if (!matchedRule && !isLiquidOrPedForm) return null;
+        if (!matchedRule) {
+          return {
+            summary: `Pediatric (${weightKg} kg): verify weight-based mg/kg dose`,
+            mlPerDose: null
+          };
+        }
+
+        // Parse concentration like 250mg/5ml or 100mg/ml from name if available
+        const concMatch = lower.match(/(\d+(?:\.\d+)?)\s*mg\s*\/\s*(\d*(?:\.\d+)?)\s*ml/i);
+        const strengthMg = concMatch ? parseFloat(concMatch[1]) : matchedRule.defaultStrengthMg;
+        const strengthMl = concMatch ? (parseFloat(concMatch[2]) || 1) : matchedRule.defaultStrengthMl;
+
+        let doseMg = matchedRule.mgPerKgDose
+          ? matchedRule.mgPerKgDose * weightKg
+          : (matchedRule.mgPerKgDay * weightKg) / (matchedRule.dosesPerDay || 1);
+        if (matchedRule.maxDoseMg && doseMg > matchedRule.maxDoseMg) {
+          doseMg = matchedRule.maxDoseMg;
+        }
+        const roundedMg = doseMg >= 10 ? Math.round(doseMg) : Number(doseMg.toFixed(1));
+        const mlVal = strengthMg > 0 ? Number(((doseMg / strengthMg) * strengthMl).toFixed(1)) : null;
+
+        const mlText = (mlVal !== null && isLiquidOrPedForm)
+          ? ` ≈ ${mlVal} ml`
+          : (mlVal !== null ? ` (Syp ${strengthMg}mg/${strengthMl}ml: ~${mlVal} ml)` : '');
+
+        return {
+          summary: `${matchedRule.salt} (${weightKg} kg): ${roundedMg} mg${mlText} ${matchedRule.freqLabel}`,
+          mlPerDose: (mlVal !== null && isLiquidOrPedForm) ? `${mlVal} ml` : null
+        };
+      }
+
+      function evaluateClinicalSafety() {
+        const allergies = getAllActiveAllergies();
+        const pregnant = selectedGender === 'Female' && isPregnantLactating;
+        const filledMeds = medicineRows
+          .map((m, idx) => ({ ...m, rowNum: idx + 1, cleanName: (m.name || '').trim() }))
+          .filter((m) => m.cleanName.length > 0);
+
+        const allergyWarnings = [];
+        const pregnancyWarnings = [];
+        const saltMap = new Map();
+
+        for (const med of filledMeds) {
+          const lower = med.cleanName.toLowerCase();
+          const salts = extractGenericSalts(med.cleanName);
+
+          for (const s of salts) {
+            if (!saltMap.has(s)) saltMap.set(s, []);
+            saltMap.get(s).push(med);
+          }
+
+          // Allergy checks
+          for (const allergy of allergies) {
+            const rule = ALLERGY_CONFLICT_RULES[allergy];
+            if (rule) {
+              const hitSalt = salts.find((s) => rule.salts.includes(s));
+              const hitKw = rule.keywords.find((kw) => lower.includes(kw));
+              if (hitSalt || hitKw) {
+                allergyWarnings.push({
+                  medName: med.cleanName,
+                  rowNum: med.rowNum,
+                  allergy,
+                  detail: `${rule.note} (${hitSalt || hitKw})`
+                });
+              }
+            } else {
+              const aLower = allergy.toLowerCase();
+              const hitCustom = lower.includes(aLower) || salts.some((s) => s.toLowerCase().includes(aLower));
+              if (hitCustom) {
+                allergyWarnings.push({
+                  medName: med.cleanName,
+                  rowNum: med.rowNum,
+                  allergy,
+                  detail: `Matches patient allergy "${allergy}"`
+                });
+              }
+            }
+          }
+
+          // Pregnancy / Lactation guard
+          if (pregnant) {
+            for (const pRule of PREGNANCY_UNSAFE_RULES) {
+              const hitSalt = salts.find((s) => pRule.salts.includes(s));
+              const hitKw = pRule.keywords.find((kw) => lower.includes(kw));
+              if (hitSalt || hitKw) {
+                pregnancyWarnings.push({
+                  medName: med.cleanName,
+                  rowNum: med.rowNum,
+                  detail: pRule.label
+                });
+                break;
+              }
+            }
+          }
+        }
+
+        const duplicateSalts = [];
+        for (const [salt, medsList] of saltMap.entries()) {
+          if (medsList.length >= 2) {
+            duplicateSalts.push({
+              salt,
+              meds: medsList.map((m) => `#${m.rowNum} ${m.cleanName}`)
+            });
+          }
+        }
+
+        return { allergyWarnings, pregnancyWarnings, duplicateSalts };
+      }
+
+      function renderClinicalSafetyAlerts() {
+        const container = document.getElementById('clinical-safety-alerts');
+        if (!container) return;
+        const { allergyWarnings, pregnancyWarnings, duplicateSalts } = evaluateClinicalSafety();
+
+        const blocks = [];
+        if (allergyWarnings.length || pregnancyWarnings.length) {
+          const itemsHtml = [
+            ...allergyWarnings.map((w) => `<li><strong>Allergy (${esc(w.allergy)}):</strong> Rx #${w.rowNum} <em>${esc(w.medName)}</em> — ${esc(w.detail)}</li>`),
+            ...pregnancyWarnings.map((w) => `<li><strong>Pregnant / Lactating Guard:</strong> Rx #${w.rowNum} <em>${esc(w.medName)}</em> — ${esc(w.detail)}</li>`)
+          ].join('');
+          blocks.push(`
+            <div class="rounded-xl border-2 border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 space-y-1">
+              <div class="flex items-center gap-1.5 font-extrabold text-rose-800">
+                <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i>
+                <span>Clinical Safety Warning — Allergy / Pregnancy Conflict Detected</span>
+              </div>
+              <ul class="list-disc pl-5 space-y-0.5 text-[11.5px]">${itemsHtml}</ul>
+            </div>
+          `);
+        }
+
+        if (duplicateSalts.length) {
+          const dupHtml = duplicateSalts.map((d) =>
+            `<li><span class="inline-block font-bold bg-amber-200/80 text-amber-950 px-1.5 py-0.5 rounded mr-1">${esc(d.salt)}</span> found in: ${d.meds.map((n) => `<em>${esc(n)}</em>`).join(' &amp; ')}</li>`
+          ).join('');
+          blocks.push(`
+            <div class="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 space-y-1">
+              <div class="flex items-center gap-1.5 font-extrabold text-amber-900">
+                <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-amber-600"></i>
+                <span>Duplicate Salt Alert — Same Active Ingredient Prescribed Twice</span>
+              </div>
+              <ul class="list-disc pl-5 space-y-0.5 text-[11.5px]">${dupHtml}</ul>
+            </div>
+          `);
+        }
+
+        if (!blocks.length) {
+          container.classList.add('hidden');
+          container.innerHTML = '';
+        } else {
+          container.innerHTML = blocks.join('');
+          container.classList.remove('hidden');
+          lucide.createIcons();
+        }
+      }
+
+      function refreshInlineMedicineHelpers() {
+        const ped = isPediatricPatient();
+        const weightKg = getPatientWeightKg();
+        for (const med of medicineRows) {
+          const pedBox = document.querySelector(`[data-ped-helper="${med.id}"]`);
+          if (pedBox) {
+            const calc = (ped && weightKg > 0) ? calculatePediatricDose(med.name, weightKg) : null;
+            if (calc) {
+              pedBox.innerHTML = `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-[11px] font-bold text-indigo-900">
+                  <span>👶 Pediatric Dose Helper: ${esc(calc.summary)}</span>
+                </span>
+              `;
+              pedBox.classList.remove('hidden');
+            } else {
+              pedBox.classList.add('hidden');
+              pedBox.innerHTML = '';
+            }
+          }
+          const biBox = document.querySelector(`[data-bilingual-preview="${med.id}"]`);
+          if (biBox) {
+            const bi = getBilingualDosageDisplay(med);
+            if (bi.hindi) {
+              biBox.innerHTML = `<span class="font-semibold text-slate-600">${esc(bi.english)}</span> <span class="text-tealx-600 font-bold mx-1">&rarr;</span> <span class="font-bold text-tealx-800">${esc(bi.hindi)}</span>`;
+              biBox.classList.remove('hidden');
+            } else {
+              biBox.classList.add('hidden');
+              biBox.innerHTML = '';
+            }
+          }
+        }
+        renderClinicalSafetyAlerts();
+      }
+
+      function translateDoseTimingToHindi(dose, timing) {
+        const d = String(dose || '').trim().toLowerCase();
+        const t = String(timing || '').trim().toLowerCase();
+        let freqHi = '';
+        if (/\b1-0-1-1\b|\b1-1-1-1\b|\bqid\b/.test(d)) freqHi = 'दिन में 4 बार';
+        else if (/\b1-1-1\b|\btds\b/.test(d)) freqHi = 'सुबह - दोपहर - रात';
+        else if (/\b1-0-1\b|\bbd\b/.test(d)) freqHi = 'सुबह - रात';
+        else if (/\b0-1-1\b/.test(d)) freqHi = 'दोपहर - रात';
+        else if (/\b1-1-0\b/.test(d)) freqHi = 'सुबह - दोपहर';
+        else if (/\b0-0-1\b|\bhs\b/.test(d)) freqHi = 'रात को';
+        else if (/\b0-1-0\b/.test(d)) freqHi = 'दोपहर में';
+        else if (/\b1-0-0\b|\bod\b/.test(d)) freqHi = 'सुबह (दिन में 1 बार)';
+        else if (/\bsos\b/.test(d)) freqHi = 'जरूरत पड़ने पर';
+        else if (/\bstat\b/.test(d)) freqHi = 'तुरंत (1 खुराक)';
+
+        let timingHi = '';
+        if (/empty\s*stomach/.test(t)) timingHi = 'खाली पेट (नाश्ते से पहले)';
+        else if (/after\s*(food|meal)/.test(t)) timingHi = 'खाना खाने के बाद';
+        else if (/before\s*(food|meal)/.test(t)) timingHi = 'खाना खाने से पहले';
+        else if (/bedtime/.test(t)) timingHi = 'सोने से पहले';
+        else if (/warm\s*water/.test(t)) timingHi = 'गुनगुने पानी के साथ';
+        else if (/apply\s*locally|topical/.test(t)) timingHi = 'प्रभावित जगह पर लगाएं';
+
+        if (freqHi && timingHi) return `${freqHi} (${timingHi})`;
+        return freqHi || timingHi || '';
+      }
+
+      function getBilingualDosageDisplay(med) {
+        const english = [med.dose, med.timing].filter(Boolean).join(' · ');
+        const custom = String(med.hindiInstruction || '').trim();
+        const autoHi = translateDoseTimingToHindi(med.dose, med.timing);
+        return {
+          english,
+          hindi: custom || autoHi
+        };
+      }
+
+      function generateRxQrSvg(rec) {
+        const payload = [
+          `RX:${rec.rxId || ''}`,
+          `PT:${rec.patientName || ''}`,
+          `DT:${rec.dateIso || ''}`,
+          clinic.clinicName ? `CL:${clinic.clinicName}` : '',
+          clinic.contactNumber ? `PH:${clinic.contactNumber}` : '',
+          rec.followUpDateIso ? `FU:${rec.followUpDateIso}` : ''
+        ].filter(Boolean).join(' | ');
+
+        try {
+          if (typeof window.qrcode === 'function') {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(payload);
+            qr.make();
+            return qr.createSvgTag({ cellSize: 2, margin: 2, scalable: true });
+          }
+        } catch (err) {
+          console.warn('QR generation error:', err);
+        }
+        return `<div class="w-16 h-16 border border-slate-300 rounded flex items-center justify-center text-[9px] font-mono text-slate-500 text-center p-1">${esc(rec.rxId || 'QR')}</div>`;
+      }
+
+      function resizeImageFileToBase64(file, maxW = 360, maxH = 160) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const scale = Math.min(1, maxW / img.width, maxH / img.height);
+              const w = Math.max(1, Math.round(img.width * scale));
+              const h = Math.max(1, Math.round(img.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.clearRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/png'));
+            };
+            img.onerror = () => reject(new Error('Could not load image'));
+            img.src = String(reader.result || '');
+          };
+          reader.onerror = () => reject(new Error('Could not read file'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function applyPageSizeStyle() {
+        const styleEl = document.getElementById('dynamic-page-size-style');
+        if (!styleEl) return;
+        const size = clinic.printPaperSize === 'A5' ? 'A5' : 'A4';
+        const margin = size === 'A5' ? '8mm' : '12mm';
+        styleEl.textContent = `@page { size: ${size}; margin: ${margin}; }`;
+      }
+
+      function renderPrintModeControls() {
+        const isLetterhead = Boolean(clinic.hideHeaderOnPrint);
+        const marginVal = Number(clinic.letterheadTopMarginInches) || 2.5;
+        const paperSize = clinic.printPaperSize === 'A5' ? 'A5' : 'A4';
+
+        document.querySelectorAll('.print-mode-btn').forEach((btn) => {
+          const active = (btn.dataset.printMode === 'letterhead') === isLetterhead;
+          btn.className = `print-mode-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+            active ? 'bg-tealx-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+          }`;
+        });
+        const marginWrap = document.getElementById('letterhead-margin-wrap');
+        const marginInput = document.getElementById('letterhead-margin-input');
+        if (marginWrap) marginWrap.classList.toggle('hidden', !isLetterhead);
+        if (marginInput && document.activeElement !== marginInput) marginInput.value = String(marginVal);
+
+        document.querySelectorAll('.paper-size-btn').forEach((btn) => {
+          const active = btn.dataset.paperSize === paperSize;
+          btn.className = `paper-size-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
+            active ? 'bg-tealx-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+          }`;
+        });
+        applyPageSizeStyle();
+      }
+
+      function renderAllergyControls() {
+        const container = document.getElementById('allergy-chips-container');
+        const badge = document.getElementById('allergy-active-badge');
+        const pregWrap = document.getElementById('pregnant-toggle-wrap');
+        const pregToggle = document.getElementById('patient-pregnant-toggle');
+
+        if (pregWrap) {
+          pregWrap.classList.toggle('hidden', selectedGender !== 'Female');
+        }
+        if (pregToggle) {
+          pregToggle.checked = selectedGender === 'Female' && isPregnantLactating;
+        }
+
+        const activeList = getAllActiveAllergies();
+        const isNoneSelected = activeList.length === 0;
+
+        if (container) {
+          container.innerHTML = KNOWN_ALLERGY_CHIPS.map((chip) => {
+            const active = chip === 'None' ? isNoneSelected : selectedAllergies.includes(chip);
+            const activeCls = chip === 'None'
+              ? 'bg-tealx-600 text-white border-tealx-600'
+              : 'bg-rose-600 text-white border-rose-600 shadow-xs';
+            return `<button type="button" data-allergy-chip="${esc(chip)}"
+              class="allergy-chip-btn px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${
+                active ? activeCls : 'bg-slate-50 hover:bg-rose-50 text-slate-700 border-slate-200 hover:border-rose-300'
+              }">${esc(chip)}</button>`;
+          }).join('');
+
+          container.querySelectorAll('.allergy-chip-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const chip = btn.dataset.allergyChip;
+              if (chip === 'None') {
+                selectedAllergies = [];
+                const customInput = document.getElementById('patient-allergies-custom');
+                if (customInput) customInput.value = '';
+              } else {
+                if (selectedAllergies.includes(chip)) {
+                  selectedAllergies = selectedAllergies.filter((a) => a !== chip);
+                } else {
+                  selectedAllergies = [...selectedAllergies, chip];
+                }
+              }
+              renderAllergyControls();
+              renderClinicalSafetyAlerts();
+            });
+          });
+        }
+
+        if (badge) {
+          if (activeList.length) {
+            badge.textContent = `Allergic: ${activeList.join(', ')}`;
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
       }
       function todayIso() {
         const d = new Date();
@@ -2108,6 +2911,8 @@
               : 'bg-slate-50/70 text-slate-600 border-slate-200 hover:bg-slate-100'
           }`;
         });
+        renderAllergyControls();
+        renderClinicalSafetyAlerts();
       }
 
       function renderFilterPills() {
@@ -2326,13 +3131,13 @@
         return digits.slice(-10);
       }
 
-      function findReturningPatientRecord() {
+      function findAllReturningPatientRecords() {
         const phone10 = normalizePhone10(document.getElementById('patient-phone').value);
         const normName = (document.getElementById('patient-name').value || '').trim().replace(/\s+/g, ' ').toLowerCase();
-        if (!phone10 && normName.length < 3) return null;
+        if (!phone10 && normName.length < 3) return [];
 
         const candidates = records.filter((r) => r.id !== editingId);
-        if (!candidates.length) return null;
+        if (!candidates.length) return [];
 
         const sorted = [...candidates].sort((a, b) => {
           const dCmp = (b.dateIso || '').localeCompare(a.dateIso || '');
@@ -2341,22 +3146,30 @@
         });
 
         if (phone10) {
-          const phoneMatch = sorted.find((r) => normalizePhone10(r.phone) === phone10);
-          if (phoneMatch) return phoneMatch;
+          const phoneMatches = sorted.filter((r) => normalizePhone10(r.phone) === phone10);
+          if (phoneMatches.length) return phoneMatches;
         }
         if (normName.length >= 3) {
-          return sorted.find((r) => (r.patientName || '').trim().replace(/\s+/g, ' ').toLowerCase() === normName) || null;
+          return sorted.filter((r) => (r.patientName || '').trim().replace(/\s+/g, ' ').toLowerCase() === normName);
         }
-        return null;
+        return [];
+      }
+
+      function findReturningPatientRecord() {
+        const all = findAllReturningPatientRecords();
+        return all.length ? all[0] : null;
       }
 
       function updateReturningPatientBanner() {
         const banner = document.getElementById('returning-patient-banner');
         const summaryEl = document.getElementById('returning-patient-summary');
         const subEl = document.getElementById('returning-patient-submeta');
+        const histLbl = document.getElementById('returning-history-btn-label');
         if (!banner || !summaryEl || !subEl) return;
 
-        const match = findReturningPatientRecord();
+        const matches = findAllReturningPatientRecords();
+        activeReturningHistory = matches;
+        const match = matches[0] || null;
         activeReturningRecord = match;
         if (!match) {
           banner.classList.add('hidden');
@@ -2367,10 +3180,23 @@
         const wtVal = match.weight || '—';
         const pulseVal = match.pulse || '—';
         const spo2Val = match.spo2 || '—';
-        summaryEl.textContent = `🕒 Returning Patient · Last Visit: ${formatDate(match.dateIso)} · Last Vitals: BP ${bpVal}, Wt ${wtVal}, Pulse ${pulseVal}, SpO2 ${spo2Val}`;
-        subEl.textContent = `${match.patientName} · Previous Rx: ${match.rxId} · ${(match.medicines || []).length} medicine(s)${(match.labTests && match.labTests.length) ? ` · ${match.labTests.length} lab(s)` : ''}`;
+        summaryEl.textContent = `🕒 Returning Patient (${matches.length} ${matches.length === 1 ? 'visit' : 'visits'}) · Last Visit: ${formatDate(match.dateIso)} · Last Vitals: BP ${bpVal}, Wt ${wtVal}, Pulse ${pulseVal}, SpO2 ${spo2Val}`;
+        subEl.textContent = `${match.patientName} · Previous Rx: ${match.rxId} · ${(match.medicines || []).length} medicine(s)${(match.labTests && match.labTests.length) ? ` · ${match.labTests.length} lab(s)` : ''}${(match.knownAllergies && match.knownAllergies.length) ? ` · Allergies: ${match.knownAllergies.join(', ')}` : ''}`;
+        if (histLbl) {
+          histLbl.textContent = `Past Visits (${matches.length})`;
+        }
         banner.classList.remove('hidden');
         lucide.createIcons();
+      }
+
+      function restoreAllergiesToForm(allergiesArr, pregnantFlag) {
+        const list = Array.isArray(allergiesArr) ? allergiesArr.filter(Boolean) : [];
+        selectedAllergies = list.filter((a) => KNOWN_ALLERGY_CHIPS.includes(a) && a !== 'None');
+        const customParts = list.filter((a) => !KNOWN_ALLERGY_CHIPS.includes(a) && a.toLowerCase() !== 'none');
+        const customInput = document.getElementById('patient-allergies-custom');
+        if (customInput) customInput.value = customParts.join(', ');
+        isPregnantLactating = selectedGender === 'Female' && Boolean(pregnantFlag);
+        renderAllergyControls();
       }
 
       function repeatLastVisitInForm(rec) {
@@ -2399,6 +3225,12 @@
         }
         if (!document.getElementById('patient-address').value.trim()) {
           document.getElementById('patient-address').value = rec.address || '';
+        }
+        if (getAllActiveAllergies().length === 0 && Array.isArray(rec.knownAllergies) && rec.knownAllergies.length) {
+          restoreAllergiesToForm(rec.knownAllergies, rec.pregnantLactating);
+        } else if (selectedGender === 'Female' && rec.pregnantLactating && !isPregnantLactating) {
+          isPregnantLactating = true;
+          renderAllergyControls();
         }
 
         const parsedDiag = parseComplaintsAndNotes(rec.diagnosis || '');
@@ -2524,6 +3356,8 @@
                     }">${esc(phrase)}</button>`;
                 }).join('')}
               </div>
+              <div data-bilingual-preview="${esc(med.id)}" class="hidden text-[11px] bg-tealx-50/70 border border-tealx-100 rounded-lg px-2.5 py-1"></div>
+              <div data-ped-helper="${esc(med.id)}" class="hidden"></div>
             </div>
           </div>
         `).join('');
@@ -2573,6 +3407,7 @@
             const target = medicineRows.find((m) => m.id === id);
             if (target) target[field] = e.target.value;
             if (field === 'name') showSuggestionsFor(id, e.target.value);
+            refreshInlineMedicineHelpers();
           });
           if (input.dataset.field === 'name') {
             input.addEventListener('focus', (e) => showSuggestionsFor(e.target.dataset.medId, e.target.value));
@@ -2626,6 +3461,7 @@
           });
         });
 
+        refreshInlineMedicineHelpers();
         lucide.createIcons();
       }
 
@@ -2723,6 +3559,12 @@
                   ${vitals.map((v) => `<span class="font-mono text-[10.5px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">${esc(v)}</span>`).join('')}
                 </div>` : ''}
 
+              ${((rec.knownAllergies && rec.knownAllergies.length) || rec.pregnantLactating) ? `
+                <div class="flex flex-wrap gap-1">
+                  ${(rec.knownAllergies && rec.knownAllergies.length) ? `<span class="text-[10.5px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md">Allergy: ${esc(rec.knownAllergies.join(', '))}</span>` : ''}
+                  ${rec.pregnantLactating ? `<span class="text-[10.5px] font-bold bg-pink-50 text-pink-700 border border-pink-200 px-2 py-0.5 rounded-md">Pregnant / Lactating</span>` : ''}
+                </div>` : ''}
+
               ${rec.diagnosis ? `<p class="text-xs text-slate-600 line-clamp-2"><span class="font-semibold text-slate-800">Dx:</span> ${esc(rec.diagnosis)}</p>` : ''}
 
               <div class="text-xs font-medium text-tealx-700 truncate flex items-center gap-1.5">
@@ -2786,6 +3628,51 @@
         lucide.createIcons();
       }
 
+      function buildDraftRecordFromForm() {
+        const customLabRaw = document.getElementById('custom-lab-test-input').value || '';
+        const finalLabTests = [...selectedLabTests];
+        for (const extra of customLabRaw.split(/[,\n]/).map((s) => s.trim()).filter(Boolean)) {
+          if (!finalLabTests.some((t) => t.toLowerCase() === extra.toLowerCase())) {
+            finalLabTests.push(extra);
+          }
+        }
+        const cleanedMeds = medicineRows
+          .map((m) => ({
+            name: (m.name || '').trim(),
+            dose: (m.dose || '').trim(),
+            timing: (m.timing || '').trim(),
+            duration: (m.duration || '').trim(),
+            hindiInstruction: (m.hindiInstruction || '').trim(),
+          }))
+          .filter((m) => m.name !== '');
+        const combinedDiagnosis = formatComplaintsAndNotes(
+          complaintRows,
+          document.getElementById('rx-diagnosis').value
+        );
+        return {
+          rxId: document.getElementById('rx-id').value.trim() || generateNextRxId(),
+          dateIso: document.getElementById('rx-date').value || todayIso(),
+          followUpDateIso: document.getElementById('rx-followup-date').value || '',
+          patientName: document.getElementById('patient-name').value.trim() || 'Patient',
+          ageValue: document.getElementById('patient-age').value.trim(),
+          ageUnit: document.getElementById('patient-age-unit').value,
+          gender: selectedGender,
+          phone: document.getElementById('patient-phone').value.trim(),
+          address: document.getElementById('patient-address').value.trim(),
+          knownAllergies: getAllActiveAllergies(),
+          pregnantLactating: selectedGender === 'Female' && isPregnantLactating,
+          bp: document.getElementById('vital-bp').value.trim(),
+          weight: document.getElementById('vital-weight').value.trim(),
+          pulse: document.getElementById('vital-pulse').value.trim(),
+          spo2: document.getElementById('vital-spo2').value.trim(),
+          diagnosis: combinedDiagnosis,
+          labTests: finalLabTests,
+          medicines: cleanedMeds,
+          consultationFee: Math.max(0, parseInt(document.getElementById('consultation-fee-input').value, 10) || 0),
+          paymentMode: selectedPaymentMode,
+        };
+      }
+
       function buildWhatsAppRxSummary(rec) {
         const ageLabel = rec.ageValue ? `${rec.ageValue} ${rec.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
         const lines = [];
@@ -2795,6 +3682,12 @@
         lines.push('------------------------');
         lines.push(`*Rx ID:* ${rec.rxId}  |  *Date:* ${formatDate(rec.dateIso)}`);
         lines.push(`*Patient:* ${rec.patientName} (${ageLabel}, ${rec.gender || 'Male'})`);
+        if (rec.knownAllergies && rec.knownAllergies.length) {
+          lines.push(`*⚠️ Known Allergies:* ${rec.knownAllergies.join(', ')}`);
+        }
+        if (rec.pregnantLactating) {
+          lines.push(`*⚠️ Note:* Pregnant / Lactating`);
+        }
         const vitals = [
           rec.bp ? `BP: ${rec.bp}` : '',
           rec.weight ? `Wt: ${rec.weight}` : '',
@@ -2813,15 +3706,16 @@
           lines.push(rec.labTests.join(', '));
         }
         lines.push('');
-        lines.push('*℞ Prescribed Medicines:*');
+        lines.push('*℞ Prescribed Medicines (English + Hindi):*');
         if (!rec.medicines || !rec.medicines.length) {
           lines.push('  (No medicines listed)');
         } else {
           rec.medicines.forEach((m, i) => {
             const meta = [m.dose, m.timing, m.duration].filter(Boolean).join(' • ');
+            const bi = getBilingualDosageDisplay(m);
             lines.push(`${i + 1}. *${m.name}*`);
             if (meta) lines.push(`   ${meta}`);
-            if (m.hindiInstruction) lines.push(`   _${m.hindiInstruction.trim()}_`);
+            if (bi.hindi) lines.push(`   _${bi.hindi}_`);
           });
         }
         if (rec.followUpDateIso) {
@@ -2845,135 +3739,169 @@
 
       function buildA4Html(rec, isForPrint = false) {
         const ageLabel = rec.ageValue ? `${rec.ageValue} ${rec.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
+        const isA5 = clinic.printPaperSize === 'A5';
+        const marginIn = Math.min(5, Math.max(0.5, Number(clinic.letterheadTopMarginInches) || 2.5));
+        const cellPad = isA5 ? 'py-1.5 px-2' : 'py-2.5 px-3';
+        const bodyTextCls = isA5 ? 'text-[11px]' : 'text-xs';
+
         const medsHtml = (rec.medicines && rec.medicines.length)
-          ? rec.medicines.map((m, i) => `
-              <tr class="${i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'} border-b border-slate-200">
-                <td class="py-2.5 px-3 font-bold text-slate-500 w-9 align-top">${i + 1}</td>
-                <td class="py-2.5 px-3 align-top">
-                  <div class="font-bold text-slate-900">${esc(m.name)}</div>
-                  ${m.hindiInstruction ? `<div class="text-[11px] font-medium text-tealx-700 mt-0.5">${esc(m.hindiInstruction)}</div>` : ''}
-                </td>
-                <td class="py-2.5 px-3 font-mono font-semibold text-tealx-700 align-top">${esc(m.dose || '—')}</td>
-                <td class="py-2.5 px-3 text-slate-700 align-top">${esc(m.timing || '—')}</td>
-                <td class="py-2.5 px-3 text-right font-semibold text-slate-800 align-top">${esc(m.duration || '—')}</td>
-              </tr>
-            `).join('')
+          ? rec.medicines.map((m, i) => {
+              const bi = getBilingualDosageDisplay(m);
+              return `
+                <tr class="${i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'} border-b border-slate-200">
+                  <td class="${cellPad} font-bold text-slate-500 w-8 align-top">${i + 1}</td>
+                  <td class="${cellPad} align-top">
+                    <div class="font-bold text-slate-900">${esc(m.name)}</div>
+                    ${bi.hindi ? `<div class="${isA5 ? 'text-[10px]' : 'text-[11px]'} font-medium text-tealx-700 mt-0.5">${esc(bi.hindi)}</div>` : ''}
+                  </td>
+                  <td class="${cellPad} font-mono font-semibold text-tealx-700 align-top">${esc(m.dose || '—')}</td>
+                  <td class="${cellPad} text-slate-700 align-top">${esc(m.timing || '—')}</td>
+                  <td class="${cellPad} text-right font-semibold text-slate-800 align-top">${esc(m.duration || '—')}</td>
+                </tr>
+              `;
+            }).join('')
           : `<tr><td colspan="5" class="py-6 text-center text-slate-400">No medicines prescribed</td></tr>`;
 
         const headerHtml = clinic.hideHeaderOnPrint
           ? (isForPrint
-              ? `<div style="height: 36mm;"></div>`
-              : `<div class="h-24 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex flex-col items-center justify-center text-center px-4">
-                   <div class="text-xs font-bold text-slate-600">Header Hidden for Pre-Printed Clinic Letterhead</div>
-                   <div class="text-[11px] text-slate-400 mt-0.5">Clean 36mm blank top margin will be left when printing on A4 paper</div>
+              ? `<div style="height: ${marginIn}in;"></div>`
+              : `<div style="height: ${Math.max(72, Math.round(marginIn * 36))}px;" class="rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/60 flex flex-col items-center justify-center text-center px-4">
+                   <div class="text-xs font-bold text-amber-900">Pre-Printed Letterhead Mode · Top Blank Margin: ${marginIn.toFixed(1)} in</div>
+                   <div class="text-[11px] text-amber-700 mt-0.5">Clean ${marginIn.toFixed(1)}" blank space reserved at top for your pre-printed clinic pad (${isA5 ? 'A5' : 'A4'})</div>
                  </div>`)
-          : `<div class="flex justify-between items-start gap-6 pb-4 border-b-[3px] border-tealx-600">
+          : `<div class="flex justify-between items-start gap-6 pb-3.5 border-b-[3px] border-tealx-600">
               <div>
-                <h1 class="font-serif text-2xl font-bold text-tealx-700">${esc(clinic.clinicName)}</h1>
-                ${clinic.address ? `<p class="text-xs text-slate-600 mt-1">${esc(clinic.address)}</p>` : ''}
-                ${clinic.contactNumber ? `<p class="text-xs text-slate-600">Contact: ${esc(clinic.contactNumber)}</p>` : ''}
+                <h1 class="font-serif ${isA5 ? 'text-xl' : 'text-2xl'} font-bold text-tealx-700">${esc(clinic.clinicName)}</h1>
+                ${clinic.address ? `<p class="${isA5 ? 'text-[11px]' : 'text-xs'} text-slate-600 mt-1">${esc(clinic.address)}</p>` : ''}
+                ${clinic.contactNumber ? `<p class="${isA5 ? 'text-[11px]' : 'text-xs'} text-slate-600">Contact: ${esc(clinic.contactNumber)}</p>` : ''}
               </div>
               <div class="text-right shrink-0">
-                <div class="text-base font-bold text-slate-900">${esc(clinic.doctorName)}</div>
-                ${clinic.qualification ? `<div class="text-xs font-semibold text-tealx-700">${esc(clinic.qualification)}</div>` : ''}
-                ${clinic.registrationNo ? `<div class="text-[11px] font-mono text-slate-500 mt-0.5">${esc(clinic.registrationNo)}</div>` : ''}
+                <div class="${isA5 ? 'text-sm' : 'text-base'} font-bold text-slate-900">${esc(clinic.doctorName)}</div>
+                ${clinic.qualification ? `<div class="${isA5 ? 'text-[11px]' : 'text-xs'} font-semibold text-tealx-700">${esc(clinic.qualification)}</div>` : ''}
+                ${clinic.registrationNo ? `<div class="text-[10.5px] font-mono text-slate-500 mt-0.5">${esc(clinic.registrationNo)}</div>` : ''}
               </div>
             </div>`;
 
+        const qrSvgHtml = generateRxQrSvg(rec);
+        const hasAllergiesOrPreg = (rec.knownAllergies && rec.knownAllergies.length) || rec.pregnantLactating;
+        const sigImgHtml = clinic.doctorSignatureBase64
+          ? `<img src="${clinic.doctorSignatureBase64}" alt="Doctor Signature" style="max-height:44px; max-width:140px; object-fit:contain;" class="inline-block" />`
+          : '';
+        const stampImgHtml = clinic.clinicStampBase64
+          ? `<img src="${clinic.clinicStampBase64}" alt="Clinic Stamp" style="max-height:52px; max-width:96px; object-fit:contain; opacity:0.88;" class="inline-block" />`
+          : '';
+
         return `
-          <div class="text-slate-900">
+          <div class="text-slate-900 ${isA5 ? 'text-[11px]' : ''}">
             ${headerHtml}
 
-            <div class="mt-4 flex justify-between items-center bg-tealx-50/70 border border-tealx-200 rounded-lg px-4 py-2 text-xs">
-              <div><span class="uppercase tracking-wider text-slate-500 font-semibold">Prescription ID: </span><span class="font-mono font-bold text-tealx-900 text-sm">${esc(rec.rxId)}</span></div>
+            <div class="${isA5 ? 'mt-3 px-3 py-1.5' : 'mt-4 px-4 py-2'} flex justify-between items-center bg-tealx-50/70 border border-tealx-200 rounded-lg ${bodyTextCls}">
+              <div><span class="uppercase tracking-wider text-slate-500 font-semibold">Prescription ID: </span><span class="font-mono font-bold text-tealx-900 ${isA5 ? 'text-xs' : 'text-sm'}">${esc(rec.rxId)}</span></div>
               <div><span class="uppercase tracking-wider text-slate-500 font-semibold">Date: </span><span class="font-bold text-slate-900">${esc(formatDate(rec.dateIso))}</span></div>
             </div>
 
-            <div class="mt-4 grid grid-cols-3 gap-4 text-xs">
+            <div class="${isA5 ? 'mt-3 gap-2.5' : 'mt-4 gap-4'} grid grid-cols-3 ${bodyTextCls}">
               <div>
                 <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Patient Name</div>
-                <div class="text-sm font-bold text-slate-900 mt-0.5">${esc(rec.patientName)}</div>
+                <div class="${isA5 ? 'text-xs' : 'text-sm'} font-bold text-slate-900 mt-0.5">${esc(rec.patientName)}</div>
               </div>
               <div>
                 <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Age / Gender</div>
-                <div class="text-sm font-semibold text-slate-900 mt-0.5">${esc(ageLabel)} / ${esc(rec.gender || 'Male')}</div>
+                <div class="${isA5 ? 'text-xs' : 'text-sm'} font-semibold text-slate-900 mt-0.5">${esc(ageLabel)} / ${esc(rec.gender || 'Male')}</div>
               </div>
               <div>
                 <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Phone</div>
-                <div class="text-sm font-semibold text-slate-900 mt-0.5">${esc(rec.phone || '—')}</div>
+                <div class="${isA5 ? 'text-xs' : 'text-sm'} font-semibold text-slate-900 mt-0.5">${esc(rec.phone || '—')}</div>
               </div>
               ${rec.address ? `
                 <div class="col-span-3">
                   <div class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Address</div>
-                  <div class="text-xs font-medium text-slate-800 mt-0.5">${esc(rec.address)}</div>
+                  <div class="${bodyTextCls} font-medium text-slate-800 mt-0.5">${esc(rec.address)}</div>
                 </div>` : ''}
             </div>
 
-            <div class="mt-4 grid grid-cols-4 gap-2.5">
+            ${hasAllergiesOrPreg ? `
+              <div class="mt-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-rose-200 bg-rose-50/80 px-3 py-1.5 text-[11px]">
+                ${(rec.knownAllergies && rec.knownAllergies.length) ? `<span class="font-bold text-rose-800">⚠️ Known Allergies: ${esc(rec.knownAllergies.join(', '))}</span>` : ''}
+                ${rec.pregnantLactating ? `<span class="font-bold text-pink-800">⚠️ Pregnant / Lactating</span>` : ''}
+              </div>` : ''}
+
+            <div class="${isA5 ? 'mt-3 gap-1.5' : 'mt-4 gap-2.5'} grid grid-cols-4">
               ${[
                 ['BP', rec.bp || '—'],
                 ['Weight', rec.weight || '—'],
                 ['Pulse', rec.pulse || '—'],
                 ['SpO2', rec.spo2 || '—']
               ].map(([k, v]) => `
-                <div class="border border-slate-200 rounded-lg px-3 py-2 bg-slate-50/60">
-                  <div class="text-[9.5px] uppercase tracking-wider font-bold text-slate-500">${k}</div>
-                  <div class="font-mono text-xs font-bold text-slate-900 mt-0.5">${esc(v)}</div>
+                <div class="border border-slate-200 rounded-lg ${isA5 ? 'px-2 py-1.5' : 'px-3 py-2'} bg-slate-50/60">
+                  <div class="text-[9px] uppercase tracking-wider font-bold text-slate-500">${k}</div>
+                  <div class="font-mono ${bodyTextCls} font-bold text-slate-900 mt-0.5">${esc(v)}</div>
                 </div>
               `).join('')}
             </div>
 
             ${rec.diagnosis ? `
-              <div class="mt-4 border-l-[3px] border-tealx-600 bg-slate-50 px-4 py-2.5 rounded-r-lg">
+              <div class="${isA5 ? 'mt-3 px-3 py-2' : 'mt-4 px-4 py-2.5'} border-l-[3px] border-tealx-600 bg-slate-50 rounded-r-lg">
                 <div class="text-[10px] uppercase tracking-wider font-bold text-tealx-700">Diagnosis / Chief Complaints</div>
-                <div class="text-xs text-slate-800 mt-1 whitespace-pre-line">${esc(rec.diagnosis)}</div>
+                <div class="${bodyTextCls} text-slate-800 mt-1 whitespace-pre-line">${esc(rec.diagnosis)}</div>
               </div>` : ''}
 
             ${(rec.labTests && rec.labTests.length) ? `
-              <div class="mt-4 border border-sky-200 border-l-[3px] border-l-sky-600 bg-sky-50/70 px-4 py-2.5 rounded-lg">
+              <div class="${isA5 ? 'mt-3 px-3 py-2' : 'mt-4 px-4 py-2.5'} border border-sky-200 border-l-[3px] border-l-sky-600 bg-sky-50/70 rounded-lg">
                 <div class="text-[10px] uppercase tracking-wider font-bold text-sky-800 mb-1.5">Advised Investigations / Lab Tests</div>
                 <div class="flex flex-wrap gap-1.5">
-                  ${rec.labTests.map((t) => `<span class="inline-block text-[11px] font-semibold bg-sky-100 text-sky-900 border border-sky-200 px-2 py-0.5 rounded-md">${esc(t)}</span>`).join('')}
+                  ${rec.labTests.map((t) => `<span class="inline-block text-[10.5px] font-semibold bg-sky-100 text-sky-900 border border-sky-200 px-2 py-0.5 rounded-md">${esc(t)}</span>`).join('')}
                 </div>
               </div>` : ''}
 
-            <div class="mt-6 flex items-baseline gap-2">
-              <span class="font-serif text-3xl font-bold text-tealx-700 leading-none">℞</span>
-              <span class="text-xs uppercase tracking-widest font-bold text-slate-500">Prescribed Medicines</span>
+            <div class="${isA5 ? 'mt-4' : 'mt-6'} flex items-baseline gap-2">
+              <span class="font-serif ${isA5 ? 'text-2xl' : 'text-3xl'} font-bold text-tealx-700 leading-none">℞</span>
+              <span class="text-[11px] uppercase tracking-widest font-bold text-slate-500">Prescribed Medicines (English + Hindi)</span>
             </div>
 
-            <table class="w-full mt-2 border-collapse text-xs">
+            <table class="w-full mt-2 border-collapse ${bodyTextCls}">
               <thead>
                 <tr class="bg-tealx-700 text-white">
-                  <th class="py-2.5 px-3 text-left font-bold uppercase tracking-wider">#</th>
-                  <th class="py-2.5 px-3 text-left font-bold uppercase tracking-wider">Medicine Name</th>
-                  <th class="py-2.5 px-3 text-left font-bold uppercase tracking-wider">Dose / Freq</th>
-                  <th class="py-2.5 px-3 text-left font-bold uppercase tracking-wider">Timing</th>
-                  <th class="py-2.5 px-3 text-right font-bold uppercase tracking-wider">Duration</th>
+                  <th class="${cellPad} text-left font-bold uppercase tracking-wider">#</th>
+                  <th class="${cellPad} text-left font-bold uppercase tracking-wider">Medicine &amp; Hindi Instructions</th>
+                  <th class="${cellPad} text-left font-bold uppercase tracking-wider">Dose / Freq</th>
+                  <th class="${cellPad} text-left font-bold uppercase tracking-wider">Timing</th>
+                  <th class="${cellPad} text-right font-bold uppercase tracking-wider">Duration</th>
                 </tr>
               </thead>
               <tbody>${medsHtml}</tbody>
             </table>
 
             ${rec.followUpDateIso ? `
-              <div class="mt-4 flex items-center justify-between rounded-lg bg-tealx-50 border border-tealx-200 border-l-4 border-l-tealx-600 px-4 py-2 text-xs">
+              <div class="${isA5 ? 'mt-3 px-3 py-1.5' : 'mt-4 px-4 py-2'} flex items-center justify-between rounded-lg bg-tealx-50 border border-tealx-200 border-l-4 border-l-tealx-600 ${bodyTextCls}">
                 <span class="font-bold uppercase tracking-wider text-tealx-800">Next Visit / Follow-up Date</span>
-                <span class="font-bold text-slate-900 text-sm">${esc(formatDate(rec.followUpDateIso))}</span>
+                <span class="font-bold text-slate-900 ${isA5 ? 'text-xs' : 'text-sm'}">${esc(formatDate(rec.followUpDateIso))}</span>
               </div>` : ''}
 
             ${clinic.hideFooterOnPrint
               ? (isForPrint
                   ? ''
-                  : `<div class="mt-10 py-3 px-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-center">
+                  : `<div class="mt-8 py-3 px-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-center">
                        <div class="text-xs font-bold text-slate-600">Footer Hidden on Print</div>
-                       <div class="text-[11px] text-slate-400">Disclaimer &amp; signature block will be omitted on printed A4 paper</div>
+                       <div class="text-[11px] text-slate-400">QR code, disclaimer &amp; signature block will be omitted on printed paper</div>
                      </div>`)
-              : `<div class="mt-12 pt-5 border-t border-slate-200 flex justify-between items-end">
-                  <div class="text-[10.5px] text-slate-500 max-w-xs">
-                    Generated digitally via MediRx Pro.<br />
-                    Please carry this prescription during your next follow-up visit.
+              : `<div class="${isA5 ? 'mt-8 pt-4' : 'mt-12 pt-5'} border-t border-slate-200 flex justify-between items-end gap-4">
+                  <div class="flex items-center gap-3 max-w-sm">
+                    <div class="w-16 h-16 shrink-0 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full">
+                      ${qrSvgHtml}
+                    </div>
+                    <div class="text-[10px] text-slate-500 leading-snug">
+                      <div class="font-mono font-bold text-tealx-800 text-[10.5px]">Verify Rx · ${esc(rec.rxId)}</div>
+                      <div>Generated digitally via MediRx Pro.</div>
+                      <div>Scan QR for Rx ID, Date &amp; Clinic Contact.</div>
+                    </div>
                   </div>
                   <div class="text-right min-w-[190px]">
+                    ${(sigImgHtml || stampImgHtml) ? `
+                      <div class="flex items-end justify-end gap-2 mb-1 min-h-[42px]">
+                        ${stampImgHtml}
+                        ${sigImgHtml}
+                      </div>` : ''}
                     <div class="border-t border-slate-900 pt-1.5 text-xs font-bold text-slate-900">${esc(clinic.doctorName)}</div>
                     ${clinic.qualification ? `<div class="text-[10.5px] text-slate-600">${esc(clinic.qualification)}</div>` : ''}
                     ${clinic.registrationNo ? `<div class="text-[10px] font-mono text-slate-500">${esc(clinic.registrationNo)}</div>` : ''}
@@ -2985,13 +3913,33 @@
 
       function refreshPrintPreviewContent() {
         if (!currentPreviewRecord) return;
-        document.getElementById('preview-paper-target').innerHTML = buildA4Html(currentPreviewRecord, false);
+        applyPageSizeStyle();
+        const isA5 = clinic.printPaperSize === 'A5';
+        const paperTarget = document.getElementById('preview-paper-target');
+        paperTarget.className = `bg-white ${isA5 ? 'max-w-[560px] p-5 sm:p-6' : 'max-w-[794px] p-8 sm:p-10'} mx-auto rounded-lg shadow-lg border border-slate-200 transition-all`;
+        paperTarget.innerHTML = buildA4Html(currentPreviewRecord, false);
         document.getElementById('print-sheet-container').innerHTML = buildA4Html(currentPreviewRecord, true);
+
+        const prevMarginWrap = document.getElementById('preview-margin-wrap');
+        const prevMarginInput = document.getElementById('preview-letterhead-margin');
+        if (prevMarginWrap) prevMarginWrap.classList.toggle('hidden', !clinic.hideHeaderOnPrint);
+        if (prevMarginInput && document.activeElement !== prevMarginInput) {
+          prevMarginInput.value = String(Number(clinic.letterheadTopMarginInches) || 2.5);
+        }
+
+        const btnPaperSize = document.getElementById('btn-toggle-paper-size');
+        if (btnPaperSize) {
+          btnPaperSize.innerHTML = `<span>Paper: ${isA5 ? 'A5' : 'A4'}</span>`;
+          btnPaperSize.className = isA5
+            ? 'inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-tealx-300 bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-xs font-bold transition'
+            : 'inline-flex items-center gap-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition';
+        }
+
         const btnHeader = document.getElementById('btn-toggle-print-header');
         if (btnHeader) {
           btnHeader.innerHTML = clinic.hideHeaderOnPrint
-            ? '<i data-lucide="eye" class="w-4 h-4"></i><span>Show Header</span>'
-            : '<i data-lucide="eye-off" class="w-4 h-4"></i><span>Hide Header</span>';
+            ? '<i data-lucide="eye" class="w-4 h-4"></i><span>Letterhead Mode</span>'
+            : '<i data-lucide="eye-off" class="w-4 h-4"></i><span>Full Header</span>';
           btnHeader.className = clinic.hideHeaderOnPrint
             ? 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition'
             : 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition';
@@ -3049,6 +3997,11 @@
         renderGenderButtons();
         document.getElementById('patient-phone').value = '';
         document.getElementById('patient-address').value = '';
+        selectedAllergies = [];
+        isPregnantLactating = false;
+        const customAllergyInput = document.getElementById('patient-allergies-custom');
+        if (customAllergyInput) customAllergyInput.value = '';
+        renderAllergyControls();
         document.getElementById('vital-bp').value = '';
         document.getElementById('vital-weight').value = '';
         document.getElementById('vital-pulse').value = '';
@@ -3094,6 +4047,7 @@
         document.getElementById('patient-age-unit').value = record.ageUnit || 'Years';
         selectedGender = record.gender || 'Male';
         renderGenderButtons();
+        restoreAllergiesToForm(record.knownAllergies, record.pregnantLactating);
         document.getElementById('patient-phone').value = record.phone || '';
         document.getElementById('patient-address').value = record.address || '';
         document.getElementById('vital-bp').value = isEditMode ? (record.bp || '') : '';
@@ -3183,6 +4137,8 @@
           gender: selectedGender,
           phone: document.getElementById('patient-phone').value.trim(),
           address: document.getElementById('patient-address').value.trim(),
+          knownAllergies: getAllActiveAllergies(),
+          pregnantLactating: selectedGender === 'Female' && isPregnantLactating,
           bp: document.getElementById('vital-bp').value.trim(),
           weight: document.getElementById('vital-weight').value.trim(),
           pulse: document.getElementById('vital-pulse').value.trim(),
@@ -4088,6 +5044,497 @@
         }
       }
 
+      // ================================================================
+      // PATIENT VISIT HISTORY & VITAL TRENDS MODAL
+      // ================================================================
+      function parseBpReading(bpStr) {
+        const m = String(bpStr || '').match(/(\d{2,3})\s*\/\s*(\d{2,3})/);
+        if (!m) return null;
+        return { sys: Number(m[1]), dia: Number(m[2]) };
+      }
+
+      function parseNumericVital(str) {
+        const m = String(str || '').match(/(\d+(?:\.\d+)?)/);
+        return m ? parseFloat(m[1]) : null;
+      }
+
+      function buildVitalSparklineSvg(points, colorHex, unit = '', secondaryPoints = null, secondaryColor = '#0ea5e9') {
+        const valid = (points || []).filter((p) => typeof p.val === 'number' && !isNaN(p.val));
+        if (!valid.length) {
+          return `<div class="h-20 rounded-lg bg-slate-50 border border-dashed border-slate-200 flex items-center justify-center text-[11px] text-slate-400">No readings recorded</div>`;
+        }
+        const secValid = (secondaryPoints || []).filter((p) => typeof p.val === 'number' && !isNaN(p.val));
+        const allVals = [...valid.map((p) => p.val), ...secValid.map((p) => p.val)];
+        let minV = Math.min(...allVals);
+        let maxV = Math.max(...allVals);
+        if (minV === maxV) { minV -= 5; maxV += 5; }
+        const padV = (maxV - minV) * 0.18;
+        minV -= padV;
+        maxV += padV;
+
+        const W = 240;
+        const H = 84;
+        const padX = 16;
+        const padY = 14;
+        const mapX = (i, total) => total <= 1 ? W / 2 : padX + (i / (total - 1)) * (W - padX * 2);
+        const mapY = (v) => H - padY - ((v - minV) / (maxV - minV)) * (H - padY * 2);
+
+        const buildSeries = (arr, stroke) => {
+          if (!arr.length) return '';
+          const coords = arr.map((p, i) => ({ x: mapX(i, arr.length), y: mapY(p.val), p }));
+          const poly = coords.length > 1
+            ? `<polyline fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')}" />`
+            : '';
+          const dots = coords.map((c) => `
+            <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.2" fill="#ffffff" stroke="${stroke}" stroke-width="2">
+              <title>${esc(c.p.label)}: ${esc(c.p.display || c.p.val)}${esc(unit ? ' ' + unit : '')}</title>
+            </circle>
+          `).join('');
+          return poly + dots;
+        };
+
+        const latest = valid[valid.length - 1];
+        const latestSec = secValid.length ? secValid[secValid.length - 1] : null;
+        const latestDisplay = latestSec
+          ? `${latest.val}/${latestSec.val}${unit ? ' ' + unit : ''}`
+          : `${latest.val}${unit ? ' ' + unit : ''}`;
+
+        return `
+          <div class="space-y-1">
+            <div class="flex items-baseline justify-between text-[11px]">
+              <span class="font-mono font-bold text-slate-900">Latest: ${esc(latestDisplay)}</span>
+              <span class="text-[10px] text-slate-400">${valid.length} reading${valid.length > 1 ? 's' : ''}</span>
+            </div>
+            <svg viewBox="0 0 ${W} ${H}" class="w-full h-20 rounded-lg bg-slate-50/80 border border-slate-200/80">
+              <line x1="${padX}" y1="${padY}" x2="${W - padX}" y2="${padY}" stroke="#e2e8f0" stroke-dasharray="2,3" stroke-width="1" />
+              <line x1="${padX}" y1="${H / 2}" x2="${W - padX}" y2="${H / 2}" stroke="#e2e8f0" stroke-dasharray="2,3" stroke-width="1" />
+              <line x1="${padX}" y1="${H - padY}" x2="${W - padX}" y2="${H - padY}" stroke="#e2e8f0" stroke-dasharray="2,3" stroke-width="1" />
+              ${buildSeries(secValid, secondaryColor)}
+              ${buildSeries(valid, colorHex)}
+            </svg>
+            <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+              <span>${esc(valid[0].label)}</span>
+              <span>${esc(valid[valid.length - 1].label)}</span>
+            </div>
+          </div>
+        `;
+      }
+
+      function openPatientHistoryModal(visits) {
+        const list = Array.isArray(visits) && visits.length ? visits : activeReturningHistory;
+        if (!list.length) {
+          showToast('No past visits found for this patient', 'error');
+          return;
+        }
+        const latest = list[0];
+        const chronological = [...list].reverse();
+        const ageLabel = latest.ageValue ? `${latest.ageValue} ${latest.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
+        document.getElementById('history-modal-title').textContent = `${latest.patientName} · Visit History (${list.length} ${list.length === 1 ? 'Visit' : 'Visits'})`;
+        document.getElementById('history-modal-subtitle').textContent = `${ageLabel} · ${latest.gender || 'Male'}${latest.phone ? ` · ${latest.phone}` : ''}`;
+
+        const bpSysPts = [];
+        const bpDiaPts = [];
+        const wtPts = [];
+        const pulsePts = [];
+        const spo2Pts = [];
+
+        chronological.forEach((v) => {
+          const lbl = formatDate(v.dateIso);
+          const bp = parseBpReading(v.bp);
+          if (bp) {
+            bpSysPts.push({ label: lbl, val: bp.sys, display: v.bp });
+            bpDiaPts.push({ label: lbl, val: bp.dia, display: v.bp });
+          }
+          const wt = parseNumericVital(v.weight);
+          if (wt !== null) wtPts.push({ label: lbl, val: wt, display: v.weight });
+          const pl = parseNumericVital(v.pulse);
+          if (pl !== null) pulsePts.push({ label: lbl, val: pl, display: v.pulse });
+          const sp = parseNumericVital(v.spo2);
+          if (sp !== null) spo2Pts.push({ label: lbl, val: sp, display: v.spo2 });
+        });
+
+        const allKnownAllergies = [...new Set(list.flatMap((v) => Array.isArray(v.knownAllergies) ? v.knownAllergies : []))];
+
+        const vitalsTableRows = list.map((v) => `
+          <tr class="border-b border-slate-100 last:border-b-0">
+            <td class="py-1.5 px-2.5 font-semibold text-slate-800 whitespace-nowrap">${esc(formatDate(v.dateIso))}</td>
+            <td class="py-1.5 px-2.5 font-mono text-tealx-800 font-bold whitespace-nowrap">${esc(v.rxId)}</td>
+            <td class="py-1.5 px-2.5 font-mono text-slate-700">${esc(v.bp || '—')}</td>
+            <td class="py-1.5 px-2.5 font-mono text-slate-700">${esc(v.weight || '—')}</td>
+            <td class="py-1.5 px-2.5 font-mono text-slate-700">${esc(v.pulse || '—')}</td>
+            <td class="py-1.5 px-2.5 font-mono text-slate-700">${esc(v.spo2 || '—')}</td>
+          </tr>
+        `).join('');
+
+        const visitsCardsHtml = list.map((v, idx) => `
+          <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5 shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono text-xs font-bold bg-tealx-100 text-tealx-900 px-2 py-0.5 rounded-md">${esc(v.rxId)}</span>
+                <span class="text-xs font-bold text-slate-800">${esc(formatDate(v.dateIso))}</span>
+                ${idx === 0 ? '<span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md">Most Recent</span>' : ''}
+                ${Number(v.consultationFee) > 0 ? `<span class="text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-md">₹${esc(v.consultationFee)} · ${esc(v.paymentMode || 'Cash')}</span>` : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-hist-action="repeat" data-hist-id="${esc(v.id)}"
+                  class="hist-visit-btn px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold transition">
+                  🔄 Repeat This Rx
+                </button>
+                <button type="button" data-hist-action="print" data-hist-id="${esc(v.id)}"
+                  class="hist-visit-btn px-2.5 py-1 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-[11px] font-bold transition">
+                  🖨️ Print
+                </button>
+              </div>
+            </div>
+            ${v.diagnosis ? `<div class="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2 whitespace-pre-line"><span class="font-bold text-tealx-800">Diagnosis / C/O: </span>${esc(v.diagnosis)}</div>` : ''}
+            ${(v.labTests && v.labTests.length) ? `
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="font-bold text-sky-800">🔬 Labs:</span>
+                ${v.labTests.map((t) => `<span class="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 font-semibold">${esc(t)}</span>`).join('')}
+              </div>` : ''}
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">℞ Medicines (${(v.medicines || []).length})</div>
+              ${(v.medicines && v.medicines.length)
+                ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    ${v.medicines.map((m, mi) => {
+                      const bi = getBilingualDosageDisplay(m);
+                      return `
+                        <div class="rounded-lg border border-slate-200 bg-slate-50/70 px-2.5 py-1.5 text-xs">
+                          <div class="font-bold text-slate-900">${mi + 1}. ${esc(m.name)}</div>
+                          <div class="text-[11px] text-slate-600">${esc([m.dose, m.timing, m.duration].filter(Boolean).join(' · ') || '—')}</div>
+                          ${bi.hindi ? `<div class="text-[11px] font-medium text-tealx-700">${esc(bi.hindi)}</div>` : ''}
+                        </div>`;
+                    }).join('')}
+                  </div>`
+                : '<div class="text-xs text-slate-400 italic">No medicines recorded</div>'}
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('patient-history-body').innerHTML = `
+          ${allKnownAllergies.length ? `
+            <div class="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-800">
+              ⚠️ Recorded Allergies across visits: ${esc(allKnownAllergies.join(', '))}
+            </div>` : ''}
+
+          <section class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-tealx-800">📈 Vital Trends (Chronological)</h4>
+              <span class="text-[11px] text-slate-400">Hover points for visit dates</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="rounded-xl border border-slate-200 p-2.5 bg-white">
+                <div class="text-[11px] font-bold text-rose-700 mb-1">Blood Pressure (Sys / Dia)</div>
+                ${buildVitalSparklineSvg(bpSysPts, '#e11d48', 'mmHg', bpDiaPts, '#f59e0b')}
+              </div>
+              <div class="rounded-xl border border-slate-200 p-2.5 bg-white">
+                <div class="text-[11px] font-bold text-tealx-700 mb-1">Body Weight</div>
+                ${buildVitalSparklineSvg(wtPts, '#0f766e', 'kg')}
+              </div>
+              <div class="rounded-xl border border-slate-200 p-2.5 bg-white">
+                <div class="text-[11px] font-bold text-indigo-700 mb-1">Pulse Rate</div>
+                ${buildVitalSparklineSvg(pulsePts, '#4f46e5', 'bpm')}
+              </div>
+              <div class="rounded-xl border border-slate-200 p-2.5 bg-white">
+                <div class="text-[11px] font-bold text-sky-700 mb-1">SpO2 Oxygen</div>
+                ${buildVitalSparklineSvg(spo2Pts, '#0284c7', '%')}
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-600 text-[10.5px] uppercase tracking-wider">
+                    <th class="py-1.5 px-2.5 text-left">Date</th>
+                    <th class="py-1.5 px-2.5 text-left">Rx ID</th>
+                    <th class="py-1.5 px-2.5 text-left">BP</th>
+                    <th class="py-1.5 px-2.5 text-left">Weight</th>
+                    <th class="py-1.5 px-2.5 text-left">Pulse</th>
+                    <th class="py-1.5 px-2.5 text-left">SpO2</th>
+                  </tr>
+                </thead>
+                <tbody>${vitalsTableRows}</tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">🕒 Past Prescriptions Timeline</h4>
+            ${visitsCardsHtml}
+          </section>
+        `;
+
+        document.querySelectorAll('.hist-visit-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = records.find((r) => r.id === btn.dataset.histId);
+            if (!target) return;
+            document.getElementById('patient-history-modal').classList.add('hidden');
+            if (btn.dataset.histAction === 'repeat') {
+              repeatLastVisitInForm(target);
+            } else if (btn.dataset.histAction === 'print') {
+              openPrintPreview(target);
+            }
+          });
+        });
+
+        document.getElementById('patient-history-modal').classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      // ================================================================
+      // DAILY OPD & LAB REFERRAL REGISTER + CSV/EXCEL EXPORT
+      // ================================================================
+      function csvEscape(val) {
+        const s = String(val ?? '').replace(/\r?\n/g, ' | ');
+        if (/[",]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+        return s;
+      }
+
+      function applyOpdRangePreset(rangeKey) {
+        opdRegisterRange = rangeKey;
+        const today = todayIso();
+        const fromEl = document.getElementById('opd-date-from');
+        const toEl = document.getElementById('opd-date-to');
+        if (rangeKey === 'TODAY') {
+          fromEl.value = today;
+          toEl.value = today;
+        } else if (rangeKey === 'YESTERDAY') {
+          const yest = addDaysToIso(today, -1);
+          fromEl.value = yest;
+          toEl.value = yest;
+        } else if (rangeKey === 'WEEK') {
+          fromEl.value = addDaysToIso(today, -6);
+          toEl.value = today;
+        } else if (rangeKey === 'MONTH') {
+          fromEl.value = `${today.slice(0, 7)}-01`;
+          toEl.value = today;
+        } else if (rangeKey === 'ALL') {
+          fromEl.value = '';
+          toEl.value = '';
+        }
+        renderOpdRegister();
+      }
+
+      function getOpdFilteredRecords() {
+        const fromIso = document.getElementById('opd-date-from').value || '';
+        const toIso = document.getElementById('opd-date-to').value || '';
+        const labsOnly = document.getElementById('opd-labs-only').checked;
+
+        return [...records]
+          .filter((r) => {
+            const d = r.dateIso || '';
+            if (fromIso && d < fromIso) return false;
+            if (toIso && d > toIso) return false;
+            if (labsOnly && (!Array.isArray(r.labTests) || r.labTests.length === 0)) return false;
+            return true;
+          })
+          .sort((a, b) => {
+            const dCmp = (b.dateIso || '').localeCompare(a.dateIso || '');
+            if (dCmp !== 0) return dCmp;
+            return (b.updatedAt || 0) - (a.updatedAt || 0);
+          });
+      }
+
+      function renderOpdRegister() {
+        document.querySelectorAll('.opd-range-btn').forEach((btn) => {
+          const active = btn.dataset.opdRange === opdRegisterRange;
+          btn.className = `opd-range-btn px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+            active
+              ? 'bg-tealx-600 text-white shadow-xs'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`;
+        });
+
+        const rows = getOpdFilteredRecords();
+        let cashTotal = 0;
+        let upiTotal = 0;
+        let cashCount = 0;
+        let upiCount = 0;
+        let labPatients = 0;
+        let totalLabOrders = 0;
+
+        for (const r of rows) {
+          const fee = Math.max(0, Number(r.consultationFee) || 0);
+          if ((r.paymentMode || 'Cash') === 'UPI') {
+            upiTotal += fee;
+            if (fee > 0) upiCount++;
+          } else {
+            cashTotal += fee;
+            if (fee > 0) cashCount++;
+          }
+          if (Array.isArray(r.labTests) && r.labTests.length > 0) {
+            labPatients++;
+            totalLabOrders += r.labTests.length;
+          }
+        }
+        const grandTotal = cashTotal + upiTotal;
+
+        document.getElementById('opd-register-summary').innerHTML = `
+          <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Total Patients Seen</div>
+            <div class="text-2xl font-bold text-slate-900 mt-0.5">${rows.length}</div>
+          </div>
+          <div class="bg-white rounded-xl border border-emerald-200 px-3.5 py-2.5">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-emerald-700">Total Fee Collected</div>
+            <div class="text-2xl font-bold text-emerald-800 mt-0.5">₹${grandTotal}</div>
+          </div>
+          <div class="bg-white rounded-xl border border-tealx-200 px-3.5 py-2.5">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-tealx-700">Cash vs UPI Breakdown</div>
+            <div class="text-xs font-bold text-slate-800 mt-1">Cash: ₹${cashTotal} <span class="text-slate-400 font-medium">(${cashCount})</span></div>
+            <div class="text-xs font-bold text-tealx-700">UPI: ₹${upiTotal} <span class="text-slate-400 font-medium">(${upiCount})</span></div>
+          </div>
+          <div class="bg-white rounded-xl border border-sky-200 px-3.5 py-2.5">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-sky-700">Lab Referrals</div>
+            <div class="text-2xl font-bold text-sky-800 mt-0.5">${labPatients} <span class="text-xs font-semibold text-sky-600">(${totalLabOrders} tests)</span></div>
+          </div>
+        `;
+
+        const tableWrap = document.getElementById('opd-register-table-wrap');
+        if (!rows.length) {
+          tableWrap.innerHTML = `
+            <div class="text-center py-12 text-slate-500">
+              <i data-lucide="clipboard-x" class="w-9 h-9 mx-auto text-slate-300 mb-2"></i>
+              <p class="text-sm font-bold text-slate-700">No OPD entries for selected filter</p>
+              <p class="text-xs text-slate-400 mt-1">Switch date range to "All Dates" or save new prescriptions.</p>
+            </div>
+          `;
+          lucide.createIcons();
+          return;
+        }
+
+        tableWrap.innerHTML = `
+          <table class="w-full text-xs border-collapse min-w-[780px]">
+            <thead>
+              <tr class="bg-tealx-700 text-white text-[10.5px] uppercase tracking-wider">
+                <th class="py-2.5 px-3 text-left">Date / Rx ID</th>
+                <th class="py-2.5 px-3 text-left">Patient &amp; Phone</th>
+                <th class="py-2.5 px-3 text-left">Diagnosis / Complaints</th>
+                <th class="py-2.5 px-3 text-left">Lab Referrals</th>
+                <th class="py-2.5 px-3 text-right">Fee &amp; Mode</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((r, i) => {
+                const ageLbl = r.ageValue ? `${r.ageValue} ${r.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
+                const fee = Math.max(0, Number(r.consultationFee) || 0);
+                return `
+                  <tr class="${i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'} border-b border-slate-200 hover:bg-tealx-50/40 transition">
+                    <td class="py-2.5 px-3 align-top whitespace-nowrap">
+                      <div class="font-bold text-slate-900">${esc(formatDate(r.dateIso))}</div>
+                      <div class="font-mono text-[11px] font-bold text-tealx-700">${esc(r.rxId)}</div>
+                    </td>
+                    <td class="py-2.5 px-3 align-top">
+                      <div class="font-bold text-slate-900">${esc(r.patientName)}</div>
+                      <div class="text-[11px] text-slate-500">${esc(ageLbl)} · ${esc(r.gender || 'Male')}${r.phone ? ` · ${esc(r.phone)}` : ''}</div>
+                    </td>
+                    <td class="py-2.5 px-3 align-top max-w-[240px]">
+                      <div class="text-slate-700 line-clamp-2 whitespace-pre-line">${esc(r.diagnosis || '—')}</div>
+                    </td>
+                    <td class="py-2.5 px-3 align-top max-w-[240px]">
+                      ${(r.labTests && r.labTests.length)
+                        ? `<div class="flex flex-wrap gap-1">${r.labTests.map((t) => `<span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 text-[10.5px] font-semibold">${esc(t)}</span>`).join('')}</div>`
+                        : '<span class="text-slate-400">—</span>'}
+                    </td>
+                    <td class="py-2.5 px-3 align-top text-right whitespace-nowrap">
+                      ${fee > 0
+                        ? `<div class="font-bold text-emerald-800">₹${fee}</div>
+                           <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded ${r.paymentMode === 'UPI' ? 'bg-tealx-100 text-tealx-900' : 'bg-slate-100 text-slate-700'}">${esc(r.paymentMode || 'Cash')}</span>`
+                        : '<span class="text-slate-400">₹0</span>'}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+        lucide.createIcons();
+      }
+
+      function openOpdRegisterModal() {
+        applyOpdRangePreset('TODAY');
+        document.getElementById('opd-register-modal').classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function exportOpdCsv() {
+        const rows = getOpdFilteredRecords();
+        if (!rows.length) {
+          showToast('No records in selected date range to export', 'error');
+          return;
+        }
+        const headers = [
+          'Date',
+          'Rx ID',
+          'Patient Name',
+          'Age',
+          'Gender',
+          'Phone',
+          'Known Allergies',
+          'Vitals',
+          'Diagnosis / Complaints',
+          'Recommended Lab Tests',
+          'Medicines Count',
+          'Consultation Fee (INR)',
+          'Payment Mode',
+          'Follow-up Date'
+        ];
+        const csvLines = [headers.map(csvEscape).join(',')];
+        for (const r of rows) {
+          const ageLbl = r.ageValue ? `${r.ageValue} ${r.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '';
+          const vitalsStr = [
+            r.bp ? `BP ${r.bp}` : '',
+            r.weight ? `Wt ${r.weight}` : '',
+            r.pulse ? `Pulse ${r.pulse}` : '',
+            r.spo2 ? `SpO2 ${r.spo2}` : ''
+          ].filter(Boolean).join('; ');
+          const line = [
+            r.dateIso || '',
+            r.rxId || '',
+            r.patientName || '',
+            ageLbl,
+            r.gender || '',
+            r.phone || '',
+            (r.knownAllergies || []).join('; '),
+            vitalsStr,
+            r.diagnosis || '',
+            (r.labTests || []).join('; '),
+            (r.medicines || []).length,
+            Math.max(0, Number(r.consultationFee) || 0),
+            r.paymentMode || 'Cash',
+            r.followUpDateIso || ''
+          ];
+          csvLines.push(line.map(csvEscape).join(','));
+        }
+        const fromTag = document.getElementById('opd-date-from').value || 'All';
+        const toTag = document.getElementById('opd-date-to').value || todayIso();
+        const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `MediRx_OPD_Register_${fromTag}_to_${toTag}.csv`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast(`Exported ${rows.length} OPD entries to CSV`);
+      }
+
+      function renderClinicMediaPreviews() {
+        const sigPrev = document.getElementById('cf-signature-preview');
+        const sigRem = document.getElementById('btn-remove-signature');
+        if (sigPrev) {
+          sigPrev.innerHTML = pendingClinicSignature
+            ? `<img src="${pendingClinicSignature}" alt="Signature preview" class="max-h-12 max-w-full object-contain" />`
+            : 'No signature uploaded';
+        }
+        if (sigRem) sigRem.classList.toggle('hidden', !pendingClinicSignature);
+
+        const stampPrev = document.getElementById('cf-stamp-preview');
+        const stampRem = document.getElementById('btn-remove-stamp');
+        if (stampPrev) {
+          stampPrev.innerHTML = pendingClinicStamp
+            ? `<img src="${pendingClinicStamp}" alt="Stamp preview" class="max-h-12 max-w-full object-contain" />`
+            : 'No stamp uploaded';
+        }
+        if (stampRem) stampRem.classList.toggle('hidden', !pendingClinicStamp);
+      }
+
       // Wire events
       function init() {
         updateReportEngineBadge();
@@ -4147,11 +5594,67 @@
           const el = document.querySelector(`input[data-cid="${last.id}"][data-cfield="text"]`);
           if (el) el.focus();
         });
-        document.getElementById('patient-age').addEventListener('input', updateAutoGenLabel);
-        document.getElementById('patient-age-unit').addEventListener('change', updateAutoGenLabel);
+        document.getElementById('patient-age').addEventListener('input', () => {
+          updateAutoGenLabel();
+          refreshInlineMedicineHelpers();
+        });
+        document.getElementById('patient-age-unit').addEventListener('change', () => {
+          updateAutoGenLabel();
+          refreshInlineMedicineHelpers();
+        });
+        document.getElementById('vital-weight').addEventListener('input', () => {
+          refreshInlineMedicineHelpers();
+        });
+
+        // Known Allergies & Pregnant/Lactating handlers
+        const customAllergyEl = document.getElementById('patient-allergies-custom');
+        if (customAllergyEl) {
+          customAllergyEl.addEventListener('input', () => {
+            renderAllergyControls();
+            renderClinicalSafetyAlerts();
+          });
+        }
+        const pregToggleEl = document.getElementById('patient-pregnant-toggle');
+        if (pregToggleEl) {
+          pregToggleEl.addEventListener('change', (e) => {
+            isPregnantLactating = e.target.checked;
+            renderClinicalSafetyAlerts();
+          });
+        }
+
+        // Print Layout Mode Switcher (Full Header vs Pre-Printed Letterhead & A4/A5)
+        document.querySelectorAll('.print-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            clinic.hideHeaderOnPrint = btn.dataset.printMode === 'letterhead';
+            saveClinicStorage();
+            renderPrintModeControls();
+            renderClinicHeader();
+            showToast(clinic.hideHeaderOnPrint ? 'Pre-Printed Letterhead mode active' : 'Full Clinic Header print mode');
+          });
+        });
+        const lhMarginEl = document.getElementById('letterhead-margin-input');
+        if (lhMarginEl) {
+          lhMarginEl.addEventListener('input', (e) => {
+            const val = parseFloat(e.target.value);
+            if (!isNaN(val) && val >= 0.5 && val <= 5) {
+              clinic.letterheadTopMarginInches = val;
+              saveClinicStorage();
+            }
+          });
+        }
+        document.querySelectorAll('.paper-size-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            clinic.printPaperSize = btn.dataset.paperSize === 'A5' ? 'A5' : 'A4';
+            saveClinicStorage();
+            renderPrintModeControls();
+            showToast(`Paper size set to ${clinic.printPaperSize}`);
+          });
+        });
 
         backfillSavedMedsFromRecords();
         renderClinicHeader();
+        renderPrintModeControls();
+        renderAllergyControls();
         renderProtocolTemplates();
         renderQuickComplaints();
         renderLabTests();
@@ -4160,7 +5663,7 @@
         renderFilterPills();
         resetForm(true);
 
-        // Returning Patient auto-lookup listeners & banner actions
+        // Returning Patient auto-lookup listeners, banner & history modal actions
         document.getElementById('patient-name').addEventListener('input', updateReturningPatientBanner);
         document.getElementById('patient-phone').addEventListener('input', updateReturningPatientBanner);
         document.getElementById('btn-returning-repeat-rx').addEventListener('click', () => {
@@ -4168,6 +5671,16 @@
         });
         document.getElementById('btn-returning-view-last-rx').addEventListener('click', () => {
           if (activeReturningRecord) openLastVisitModal(activeReturningRecord);
+        });
+        document.getElementById('btn-returning-history').addEventListener('click', () => {
+          openPatientHistoryModal(activeReturningHistory);
+        });
+        document.getElementById('btn-close-patient-history').addEventListener('click', () => {
+          document.getElementById('patient-history-modal').classList.add('hidden');
+        });
+        document.getElementById('btn-history-repeat-last').addEventListener('click', () => {
+          document.getElementById('patient-history-modal').classList.add('hidden');
+          if (activeReturningRecord) repeatLastVisitInForm(activeReturningRecord);
         });
         document.getElementById('btn-close-last-visit').addEventListener('click', () => {
           document.getElementById('last-visit-modal').classList.add('hidden');
@@ -4179,6 +5692,26 @@
           document.getElementById('last-visit-modal').classList.add('hidden');
           if (activeReturningRecord) repeatLastVisitInForm(activeReturningRecord);
         });
+
+        // Daily OPD & Lab Referral Register Modal handlers
+        document.getElementById('btn-open-opd-register').addEventListener('click', openOpdRegisterModal);
+        document.getElementById('btn-open-opd-register-mini').addEventListener('click', openOpdRegisterModal);
+        document.getElementById('btn-close-opd-register').addEventListener('click', () => {
+          document.getElementById('opd-register-modal').classList.add('hidden');
+        });
+        document.querySelectorAll('.opd-range-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyOpdRangePreset(btn.dataset.opdRange || 'TODAY'));
+        });
+        document.getElementById('opd-date-from').addEventListener('change', () => {
+          opdRegisterRange = 'CUSTOM';
+          renderOpdRegister();
+        });
+        document.getElementById('opd-date-to').addEventListener('change', () => {
+          opdRegisterRange = 'CUSTOM';
+          renderOpdRegister();
+        });
+        document.getElementById('opd-labs-only').addEventListener('change', renderOpdRegister);
+        document.getElementById('btn-export-opd-csv').addEventListener('click', exportOpdCsv);
 
         // Custom Full-Rx Protocol Template modal handlers
         const openSaveTemplateModal = () => {
@@ -4313,6 +5846,14 @@
         });
         document.getElementById('btn-save-rx').addEventListener('click', () => savePrescription(false));
         document.getElementById('btn-save-print-rx').addEventListener('click', () => savePrescription(true));
+        document.getElementById('btn-whatsapp-form').addEventListener('click', () => {
+          const draft = buildDraftRecordFromForm();
+          if (!document.getElementById('patient-name').value.trim() && !draft.medicines.length && !draft.labTests.length) {
+            showToast('Enter patient name, medicines, or lab tests first', 'error');
+            return;
+          }
+          openWhatsAppShare(draft);
+        });
         document.getElementById('btn-reset-form').addEventListener('click', () => resetForm(false));
         document.getElementById('btn-cancel-edit').addEventListener('click', () => resetForm(false));
 
@@ -4320,7 +5861,7 @@
         document.getElementById('tab-btn-builder').addEventListener('click', () => switchMobileTab('builder'));
         document.getElementById('tab-btn-records').addEventListener('click', () => switchMobileTab('records'));
 
-        // Clinic Modal
+        // Clinic Modal (including Signature & Stamp uploaders)
         const openClinic = () => {
           document.getElementById('cf-clinic-name').value = clinic.clinicName;
           document.getElementById('cf-doctor-name').value = clinic.doctorName;
@@ -4332,16 +5873,55 @@
           document.getElementById('cf-hide-print-footer').checked = Boolean(clinic.hideFooterOnPrint);
           document.getElementById('cf-hide-screen-header').checked = Boolean(clinic.hideWorkspaceHeader);
           document.getElementById('cf-web-gemini-key').value = localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '';
+          pendingClinicSignature = clinic.doctorSignatureBase64 || '';
+          pendingClinicStamp = clinic.clinicStampBase64 || '';
+          renderClinicMediaPreviews();
           document.getElementById('clinic-modal').classList.remove('hidden');
+          lucide.createIcons();
         };
         const closeClinic = () => document.getElementById('clinic-modal').classList.add('hidden');
         document.getElementById('btn-open-clinic-modal').addEventListener('click', openClinic);
         document.getElementById('btn-open-clinic-modal-mini').addEventListener('click', openClinic);
         document.getElementById('btn-close-clinic-modal').addEventListener('click', closeClinic);
         document.getElementById('btn-cancel-clinic-modal').addEventListener('click', closeClinic);
+
+        document.getElementById('cf-signature-file').addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            pendingClinicSignature = await resizeImageFileToBase64(file, 360, 140);
+            renderClinicMediaPreviews();
+            showToast('Signature ready — click Save Clinic Info');
+          } catch {
+            showToast('Could not read signature image', 'error');
+          }
+          e.target.value = '';
+        });
+        document.getElementById('btn-remove-signature').addEventListener('click', () => {
+          pendingClinicSignature = '';
+          renderClinicMediaPreviews();
+        });
+        document.getElementById('cf-stamp-file').addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            pendingClinicStamp = await resizeImageFileToBase64(file, 260, 180);
+            renderClinicMediaPreviews();
+            showToast('Clinic stamp ready — click Save Clinic Info');
+          } catch {
+            showToast('Could not read stamp image', 'error');
+          }
+          e.target.value = '';
+        });
+        document.getElementById('btn-remove-stamp').addEventListener('click', () => {
+          pendingClinicStamp = '';
+          renderClinicMediaPreviews();
+        });
+
         document.getElementById('clinic-form').addEventListener('submit', (e) => {
           e.preventDefault();
           clinic = {
+            ...clinic,
             clinicName: document.getElementById('cf-clinic-name').value.trim() || DEFAULT_CLINIC.clinicName,
             doctorName: document.getElementById('cf-doctor-name').value.trim() || DEFAULT_CLINIC.doctorName,
             qualification: document.getElementById('cf-qualification').value.trim(),
@@ -4351,6 +5931,8 @@
             hideHeaderOnPrint: document.getElementById('cf-hide-print-header').checked,
             hideFooterOnPrint: document.getElementById('cf-hide-print-footer').checked,
             hideWorkspaceHeader: document.getElementById('cf-hide-screen-header').checked,
+            doctorSignatureBase64: pendingClinicSignature,
+            clinicStampBase64: pendingClinicStamp,
           };
           const newWebKey = document.getElementById('cf-web-gemini-key').value.trim();
           if (newWebKey) {
@@ -4361,18 +5943,36 @@
           updateReportEngineBadge();
           saveClinicStorage();
           renderClinicHeader();
+          renderPrintModeControls();
           closeClinic();
-          showToast('Clinic settings updated');
+          showToast('Clinic settings, signature & stamp updated');
         });
 
         // Print Preview Modal
         document.getElementById('btn-close-preview').addEventListener('click', closePrintPreview);
+        document.getElementById('btn-toggle-paper-size').addEventListener('click', () => {
+          clinic.printPaperSize = clinic.printPaperSize === 'A5' ? 'A4' : 'A5';
+          saveClinicStorage();
+          renderPrintModeControls();
+          refreshPrintPreviewContent();
+          showToast(`Switched print layout to ${clinic.printPaperSize}`);
+        });
+        document.getElementById('preview-letterhead-margin').addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          if (!isNaN(val) && val >= 0.5 && val <= 5) {
+            clinic.letterheadTopMarginInches = val;
+            saveClinicStorage();
+            renderPrintModeControls();
+            refreshPrintPreviewContent();
+          }
+        });
         document.getElementById('btn-toggle-print-header').addEventListener('click', () => {
           clinic.hideHeaderOnPrint = !clinic.hideHeaderOnPrint;
           saveClinicStorage();
           renderClinicHeader();
+          renderPrintModeControls();
           refreshPrintPreviewContent();
-          showToast(clinic.hideHeaderOnPrint ? 'Print header hidden (pre-printed pad mode)' : 'Print header shown');
+          showToast(clinic.hideHeaderOnPrint ? 'Pre-Printed Letterhead mode active' : 'Full Clinic Header shown');
         });
         document.getElementById('btn-toggle-print-footer').addEventListener('click', () => {
           clinic.hideFooterOnPrint = !clinic.hideFooterOnPrint;
@@ -4387,6 +5987,7 @@
         });
         document.getElementById('btn-print-now').addEventListener('click', () => {
           if (currentPreviewRecord) {
+            applyPageSizeStyle();
             document.getElementById('print-sheet-container').innerHTML = buildA4Html(currentPreviewRecord, true);
           }
           window.print();
@@ -4409,7 +6010,12 @@
           reader.onload = () => {
             try {
               const data = JSON.parse(String(reader.result));
-              if (data.clinic) { clinic = { ...DEFAULT_CLINIC, ...data.clinic }; saveClinicStorage(); renderClinicHeader(); }
+              if (data.clinic) {
+                clinic = { ...DEFAULT_CLINIC, ...data.clinic };
+                saveClinicStorage();
+                renderClinicHeader();
+                renderPrintModeControls();
+              }
               if (Array.isArray(data.records)) { records = data.records; saveRecordsStorage(); renderRecords(); }
               if (Array.isArray(data.savedMeds)) { savedMeds = data.savedMeds; saveSavedMedsStorage(); }
               if (Array.isArray(data.customTemplates)) {
@@ -4456,6 +6062,8 @@
             closeSaveTemplateModal();
             closeApplyTemplateModal();
             document.getElementById('last-visit-modal').classList.add('hidden');
+            document.getElementById('patient-history-modal').classList.add('hidden');
+            document.getElementById('opd-register-modal').classList.add('hidden');
           }
         });
 
