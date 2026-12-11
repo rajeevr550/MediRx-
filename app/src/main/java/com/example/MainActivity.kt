@@ -11,15 +11,28 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderShared
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FolderShared
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -64,6 +77,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediRxApp(
     viewModel: MediRxViewModel = viewModel(),
@@ -80,6 +94,7 @@ fun MediRxApp(
     val dateFilter by viewModel.dateFilter.collectAsStateWithLifecycle()
     val previewRecord by viewModel.previewRecord.collectAsStateWithLifecycle()
     val isClinicEditorOpen by viewModel.isClinicEditorOpen.collectAsStateWithLifecycle()
+    val isJoinCodeDialogOpen by viewModel.isJoinCodeDialogOpen.collectAsStateWithLifecycle()
     val reportScanState by viewModel.reportScanState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
@@ -134,6 +149,55 @@ fun MediRxApp(
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = clinicProfile.clinicName.ifBlank { stringResource(R.string.app_name) },
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "Dr. ${clinicProfile.doctorName} · ${clinicProfile.qualification}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            )
+                        }
+                    },
+                    actions = {
+                        FilledTonalButton(
+                            onClick = viewModel::openJoinCodeDialog,
+                            modifier = Modifier.padding(end = 4.dp).testTag("top_bar_join_code_button"),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CloudSync,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Cloud Sync", style = MaterialTheme.typography.labelSmall)
+                        }
+                        IconButton(
+                            onClick = viewModel::openClinicEditor,
+                            modifier = Modifier.testTag("top_bar_edit_clinic_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Business,
+                                contentDescription = stringResource(R.string.edit_clinic_info),
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                    ),
+                )
+            },
             bottomBar = {
                 if (!useNavigationRail && !useSplitPane) {
                     NavigationBar(
@@ -325,6 +389,7 @@ fun MediRxApp(
                             onDuplicateRecord = viewModel::duplicateForFollowUp,
                             onDeleteRecord = viewModel::deleteRecord,
                             onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
+                            onOpenJoinCodeDialog = viewModel::openJoinCodeDialog,
                         )
                     }
                 } else {
@@ -419,6 +484,7 @@ fun MediRxApp(
                                     onDuplicateRecord = viewModel::duplicateForFollowUp,
                                     onDeleteRecord = viewModel::deleteRecord,
                                     onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
+                                    onOpenJoinCodeDialog = viewModel::openJoinCodeDialog,
                                 )
                             }
                         }
@@ -433,6 +499,15 @@ fun MediRxApp(
             currentProfile = clinicProfile,
             onDismiss = viewModel::closeClinicEditor,
             onSave = viewModel::saveClinicProfile,
+        )
+    }
+
+    if (isJoinCodeDialogOpen) {
+        com.example.ui.components.JoinCodeSyncDialog(
+            isOpen = isJoinCodeDialogOpen,
+            onDismiss = viewModel::closeJoinCodeDialog,
+            onPublish = viewModel::publishJoinCode,
+            onJoinAndSync = viewModel::joinAndSyncClinic,
         )
     }
 }

@@ -51,6 +51,15 @@ interface ClinicDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertProtocolTemplate(entity: ProtocolTemplateEntity)
 
+    @Query("SELECT * FROM protocol_templates")
+    suspend fun getAllProtocolTemplatesOnce(): List<ProtocolTemplateEntity>
+
+    @Query("SELECT * FROM saved_medicines")
+    suspend fun getAllSavedMedicinesOnce(): List<SavedMedicineEntity>
+
+    @Query("SELECT * FROM clinic_profile WHERE id = 1 LIMIT 1")
+    suspend fun getClinicProfileOnce(): ClinicProfileEntity?
+
     @Query("DELETE FROM protocol_templates WHERE id = :id")
     suspend fun deleteProtocolTemplateById(id: String)
 }

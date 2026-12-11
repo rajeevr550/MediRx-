@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Print
@@ -87,6 +88,7 @@ fun SavedRecordsScreen(
     onDuplicateRecord: (PrescriptionRecord) -> Unit,
     onDeleteRecord: (Long) -> Unit,
     onCreateFirstRx: () -> Unit,
+    onOpenJoinCodeDialog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var pendingDeleteRecord by remember { mutableStateOf<PrescriptionRecord?>(null) }
@@ -143,16 +145,34 @@ fun SavedRecordsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Patient Records",
                                 style = MaterialTheme.typography.headlineMedium,
                                 color = MaterialTheme.colorScheme.onBackground,
                             )
                             Text(
-                                text = "Saved locally on this device for instant search & reprinting",
+                                text = "Saved locally & cloud sync enabled",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onOpenJoinCodeDialog,
+                            modifier = Modifier.testTag("open_join_code_dialog_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Icon(
+                                imageVector = androidx.compose.material.icons.Icons.Filled.CloudSync,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Join Code Sync",
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
                             )
                         }
                     }

@@ -1063,6 +1063,42 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    private val _isJoinCodeDialogOpen = MutableStateFlow(false)
+    val isJoinCodeDialogOpen: StateFlow<Boolean> = _isJoinCodeDialogOpen.asStateFlow()
+
+    fun openJoinCodeDialog() {
+        _isJoinCodeDialogOpen.value = true
+    }
+
+    fun closeJoinCodeDialog() {
+        _isJoinCodeDialogOpen.value = false
+    }
+
+    fun publishJoinCode(joinCode: String) {
+        viewModelScope.launch {
+            val result = com.example.data.cloud.CloudClinicSync.publishClinicData(getApplication(), joinCode, repository)
+            if (result.isSuccess) {
+                _snackbarEvents.tryEmit("Successfully published clinic backup to code '$joinCode'!")
+                _isJoinCodeDialogOpen.value = false
+            } else {
+                _snackbarEvents.tryEmit("Failed to publish: ${result.exceptionOrNull()?.localizedMessage ?: "Unknown error"}")
+            }
+        }
+    }
+
+    fun joinAndSyncClinic(joinCode: String) {
+        viewModelScope.launch {
+            val result = com.example.data.cloud.CloudClinicSync.pullAndMergeClinicData(getApplication(), joinCode, repository)
+            if (result.isSuccess) {
+                val count = result.getOrDefault(0)
+                _snackbarEvents.tryEmit("Successfully synced $count prescription(s) from code '$joinCode'!")
+                _isJoinCodeDialogOpen.value = false
+            } else {
+                _snackbarEvents.tryEmit("Sync failed: ${result.exceptionOrNull()?.localizedMessage ?: "Invalid join code"}")
+            }
+        }
+    }
+
     fun deleteRecord(localId: Long) {
         viewModelScope.launch {
             repository.deletePrescription(localId)
@@ -1076,3 +1112,4 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 }
+
