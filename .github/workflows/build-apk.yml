@@ -104,11 +104,42 @@ jobs:
           export APP_VERSION_CODE=$((100 + ${GITHUB_RUN_NUMBER:-1}))
           export APP_VERSION_NAME="1.${GITHUB_RUN_NUMBER:-1}"
           echo "Building versionCode=$APP_VERSION_CODE versionName=$APP_VERSION_NAME"
+
+          GRADLE_CMD="gradle"
           if [ -f ./gradlew ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleRelease --stacktrace
-          else
-            gradle :app:assembleRelease --stacktrace
+            GRADLE_CMD="./gradlew"
+          fi
+
+          GRADLE_ARGS=(
+            :app:assembleRelease
+            --no-configuration-cache
+            --max-workers=2
+            -Dorg.gradle.internal.http.connectionTimeout=60000
+            -Dorg.gradle.internal.http.socketTimeout=60000
+          )
+
+          BUILD_OK=false
+          for attempt in 1 2 3; do
+            echo "=== Gradle assembleRelease attempt $attempt of 3 ==="
+            if [ "$attempt" -eq 3 ]; then
+              if "$GRADLE_CMD" "${GRADLE_ARGS[@]}" --stacktrace; then
+                BUILD_OK=true
+                break
+              fi
+            else
+              if "$GRADLE_CMD" "${GRADLE_ARGS[@]}"; then
+                BUILD_OK=true
+                break
+              fi
+              echo "::warning::Gradle attempt $attempt failed (often a transient Maven/Google HTTP download error). Retrying in 10s..."
+              sleep 10
+            fi
+          done
+
+          if [ "$BUILD_OK" != "true" ]; then
+            echo "::error::Gradle :app:assembleRelease failed after 3 attempts."
+            exit 1
           fi
 
       - name: Prepare & verify direct APK file
