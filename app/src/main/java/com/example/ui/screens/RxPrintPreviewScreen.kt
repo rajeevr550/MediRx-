@@ -86,7 +86,7 @@ fun RxPrintPreviewScreen(
     var isHindiPreview by remember(record.rxId, record.diagnosis, record.medicines) {
         mutableStateOf(false)
     }
-    var isThermalMode by remember { mutableStateOf(false) }
+    var printMode by remember { mutableStateOf(0) } // 0: A4, 1: 80mm, 2: 58mm
     val effectiveRecord = remember(record, isHindiPreview) {
         if (isHindiPreview) RxCatalog.convertRecordToHindi(record) else record
     }
@@ -218,20 +218,10 @@ fun RxPrintPreviewScreen(
 
                     Button(
                         onClick = {
-                            if (isThermalMode) {
-                                RxPrintHelper.printPrescriptionThermal80mm(
-                                    context = context,
-                                    clinic = clinicProfile,
-                                    record = effectiveRecord,
-                                    onError = onPrintError,
-                                )
-                            } else {
-                                RxPrintHelper.printPrescriptionA4(
-                                    context = context,
-                                    clinic = clinicProfile,
-                                    record = effectiveRecord,
-                                    onError = onPrintError,
-                                )
+                            when (printMode) {
+                                1 -> RxPrintHelper.printPrescriptionThermal80mm(context, clinicProfile, effectiveRecord, onPrintError)
+                                2 -> RxPrintHelper.printPrescriptionThermal58mm(context, clinicProfile, effectiveRecord, onPrintError)
+                                else -> RxPrintHelper.printPrescriptionA4(context, clinicProfile, effectiveRecord, onPrintError)
                             }
                         },
                         modifier = Modifier
@@ -247,7 +237,11 @@ fun RxPrintPreviewScreen(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = if (isThermalMode) "🖨️ Print 80mm Thermal Receipt" else stringResource(R.string.print_rx_pdf),
+                            text = when (printMode) {
+                                1 -> "🖨️ Print 80mm Thermal Receipt"
+                                2 -> "🖨️ Print 58mm (2-Inch) Receipt"
+                                else -> stringResource(R.string.print_rx_pdf)
+                            },
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -275,26 +269,22 @@ fun RxPrintPreviewScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FilterChip(
-                    selected = isThermalMode,
-                    onClick = { isThermalMode = !isThermalMode },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Filled.Print,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = if (isThermalMode) "Thermal 80mm Mode" else "A4 Full Sheet",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Color(0xFFF0FDF4),
-                        selectedLabelColor = Color(0xFF166534),
-                    ),
-                    modifier = Modifier.testTag("toggle_thermal_mode_button"),
+                    selected = printMode == 0,
+                    onClick = { printMode = 0 },
+                    label = { Text("📄 A4 Sheet", style = MaterialTheme.typography.labelMedium) },
+                    modifier = Modifier.testTag("print_mode_a4"),
+                )
+                FilterChip(
+                    selected = printMode == 1,
+                    onClick = { printMode = 1 },
+                    label = { Text("🖨️ 80mm Thermal", style = MaterialTheme.typography.labelMedium) },
+                    modifier = Modifier.testTag("print_mode_80mm"),
+                )
+                FilterChip(
+                    selected = printMode == 2,
+                    onClick = { printMode = 2 },
+                    label = { Text("🧾 58mm (2-Inch)", style = MaterialTheme.typography.labelMedium) },
+                    modifier = Modifier.testTag("print_mode_58mm"),
                 )
                 FilterChip(
                     selected = isHindiPreview,
