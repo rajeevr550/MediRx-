@@ -1277,6 +1277,7 @@
 
       const HINDI_DOSAGE_CHIPS = [
         'सुबह - शाम (खाने के बाद)',
+        'सुबह - दोपहर - शाम (खाने के बाद)',
         'सुबह खाली पेट (नाश्ते से पहले)',
         'रात को सोने से पहले',
         'दोपहर - रात (खाने के बाद)',
@@ -2102,7 +2103,7 @@
         const t = String(timing || '').trim().toLowerCase();
         let freqHi = '';
         if (/\b1-0-1-1\b|\b1-1-1-1\b|\bqid\b/.test(d)) freqHi = 'दिन में 4 बार';
-        else if (/\b1-1-1\b|\btds\b/.test(d)) freqHi = 'सुबह - दोपहर - रात';
+        else if (/\b1-1-1\b|\btds\b/.test(d)) freqHi = 'सुबह - दोपहर - शाम';
         else if (/\b1-0-1\b|\bbd\b/.test(d)) freqHi = 'सुबह - रात';
         else if (/\b0-1-1\b/.test(d)) freqHi = 'दोपहर - रात';
         else if (/\b1-1-0\b/.test(d)) freqHi = 'सुबह - दोपहर';
