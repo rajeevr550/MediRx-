@@ -12,6 +12,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -65,7 +67,7 @@
     #print-sheet-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #toast-container { display: none !important; }
+      #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -117,6 +119,11 @@
             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition">
             <i data-lucide="clipboard-list" class="w-4 h-4"></i>
             <span class="hidden sm:inline">OPD Register</span>
+          </button>
+          <button type="button" id="btn-open-join-code" title="Cloud Join Code Sync"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition">
+            <i data-lucide="cloud-sync" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Join Code Sync</span>
           </button>
           <button type="button" id="btn-export-backup" title="Export JSON Backup"
             class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
@@ -1029,6 +1036,44 @@
         </div>
       </div>
       <div id="patient-history-body" class="p-5 overflow-y-auto custom-scroll space-y-5 flex-1 bg-slate-50/50"></div>
+    </div>
+  </div>
+
+  <!-- JOIN CODE SYNC MODAL -->
+  <div id="join-code-modal" class="hidden fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bento-card bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden flex flex-col">
+      <div class="p-4 sm:p-5 bg-tealx-700 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="cloud-sync" class="w-5 h-5"></i>
+          <h3 class="font-serif text-lg font-bold">Clinic Join Code Sync</h3>
+        </div>
+        <button type="button" id="btn-close-join-modal" class="p-1.5 rounded-lg hover:bg-white/15 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs sm:text-sm text-slate-600">
+          Enter a shared Clinic Join Code (e.g., <code class="bg-tealx-50 text-tealx-800 px-1.5 py-0.5 rounded font-mono font-bold">DELHI-CLINIC-01</code>) to instantly pull and sync all patient records from the cloud, or publish your clinic database under a code to share with other devices.
+        </p>
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Clinic Join Code</label>
+          <input type="text" id="input-join-code" placeholder="e.g. MYCLINIC2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm input-clean font-mono font-bold uppercase" />
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 space-y-1">
+          <p class="font-bold">💡 How Join Code Works:</p>
+          <p>1. **Publish**: Uploads your current clinic records &amp; profile to the cloud under your code.</p>
+          <p>2. **Join &amp; Sync**: Downloads and merges records from that code into this device instantly.</p>
+        </div>
+      </div>
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+        <button type="button" id="btn-publish-join-code" class="px-4 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+          <i data-lucide="cloud-upload" class="w-4 h-4"></i> Publish Data
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-join-sync-code" class="px-4 py-2.5 rounded-xl bg-tealx-700 hover:bg-tealx-800 text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i> Join &amp; Sync
+          </button>
+          <button type="button" id="btn-cancel-join-modal" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">Close</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -6441,9 +6486,102 @@
             closePrintPreview();
             closeSaveTemplateModal();
             closeApplyTemplateModal();
+            closeJoinModal();
             document.getElementById('last-visit-modal').classList.add('hidden');
             document.getElementById('patient-history-modal').classList.add('hidden');
             document.getElementById('opd-register-modal').classList.add('hidden');
+          }
+        });
+
+        // Firebase Cloud Join Code Sync setup
+        const firebaseConfig = {
+          apiKey: "AIzaSyBauNY3T6YVOMLyYJt-FXIp0TT8tykT8g0",
+          projectId: "gen-lang-client-0835277685",
+          storageBucket: "gen-lang-client-0835277685.firebasestorage.app"
+        };
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        const db = firebase.firestore();
+
+        const openJoinModal = () => document.getElementById('join-code-modal').classList.remove('hidden');
+        const closeJoinModal = () => document.getElementById('join-code-modal').classList.add('hidden');
+        document.getElementById('btn-open-join-code').addEventListener('click', openJoinModal);
+        document.getElementById('btn-close-join-modal').addEventListener('click', closeJoinModal);
+        document.getElementById('btn-cancel-join-modal').addEventListener('click', closeJoinModal);
+
+        document.getElementById('btn-publish-join-code').addEventListener('click', async () => {
+          const code = document.getElementById('input-join-code').value.trim().toUpperCase();
+          if (code.length < 4) {
+            showToast('Join code must be at least 4 characters', 'error');
+            return;
+          }
+          try {
+            showToast('Publishing clinic backup to cloud...');
+            const backupObj = {
+              clinicProfile,
+              records,
+              savedMeds,
+              customTemplates,
+              version: 1,
+              updatedAt: Date.now()
+            };
+            await db.collection('clinic_shares').doc(code).set({
+              joinCode: code,
+              updatedAtMillis: Date.now(),
+              backupJson: JSON.stringify(backupObj)
+            });
+            showToast('Successfully published clinic under code: ' + code);
+            closeJoinModal();
+          } catch (err) {
+            console.error(err);
+            showToast('Failed to publish: ' + err.message, 'error');
+          }
+        });
+
+        document.getElementById('btn-join-sync-code').addEventListener('click', async () => {
+          const code = document.getElementById('input-join-code').value.trim().toUpperCase();
+          if (code.length < 4) {
+            showToast('Join code must be at least 4 characters', 'error');
+            return;
+          }
+          try {
+            showToast('Pulling clinic data from cloud...');
+            const doc = await db.collection('clinic_shares').doc(code).get();
+            if (!doc.exists) {
+              showToast('No shared clinic found for join code: ' + code, 'error');
+              return;
+            }
+            const data = doc.data();
+            const backup = JSON.parse(data.backupJson);
+            if (backup.clinicProfile) {
+              clinicProfile = backup.clinicProfile;
+              saveClinicProfileStorage();
+              applyClinicProfileToUi();
+            }
+            if (Array.isArray(backup.records)) {
+              const existingMap = new Map(records.map(r => [r.localId, r]));
+              backup.records.forEach(r => {
+                existingMap.set(r.localId, r);
+              });
+              records = Array.from(existingMap.values()).sort((a, b) => b.localId - a.localId);
+              saveRecordsStorage();
+              renderSavedRecordsTable();
+            }
+            if (Array.isArray(backup.savedMeds)) {
+              savedMeds = backup.savedMeds;
+              saveSavedMedsStorage();
+            }
+            if (Array.isArray(backup.customTemplates)) {
+              customTemplates = backup.customTemplates;
+              saveCustomTemplatesStorage();
+              renderProtocolTemplates();
+            }
+            showToast('Successfully synced clinic data! (' + records.length + ' records)');
+            closeJoinModal();
+          } catch (err) {
+            console.error(err);
+            showToast('Sync failed: ' + err.message, 'error');
           }
         });
 
