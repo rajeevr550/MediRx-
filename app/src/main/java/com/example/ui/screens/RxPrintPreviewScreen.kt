@@ -70,6 +70,7 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.MutedSlate
 import com.example.ui.theme.SourceSerifFontFamily
 import com.example.ui.theme.SurgicalTeal
+import com.example.util.BluetoothThermalPrinterHelper
 import com.example.util.RxPrintHelper
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -87,6 +88,7 @@ fun RxPrintPreviewScreen(
         mutableStateOf(false)
     }
     var printMode by remember { mutableStateOf(0) } // 0: A4, 1: 80mm, 2: 58mm
+    var showBluetoothDialog by remember { mutableStateOf(false) }
     val effectiveRecord = remember(record, isHindiPreview) {
         if (isHindiPreview) RxCatalog.convertRecordToHindi(record) else record
     }
@@ -216,36 +218,85 @@ fun RxPrintPreviewScreen(
                         }
                     }
 
-                    Button(
-                        onClick = {
-                            when (printMode) {
-                                1 -> RxPrintHelper.printPrescriptionThermal80mm(context, clinicProfile, effectiveRecord, onPrintError)
-                                2 -> RxPrintHelper.printPrescriptionThermal58mm(context, clinicProfile, effectiveRecord, onPrintError)
-                                else -> RxPrintHelper.printPrescriptionA4(context, clinicProfile, effectiveRecord, onPrintError)
+                    if (printMode > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Button(
+                                onClick = { showBluetoothDialog = true },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF1D4ED8),
+                                    contentColor = Color.White,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("bluetooth_thermal_print_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(
+                                    text = "🛜 Bluetooth Thermal",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("launch_print_button"),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Print,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = when (printMode) {
-                                1 -> "🖨️ Print 80mm Thermal Receipt"
-                                2 -> "🖨️ Print 58mm (2-Inch) Receipt"
-                                else -> stringResource(R.string.print_rx_pdf)
+                            Button(
+                                onClick = {
+                                    if (printMode == 1) {
+                                        RxPrintHelper.printPrescriptionThermal80mm(context, clinicProfile, effectiveRecord, onPrintError)
+                                    } else {
+                                        RxPrintHelper.printPrescriptionThermal58mm(context, clinicProfile, effectiveRecord, onPrintError)
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF0D9488),
+                                    contentColor = Color.White,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("system_thermal_print_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(
+                                    text = "🖨️ System Thermal",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                RxPrintHelper.printPrescriptionA4(
+                                    context = context,
+                                    clinic = clinicProfile,
+                                    record = effectiveRecord,
+                                    onError = onPrintError,
+                                )
                             },
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("launch_print_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Print,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.print_rx_pdf),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }
@@ -849,6 +900,50 @@ fun RxPrintPreviewScreen(
                 }
             }
         }
+    }
+
+    if (showBluetoothDialog) {
+        val pairedPrinters = remember { BluetoothThermalPrinterHelper.getPairedPrinters() }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showBluetoothDialog = false },
+            title = { Text("📶 Pair / Select Bluetooth Printer") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (pairedPrinters.isEmpty()) {
+                        Text("No paired Bluetooth printers found. Please pair your 58mm/80mm thermal printer in Android Bluetooth Settings first.", style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        Text("Select your paired Bluetooth thermal printer:", style = MaterialTheme.typography.bodyMedium)
+                        pairedPrinters.forEach { device ->
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = {
+                                    showBluetoothDialog = false
+                                    BluetoothThermalPrinterHelper.printViaBluetooth(
+                                        device = device,
+                                        clinic = clinicProfile,
+                                        record = effectiveRecord,
+                                        is58mm = (printMode == 2),
+                                        onError = { err -> onPrintError("Bluetooth Error: $err") },
+                                        onSuccess = { onPrintError("Successfully printed via Bluetooth!") },
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp),
+                            ) {
+                                Text(device.name ?: device.address ?: "Unknown Printer")
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showBluetoothDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
 
