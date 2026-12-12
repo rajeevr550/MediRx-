@@ -174,8 +174,55 @@ jobs:
         run: |
           if gh release view latest-apk >/dev/null 2>&1; then
             gh release upload latest-apk MediRx-Pro.apk --clobber
+            gh release edit latest-apk --latest >/dev/null 2>&1 || true
           else
             gh release create latest-apk MediRx-Pro.apk \
+              --latest \
               --title "MediRx Pro — Latest Android APK" \
               --notes "Direct APK download (no ZIP extract required). Tap MediRx-Pro.apk to download and install."
           fi
+
+      - name: Sync Direct APK Download Button URL in README.md
+        env:
+          REPO_SLUG: ${{ github.repository }}
+        run: |
+          if [ -f README.md ] && grep -q "DIRECT_APK_DOWNLOAD_START" README.md; then
+            python3 - <<'PY'
+          import os, re
+          repo = os.environ["REPO_SLUG"]
+          apk_url = f"https://github.com/{repo}/releases/download/latest-apk/MediRx-Pro.apk"
+          rel_url = f"https://github.com/{repo}/releases/tag/latest-apk"
+          block = (
+              "<!-- DIRECT_APK_DOWNLOAD_START -->\n"
+              "<p align=\"left\">\n"
+              f"  <a href=\"{apk_url}\">\n"
+              "    <img src=\"https://img.shields.io/badge/Download_APK-MediRx_Pro_(Direct)-2E7D32?style=for-the-badge&logo=android&logoColor=white\" alt=\"Download MediRx Pro APK (Direct)\" />\n"
+              "  </a>\n"
+              f"  <a href=\"{rel_url}\">\n"
+              "    <img src=\"https://img.shields.io/badge/GitHub_Release-Latest_APK_Page-1565C0?style=for-the-badge&logo=github&logoColor=white\" alt=\"View Latest APK Release\" />\n"
+              "  </a>\n"
+              "</p>\n\n"
+              f"> **Direct APK Download (No ZIP needed):** [Download `MediRx-Pro.apk` directly]({apk_url})\n"
+              "<!-- DIRECT_APK_DOWNLOAD_END -->"
+          )
+          with open("README.md", "r", encoding="utf-8") as f:
+              text = f.read()
+          updated = re.sub(
+              r"<!-- DIRECT_APK_DOWNLOAD_START -->.*?<!-- DIRECT_APK_DOWNLOAD_END -->",
+              block,
+              text,
+              flags=re.S,
+          )
+          if updated != text:
+              with open("README.md", "w", encoding="utf-8") as f:
+                  f.write(updated)
+          PY
+            if ! git diff --quiet README.md; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add README.md
+              git commit -m "Update direct APK download button link in README.md [skip ci]"
+              git push || echo "::warning::Could not auto-push README.md URL sync (check branch protection)."
+            fi
+          fi
+
