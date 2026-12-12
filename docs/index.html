@@ -241,20 +241,6 @@
           </button>
         </form>
 
-        <div class="pt-1">
-          <div class="relative flex items-center py-1.5">
-            <div class="flex-grow border-t border-slate-200"></div>
-            <span class="shrink mx-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">or</span>
-            <div class="flex-grow border-t border-slate-200"></div>
-          </div>
-          <button type="button" id="btn-auth-try-demo"
-            class="w-full mt-1.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-tealx-600 hover:from-indigo-700 hover:to-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
-            <i data-lucide="sparkles" class="w-4 h-4"></i>
-            <span>Try Live Interactive Demo (No PIN)</span>
-          </button>
-          <p class="text-[11px] text-center text-slate-500 mt-1.5">Sample clinic &amp; patients ke sath turant test karein &mdash; aapka real data safe rahega.</p>
-        </div>
-
         <p class="text-[11px] text-center text-slate-500 pt-1">
           PIN is stored locally as a salted cryptographic hash &mdash; never in plain text.
         </p>
@@ -10031,11 +10017,11 @@
         function getDemoShareUrl() {
           try {
             const loc = window.location;
-            if (!loc || !loc.origin || loc.origin === 'null') return './index.html?demo=1';
-            const cleanPath = (loc.pathname || '/').replace(/\/demo\.html$/i, '/index.html');
-            return `${loc.origin}${cleanPath}?demo=1`;
+            if (!loc || !loc.origin || loc.origin === 'null') return './demo.html';
+            const basePath = (loc.pathname || '/').replace(/\/[^\/]*$/, '/');
+            return `${loc.origin}${basePath}demo.html`;
           } catch (_) {
-            return '?demo=1';
+            return './demo.html';
           }
         }
 
