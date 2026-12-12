@@ -2,15 +2,15 @@
 
 <!-- DIRECT_APK_DOWNLOAD_START -->
 <p align="left">
-  <a href="https://github.com/rajeevr550/MediRx-Pro/releases/download/latest-apk/MediRx-Pro.apk">
+  <a href="https://github.com/rajeevr550/MediRx-/releases/download/latest-apk/MediRx-Pro.apk">
     <img src="https://img.shields.io/badge/Download_APK-MediRx_Pro_(Direct)-2E7D32?style=for-the-badge&logo=android&logoColor=white" alt="Download MediRx Pro APK (Direct)" />
   </a>
-  <a href="https://github.com/rajeevr550/MediRx-Pro/releases/tag/latest-apk">
+  <a href="https://github.com/rajeevr550/MediRx-/releases/tag/latest-apk">
     <img src="https://img.shields.io/badge/GitHub_Release-Latest_APK_Page-1565C0?style=for-the-badge&logo=github&logoColor=white" alt="View Latest APK Release" />
   </a>
 </p>
 
-> **Direct APK Download (No ZIP needed):** [Download `MediRx-Pro.apk` directly](https://github.com/rajeevr550/MediRx-Pro/releases/download/latest-apk/MediRx-Pro.apk)
+> **Direct APK Download (No ZIP needed):** [Download `MediRx-Pro.apk` directly](https://github.com/rajeevr550/MediRx-/releases/download/latest-apk/MediRx-Pro.apk)
 <!-- DIRECT_APK_DOWNLOAD_END -->
 
 Available as both a **Native Android App** (Kotlin + Jetpack Compose + Room SQLite) and a **Standalone Desktop Web App** (`docs/index.html` — ready for Chrome, Edge, Safari, Firefox, and GitHub Pages).
