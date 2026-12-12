@@ -5378,7 +5378,7 @@
               el.value = formatted;
               if (fieldId === 'vital-weight') refreshInlineMedicineHelpers();
               renderEmergencyRedFlagAlerts();
-              if (typeof scheduleDraftSave === 'function') scheduleDraftSave();
+              if (typeof scheduleSaveRxDraft === 'function') scheduleSaveRxDraft();
             }
             syncVitalUnitHint(fieldId);
           };
@@ -5397,6 +5397,20 @@
               }
             }
           });
+        });
+
+        document.addEventListener('pointerdown', (e) => {
+          const active = document.activeElement;
+          if (active && VITAL_UNIT_META[active.id] && e.target !== active) {
+            const formatted = normalizeVitalInputValue(active.id, active.value);
+            if (formatted !== active.value) {
+              active.value = formatted;
+              if (active.id === 'vital-weight') refreshInlineMedicineHelpers();
+              renderEmergencyRedFlagAlerts();
+              if (typeof scheduleSaveRxDraft === 'function') scheduleSaveRxDraft();
+            }
+            syncVitalUnitHint(active.id);
+          }
         });
         syncAllVitalUnitHints();
       }
