@@ -660,15 +660,21 @@
                   </label>
                   <span id="vital-bp-badge" class="hidden text-[9.5px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tight"></span>
                 </div>
-                <input type="text" id="vital-bp" placeholder="120/80 mmHg"
-                  class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+                <div class="relative">
+                  <input type="text" id="vital-bp" placeholder="120/80 mmHg" enterkeyhint="next"
+                    class="input-clean w-full pl-2.5 pr-12 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+                  <span id="vital-bp-unit-hint" class="hidden pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10.5px] font-mono font-bold text-slate-400">mmHg</span>
+                </div>
               </div>
               <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5">
                 <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">
                   <i data-lucide="scale" class="w-3.5 h-3.5"></i> Weight
                 </label>
-                <input type="text" id="vital-weight" placeholder="65 kg"
-                  class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+                <div class="relative">
+                  <input type="text" id="vital-weight" placeholder="65 kg" enterkeyhint="next"
+                    class="input-clean w-full pl-2.5 pr-9 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+                  <span id="vital-weight-unit-hint" class="hidden pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono font-bold text-slate-400">kg</span>
+                </div>
               </div>
               <div id="vital-pulse-card" class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5 transition-colors">
                 <div class="flex items-center justify-between gap-1 mb-1">
@@ -677,8 +683,11 @@
                   </label>
                   <span id="vital-pulse-badge" class="hidden text-[9.5px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tight"></span>
                 </div>
-                <input type="text" id="vital-pulse" placeholder="78 bpm"
-                  class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+                <div class="relative">
+                  <input type="text" id="vital-pulse" placeholder="78 bpm" enterkeyhint="next"
+                    class="input-clean w-full pl-2.5 pr-11 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+                  <span id="vital-pulse-unit-hint" class="hidden pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10.5px] font-mono font-bold text-slate-400">bpm</span>
+                </div>
               </div>
               <div id="vital-spo2-card" class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5 transition-colors">
                 <div class="flex items-center justify-between gap-1 mb-1">
@@ -687,8 +696,11 @@
                   </label>
                   <span id="vital-spo2-badge" class="hidden text-[9.5px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tight"></span>
                 </div>
-                <input type="text" id="vital-spo2" placeholder="99%"
-                  class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+                <div class="relative">
+                  <input type="text" id="vital-spo2" placeholder="99%" enterkeyhint="done"
+                    class="input-clean w-full pl-2.5 pr-8 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
+                  <span id="vital-spo2-unit-hint" class="hidden pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-slate-400">%</span>
+                </div>
               </div>
             </div>
 
@@ -5249,6 +5261,146 @@
         lucide.createIcons();
       }
 
+      const VITAL_UNIT_META = {
+        'vital-bp': { unit: 'mmHg', hintId: 'vital-bp-unit-hint', nextId: 'vital-weight' },
+        'vital-weight': { unit: 'kg', hintId: 'vital-weight-unit-hint', nextId: 'vital-pulse' },
+        'vital-pulse': { unit: 'bpm', hintId: 'vital-pulse-unit-hint', nextId: 'vital-spo2' },
+        'vital-spo2': { unit: '%', hintId: 'vital-spo2-unit-hint', nextId: null },
+      };
+
+      function normalizeVitalInputValue(fieldId, raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) return '';
+
+        if (fieldId === 'vital-bp') {
+          let m = trimmed.match(/^(\d{2,3})\s*[/\-]\s*(\d{2,3})(?:\s*mm\s*hg)?$/i);
+          if (m) return `${m[1]}/${m[2]} mmHg`;
+          m = trimmed.match(/^(\d{2,3})\s+(\d{2,3})(?:\s*mm\s*hg)?$/i);
+          if (m) return `${m[1]}/${m[2]} mmHg`;
+          m = trimmed.match(/^(\d{2,3}(?:\.\d+)?)(?:\s*mm\s*hg)?$/i);
+          if (m) return `${m[1]} mmHg`;
+          const stripped = trimmed.replace(/\s*mm\s*hg$/i, '').trim();
+          if (stripped.length < trimmed.length && stripped) return `${stripped} mmHg`;
+          return /\d$/.test(trimmed) ? `${trimmed} mmHg` : trimmed;
+        }
+
+        if (fieldId === 'vital-weight') {
+          const stripped = trimmed.replace(/\s*kgs?$/i, '').trim();
+          if (stripped.length < trimmed.length && stripped) return `${stripped} kg`;
+          const m = trimmed.match(/^(\d+(?:\.\d+)?)(?:\s*([a-zA-Z/%]+))?$/);
+          if (m) {
+            const unit = (m[2] || '').toLowerCase();
+            if (!unit || unit === 'kg' || unit === 'kgs') return `${m[1]} kg`;
+            return trimmed;
+          }
+          return /\d$/.test(trimmed) ? `${trimmed} kg` : trimmed;
+        }
+
+        if (fieldId === 'vital-pulse') {
+          const stripped = trimmed.replace(/\s*bpm$/i, '').trim();
+          if (stripped.length < trimmed.length && stripped) return `${stripped} bpm`;
+          const m = trimmed.match(/^(\d+(?:\.\d+)?)(?:\s*([a-zA-Z/%]+))?$/);
+          if (m) {
+            const unit = (m[2] || '').toLowerCase();
+            if (!unit || unit === 'bpm') return `${m[1]} bpm`;
+            return trimmed;
+          }
+          return /\d$/.test(trimmed) ? `${trimmed} bpm` : trimmed;
+        }
+
+        if (fieldId === 'vital-spo2') {
+          const stripped = trimmed.replace(/\s*%$/, '').trim();
+          if (stripped.length < trimmed.length && stripped) return `${stripped}%`;
+          const m = trimmed.match(/^(\d+(?:\.\d+)?)(?:\s*([a-zA-Z/%]+))?$/);
+          if (m) {
+            return !m[2] ? `${m[1]}%` : trimmed;
+          }
+          return /\d$/.test(trimmed) ? `${trimmed}%` : trimmed;
+        }
+
+        return trimmed;
+      }
+
+      function stripVitalUnitForEdit(fieldId, raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) return '';
+        if (fieldId === 'vital-bp') return trimmed.replace(/\s*mm\s*hg$/i, '').trim();
+        if (fieldId === 'vital-weight') return trimmed.replace(/\s*kg$/i, '').trim();
+        if (fieldId === 'vital-pulse') return trimmed.replace(/\s*bpm$/i, '').trim();
+        if (fieldId === 'vital-spo2') return trimmed.replace(/\s*%$/, '').trim();
+        return trimmed;
+      }
+
+      function vitalAlreadyHasUnit(fieldId, raw) {
+        const trimmed = String(raw || '').trim();
+        if (!trimmed) return false;
+        if (fieldId === 'vital-bp') return /mm\s*hg$/i.test(trimmed);
+        if (fieldId === 'vital-weight') return /(kg|kgs|lb|lbs|gm|gms|g)$/i.test(trimmed);
+        if (fieldId === 'vital-pulse') return /(bpm|\/min)$/i.test(trimmed);
+        if (fieldId === 'vital-spo2') return trimmed.includes('%');
+        return false;
+      }
+
+      function syncVitalUnitHint(fieldId) {
+        const meta = VITAL_UNIT_META[fieldId];
+        const el = document.getElementById(fieldId);
+        const hintEl = meta ? document.getElementById(meta.hintId) : null;
+        if (!el || !hintEl) return;
+        const val = el.value.trim();
+        const showHint = val.length > 0 && !vitalAlreadyHasUnit(fieldId, val);
+        hintEl.classList.toggle('hidden', !showHint);
+      }
+
+      function syncAllVitalUnitHints() {
+        Object.keys(VITAL_UNIT_META).forEach(syncVitalUnitHint);
+      }
+
+      function setupVitalAutoUnitFields() {
+        Object.entries(VITAL_UNIT_META).forEach(([fieldId, meta]) => {
+          const el = document.getElementById(fieldId);
+          if (!el) return;
+
+          el.addEventListener('focus', () => {
+            const stripped = stripVitalUnitForEdit(fieldId, el.value);
+            if (stripped !== el.value) {
+              el.value = stripped;
+            }
+            syncVitalUnitHint(fieldId);
+          });
+
+          el.addEventListener('input', () => {
+            syncVitalUnitHint(fieldId);
+          });
+
+          const commitFormat = () => {
+            const formatted = normalizeVitalInputValue(fieldId, el.value);
+            if (formatted !== el.value) {
+              el.value = formatted;
+              if (fieldId === 'vital-weight') refreshInlineMedicineHelpers();
+              renderEmergencyRedFlagAlerts();
+              if (typeof scheduleDraftSave === 'function') scheduleDraftSave();
+            }
+            syncVitalUnitHint(fieldId);
+          };
+
+          el.addEventListener('blur', commitFormat);
+          el.addEventListener('change', commitFormat);
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              commitFormat();
+              if (meta.nextId) {
+                const nextEl = document.getElementById(meta.nextId);
+                if (nextEl) nextEl.focus();
+              } else {
+                el.blur();
+              }
+            }
+          });
+        });
+        syncAllVitalUnitHints();
+      }
+
       function buildDraftRecordFromForm() {
         const customLabRaw = document.getElementById('custom-lab-test-input').value || '';
         const finalLabTests = [...selectedLabTests];
@@ -5282,10 +5434,10 @@
           address: document.getElementById('patient-address').value.trim(),
           knownAllergies: getAllActiveAllergies(),
           pregnantLactating: selectedGender === 'Female' && isPregnantLactating,
-          bp: document.getElementById('vital-bp').value.trim(),
-          weight: document.getElementById('vital-weight').value.trim(),
-          pulse: document.getElementById('vital-pulse').value.trim(),
-          spo2: document.getElementById('vital-spo2').value.trim(),
+          bp: normalizeVitalInputValue('vital-bp', document.getElementById('vital-bp').value),
+          weight: normalizeVitalInputValue('vital-weight', document.getElementById('vital-weight').value),
+          pulse: normalizeVitalInputValue('vital-pulse', document.getElementById('vital-pulse').value),
+          spo2: normalizeVitalInputValue('vital-spo2', document.getElementById('vital-spo2').value),
           diagnosis: combinedDiagnosis,
           labTests: finalLabTests,
           medicines: cleanedMeds,
@@ -5782,10 +5934,10 @@
           selectedAllergies: Array.isArray(selectedAllergies) ? [...selectedAllergies] : [],
           customAllergies: el('patient-allergies-custom') ? el('patient-allergies-custom').value : '',
           pregnantLactating: Boolean(isPregnantLactating),
-          bp: el('vital-bp') ? el('vital-bp').value : '',
-          weight: el('vital-weight') ? el('vital-weight').value : '',
-          pulse: el('vital-pulse') ? el('vital-pulse').value : '',
-          spo2: el('vital-spo2') ? el('vital-spo2').value : '',
+          bp: el('vital-bp') ? normalizeVitalInputValue('vital-bp', el('vital-bp').value) : '',
+          weight: el('vital-weight') ? normalizeVitalInputValue('vital-weight', el('vital-weight').value) : '',
+          pulse: el('vital-pulse') ? normalizeVitalInputValue('vital-pulse', el('vital-pulse').value) : '',
+          spo2: el('vital-spo2') ? normalizeVitalInputValue('vital-spo2', el('vital-spo2').value) : '',
           complaintRows: Array.isArray(complaintRows)
             ? complaintRows.map((c) => ({
                 id: c.id || uid(),
@@ -5933,10 +6085,11 @@
           if (customAllergyInput) customAllergyInput.value = draft.customAllergies || '';
           renderAllergyControls();
 
-          document.getElementById('vital-bp').value = draft.bp || '';
-          document.getElementById('vital-weight').value = draft.weight || '';
-          document.getElementById('vital-pulse').value = draft.pulse || '';
-          document.getElementById('vital-spo2').value = draft.spo2 || '';
+          document.getElementById('vital-bp').value = normalizeVitalInputValue('vital-bp', draft.bp || '');
+          document.getElementById('vital-weight').value = normalizeVitalInputValue('vital-weight', draft.weight || '');
+          document.getElementById('vital-pulse').value = normalizeVitalInputValue('vital-pulse', draft.pulse || '');
+          document.getElementById('vital-spo2').value = normalizeVitalInputValue('vital-spo2', draft.spo2 || '');
+          syncAllVitalUnitHints();
 
           complaintRows = Array.isArray(draft.complaintRows) && draft.complaintRows.length
             ? draft.complaintRows.map((c) => ({
@@ -6006,6 +6159,7 @@
         document.getElementById('vital-weight').value = '';
         document.getElementById('vital-pulse').value = '';
         document.getElementById('vital-spo2').value = '';
+        syncAllVitalUnitHints();
         complaintRows = [createEmptyComplaint()];
         hindiConversionSnapshot = null;
         syncHindiRevertButton();
@@ -6054,10 +6208,11 @@
         restoreAllergiesToForm(record.knownAllergies, record.pregnantLactating);
         document.getElementById('patient-phone').value = record.phone || '';
         document.getElementById('patient-address').value = record.address || '';
-        document.getElementById('vital-bp').value = isEditMode ? (record.bp || '') : '';
-        document.getElementById('vital-weight').value = isEditMode ? (record.weight || '') : '';
-        document.getElementById('vital-pulse').value = isEditMode ? (record.pulse || '') : '';
-        document.getElementById('vital-spo2').value = isEditMode ? (record.spo2 || '') : '';
+        document.getElementById('vital-bp').value = isEditMode ? normalizeVitalInputValue('vital-bp', record.bp || '') : '';
+        document.getElementById('vital-weight').value = isEditMode ? normalizeVitalInputValue('vital-weight', record.weight || '') : '';
+        document.getElementById('vital-pulse').value = isEditMode ? normalizeVitalInputValue('vital-pulse', record.pulse || '') : '';
+        document.getElementById('vital-spo2').value = isEditMode ? normalizeVitalInputValue('vital-spo2', record.spo2 || '') : '';
+        syncAllVitalUnitHints();
         const parsedDiag = parseComplaintsAndNotes(record.diagnosis || '');
         hindiConversionSnapshot = null;
         syncHindiRevertButton();
@@ -6146,10 +6301,10 @@
           address: document.getElementById('patient-address').value.trim(),
           knownAllergies: getAllActiveAllergies(),
           pregnantLactating: selectedGender === 'Female' && isPregnantLactating,
-          bp: document.getElementById('vital-bp').value.trim(),
-          weight: document.getElementById('vital-weight').value.trim(),
-          pulse: document.getElementById('vital-pulse').value.trim(),
-          spo2: document.getElementById('vital-spo2').value.trim(),
+          bp: normalizeVitalInputValue('vital-bp', document.getElementById('vital-bp').value),
+          weight: normalizeVitalInputValue('vital-weight', document.getElementById('vital-weight').value),
+          pulse: normalizeVitalInputValue('vital-pulse', document.getElementById('vital-pulse').value),
+          spo2: normalizeVitalInputValue('vital-spo2', document.getElementById('vital-spo2').value),
           diagnosis: combinedDiagnosis,
           labTests: finalLabTests,
           medicines: cleanedMeds,
@@ -6812,17 +6967,18 @@
 
           // Apply Vitals
           if (parsed.vitals.bp && !document.getElementById('vital-bp').value.trim()) {
-            document.getElementById('vital-bp').value = parsed.vitals.bp;
+            document.getElementById('vital-bp').value = normalizeVitalInputValue('vital-bp', parsed.vitals.bp);
           }
           if (parsed.vitals.weight && !document.getElementById('vital-weight').value.trim()) {
-            document.getElementById('vital-weight').value = parsed.vitals.weight;
+            document.getElementById('vital-weight').value = normalizeVitalInputValue('vital-weight', parsed.vitals.weight);
           }
           if (parsed.vitals.pulse && !document.getElementById('vital-pulse').value.trim()) {
-            document.getElementById('vital-pulse').value = parsed.vitals.pulse;
+            document.getElementById('vital-pulse').value = normalizeVitalInputValue('vital-pulse', parsed.vitals.pulse);
           }
           if (parsed.vitals.spo2 && !document.getElementById('vital-spo2').value.trim()) {
-            document.getElementById('vital-spo2').value = parsed.vitals.spo2;
+            document.getElementById('vital-spo2').value = normalizeVitalInputValue('vital-spo2', parsed.vitals.spo2);
           }
+          syncAllVitalUnitHints();
 
           // Apply Complaints
           if (parsed.complaints.length) {
@@ -7470,10 +7626,11 @@
           renderGenderButtons();
         }
         if (result.phone) document.getElementById('patient-phone').value = result.phone;
-        if (result.bp) document.getElementById('vital-bp').value = result.bp;
-        if (result.weight) document.getElementById('vital-weight').value = result.weight;
-        if (result.pulse) document.getElementById('vital-pulse').value = result.pulse;
-        if (result.spo2) document.getElementById('vital-spo2').value = result.spo2;
+        if (result.bp) document.getElementById('vital-bp').value = normalizeVitalInputValue('vital-bp', result.bp);
+        if (result.weight) document.getElementById('vital-weight').value = normalizeVitalInputValue('vital-weight', result.weight);
+        if (result.pulse) document.getElementById('vital-pulse').value = normalizeVitalInputValue('vital-pulse', result.pulse);
+        if (result.spo2) document.getElementById('vital-spo2').value = normalizeVitalInputValue('vital-spo2', result.spo2);
+        syncAllVitalUnitHints();
 
         if (Array.isArray(result.complaints) && result.complaints.length) {
           complaintRows = result.complaints
@@ -8274,6 +8431,7 @@
             });
           }
         });
+        setupVitalAutoUnitFields();
 
         // Known Allergies & Pregnant/Lactating handlers
         const customAllergyEl = document.getElementById('patient-allergies-custom');

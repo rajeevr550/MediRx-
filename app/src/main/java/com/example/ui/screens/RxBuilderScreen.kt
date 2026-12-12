@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -63,10 +64,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -124,6 +129,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import com.example.util.ClinicalSafetyEngine
 import com.example.util.EmergencyTriageEngine
 import com.example.util.ParsedVoiceRx
+import com.example.util.VitalUnitFormatter
 import com.example.util.VoiceRxParser
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -1092,6 +1098,7 @@ fun RxBuilderScreen(
                 val spo2Status = emergencyTriage.vitalStatuses[EmergencyTriageEngine.VitalFieldType.SPO2]
 
                 SectionCard(title = stringResource(R.string.section_vitals)) {
+                    val focusManager = LocalFocusManager.current
                     if (isWide) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1102,6 +1109,10 @@ fun RxBuilderScreen(
                                 onValueChange = onBloodPressureChange,
                                 label = stringResource(R.string.vital_bp_label),
                                 placeholder = "120/80 mmHg",
+                                unitSuffix = "mmHg",
+                                formatOnBlur = VitalUnitFormatter::formatBp,
+                                imeAction = ImeAction.Next,
+                                onImeAction = { focusManager.moveFocus(FocusDirection.Next) },
                                 icon = Icons.Outlined.MonitorHeart,
                                 testTag = "vital_bp_input",
                                 vitalStatus = bpStatus,
@@ -1112,6 +1123,10 @@ fun RxBuilderScreen(
                                 onValueChange = onWeightChange,
                                 label = stringResource(R.string.vital_weight_label),
                                 placeholder = "65 kg",
+                                unitSuffix = "kg",
+                                formatOnBlur = VitalUnitFormatter::formatWeight,
+                                imeAction = ImeAction.Next,
+                                onImeAction = { focusManager.moveFocus(FocusDirection.Next) },
                                 icon = Icons.Outlined.Scale,
                                 testTag = "vital_weight_input",
                                 modifier = Modifier.weight(1f),
@@ -1121,6 +1136,10 @@ fun RxBuilderScreen(
                                 onValueChange = onPulseChange,
                                 label = stringResource(R.string.vital_pulse_label),
                                 placeholder = "78 bpm",
+                                unitSuffix = "bpm",
+                                formatOnBlur = VitalUnitFormatter::formatPulse,
+                                imeAction = ImeAction.Next,
+                                onImeAction = { focusManager.moveFocus(FocusDirection.Next) },
                                 icon = Icons.Outlined.FavoriteBorder,
                                 testTag = "vital_pulse_input",
                                 vitalStatus = pulseStatus,
@@ -1131,6 +1150,10 @@ fun RxBuilderScreen(
                                 onValueChange = onSpo2Change,
                                 label = stringResource(R.string.vital_spo2_label),
                                 placeholder = "99%",
+                                unitSuffix = "%",
+                                formatOnBlur = VitalUnitFormatter::formatSpo2,
+                                imeAction = ImeAction.Done,
+                                onImeAction = { focusManager.clearFocus() },
                                 icon = Icons.Outlined.Air,
                                 testTag = "vital_spo2_input",
                                 vitalStatus = spo2Status,
@@ -1148,6 +1171,10 @@ fun RxBuilderScreen(
                                     onValueChange = onBloodPressureChange,
                                     label = stringResource(R.string.vital_bp_label),
                                     placeholder = "120/80 mmHg",
+                                    unitSuffix = "mmHg",
+                                    formatOnBlur = VitalUnitFormatter::formatBp,
+                                    imeAction = ImeAction.Next,
+                                    onImeAction = { focusManager.moveFocus(FocusDirection.Next) },
                                     icon = Icons.Outlined.MonitorHeart,
                                     testTag = "vital_bp_input",
                                     vitalStatus = bpStatus,
@@ -1158,6 +1185,10 @@ fun RxBuilderScreen(
                                     onValueChange = onWeightChange,
                                     label = stringResource(R.string.vital_weight_label),
                                     placeholder = "65 kg",
+                                    unitSuffix = "kg",
+                                    formatOnBlur = VitalUnitFormatter::formatWeight,
+                                    imeAction = ImeAction.Next,
+                                    onImeAction = { focusManager.moveFocus(FocusDirection.Next) },
                                     icon = Icons.Outlined.Scale,
                                     testTag = "vital_weight_input",
                                     modifier = Modifier.weight(1f),
@@ -1172,6 +1203,10 @@ fun RxBuilderScreen(
                                     onValueChange = onPulseChange,
                                     label = stringResource(R.string.vital_pulse_label),
                                     placeholder = "78 bpm",
+                                    unitSuffix = "bpm",
+                                    formatOnBlur = VitalUnitFormatter::formatPulse,
+                                    imeAction = ImeAction.Next,
+                                    onImeAction = { focusManager.moveFocus(FocusDirection.Next) },
                                     icon = Icons.Outlined.FavoriteBorder,
                                     testTag = "vital_pulse_input",
                                     vitalStatus = pulseStatus,
@@ -1182,6 +1217,10 @@ fun RxBuilderScreen(
                                     onValueChange = onSpo2Change,
                                     label = stringResource(R.string.vital_spo2_label),
                                     placeholder = "99%",
+                                    unitSuffix = "%",
+                                    formatOnBlur = VitalUnitFormatter::formatSpo2,
+                                    imeAction = ImeAction.Done,
+                                    onImeAction = { focusManager.clearFocus() },
                                     icon = Icons.Outlined.Air,
                                     testTag = "vital_spo2_input",
                                     vitalStatus = spo2Status,
@@ -2693,6 +2732,10 @@ private fun VitalField(
     icon: ImageVector,
     testTag: String,
     vitalStatus: EmergencyTriageEngine.VitalStatus? = null,
+    unitSuffix: String? = null,
+    formatOnBlur: ((String) -> String)? = null,
+    imeAction: ImeAction = ImeAction.Next,
+    onImeAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
@@ -2703,6 +2746,7 @@ private fun VitalField(
         EmergencyTriageEngine.TriageSeverity.NORMAL -> MaterialTheme.colorScheme.primary
     }
     val hasAlert = severity != EmergencyTriageEngine.TriageSeverity.NORMAL
+    var isFocused by remember { mutableStateOf(false) }
 
     OutlinedTextField(
         value = value,
@@ -2716,6 +2760,21 @@ private fun VitalField(
                 tint = accentColor,
                 modifier = Modifier.size(18.dp),
             )
+        },
+        suffix = if (isFocused && !unitSuffix.isNullOrBlank() && value.isNotBlank() && !VitalUnitFormatter.hasUnit(value, unitSuffix)) {
+            {
+                Text(
+                    text = unitSuffix,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontFamily = JetBrainsMonoFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    maxLines = 1,
+                )
+            }
+        } else {
+            null
         },
         supportingText = if (hasAlert && !vitalStatus?.badge.isNullOrBlank()) {
             {
@@ -2744,7 +2803,32 @@ private fun VitalField(
             fontFamily = JetBrainsMonoFontFamily,
             fontWeight = FontWeight.Medium,
         ),
+        keyboardOptions = KeyboardOptions(imeAction = imeAction),
+        keyboardActions = KeyboardActions(
+            onNext = { onImeAction?.invoke() },
+            onDone = { onImeAction?.invoke() },
+        ),
         singleLine = true,
-        modifier = modifier.testTag(testTag),
+        modifier = modifier
+            .testTag(testTag)
+            .onFocusChanged { focusState ->
+                if (focusState.isFocused && !isFocused) {
+                    isFocused = true
+                    if (!unitSuffix.isNullOrBlank() && value.isNotBlank()) {
+                        val stripped = VitalUnitFormatter.stripTrailingUnit(value, unitSuffix)
+                        if (stripped != value) {
+                            onValueChange(stripped)
+                        }
+                    }
+                } else if (!focusState.isFocused && isFocused) {
+                    isFocused = false
+                    if (formatOnBlur != null && value.isNotBlank()) {
+                        val formatted = formatOnBlur(value)
+                        if (formatted != value) {
+                            onValueChange(formatted)
+                        }
+                    }
+                }
+            },
     )
 }
