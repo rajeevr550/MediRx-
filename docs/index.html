@@ -627,10 +627,13 @@
             </div>
 
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5">
-                <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">
-                  <i data-lucide="activity" class="w-3.5 h-3.5"></i> BP
-                </label>
+              <div id="vital-bp-card" class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5 transition-colors">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700">
+                    <i data-lucide="activity" class="w-3.5 h-3.5"></i> BP
+                  </label>
+                  <span id="vital-bp-badge" class="hidden text-[9.5px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tight"></span>
+                </div>
                 <input type="text" id="vital-bp" placeholder="120/80 mmHg"
                   class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
               </div>
@@ -641,21 +644,30 @@
                 <input type="text" id="vital-weight" placeholder="65 kg"
                   class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
               </div>
-              <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5">
-                <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">
-                  <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i> Pulse
-                </label>
+              <div id="vital-pulse-card" class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5 transition-colors">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700">
+                    <i data-lucide="heart-pulse" class="w-3.5 h-3.5"></i> Pulse
+                  </label>
+                  <span id="vital-pulse-badge" class="hidden text-[9.5px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tight"></span>
+                </div>
                 <input type="text" id="vital-pulse" placeholder="78 bpm"
                   class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
               </div>
-              <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5">
-                <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700 mb-1">
-                  <i data-lucide="wind" class="w-3.5 h-3.5"></i> SpO2
-                </label>
+              <div id="vital-spo2-card" class="bg-slate-50/80 border border-slate-200 rounded-xl p-2.5 transition-colors">
+                <div class="flex items-center justify-between gap-1 mb-1">
+                  <label class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-tealx-700">
+                    <i data-lucide="wind" class="w-3.5 h-3.5"></i> SpO2
+                  </label>
+                  <span id="vital-spo2-badge" class="hidden text-[9.5px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-tight"></span>
+                </div>
                 <input type="text" id="vital-spo2" placeholder="99%"
                   class="input-clean w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-mono text-sm font-semibold" />
               </div>
             </div>
+
+            <!-- REAL-TIME EMERGENCY RED-FLAG & VITALS TRIAGE BANNER -->
+            <div id="emergency-red-flag-banner" class="hidden"></div>
 
             <div class="space-y-3 pt-1">
               <!-- FULL-RX PROTOCOL TEMPLATES BAR -->
@@ -2813,6 +2825,500 @@
           container.classList.remove('hidden');
           lucide.createIcons();
         }
+        renderEmergencyRedFlagAlerts();
+      }
+
+      // -------------------------------------------------------------------------
+      // EMERGENCY RED-FLAG & VITALS TRIAGE ENGINE (REAL-TIME)
+      // -------------------------------------------------------------------------
+      const emergencyChecklistChecked = new Set();
+
+      function parseBpValue(raw) {
+        const m = String(raw || '').trim().match(/(\d{2,3})\s*[/\\-]\s*(\d{2,3})/);
+        if (!m) return null;
+        const sbp = parseInt(m[1], 10);
+        const dbp = parseInt(m[2], 10);
+        if (sbp < 40 || sbp > 300 || dbp < 20 || dbp > 200 || dbp >= sbp) return null;
+        return { sbp, dbp };
+      }
+
+      function parsePulseValue(raw) {
+        const m = String(raw || '').trim().match(/(\d+(?:\.\d+)?)/);
+        if (!m) return null;
+        const v = Math.round(parseFloat(m[1]));
+        return (v >= 20 && v <= 250) ? v : null;
+      }
+
+      function parseSpo2Value(raw) {
+        const m = String(raw || '').trim().match(/(\d+(?:\.\d+)?)/);
+        if (!m) return null;
+        const v = Math.round(parseFloat(m[1]));
+        return (v >= 40 && v <= 100) ? v : null;
+      }
+
+      function evaluateEmergencyTriage() {
+        const bpRaw = document.getElementById('vital-bp')?.value || '';
+        const pulseRaw = document.getElementById('vital-pulse')?.value || '';
+        const spo2Raw = document.getElementById('vital-spo2')?.value || '';
+        const diagRaw = document.getElementById('rx-diagnosis')?.value || '';
+        const complaintsText = (complaintRows || [])
+          .map((c) => `${c.text || ''} ${c.duration || ''}`.trim())
+          .filter(Boolean)
+          .join(' ');
+        const lowerText = `${complaintsText} ${diagRaw}`.trim().toLowerCase();
+
+        const bp = parseBpValue(bpRaw);
+        const pulse = parsePulseValue(pulseRaw);
+        const spo2 = parseSpo2Value(spo2Raw);
+        const alerts = [];
+        const vitalStatuses = { bp: null, pulse: null, spo2: null };
+
+        // 1. SpO2 Evaluation
+        if (spo2 !== null) {
+          if (spo2 < 90) {
+            vitalStatuses.spo2 = { severity: 'critical', badge: 'SEVERE HYPOXIA' };
+            alerts.push({
+              severity: 'critical',
+              badge: `SpO2 ${spo2}%`,
+              title: 'Severe Hypoxemia (SpO2 < 90%)',
+              detail: 'Life-threatening low oxygen saturation. Re-check probe on warm finger, initiate immediate O2 therapy & arrange urgent ER transfer.',
+              hindi: 'तुरंत ऑक्सीजन दें और मरीज को इमरजेंसी / अस्पताल रेफर करें।',
+              steps: [
+                'Start immediate O2 support (keep sitting / semi-Fowler position)',
+                'Verify SpO2 probe on warm finger & check respiratory rate',
+                'Auscultate chest & arrange urgent ER / ICU transfer'
+              ]
+            });
+          } else if (spo2 <= 93) {
+            vitalStatuses.spo2 = { severity: 'critical', badge: 'HYPOXIA' };
+            alerts.push({
+              severity: 'critical',
+              badge: `SpO2 ${spo2}%`,
+              title: `Hypoxia Alert (SpO2 ${spo2}%)`,
+              detail: 'Oxygen saturation below 94%. Assess breathing, start O2 supplementation or nebulization if wheezing, and consider ER referral.',
+              hindi: 'ऑक्सीजन कम है — तुरंत सांस की जांच करें और ऑक्सीजन सपोर्ट दें।',
+              steps: [
+                'Re-check SpO2 probe & assess respiratory distress',
+                'Start O2 support (target SpO2 ≥ 94%) / nebulize if bronchospasm',
+                'Consider urgent chest evaluation or ER referral'
+              ]
+            });
+          } else if (spo2 === 94) {
+            vitalStatuses.spo2 = { severity: 'caution', badge: 'BORDERLINE' };
+            alerts.push({
+              severity: 'caution',
+              badge: 'SpO2 94%',
+              title: 'Borderline Oxygen Saturation (94%)',
+              detail: 'Monitor closely and repeat SpO2 after 2 minutes; auscultate lungs for crepitations or wheeze.',
+              hindi: 'ऑक्सीजन बॉर्डरलाइन है — 2 मिनट बाद दोबारा जांचें।',
+              steps: [
+                'Repeat SpO2 reading & check respiratory rate',
+                'Advise immediate ER care if breathlessness worsens'
+              ]
+            });
+          }
+        }
+
+        // 2. Blood Pressure Evaluation
+        if (bp) {
+          const { sbp, dbp } = bp;
+          if (sbp >= 180 || dbp >= 120) {
+            vitalStatuses.bp = { severity: 'critical', badge: 'HTN CRISIS' };
+            alerts.push({
+              severity: 'critical',
+              badge: `BP ${sbp}/${dbp}`,
+              title: 'Hypertensive Crisis (BP ≥ 180/120)',
+              detail: 'Screen for target organ damage (chest pain, severe headache, visual blur, focal weakness, dyspnea). Avoid abrupt sublingual drop; urgent stabilization / ER referral.',
+              hindi: 'बीपी बहुत अधिक है — सीने में दर्द, तेज सिरदर्द या धुंधला दिखने पर तुरंत ER भेजें।',
+              steps: [
+                'Repeat BP after 5 min rest in both arms',
+                'Screen for chest pain, neurological deficit, vision change or dyspnea',
+                'Perform 12-lead ECG & refer urgently if symptomatic'
+              ]
+            });
+          } else if (sbp < 90 || (sbp < 100 && dbp < 60)) {
+            vitalStatuses.bp = { severity: 'critical', badge: 'HYPOTENSION' };
+            alerts.push({
+              severity: 'critical',
+              badge: `BP ${sbp}/${dbp}`,
+              title: `Hypotension / Shock Risk (BP ${sbp}/${dbp})`,
+              detail: 'Assess perfusion, dehydration, sepsis, anaphylaxis or occult bleeding. Lay patient flat with leg elevation & initiate IV fluids / ER transfer.',
+              hindi: 'बीपी बहुत कम है — मरीज को लिटाएं, पैर ऊपर रखें और IV फ्लूइड / इमरजेंसी की व्यवस्था करें।',
+              steps: [
+                'Lay patient flat with passive leg raise & check mental status',
+                'Check RBS, pulse volume & signs of dehydration/bleeding',
+                'Establish IV access (NS/RL bolus if indicated) & arrange ER transfer'
+              ]
+            });
+          } else if (selectedGender === 'Female' && isPregnantLactating && (sbp >= 140 || dbp >= 90)) {
+            vitalStatuses.bp = { severity: 'critical', badge: 'PREG HTN' };
+            alerts.push({
+              severity: 'critical',
+              badge: `Preg BP ${sbp}/${dbp}`,
+              title: 'Pregnancy Hypertension / Pre-eclampsia Risk',
+              detail: 'BP ≥ 140/90 in pregnancy requires urgent obstetric evaluation. Check urine protein, pedal edema, headache, epigastric pain & blurred vision.',
+              hindi: 'गर्भावस्था में बढ़ा हुआ बीपी खतरनाक हो सकता है — तुरंत स्त्री रोग विशेषज्ञ / अस्पताल भेजें।',
+              steps: [
+                'Repeat BP after 15 min rest in left-lateral position',
+                'Ask for headache, blurred vision, epigastric pain or reduced fetal movement',
+                'Order Urine Albumin / CBC / LFT & urgent Obstetrician referral'
+              ]
+            });
+          } else if (sbp >= 160 || dbp >= 100) {
+            vitalStatuses.bp = { severity: 'caution', badge: 'HIGH BP' };
+            alerts.push({
+              severity: 'caution',
+              badge: `BP ${sbp}/${dbp}`,
+              title: `Stage 2 Hypertension (BP ${sbp}/${dbp})`,
+              detail: 'Re-check BP after 5 minutes of calm rest; verify antihypertensive compliance and screen for warning symptoms.',
+              hindi: 'बीपी काफी बढ़ा हुआ है — 5 मिनट आराम के बाद दोबारा जांचें।',
+              steps: [
+                'Repeat BP after 5 minutes of seated rest',
+                'Review antihypertensive adherence & advise low-salt diet'
+              ]
+            });
+          }
+        }
+
+        // 3. Pulse Evaluation
+        if (pulse !== null) {
+          if (pulse >= 130) {
+            vitalStatuses.pulse = { severity: 'critical', badge: 'SEVERE TACHY' };
+            alerts.push({
+              severity: 'critical',
+              badge: `Pulse ${pulse} bpm`,
+              title: 'Severe Tachycardia (≥ 130 bpm)',
+              detail: 'Assess for arrhythmia (SVT/AF), shock, hypoxia, severe dehydration, sepsis, or thyrotoxicosis. Urgent 12-lead ECG recommended.',
+              hindi: 'धड़कन बहुत तेज है — तुरंत ECG और BP/SpO2 की जांच करें।',
+              steps: [
+                'Perform urgent 12-lead ECG & check rhythm regularity',
+                'Assess hydration, fever, SpO2 & blood pressure'
+              ]
+            });
+          } else if (pulse <= 45) {
+            vitalStatuses.pulse = { severity: 'critical', badge: 'SEVERE BRADY' };
+            alerts.push({
+              severity: 'critical',
+              badge: `Pulse ${pulse} bpm`,
+              title: 'Severe Bradycardia (≤ 45 bpm)',
+              detail: 'Risk of heart block or hemodynamic compromise. Check dizziness/syncope, beta-blocker/digoxin history & obtain immediate 12-lead ECG.',
+              hindi: 'धड़कन बहुत धीमी है — चक्कर या बेहोशी होने पर तुरंत ECG व अस्पताल रेफर करें।',
+              steps: [
+                'Obtain immediate 12-lead ECG (rule out AV block)',
+                'Review beta-blocker / CCB / digoxin use & check BP',
+                'Refer urgently to Emergency if symptomatic'
+              ]
+            });
+          } else if (pulse >= 110) {
+            vitalStatuses.pulse = { severity: 'caution', badge: 'TACHYCARDIA' };
+            alerts.push({
+              severity: 'caution',
+              badge: `Pulse ${pulse} bpm`,
+              title: `Tachycardia (${pulse} bpm)`,
+              detail: 'Elevated resting heart rate. Correlate with fever, pain, anemia, dehydration, anxiety, or cardiac causes.',
+              hindi: 'पल्स रेट बढ़ा हुआ है — बुखार, पानी की कमी या घबराहट की जांच करें।',
+              steps: ['Correlate pulse with temperature, hydration & SpO2']
+            });
+          } else if (pulse <= 54) {
+            vitalStatuses.pulse = { severity: 'caution', badge: 'BRADYCARDIA' };
+            alerts.push({
+              severity: 'caution',
+              badge: `Pulse ${pulse} bpm`,
+              title: `Bradycardia (${pulse} bpm)`,
+              detail: 'Low pulse rate. Check for dizziness, fatigue, thyroid status, or rate-lowering medications.',
+              hindi: 'पल्स रेट कम है — चक्कर या कमजोरी के लक्षण पूछें।',
+              steps: ['Check for syncope/dizziness & consider baseline ECG']
+            });
+          }
+        }
+
+        // 4. Shock Index (Pulse / SBP >= 1.0)
+        if (pulse !== null && bp && bp.sbp > 0) {
+          const si = pulse / bp.sbp;
+          if (si >= 1.0) {
+            if (!vitalStatuses.bp || vitalStatuses.bp.severity !== 'critical') {
+              vitalStatuses.bp = { severity: 'critical', badge: 'SHOCK IDX' };
+            }
+            if (!vitalStatuses.pulse || vitalStatuses.pulse.severity !== 'critical') {
+              vitalStatuses.pulse = { severity: 'critical', badge: 'SHOCK IDX' };
+            }
+            alerts.push({
+              severity: 'critical',
+              badge: `Shock Index ${si.toFixed(2)}`,
+              title: 'Elevated Shock Index (≥ 1.0) — Occult Shock Risk',
+              detail: `Heart rate (${pulse}) exceeds systolic BP (${bp.sbp}). Early marker of hypovolemia, sepsis, dengue shock, or internal bleeding.`,
+              hindi: 'शॉक इंडेक्स बढ़ा है — डिहाइड्रेशन, सेप्सिस या अंदरूनी कमजोरी का खतरा हो सकता है।',
+              steps: [
+                'Assess capillary refill, urine output & cold/clammy extremities',
+                'Monitor vitals every 10–15 min & prepare IV fluid resuscitation / ER transfer'
+              ]
+            });
+          }
+        }
+
+        // 5. High-Grade Fever & Bilingual Red-Flag Symptoms
+        if (lowerText) {
+          const tempFM = lowerText.match(/(10[2-7](?:\.\d)?)\s*(?:°?\s*f|deg|fever|बुखार)?/i);
+          const tempF = tempFM ? parseFloat(tempFM[1]) : null;
+          const tempCM = lowerText.match(/(39(?:\.[4-9])?|4[0-2](?:\.\d)?)\s*°?\s*c\b/i);
+          const tempC = tempCM ? parseFloat(tempCM[1]) : null;
+          const hasHighFeverKw = ['hyperpyrexia', 'high grade fever', 'high-grade fever', 'तेज बुखार'].some((k) => lowerText.includes(k));
+          if ((tempF !== null && tempF >= 103) || (tempC !== null && tempC >= 39.4) || (hasHighFeverKw && (pulse || 0) >= 110)) {
+            alerts.push({
+              severity: 'critical',
+              badge: tempF >= 103 ? `Temp ${tempF}°F` : (tempC >= 39.4 ? `Temp ${tempC}°C` : 'High Fever + Tachy'),
+              title: 'Hyperpyrexia / Sepsis Watch',
+              detail: 'High-grade fever (≥103°F) or fever with tachycardia. Start tepid sponging + antipyretic & rule out dengue/malaria/sepsis.',
+              hindi: 'बहुत तेज बुखार — ठंडे पानी की पट्टी रखें और डिहाइड्रेशन / झटके (बच्चों में) पर नजर रखें।',
+              steps: [
+                'Start tepid sponging & immediate antipyretic dosing',
+                'Screen for neck stiffness, petechial rash, lethargy or dehydration'
+              ]
+            });
+          }
+
+          if (['chest pain', 'chest tightness', 'chest heaviness', 'angina', 'acute mi', 'myocardial infarction', 'radiating to left arm', 'सीने में दर्द', 'छाती में दर्द', 'सीने में जकड़न'].some((k) => lowerText.includes(k))) {
+            alerts.push({
+              severity: 'critical',
+              badge: 'Cardiac Red Flag',
+              title: 'Acute Chest Pain / ACS Warning',
+              detail: 'Rule out Acute Coronary Syndrome immediately. Perform 12-lead ECG, check BP & SpO2, consider Aspirin 300mg chewable (if no contraindication), and refer to Cardiac ER.',
+              hindi: 'सीने में दर्द को गंभीरता से लें — तुरंत ECG करें और कार्डियक इमरजेंसी में भेजें।',
+              steps: [
+                'Immediate 12-lead ECG within 10 minutes',
+                'Check BP in both arms & SpO2; keep patient resting',
+                'Consider Aspirin 300mg chewable (if no contraindication) & urgent ER transfer'
+              ]
+            });
+          }
+
+          if (['stroke', 'slurred speech', 'facial droop', 'hemiparesis', 'paralysis', 'one side weakness', 'seizure', 'convulsion', 'fits', 'unconscious', 'altered sensorium', 'syncope', 'fainting', 'लकवा', 'मुंह टेढ़ा', 'मिर्गी', 'झटके', 'बेहोशी'].some((k) => lowerText.includes(k))) {
+            alerts.push({
+              severity: 'critical',
+              badge: 'Neuro Red Flag',
+              title: 'Stroke / Seizure / Altered Sensorium Alert',
+              detail: 'Check Airway/Breathing & immediate Random Blood Sugar (RBS). Record exact symptom onset time & transfer urgently for CT/ER care.',
+              hindi: 'तुरंत ब्लड शुगर (RBS) जांचें, लक्षण शुरू होने का समय नोट करें और इमरजेंसी रेफर करें।',
+              steps: [
+                'Check Airway, Breathing, Circulation (ABC) & immediate RBS',
+                'Note exact symptom onset time (Golden Hour for stroke)',
+                'Arrange urgent hospital / CT scan transfer'
+              ]
+            });
+          }
+
+          if (['severe breathlessness', 'severe dyspnea', 'shortness of breath', 'respiratory distress', 'unable to speak', 'stridor', 'cyanosis', 'status asthmaticus', 'gasping', 'सांस लेने में तकलीफ', 'दम घुटना', 'तेज सांस फूलना', 'सांस फूल रही'].some((k) => lowerText.includes(k))) {
+            alerts.push({
+              severity: 'critical',
+              badge: 'Airway / Breathing',
+              title: 'Acute Respiratory Distress Red Flag',
+              detail: 'Keep patient upright, measure SpO2 immediately, start O2 if <94% & nebulize if bronchospasm present. Refer urgently if distress persists.',
+              hindi: 'मरीज को सीधा बैठाएं, SpO2 जांचें और तुरंत ऑक्सीजन / नेबुलाइजेशन दें।',
+              steps: [
+                'Prop patient upright & measure SpO2 immediately',
+                'Start O2 support or bronchodilator nebulization as indicated',
+                'Arrange urgent ER care if persistent distress or SpO2 < 94%'
+              ]
+            });
+          }
+
+          if (['hematemesis', 'blood in vomit', 'vomiting blood', 'melena', 'hemoptysis', 'coughing blood', 'severe bleeding', 'dengue shock', 'dengue warning', 'खून की उल्टी', 'खून आना', 'काला मल', 'ब्लीडिंग'].some((k) => lowerText.includes(k))) {
+            alerts.push({
+              severity: 'critical',
+              badge: 'Bleeding / Shock',
+              title: 'Active Bleeding / Dengue Warning Alert',
+              detail: 'Assess BP, pulse & pallor immediately. Avoid NSAIDs/Aspirin completely, keep NPO if GI bleed, establish IV access & refer to hospital.',
+              hindi: 'खून आने या डेंगू के खतरे में NSAID/पेनकिलर न दें — तुरंत अस्पताल रेफर करें।',
+              steps: [
+                'Avoid NSAIDs / Aspirin completely',
+                'Check BP, pulse & CBC/Platelets; arrange urgent hospital transfer'
+              ]
+            });
+          }
+
+          const rbsLow = /(?:rbs|sugar|fbs|glucose)\s*[:=\-<]?\s*([2-6]\d)\b/.test(lowerText)
+            || ['hypoglycemia', 'low sugar', 'शुगर कम', 'लो शुगर'].some((k) => lowerText.includes(k));
+          const rbsHigh = /(?:rbs|sugar|fbs|ppbs|glucose)\s*[:=\->]?\s*([4-9]\d{2})\b/.test(lowerText)
+            || ['dka', 'ketoacidosis'].some((k) => lowerText.includes(k));
+          if (rbsLow || rbsHigh) {
+            alerts.push({
+              severity: 'critical',
+              badge: rbsLow ? 'Hypoglycemia' : 'Severe Hyperglycemia',
+              title: rbsLow ? 'Hypoglycemia Emergency (Low Blood Sugar)' : 'Severe Hyperglycemia / DKA Risk',
+              detail: rbsLow
+                ? 'Give 15–20g fast-acting oral glucose immediately (if conscious) or IV Dextrose if drowsy/unconscious; recheck RBS in 15 min.'
+                : 'Blood glucose critically high (≥400 mg/dL). Check hydration, urine ketones & refer urgently for IV fluids/insulin.',
+              hindi: rbsLow
+                ? 'मरीज होश में है तो तुरंत ग्लूकोज/मीठा पानी पिलाएं और 15 मिनट में शुगर दोबारा जांचें।'
+                : 'शुगर बहुत ज्यादा है — पानी की कमी / DKA की जांच के लिए तुरंत अस्पताल भेजें।',
+              steps: rbsLow
+                ? ['Give oral glucose (if conscious) or IV Dextrose', 'Recheck Random Blood Sugar (RBS) after 15 minutes']
+                : ['Check hydration status, breathing & urine/blood ketones', 'Arrange urgent hospital referral for IV fluids & insulin']
+            });
+          }
+        }
+
+        alerts.sort((a, b) => (a.severity === 'critical' ? 0 : 1) - (b.severity === 'critical' ? 0 : 1));
+        const checklist = [];
+        alerts.forEach((a) => {
+          (a.steps || []).forEach((s) => {
+            if (!checklist.includes(s)) checklist.push(s);
+          });
+        });
+
+        const criticalCount = alerts.filter((a) => a.severity === 'critical').length;
+        const cautionCount = alerts.filter((a) => a.severity === 'caution').length;
+        const overall = criticalCount > 0 ? 'critical' : (cautionCount > 0 ? 'caution' : 'normal');
+        return { overall, alerts, checklist, vitalStatuses, criticalCount, cautionCount };
+      }
+
+      function applyVitalCardStyle(cardId, badgeId, status) {
+        const card = document.getElementById(cardId);
+        const badge = document.getElementById(badgeId);
+        if (!card || !badge) return;
+        card.classList.remove(
+          'bg-slate-50/80', 'border-slate-200',
+          'bg-rose-50', 'border-rose-400', 'ring-1', 'ring-rose-300',
+          'bg-amber-50', 'border-amber-400', 'ring-amber-300'
+        );
+        badge.classList.remove('hidden', 'bg-rose-600', 'text-white', 'bg-amber-500', 'text-amber-950');
+        if (!status) {
+          card.classList.add('bg-slate-50/80', 'border-slate-200');
+          badge.classList.add('hidden');
+          badge.textContent = '';
+          return;
+        }
+        if (status.severity === 'critical') {
+          card.classList.add('bg-rose-50', 'border-rose-400', 'ring-1', 'ring-rose-300');
+          badge.classList.add('bg-rose-600', 'text-white');
+        } else {
+          card.classList.add('bg-amber-50', 'border-amber-400', 'ring-1', 'ring-amber-300');
+          badge.classList.add('bg-amber-500', 'text-amber-950');
+        }
+        badge.textContent = status.badge;
+      }
+
+      function renderEmergencyRedFlagAlerts() {
+        const container = document.getElementById('emergency-red-flag-banner');
+        if (!container) return;
+        const triage = evaluateEmergencyTriage();
+
+        applyVitalCardStyle('vital-bp-card', 'vital-bp-badge', triage.vitalStatuses.bp);
+        applyVitalCardStyle('vital-pulse-card', 'vital-pulse-badge', triage.vitalStatuses.pulse);
+        applyVitalCardStyle('vital-spo2-card', 'vital-spo2-badge', triage.vitalStatuses.spo2);
+
+        if (!triage.alerts.length) {
+          container.classList.add('hidden');
+          container.innerHTML = '';
+          return;
+        }
+
+        const isCrit = triage.overall === 'critical';
+        const summaryLabel = [
+          triage.criticalCount > 0 ? `${triage.criticalCount} Critical` : '',
+          triage.cautionCount > 0 ? `${triage.cautionCount} Caution` : ''
+        ].filter(Boolean).join(' · ');
+
+        const alertsHtml = triage.alerts.map((a) => {
+          const itemCrit = a.severity === 'critical';
+          return `
+            <div class="rounded-xl bg-white/95 border ${itemCrit ? 'border-rose-300' : 'border-amber-300'} px-3 py-2.5 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10.5px] font-extrabold px-2 py-0.5 rounded-md ${itemCrit ? 'bg-rose-600 text-white' : 'bg-amber-500 text-amber-950'}">${esc(a.badge)}</span>
+                <span class="text-xs font-extrabold text-slate-900">${esc(a.title)}</span>
+              </div>
+              <p class="text-[11.5px] text-slate-700 leading-snug">${esc(a.detail)}</p>
+              <p class="text-[11px] font-semibold ${itemCrit ? 'text-rose-700' : 'text-amber-800'}">${esc(a.hindi)}</p>
+            </div>
+          `;
+        }).join('');
+
+        const doneCount = triage.checklist.filter((s) => emergencyChecklistChecked.has(s)).length;
+        const checklistHtml = triage.checklist.map((step, idx) => {
+          const checked = emergencyChecklistChecked.has(step);
+          return `
+            <label class="flex items-start gap-2 text-[11.5px] cursor-pointer py-0.5 select-none">
+              <input type="checkbox" class="emergency-step-cb mt-0.5 accent-emerald-600 rounded" data-step-idx="${idx}" ${checked ? 'checked' : ''} />
+              <span class="${checked ? 'line-through opacity-60' : 'font-medium'} ${isCrit ? 'text-rose-950' : 'text-amber-950'}">${esc(step)}</span>
+            </label>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="rounded-2xl border-2 ${isCrit ? 'border-rose-500 bg-rose-50/95' : 'border-amber-400 bg-amber-50/95'} p-3.5 sm:p-4 space-y-3 shadow-xs overflow-hidden max-w-full">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-9 h-9 rounded-xl ${isCrit ? 'bg-rose-600' : 'bg-amber-500'} text-white flex items-center justify-center shrink-0 shadow-xs">
+                  <i data-lucide="${isCrit ? 'siren' : 'alert-triangle'}" class="w-5 h-5"></i>
+                </span>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-extrabold ${isCrit ? 'text-rose-900' : 'text-amber-950'}">
+                    ${isCrit ? '🚨 EMERGENCY RED-FLAG & VITALS ALERT' : '⚠️ VITALS & CLINICAL CAUTION'}
+                  </div>
+                  <div class="text-[11px] font-semibold ${isCrit ? 'text-rose-800/90' : 'text-amber-800'}">
+                    ${esc(summaryLabel)} — Immediate clinical evaluation advised
+                  </div>
+                </div>
+              </div>
+              <span class="text-[10.5px] font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-full ${isCrit ? 'bg-rose-600 text-white' : 'bg-amber-500 text-amber-950'}">
+                ${isCrit ? 'URGENT TRIAGE' : 'WATCH CLOSELY'}
+              </span>
+            </div>
+
+            <div class="space-y-2">${alertsHtml}</div>
+
+            <div class="pt-2 border-t ${isCrit ? 'border-rose-200' : 'border-amber-200'} space-y-1.5">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider ${isCrit ? 'text-rose-900' : 'text-amber-900'}">
+                Immediate Action Checklist (${doneCount}/${triage.checklist.length})
+              </div>
+              <div class="space-y-1">${checklistHtml}</div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button type="button" id="btn-add-er-referral-note"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl ${isCrit ? 'bg-rose-600 hover:bg-rose-700' : 'bg-amber-600 hover:bg-amber-700'} text-white text-xs font-bold shadow-xs transition">
+                <i data-lucide="file-warning" class="w-3.5 h-3.5"></i>
+                <span>Add ER Referral Note to Rx</span>
+              </button>
+              ${isCrit ? `
+                <a href="tel:108"
+                  class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border-2 border-rose-500 bg-white hover:bg-rose-50 text-rose-800 text-xs font-extrabold transition">
+                  <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                  <span>Call 108 Ambulance</span>
+                </a>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        container.classList.remove('hidden');
+
+        container.querySelectorAll('.emergency-step-cb').forEach((cb) => {
+          cb.addEventListener('change', (e) => {
+            const idx = parseInt(e.target.dataset.stepIdx, 10);
+            const stepText = triage.checklist[idx];
+            if (!stepText) return;
+            if (e.target.checked) emergencyChecklistChecked.add(stepText);
+            else emergencyChecklistChecked.delete(stepText);
+            renderEmergencyRedFlagAlerts();
+          });
+        });
+
+        const addNoteBtn = document.getElementById('btn-add-er-referral-note');
+        if (addNoteBtn) {
+          addNoteBtn.addEventListener('click', () => {
+            const summary = triage.alerts.slice(0, 3).map((a) => `${a.title} (${a.badge})`).join('; ');
+            const note = `URGENT ER / HOSPITAL REFERRAL ADVISED — Red Flags: ${summary}`;
+            const diagEl = document.getElementById('rx-diagnosis');
+            if (diagEl) {
+              const cur = diagEl.value.trim();
+              if (!cur) diagEl.value = note;
+              else if (!cur.toLowerCase().includes('urgent er / hospital referral')) diagEl.value = `${cur}\n${note}`;
+              saveRxDraft();
+              showToast('Emergency referral note added to Diagnosis / Notes');
+            }
+          });
+        }
+        lucide.createIcons();
       }
 
       function refreshInlineMedicineHelpers() {
@@ -3712,6 +4218,7 @@
             const target = complaintRows.find((r) => r.id === e.target.dataset.cid);
             if (target) target[e.target.dataset.cfield] = e.target.value;
             updateInlineDietPreview();
+            renderEmergencyRedFlagAlerts();
           });
           input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -3735,6 +4242,7 @@
         });
 
         updateInlineDietPreview();
+        renderEmergencyRedFlagAlerts();
         lucide.createIcons();
       }
 
@@ -5302,6 +5810,7 @@
           updateReturningPatientBanner();
           if (typeof updateInlineDietPreview === 'function') updateInlineDietPreview();
           if (typeof updateAutoGenLabel === 'function') updateAutoGenLabel();
+          renderEmergencyRedFlagAlerts();
           restoredDraftOnLoad = true;
           return true;
         } catch (err) {
@@ -5312,6 +5821,7 @@
 
       function resetForm(silent = false, clearDraft = true) {
         editingId = null;
+        emergencyChecklistChecked.clear();
         document.getElementById('editing-banner').classList.add('hidden');
         document.getElementById('save-rx-label').textContent = 'Save Prescription';
         document.getElementById('rx-id').value = generateNextRxId();
@@ -5349,6 +5859,7 @@
         renderPaymentControls();
         renderRecords();
         updateReturningPatientBanner();
+        renderEmergencyRedFlagAlerts();
         clearAllAttachments(true);
         if (clearDraft) clearRxDraft();
         if (!silent) showToast('Form reset — ready for new prescription');
@@ -7592,6 +8103,14 @@
         });
         document.getElementById('vital-weight').addEventListener('input', () => {
           refreshInlineMedicineHelpers();
+        });
+        ['vital-bp', 'vital-pulse', 'vital-spo2', 'rx-diagnosis'].forEach((fieldId) => {
+          const fieldEl = document.getElementById(fieldId);
+          if (fieldEl) {
+            fieldEl.addEventListener('input', () => {
+              renderEmergencyRedFlagAlerts();
+            });
+          }
         });
 
         // Known Allergies & Pregnant/Lactating handlers

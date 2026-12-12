@@ -119,7 +119,9 @@ import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import com.example.util.ClinicalSafetyEngine
+import com.example.util.EmergencyTriageEngine
 import com.example.util.ParsedVoiceRx
 import com.example.util.VoiceRxParser
 import androidx.compose.material3.AssistChip
@@ -136,6 +138,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.example.ui.components.ApplyTemplateConfirmDialog
 import com.example.ui.components.ClinicHeaderCard
+import com.example.ui.components.EmergencyRedFlagBanner
 import com.example.ui.components.LastVisitPreviewDialog
 import com.example.ui.components.MedicineRowEditor
 import com.example.ui.components.ProtocolTemplatesBar
@@ -1046,6 +1049,29 @@ fun RxBuilderScreen(
 
             // 5. Vitals Section (Responsive 4-Column on wide screens / 2x2 Grid on compact phones)
             item(key = "vitals_card") {
+                val emergencyTriage = remember(
+                    formState.bloodPressure,
+                    formState.pulse,
+                    formState.spo2,
+                    formState.complaints,
+                    formState.diagnosis,
+                    formState.gender,
+                    formState.isPregnantLactating,
+                ) {
+                    EmergencyTriageEngine.evaluate(
+                        bloodPressure = formState.bloodPressure,
+                        pulse = formState.pulse,
+                        spo2 = formState.spo2,
+                        complaints = formState.complaints,
+                        diagnosis = formState.diagnosis,
+                        isFemale = formState.gender == Gender.FEMALE,
+                        isPregnantLactating = formState.isPregnantLactating,
+                    )
+                }
+                val bpStatus = emergencyTriage.vitalStatuses[EmergencyTriageEngine.VitalFieldType.BP]
+                val pulseStatus = emergencyTriage.vitalStatuses[EmergencyTriageEngine.VitalFieldType.PULSE]
+                val spo2Status = emergencyTriage.vitalStatuses[EmergencyTriageEngine.VitalFieldType.SPO2]
+
                 SectionCard(title = stringResource(R.string.section_vitals)) {
                     if (isWide) {
                         Row(
@@ -1059,6 +1085,7 @@ fun RxBuilderScreen(
                                 placeholder = "120/80 mmHg",
                                 icon = Icons.Outlined.MonitorHeart,
                                 testTag = "vital_bp_input",
+                                vitalStatus = bpStatus,
                                 modifier = Modifier.weight(1f),
                             )
                             VitalField(
@@ -1077,6 +1104,7 @@ fun RxBuilderScreen(
                                 placeholder = "78 bpm",
                                 icon = Icons.Outlined.FavoriteBorder,
                                 testTag = "vital_pulse_input",
+                                vitalStatus = pulseStatus,
                                 modifier = Modifier.weight(1f),
                             )
                             VitalField(
@@ -1086,6 +1114,7 @@ fun RxBuilderScreen(
                                 placeholder = "99%",
                                 icon = Icons.Outlined.Air,
                                 testTag = "vital_spo2_input",
+                                vitalStatus = spo2Status,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -1102,6 +1131,7 @@ fun RxBuilderScreen(
                                     placeholder = "120/80 mmHg",
                                     icon = Icons.Outlined.MonitorHeart,
                                     testTag = "vital_bp_input",
+                                    vitalStatus = bpStatus,
                                     modifier = Modifier.weight(1f),
                                 )
                                 VitalField(
@@ -1125,6 +1155,7 @@ fun RxBuilderScreen(
                                     placeholder = "78 bpm",
                                     icon = Icons.Outlined.FavoriteBorder,
                                     testTag = "vital_pulse_input",
+                                    vitalStatus = pulseStatus,
                                     modifier = Modifier.weight(1f),
                                 )
                                 VitalField(
@@ -1134,10 +1165,32 @@ fun RxBuilderScreen(
                                     placeholder = "99%",
                                     icon = Icons.Outlined.Air,
                                     testTag = "vital_spo2_input",
+                                    vitalStatus = spo2Status,
                                     modifier = Modifier.weight(1f),
                                 )
                             }
                         }
+                    }
+
+                    if (emergencyTriage.hasAlerts) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        EmergencyRedFlagBanner(
+                            triage = emergencyTriage,
+                            onAddEmergencyNoteToRx = { note ->
+                                val existing = formState.diagnosis.trim()
+                                val updated = when {
+                                    existing.isBlank() -> note
+                                    existing.contains("URGENT ER / HOSPITAL REFERRAL", ignoreCase = true) -> existing
+                                    else -> "$existing\n$note"
+                                }
+                                onDiagnosisChange(updated)
+                                Toast.makeText(
+                                    context,
+                                    "Emergency referral note added to Diagnosis",
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                        )
                     }
                 }
             }
@@ -2600,8 +2653,18 @@ private fun VitalField(
     placeholder: String,
     icon: ImageVector,
     testTag: String,
+    vitalStatus: EmergencyTriageEngine.VitalStatus? = null,
     modifier: Modifier = Modifier,
 ) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val severity = vitalStatus?.severity ?: EmergencyTriageEngine.TriageSeverity.NORMAL
+    val accentColor = when (severity) {
+        EmergencyTriageEngine.TriageSeverity.CRITICAL -> if (isDark) Color(0xFFF87171) else Color(0xFFDC2626)
+        EmergencyTriageEngine.TriageSeverity.CAUTION -> if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+        EmergencyTriageEngine.TriageSeverity.NORMAL -> MaterialTheme.colorScheme.primary
+    }
+    val hasAlert = severity != EmergencyTriageEngine.TriageSeverity.NORMAL
+
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -2611,9 +2674,32 @@ private fun VitalField(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = accentColor,
                 modifier = Modifier.size(18.dp),
             )
+        },
+        supportingText = if (hasAlert && !vitalStatus?.badge.isNullOrBlank()) {
+            {
+                Text(
+                    text = "⚠ ${vitalStatus!!.badge}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = accentColor,
+                    maxLines = 1,
+                )
+            }
+        } else {
+            null
+        },
+        colors = if (hasAlert) {
+            OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = accentColor,
+                unfocusedBorderColor = accentColor.copy(alpha = 0.85f),
+                focusedLabelColor = accentColor,
+                unfocusedLabelColor = accentColor,
+            )
+        } else {
+            OutlinedTextFieldDefaults.colors()
         },
         textStyle = MaterialTheme.typography.bodyMedium.copy(
             fontFamily = JetBrainsMonoFontFamily,
