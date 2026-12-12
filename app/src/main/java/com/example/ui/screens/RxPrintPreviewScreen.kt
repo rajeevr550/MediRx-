@@ -129,7 +129,11 @@ fun RxPrintPreviewScreen(
                 title = {
                     Column {
                         Text(
-                            text = "A4 Prescription Preview",
+                            text = when (printMode) {
+                                1 -> "80mm Thermal Preview"
+                                2 -> "58mm Thermal Preview"
+                                else -> "A4 Prescription Preview"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -457,7 +461,11 @@ fun RxPrintPreviewScreen(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    text = "Header Hidden (Blank margin reserved for pre-printed clinic pad)",
+                                    text = if (printMode > 0) {
+                                        "Header Hidden (Clinic header will be omitted on Thermal & Bluetooth print)"
+                                    } else {
+                                        "Header Hidden (Blank margin reserved for pre-printed clinic pad)"
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MutedSlate,
                                     textAlign = TextAlign.Center,
@@ -984,6 +992,68 @@ fun RxPrintPreviewScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(
+                                        text = "Hide Clinic Header",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = "Omit clinic name, doctor & address on slip",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                androidx.compose.material3.Switch(
+                                    checked = clinicProfile.hideHeaderOnPrint,
+                                    onCheckedChange = { onTogglePrintHeader() },
+                                    modifier = Modifier.testTag("bluetooth_hide_header_switch"),
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(
+                                        text = "Hide Footer",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = "Omit bottom thank-you message",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                androidx.compose.material3.Switch(
+                                    checked = clinicProfile.hideFooterOnPrint,
+                                    onCheckedChange = { onTogglePrintFooter() },
+                                    modifier = Modifier.testTag("bluetooth_hide_footer_switch"),
+                                )
+                            }
+                        }
+                    }
+
                     when (printerResult) {
                         PairedPrintersResult.NotSupported -> {
                             Text(
@@ -1068,6 +1138,9 @@ fun RxPrintPreviewScreen(
                                                 clinic = clinicProfile,
                                                 record = effectiveRecord,
                                                 is58mm = (printMode == 2),
+                                                hideHeader = clinicProfile.hideHeaderOnPrint,
+                                                hideFooter = clinicProfile.hideFooterOnPrint,
+                                                dietLookupDiagnosis = record.diagnosis,
                                                 onError = { err -> onPrintError("Bluetooth Error: $err") },
                                                 onSuccess = { onPrintError("Successfully printed via Bluetooth!") },
                                             )

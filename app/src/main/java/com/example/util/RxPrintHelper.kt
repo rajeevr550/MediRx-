@@ -675,6 +675,16 @@ object RxPrintHelper {
         }
     }
 
+    private fun formatDoctorDisplay(rawName: String): String {
+        val trimmed = rawName.trim()
+        if (trimmed.isEmpty()) return ""
+        return if (trimmed.startsWith("dr.", ignoreCase = true) || trimmed.startsWith("dr ", ignoreCase = true)) {
+            trimmed
+        } else {
+            "Dr. $trimmed"
+        }
+    }
+
     private fun buildThermalReceiptHtml(clinic: ClinicProfile, record: PrescriptionRecord): String {
         val medsList = record.medicines.mapIndexed { idx, m ->
             val details = listOf(m.doseFrequency, m.timingInstructions, m.duration).filter { it.isNotBlank() }.joinToString(" • ")
@@ -685,24 +695,44 @@ object RxPrintHelper {
             """.trimIndent()
         }.joinToString("\n")
 
+        val docDisplay = formatDoctorDisplay(clinic.doctorName)
+        val docLine = if (docDisplay.isNotBlank()) {
+            if (clinic.qualification.isNotBlank()) "$docDisplay (${clinic.qualification})" else docDisplay
+        } else ""
+        val headerHtml = if (clinic.hideHeaderOnPrint) {
+            ""
+        } else {
+            """
+            <div class="center bold" style="font-size: 14px;">${escapeHtml(clinic.clinicName)}</div>
+            ${if (docLine.isNotBlank()) "<div class=\"center\">${escapeHtml(docLine)}</div>" else ""}
+            ${if (clinic.address.isNotBlank()) "<div class=\"center\" style=\"font-size: 10px;\">${escapeHtml(clinic.address)}</div>" else ""}
+            ${if (clinic.contactNumber.isNotBlank()) "<div class=\"center\" style=\"font-size: 10px;\">Tel: ${escapeHtml(clinic.contactNumber)}</div>" else ""}
+            <div class="line"></div>
+            """.trimIndent()
+        }
+        val footerHtml = if (clinic.hideFooterOnPrint) {
+            ""
+        } else {
+            """
+            <div class="line"></div>
+            <div class="center" style="font-size: 10px;">Thank You • Get Well Soon!</div>
+            """.trimIndent()
+        }
+
         return """
         <!DOCTYPE html>
         <html>
         <head>
           <meta charset="utf-8">
           <style>
-            body { font-family: 'Courier New', monospace; font-size: 12px; width: 72mm; margin: 0; padding: 4mm; color: #000; background: #fff; }
+            body { font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', 'Courier New', monospace; font-size: 12px; width: 72mm; margin: 0; padding: 4mm; color: #000; background: #fff; }
             .center { text-align: center; }
             .bold { font-weight: bold; }
             .line { border-bottom: 1px dashed #000; margin: 6px 0; }
           </style>
         </head>
         <body>
-          <div class="center bold" style="font-size: 14px;">${escapeHtml(clinic.clinicName)}</div>
-          ${if (clinic.doctorName.isNotBlank()) "<div class=\"center\">Dr. ${escapeHtml(clinic.doctorName)} (${escapeHtml(clinic.qualification)})</div>" else ""}
-          ${if (clinic.address.isNotBlank()) "<div class=\"center\" style=\"font-size: 10px;\">${escapeHtml(clinic.address)}</div>" else ""}
-          ${if (clinic.contactNumber.isNotBlank()) "<div class=\"center\" style=\"font-size: 10px;\">Tel: ${escapeHtml(clinic.contactNumber)}</div>" else ""}
-          <div class="line"></div>
+          $headerHtml
           <div><strong>Rx ID:</strong> ${escapeHtml(record.rxId)} &nbsp;&nbsp; <strong>Date:</strong> ${formatDisplayDate(record.dateIso)}</div>
           <div><strong>Patient:</strong> ${escapeHtml(record.patientName)} (${escapeHtml(record.formattedAge)}, ${record.gender.label})</div>
           ${if (record.phone.isNotBlank()) "<div><strong>Phone:</strong> ${escapeHtml(record.phone)}</div>" else ""}
@@ -713,8 +743,7 @@ object RxPrintHelper {
           ${if (record.medicines.isEmpty()) "<div>No medicines prescribed.</div>" else medsList}
           ${if (record.labTests.isNotEmpty()) "<div class=\"line\"></div><div><strong>Advised Labs:</strong> ${escapeHtml(record.labTests.joinToString(", "))}</div>" else ""}
           ${if (record.followUpDateIso.isNotBlank()) "<div class=\"line\"></div><div class=\"center\"><strong>Follow-up:</strong> ${formatDisplayDate(record.followUpDateIso)}</div>" else ""}
-          <div class="line"></div>
-          <div class="center" style="font-size: 10px;">Thank You • Get Well Soon!</div>
+          $footerHtml
         </body>
         </html>
         """.trimIndent()
@@ -768,25 +797,42 @@ object RxPrintHelper {
             """.trimIndent()
         }.joinToString("\n")
 
+        val docDisplay = formatDoctorDisplay(clinic.doctorName)
+        val headerHtml = if (clinic.hideHeaderOnPrint) {
+            ""
+        } else {
+            """
+            <div class="center bold" style="font-size: 13px;">${escapeHtml(clinic.clinicName)}</div>
+            ${if (docDisplay.isNotBlank()) "<div class=\"center\" style=\"font-size: 10px;\">${escapeHtml(docDisplay)}</div>" else ""}
+            ${if (clinic.qualification.isNotBlank()) "<div class=\"center\" style=\"font-size: 9px;\">${escapeHtml(clinic.qualification)}</div>" else ""}
+            ${if (clinic.address.isNotBlank()) "<div class=\"center\" style=\"font-size: 9px;\">${escapeHtml(clinic.address)}</div>" else ""}
+            ${if (clinic.contactNumber.isNotBlank()) "<div class=\"center\" style=\"font-size: 9px;\">Tel: ${escapeHtml(clinic.contactNumber)}</div>" else ""}
+            <div class="line"></div>
+            """.trimIndent()
+        }
+        val footerHtml = if (clinic.hideFooterOnPrint) {
+            ""
+        } else {
+            """
+            <div class="line"></div>
+            <div class="center" style="font-size: 9px;">Thank You • Get Well Soon!</div>
+            """.trimIndent()
+        }
+
         return """
         <!DOCTYPE html>
         <html>
         <head>
           <meta charset="utf-8">
           <style>
-            body { font-family: 'Courier New', monospace; font-size: 11px; width: 48mm; margin: 0; padding: 2mm; color: #000; background: #fff; }
+            body { font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', 'Courier New', monospace; font-size: 11px; width: 48mm; margin: 0; padding: 2mm; color: #000; background: #fff; }
             .center { text-align: center; }
             .bold { font-weight: bold; }
             .line { border-bottom: 1px dashed #000; margin: 4px 0; }
           </style>
         </head>
         <body>
-          <div class="center bold" style="font-size: 13px;">${escapeHtml(clinic.clinicName)}</div>
-          ${if (clinic.doctorName.isNotBlank()) "<div class=\"center\" style=\"font-size: 10px;\">Dr. ${escapeHtml(clinic.doctorName)}</div>" else ""}
-          ${if (clinic.qualification.isNotBlank()) "<div class=\"center\" style=\"font-size: 9px;\">${escapeHtml(clinic.qualification)}</div>" else ""}
-          ${if (clinic.address.isNotBlank()) "<div class=\"center\" style=\"font-size: 9px;\">${escapeHtml(clinic.address)}</div>" else ""}
-          ${if (clinic.contactNumber.isNotBlank()) "<div class=\"center\" style=\"font-size: 9px;\">Tel: ${escapeHtml(clinic.contactNumber)}</div>" else ""}
-          <div class="line"></div>
+          $headerHtml
           <div><strong>Rx:</strong> ${escapeHtml(record.rxId)} | <strong>Dt:</strong> ${formatDisplayDate(record.dateIso)}</div>
           <div><strong>Pt:</strong> ${escapeHtml(record.patientName)} (${escapeHtml(record.formattedAge)}, ${record.gender.label})</div>
           ${if (record.phone.isNotBlank()) "<div><strong>Ph:</strong> ${escapeHtml(record.phone)}</div>" else ""}
@@ -797,8 +843,7 @@ object RxPrintHelper {
           ${if (record.medicines.isEmpty()) "<div>No medicines.</div>" else medsList}
           ${if (record.labTests.isNotEmpty()) "<div class=\"line\"></div><div><strong>Labs:</strong> ${escapeHtml(record.labTests.joinToString(", "))}</div>" else ""}
           ${if (record.followUpDateIso.isNotBlank()) "<div class=\"line\"></div><div class=\"center\"><strong>Follow-up:</strong> ${formatDisplayDate(record.followUpDateIso)}</div>" else ""}
-          <div class="line"></div>
-          <div class="center" style="font-size: 9px;">Thank You • Get Well Soon!</div>
+          $footerHtml
         </body>
         </html>
         """.trimIndent()
