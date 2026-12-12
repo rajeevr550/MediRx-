@@ -375,24 +375,24 @@
 
     <!-- SMART WEEKLY AUTO-BACKUP REMINDER BANNER -->
     <div id="smart-backup-reminder-banner" class="hidden max-w-[1520px] w-full mx-auto px-3 sm:px-6 pt-3">
-      <div class="rounded-2xl border border-tealx-300 bg-gradient-to-r from-tealx-50 via-emerald-50/70 to-sky-50 px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
-        <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <span class="w-8 h-8 rounded-xl bg-tealx-600 text-white flex items-center justify-center shrink-0">
+      <div class="rounded-2xl border border-tealx-300 bg-gradient-to-r from-tealx-50 via-emerald-50/70 to-sky-50 px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-2xs overflow-hidden">
+        <div class="flex items-start sm:items-center gap-2.5 w-full sm:flex-1 sm:min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-tealx-600 text-white flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
             <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
           </span>
-          <div class="min-w-0">
-            <div id="backup-reminder-title" class="text-xs sm:text-[13px] font-extrabold text-tealx-900">Weekly Clinic Data Backup Recommended</div>
-            <div id="backup-reminder-sub" class="text-[11px] font-medium text-tealx-800/80">1-tap full snapshot (patients, templates &amp; clinic settings)</div>
+          <div class="min-w-0 flex-1">
+            <div id="backup-reminder-title" class="text-xs sm:text-[13px] font-extrabold text-tealx-900 leading-snug break-words">Weekly Clinic Data Backup Recommended</div>
+            <div id="backup-reminder-sub" class="text-[11px] font-medium text-tealx-800/80 leading-snug mt-0.5 break-words">1-tap full snapshot (patients, templates &amp; clinic settings)</div>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">
           <button type="button" id="btn-backup-now-banner"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 shrink-0"></i>
             <span>1-Tap Backup Snapshot</span>
           </button>
           <button type="button" id="btn-snooze-backup-banner"
-            class="px-2.5 py-1.5 rounded-xl border border-tealx-200 bg-white/80 hover:bg-white text-tealx-800 text-xs font-semibold transition">
+            class="px-3 py-2 rounded-xl border border-tealx-200 bg-white/90 hover:bg-white text-tealx-800 text-xs font-semibold transition">
             Remind Later
           </button>
         </div>
@@ -614,8 +614,8 @@
 
           <!-- RETURNING PATIENT HISTORY BANNER (AUTO-SHOWN ON MATCHING PHONE / NAME) -->
           <div id="returning-patient-banner" class="hidden rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50/70 px-3.5 sm:px-4 py-3.5 shadow-2xs space-y-2.5 overflow-hidden max-w-full">
-            <div class="flex flex-wrap items-start justify-between gap-2.5">
-              <div class="flex items-start gap-2.5 min-w-0 flex-1 max-w-full">
+            <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+              <div class="flex items-start gap-2.5 w-full lg:flex-1 lg:min-w-0">
                 <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
                   <i data-lucide="history" class="w-4 h-4"></i>
                 </span>
@@ -624,7 +624,7 @@
                   <div id="returning-patient-submeta" class="text-[11px] font-medium text-amber-800/90 mt-0.5 break-words"></div>
                 </div>
               </div>
-              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0 max-w-full">
+              <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:shrink-0">
                 <button type="button" id="btn-returning-history"
                   class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
                   <i data-lucide="trending-up" class="w-3.5 h-3.5 shrink-0"></i>
