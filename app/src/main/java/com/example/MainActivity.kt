@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -18,10 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderShared
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FolderShared
 import androidx.compose.material3.Badge
@@ -44,9 +47,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -54,9 +62,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.ui.components.ClinicProfileEditorSheet
+import com.example.ui.screens.ClinicLoginScreen
 import com.example.ui.screens.RxBuilderScreen
 import com.example.ui.screens.RxPrintPreviewScreen
 import com.example.ui.screens.SavedRecordsScreen
+import com.example.ui.screens.SuperAdminPanelScreen
 import com.example.ui.theme.MediRxTheme
 import com.example.ui.viewmodel.MediRxTab
 import com.example.ui.viewmodel.MediRxViewModel
@@ -98,11 +108,31 @@ fun MediRxApp(
     val isMedicalCertificateOpen by viewModel.isMedicalCertificateOpen.collectAsStateWithLifecycle()
     val dietChartRequest by viewModel.dietChartRequest.collectAsStateWithLifecycle()
     val voiceDictationMode by viewModel.voiceDictationMode.collectAsStateWithLifecycle()
+    val isPediatricCalculatorOpen by viewModel.isPediatricCalculatorOpen.collectAsStateWithLifecycle()
+    val isSuperAdminOpen by viewModel.isSuperAdminOpen.collectAsStateWithLifecycle()
     val reportScanState by viewModel.reportScanState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
+    LaunchedEffect(context) { com.example.util.AdminMasterStore.ensureInitialized(context) }
+    val appBranding by com.example.util.AdminMasterStore.appBranding.collectAsStateWithLifecycle()
+    val brandLogoBitmap = remember(appBranding.logoBase64) {
+        com.example.util.AdminMasterStore.decodeLogoBitmap(appBranding.logoBase64)
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    var isClinicUnlocked by remember { mutableStateOf(false) }
+    var isSuperAdminUnlocked by remember { mutableStateOf(false) }
+
+    if (!isClinicUnlocked) {
+        ClinicLoginScreen(
+            clinicName = clinicProfile.clinicName,
+            onAuthenticated = {
+                isSuperAdminUnlocked = false
+                isClinicUnlocked = true
+            },
+        )
+        return
+    }
 
     LaunchedEffect(Unit) {
         viewModel.snackbarEvents.collect { message ->
@@ -126,6 +156,62 @@ fun MediRxApp(
             .sumOf { it.consultationFee }
     }
     val todayCollectionTotal = todayCashTotal + todayUpiTotal
+
+    // Full-screen Super Admin Panel overlay (strictly gated by separate 6-digit Super Admin PIN)
+    if (isSuperAdminOpen && isSuperAdminUnlocked) {
+        SuperAdminPanelScreen(
+            clinicProfile = clinicProfile,
+            allPrescriptions = allPrescriptions,
+            savedMedicines = savedMedicines,
+            protocolTemplates = protocolTemplates,
+            onClose = {
+                isSuperAdminUnlocked = false
+                viewModel.closeSuperAdmin()
+            },
+            onLockClinic = {
+                isSuperAdminUnlocked = false
+                viewModel.closeSuperAdmin()
+                isClinicUnlocked = false
+            },
+            onSaveClinicProfile = viewModel::saveClinicProfile,
+            onEditPrescription = { rec ->
+                isSuperAdminUnlocked = false
+                viewModel.closeSuperAdmin()
+                viewModel.editRecord(rec)
+            },
+            onPreviewPrescription = { rec ->
+                isSuperAdminUnlocked = false
+                viewModel.closeSuperAdmin()
+                viewModel.openPrintPreview(rec)
+            },
+            onDeletePrescription = viewModel::deleteRecord,
+            onClearAllPrescriptions = viewModel::clearAllPrescriptions,
+            onSaveMedicine = viewModel::saveAdminMedicine,
+            onDeleteMedicine = viewModel::deleteAdminMedicine,
+            onSaveTemplate = viewModel::saveAdminProtocolTemplate,
+            onDeleteTemplate = viewModel::deleteAdminProtocolTemplate,
+            onRestoreStarterTemplates = viewModel::restoreDefaultProtocolTemplates,
+            onOpenJoinCodeSync = {
+                isSuperAdminUnlocked = false
+                viewModel.closeSuperAdmin()
+                viewModel.openJoinCodeDialog()
+            },
+            onNotify = viewModel::showAdminSnackbar,
+        )
+        return
+    }
+
+    if (isSuperAdminOpen && !isSuperAdminUnlocked) {
+        com.example.ui.components.SuperAdminPinGateDialog(
+            onDismiss = {
+                isSuperAdminUnlocked = false
+                viewModel.closeSuperAdmin()
+            },
+            onUnlocked = {
+                isSuperAdminUnlocked = true
+            },
+        )
+    }
 
     // Full-screen A4 Print Preview overlay
     val currentPreview = previewRecord
@@ -155,20 +241,42 @@ fun MediRxApp(
             topBar = {
                 TopAppBar(
                     title = {
-                        Column {
-                            Text(
-                                text = clinicProfile.clinicName.ifBlank { stringResource(R.string.app_name) },
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = "Dr. ${clinicProfile.doctorName} · ${clinicProfile.qualification}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            if (brandLogoBitmap != null) {
+                                androidx.compose.foundation.Image(
+                                    bitmap = brandLogoBitmap.asImageBitmap(),
+                                    contentDescription = stringResource(R.string.cd_app_logo),
+                                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(10.dp)),
+                                )
+                            }
+                            Column {
+                                val primaryTitle = if (appBranding.appName.isNotBlank() &&
+                                    appBranding.appName != com.example.util.AppBranding.DEFAULT_APP_NAME
+                                ) {
+                                    appBranding.appName
+                                } else {
+                                    clinicProfile.clinicName.ifBlank { appBranding.appName }
+                                }
+                                Text(
+                                    text = primaryTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = "Dr. ${clinicProfile.doctorName} · ${clinicProfile.qualification}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     },
                     actions = {
@@ -187,12 +295,30 @@ fun MediRxApp(
                             Text("Cloud Sync", style = MaterialTheme.typography.labelSmall)
                         }
                         IconButton(
+                            onClick = viewModel::openSuperAdmin,
+                            modifier = Modifier.testTag("top_bar_super_admin_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.AdminPanelSettings,
+                                contentDescription = stringResource(R.string.cd_super_admin),
+                            )
+                        }
+                        IconButton(
                             onClick = viewModel::openClinicEditor,
                             modifier = Modifier.testTag("top_bar_edit_clinic_button"),
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.Business,
                                 contentDescription = stringResource(R.string.edit_clinic_info),
+                            )
+                        }
+                        IconButton(
+                            onClick = { isClinicUnlocked = false },
+                            modifier = Modifier.testTag("top_bar_lock_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = stringResource(R.string.cd_lock_clinic),
                             )
                         }
                     },
@@ -367,6 +493,10 @@ fun MediRxApp(
                             onApplyVoiceParsed = viewModel::applyVoiceParsedRx,
                             voiceDictationMode = voiceDictationMode,
                             onSetVoiceDictationMode = viewModel::setVoiceDictationMode,
+                            onToggleAllergy = viewModel::toggleAllergy,
+                            onCustomAllergiesChange = viewModel::onCustomAllergiesChange,
+                            onPregnantLactatingChange = viewModel::onPregnantLactatingChange,
+                            onOpenPediatricCalculator = viewModel::openPediatricCalculator,
                         )
                     }
                     Box(modifier = Modifier.weight(1f)) {
@@ -473,6 +603,10 @@ fun MediRxApp(
                                     onApplyVoiceParsed = viewModel::applyVoiceParsedRx,
                                     voiceDictationMode = voiceDictationMode,
                                     onSetVoiceDictationMode = viewModel::setVoiceDictationMode,
+                                    onToggleAllergy = viewModel::toggleAllergy,
+                                    onCustomAllergiesChange = viewModel::onCustomAllergiesChange,
+                                    onPregnantLactatingChange = viewModel::onPregnantLactatingChange,
+                                    onOpenPediatricCalculator = viewModel::openPediatricCalculator,
                                 )
                             }
 
@@ -560,6 +694,18 @@ fun MediRxApp(
             onDismiss = viewModel::closeDietChart,
             onPrintError = { err ->
                 coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+            },
+        )
+    }
+
+    if (isPediatricCalculatorOpen) {
+        com.example.ui.components.PediatricDoseCalculatorDialog(
+            isOpen = isPediatricCalculatorOpen,
+            initialWeightText = formState.weight,
+            patientName = formState.patientName,
+            onDismiss = viewModel::closePediatricCalculator,
+            onAddMedicineToRx = { medicine, weightKg ->
+                viewModel.addCalculatedPediatricMedicine(medicine, weightKg)
             },
         )
     }

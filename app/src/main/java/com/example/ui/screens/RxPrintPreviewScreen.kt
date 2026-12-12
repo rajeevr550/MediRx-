@@ -64,6 +64,7 @@ import com.example.R
 import com.example.data.model.ClinicProfile
 import com.example.data.model.PrescriptionRecord
 import com.example.data.model.RxCatalog
+import com.example.ui.components.findMatchingDietPreset
 import com.example.ui.theme.HairlineSlate
 import com.example.ui.theme.InkCharcoal
 import com.example.ui.theme.JetBrainsMonoFontFamily
@@ -797,6 +798,50 @@ fun RxPrintPreviewScreen(
                                 )
                             }
                             HorizontalDivider(color = Color(0xFFE6EFEF))
+                        }
+                    }
+
+                    // Auto-matched Diet & Lifestyle Advice on Prescription Sheet
+                    val matchedDiet = remember(record.diagnosis) {
+                        findMatchingDietPreset(record.diagnosis)
+                    }
+                    if (matchedDiet != null) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Surface(
+                            color = Color(0xFFF0FDF4),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, Color(0xFF86EFAC)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("preview_diet_advice_card"),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Text(
+                                    text = "🥗 आहार एवं दिनचर्या सलाह (डाइट चार्ट) — ${matchedDiet.conditionHindi}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Color(0xFF166534),
+                                )
+                                Text(
+                                    text = "🟢 क्या खाएं: ${matchedDiet.foodsToEat}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    color = Color(0xFF14532D),
+                                )
+                                Text(
+                                    text = "🔴 परहेज (क्या न खाएं): ${matchedDiet.foodsToAvoid}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    color = Color(0xFF991B1B),
+                                )
+                                Text(
+                                    text = "🏃 दिनचर्या: ${matchedDiet.lifestyleAdvice}",
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                    color = Color(0xFF1E3A8A),
+                                )
+                            }
                         }
                     }
 

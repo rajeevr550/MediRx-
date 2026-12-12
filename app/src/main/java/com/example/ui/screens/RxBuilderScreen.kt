@@ -99,14 +99,18 @@ import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.GppBad
 import androidx.compose.material.icons.filled.Healing
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.DeleteOutline
 import android.Manifest
 import android.app.Activity
@@ -115,6 +119,7 @@ import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import com.example.util.ClinicalSafetyEngine
 import com.example.util.ParsedVoiceRx
 import com.example.util.VoiceRxParser
 import androidx.compose.material3.AssistChip
@@ -127,6 +132,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.data.ai.AttachmentKind
 import com.example.data.ai.ReportAttachment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.example.ui.components.ApplyTemplateConfirmDialog
 import com.example.ui.components.ClinicHeaderCard
 import com.example.ui.components.LastVisitPreviewDialog
@@ -134,6 +141,7 @@ import com.example.ui.components.MedicineRowEditor
 import com.example.ui.components.ProtocolTemplatesBar
 import com.example.ui.components.ReturningPatientBannerCard
 import com.example.ui.components.SaveProtocolTemplateDialog
+import com.example.ui.components.findMatchingDietPreset
 import com.example.ui.theme.EditBannerContainerDark
 import com.example.ui.theme.EditBannerContainerLight
 import com.example.ui.theme.EditBannerTextDark
@@ -144,6 +152,8 @@ import com.example.ui.viewmodel.ReportScanUiState
 import com.example.ui.viewmodel.RxFormState
 import com.example.ui.viewmodel.VoiceDictationMode
 import java.text.SimpleDateFormat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.util.AdminMasterStore
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -212,9 +222,16 @@ fun RxBuilderScreen(
     onApplyVoiceParsed: (ParsedVoiceRx) -> Unit,
     voiceDictationMode: VoiceDictationMode = VoiceDictationMode.AUTO,
     onSetVoiceDictationMode: (VoiceDictationMode) -> Unit = {},
+    onToggleAllergy: (String) -> Unit = {},
+    onCustomAllergiesChange: (String) -> Unit = {},
+    onPregnantLactatingChange: (Boolean) -> Unit = {},
+    onOpenPediatricCalculator: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val liveLabTests by AdminMasterStore.labTests.collectAsStateWithLifecycle()
+    val liveQuickComplaints by AdminMasterStore.quickComplaints.collectAsStateWithLifecycle()
+    val liveFeePresets by AdminMasterStore.feePresets.collectAsStateWithLifecycle()
     var showDatePicker by remember { mutableStateOf(false) }
     var showFollowUpPicker by remember { mutableStateOf(false) }
     var showSaveTemplateDialog by remember { mutableStateOf(false) }
@@ -1125,6 +1142,188 @@ fun RxBuilderScreen(
                 }
             }
 
+            // 5b. Patient Safety Profile (Allergies, Pregnancy Guard & Pediatric Weight-Based Dose Calculator)
+            item(key = "patient_safety_profile_card") {
+                val isPediatric = remember(formState.ageValue, formState.ageUnit) {
+                    RxAutoGenerator.isPediatricPatient(formState.ageValue, formState.ageUnit)
+                }
+                val parsedWeightKg = remember(formState.weight) {
+                    ClinicalSafetyEngine.parseWeightKg(formState.weight)
+                }
+                val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                val allergyAccent = if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C)
+                val pregBg = if (isDark) Color(0xFF3B1228) else Color(0xFFFDF2F8)
+                val pregBorder = if (isDark) Color(0xFFEC4899).copy(alpha = 0.55f) else Color(0xFFF9A8D4)
+                val pregText = if (isDark) Color(0xFFF9A8D4) else Color(0xFF9D174D)
+
+                SectionCard(title = "Safety Guard & Pediatric Dose (एलर्जी / बच्चों का डोज)") {
+                    // Pediatric Dose Calculator Quick Strip
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isPediatric) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = BorderStroke(
+                            1.dp,
+                            if (isPediatric) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                            else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.ChildCare,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Column {
+                                    Text(
+                                        text = "Pediatric Weight Dose Calculator",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = if (parsedWeightKg != null) {
+                                            "Weight ${parsedWeightKg} kg → Exact ml syrup dose 1-tap add"
+                                        } else {
+                                            "बच्चे का वजन (kg) डालकर सटीक ml सिरप डोज निकालें"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = onOpenPediatricCalculator,
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .height(44.dp)
+                                    .testTag("open_pediatric_calc_button"),
+                            ) {
+                                Text(
+                                    text = "ml Calc",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    // Known Drug Allergies Selector
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.HealthAndSafety,
+                            contentDescription = null,
+                            tint = allergyAccent,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = "Known Drug Allergies (मरीज की दवाई एलर्जी):",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        ClinicalSafetyEngine.commonAllergies.forEach { allergy ->
+                            val selected = formState.knownAllergies.any { it.equals(allergy, ignoreCase = true) }
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onToggleAllergy(allergy) },
+                                label = {
+                                    Text(
+                                        text = if (selected) "⚠️ $allergy" else allergy,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    )
+                                },
+                                modifier = Modifier.testTag("allergy_chip_${allergy.lowercase().replace(" ", "_")}"),
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+                    OutlinedTextField(
+                        value = formState.customAllergiesText,
+                        onValueChange = onCustomAllergiesChange,
+                        label = { Text("Other Allergy (optional)") },
+                        placeholder = { Text("e.g., Ibuprofen, Egg, Latex...") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("custom_allergy_input"),
+                    )
+
+                    // Pregnant / Lactating Guard (shown when Female)
+                    if (formState.gender == Gender.FEMALE) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (formState.isPregnantLactating) pregBg else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (formState.isPregnantLactating) pregBorder else MaterialTheme.colorScheme.outlineVariant,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Pregnant / Lactating (गर्भवती / स्तनपान)",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (formState.isPregnantLactating) pregText else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = "Auto-warns on NSAIDs, Quinolones, Tetracyclines, Statins, ARBs",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                androidx.compose.material3.Switch(
+                                    checked = formState.isPregnantLactating,
+                                    onCheckedChange = onPregnantLactatingChange,
+                                    modifier = Modifier.testTag("pregnant_lactating_switch"),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // 6. Multiple Chief Complaints & Diagnosis Card + Smart Auto-Generate Rx
             item(key = "diagnosis_card") {
                 var showConditionMenu by remember { mutableStateOf(false) }
@@ -1188,10 +1387,9 @@ fun RxBuilderScreen(
                             }
 
                             // Mode Selector (Auto vs Manual)
-                            Row(
+                            Column(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
                                     text = "Mode:",
@@ -1199,18 +1397,26 @@ fun RxBuilderScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
                                     FilterChip(
                                         selected = voiceDictationMode == VoiceDictationMode.AUTO,
                                         onClick = { onSetVoiceDictationMode(VoiceDictationMode.AUTO) },
                                         label = {
                                             Text(
-                                                text = "⚡ Auto (ऑटो दवाई + डाइट)",
+                                                text = "⚡ Auto (ऑटो)",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = if (voiceDictationMode == VoiceDictationMode.AUTO) FontWeight.Bold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         },
-                                        modifier = Modifier.testTag("mode_auto_chip"),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("mode_auto_chip"),
                                     )
                                     FilterChip(
                                         selected = voiceDictationMode == VoiceDictationMode.MANUAL,
@@ -1220,9 +1426,14 @@ fun RxBuilderScreen(
                                                 text = "✍️ Manual (मैन्युअल)",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = if (voiceDictationMode == VoiceDictationMode.MANUAL) FontWeight.Bold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
                                         },
-                                        modifier = Modifier.testTag("mode_manual_chip"),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("mode_manual_chip"),
                                     )
                                 }
                             }
@@ -1256,35 +1467,47 @@ fun RxBuilderScreen(
                                 Button(
                                     onClick = { requestVoiceDictation() },
                                     modifier = Modifier
-                                        .weight(1.15f)
-                                        .height(46.dp)
+                                        .weight(1.1f)
+                                        .height(48.dp)
                                         .testTag("voice_to_rx_button"),
                                     shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
                                     ),
                                 ) {
                                     Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = if (voiceDictationMode == VoiceDictationMode.AUTO) "🎙️ Speak (Auto Rx)" else "🎙️ Speak (Manual)",
+                                        text = if (voiceDictationMode == VoiceDictationMode.AUTO) "Speak (Auto)" else "Speak (Manual)",
                                         style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
                                         maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
 
                                 FilledTonalButton(
                                     onClick = onOpenDietChart,
                                     modifier = Modifier
-                                        .weight(0.85f)
-                                        .height(46.dp)
+                                        .weight(0.9f)
+                                        .height(48.dp)
                                         .testTag("auto_diet_chart_button"),
                                     shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 ) {
                                     Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("🥗 Diet Chart", style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "Diet Chart",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
                         }
@@ -1305,7 +1528,7 @@ fun RxBuilderScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        RxCatalog.quickComplaints.forEach { complaintLabel ->
+                        liveQuickComplaints.forEach { complaintLabel ->
                             val isSelected = formState.complaints.any {
                                 it.text.equals(complaintLabel, ignoreCase = true)
                             }
@@ -1554,7 +1777,7 @@ fun RxBuilderScreen(
             item(key = "recommended_labs_card") {
                 val customTests = remember(formState.labTests) {
                     formState.labTests.filter { test ->
-                        RxCatalog.commonLabTests.none { it.equals(test, ignoreCase = true) }
+                        liveLabTests.none { it.equals(test, ignoreCase = true) }
                     }
                 }
                 SectionCard(title = stringResource(R.string.section_lab_tests)) {
@@ -1631,7 +1854,7 @@ fun RxBuilderScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        RxCatalog.commonLabTests.forEach { testName ->
+                        liveLabTests.forEach { testName ->
                             val isSelected = formState.labTests.any {
                                 it.equals(testName, ignoreCase = true)
                             }
@@ -1800,6 +2023,150 @@ fun RxBuilderScreen(
                 }
             }
 
+            // 7a-safety. Live Clinical Safety Alerts (Allergy, Pregnancy, Drug-Drug Interactions, Duplicate Salts)
+            item(key = "clinical_safety_alerts_banner") {
+                val safetyAlerts = remember(
+                    formState.medicines,
+                    formState.knownAllergies,
+                    formState.customAllergiesText,
+                    formState.gender,
+                    formState.isPregnantLactating,
+                ) {
+                    ClinicalSafetyEngine.evaluateSafety(
+                        medicines = formState.medicines,
+                        selectedAllergies = formState.knownAllergies,
+                        customAllergiesText = formState.customAllergiesText,
+                        isFemale = formState.gender == Gender.FEMALE,
+                        isPregnantLactating = formState.isPregnantLactating,
+                    )
+                }
+
+                if (safetyAlerts.isNotEmpty()) {
+                    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                    val criticalAlerts = safetyAlerts.filter { it.severity == ClinicalSafetyEngine.AlertSeverity.CRITICAL }
+                    val warningAlerts = safetyAlerts.filter { it.severity == ClinicalSafetyEngine.AlertSeverity.WARNING }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("clinical_safety_alerts_container"),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (criticalAlerts.isNotEmpty()) {
+                            val critBg = if (isDark) Color(0xFF331115) else Color(0xFFFEF2F2)
+                            val critBorder = if (isDark) Color(0xFFEF4444).copy(alpha = 0.7f) else Color(0xFFF87171)
+                            val critTitle = if (isDark) Color(0xFFFCA5A5) else Color(0xFF991B1B)
+                            val critText = if (isDark) Color(0xFFFEE2E2) else Color(0xFF7F1D1D)
+
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = critBg,
+                                border = BorderStroke(1.5.dp, critBorder),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("critical_safety_alert_card"),
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.GppBad,
+                                            contentDescription = null,
+                                            tint = critTitle,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Text(
+                                            text = "🚨 Clinical Safety Alert (${criticalAlerts.size} Critical)",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = critTitle,
+                                        )
+                                    }
+                                    criticalAlerts.forEach { alert ->
+                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(
+                                                text = "• ${alert.title}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = critTitle,
+                                            )
+                                            Text(
+                                                text = "  ${alert.detail}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = critText,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (warningAlerts.isNotEmpty()) {
+                            val warnBg = if (isDark) Color(0xFF2E210A) else Color(0xFFFFFBEB)
+                            val warnBorder = if (isDark) Color(0xFFF59E0B).copy(alpha = 0.65f) else Color(0xFFFCD34D)
+                            val warnTitle = if (isDark) Color(0xFFFCD34D) else Color(0xFF92400E)
+                            val warnText = if (isDark) Color(0xFFFEF3C7) else Color(0xFF78350F)
+
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = warnBg,
+                                border = BorderStroke(1.dp, warnBorder),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("warning_safety_alert_card"),
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Warning,
+                                            contentDescription = null,
+                                            tint = warnTitle,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                        Text(
+                                            text = "⚠️ Interaction / Duplicate Salt Alert (${warningAlerts.size})",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = warnTitle,
+                                        )
+                                    }
+                                    warningAlerts.forEach { alert ->
+                                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                            Text(
+                                                text = "• ${alert.title}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = warnTitle,
+                                            )
+                                            Text(
+                                                text = "  ${alert.detail}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = warnText,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // 7b. 1-Tap Fast Rx Presets
             item(key = "quick_templates_row") {
                 Row(
@@ -1910,6 +2277,106 @@ fun RxBuilderScreen(
                 }
             }
 
+            // 9.5 Inline Auto Diet & Lifestyle Advice Preview Card (auto-matched to complaints/diagnosis)
+            item(key = "inline_auto_diet_card") {
+                val complaintsSummary = formState.complaints
+                    .filter { it.text.isNotBlank() }
+                    .joinToString(", ") { it.text }
+                val matchedDiet = remember(formState.diagnosis, complaintsSummary) {
+                    findMatchingDietPreset(formState.diagnosis, complaintsSummary)
+                }
+                val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+                val cardBg = if (isDark) Color(0xFF0C221A) else Color(0xFFF0FDF4)
+                val cardBorder = if (isDark) Color(0xFF22C55E).copy(alpha = 0.45f) else Color(0xFF86EFAC)
+                val eatTitle = if (isDark) Color(0xFF86EFAC) else Color(0xFF166534)
+                val avoidTitle = if (isDark) Color(0xFFFCA5A5) else Color(0xFF991B1B)
+                val lifeTitle = if (isDark) Color(0xFF93C5FD) else Color(0xFF1E40AF)
+                val bodyTextColor = if (isDark) Color(0xFFE2E8F0) else Color(0xFF1E293B)
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("inline_diet_preview_card"),
+                    shape = RoundedCornerShape(18.dp),
+                    color = cardBg,
+                    border = BorderStroke(1.dp, cardBorder),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Restaurant,
+                                    contentDescription = null,
+                                    tint = eatTitle,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column {
+                                    Text(
+                                        text = "Auto Diet & Lifestyle Advice (डाइट चार्ट)",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = eatTitle,
+                                    )
+                                    Text(
+                                        text = matchedDiet?.condition ?: "लक्षण/समस्या चुनते ही ऑटो डाइट यहाँ दिखेगा",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = bodyTextColor.copy(alpha = 0.85f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            FilledTonalButton(
+                                onClick = onOpenDietChart,
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.testTag("inline_open_diet_button"),
+                            ) {
+                                Text(
+                                    text = "Edit / Print",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+
+                        if (matchedDiet != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "🟢 क्या खाएं: ${matchedDiet.foodsToEat}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = bodyTextColor,
+                                )
+                                Text(
+                                    text = "🔴 परहेज (न खाएं): ${matchedDiet.foodsToAvoid}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = avoidTitle.copy(alpha = 0.95f),
+                                )
+                                Text(
+                                    text = "🏃 दिनचर्या: ${matchedDiet.lifestyleAdvice}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = lifeTitle.copy(alpha = 0.95f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // 10. Action Buttons Footer Card
             item(key = "form_actions_card") {
                 Surface(
@@ -1982,7 +2449,7 @@ fun RxBuilderScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                RxCatalog.consultationFeePresets.forEach { amount ->
+                                liveFeePresets.forEach { amount ->
                                     val selected = formState.consultationFeeText == amount.toString() ||
                                         (amount == 0 && formState.consultationFeeText == "0")
                                     FilterChip(

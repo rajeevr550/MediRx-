@@ -93,6 +93,9 @@ data class RxFormState(
     val paymentMode: PaymentMode = PaymentMode.CASH,
     val attachedReports: List<ReportAttachment> = emptyList(),
     val hindiSnapshot: HindiConversionSnapshot? = null,
+    val knownAllergies: List<String> = emptyList(),
+    val customAllergiesText: String = "",
+    val isPregnantLactating: Boolean = false,
 ) {
     val isEditing: Boolean get() = editingLocalId != null
     val canRevertHindi: Boolean get() = hindiSnapshot != null
@@ -114,6 +117,10 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         MediRxDatabase.getInstance(application).clinicDao()
     )
     private val reportAnalyzer: ReportAnalyzer by lazy { ReportAnalyzer() }
+
+    init {
+        com.example.util.AdminMasterStore.ensureInitialized(application)
+    }
 
     val clinicProfile: StateFlow<ClinicProfile> = repository.clinicProfile.stateIn(
         scope = viewModelScope,
@@ -205,6 +212,60 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
 
     fun setVoiceDictationMode(mode: VoiceDictationMode) {
         _voiceDictationMode.value = mode
+    }
+
+    private val _isPediatricCalculatorOpen = MutableStateFlow(false)
+    val isPediatricCalculatorOpen: StateFlow<Boolean> = _isPediatricCalculatorOpen.asStateFlow()
+
+    fun openPediatricCalculator() {
+        _isPediatricCalculatorOpen.value = true
+    }
+
+    fun closePediatricCalculator() {
+        _isPediatricCalculatorOpen.value = false
+    }
+
+    fun toggleAllergy(allergy: String) {
+        _formState.update { state ->
+            val exists = state.knownAllergies.any { it.equals(allergy, ignoreCase = true) }
+            val next = if (exists) {
+                state.knownAllergies.filterNot { it.equals(allergy, ignoreCase = true) }
+            } else {
+                state.knownAllergies + allergy
+            }
+            state.copy(knownAllergies = next)
+        }
+    }
+
+    fun onCustomAllergiesChange(value: String) {
+        _formState.update { it.copy(customAllergiesText = value) }
+    }
+
+    fun onPregnantLactatingChange(value: Boolean) {
+        _formState.update { it.copy(isPregnantLactating = value) }
+    }
+
+    fun addCalculatedPediatricMedicine(medicine: MedicineItem, weightKg: Double) {
+        _formState.update { state ->
+            val updatedWeight = if (state.weight.isBlank()) {
+                val wLabel = if (weightKg % 1.0 == 0.0) "${weightKg.toInt()} kg" else "$weightKg kg"
+                wLabel
+            } else {
+                state.weight
+            }
+            val currentMeds = state.medicines.toMutableList()
+            val emptyIdx = currentMeds.indexOfFirst { it.name.isBlank() }
+            if (emptyIdx >= 0) {
+                currentMeds[emptyIdx] = medicine
+            } else {
+                currentMeds.add(medicine)
+            }
+            state.copy(
+                weight = updatedWeight,
+                medicines = currentMeds,
+            )
+        }
+        _snackbarEvents.tryEmit("Added ${medicine.name} (${medicine.doseFrequency}) to Rx")
     }
 
     fun applyVoiceParsedRx(parsed: com.example.util.ParsedVoiceRx, mode: VoiceDictationMode = _voiceDictationMode.value) {
@@ -1284,6 +1345,79 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 _snackbarEvents.tryEmit("Sync failed: ${result.exceptionOrNull()?.localizedMessage ?: "Invalid join code"}")
             }
         }
+    }
+
+    private val _isSuperAdminOpen = MutableStateFlow(false)
+    val isSuperAdminOpen: StateFlow<Boolean> = _isSuperAdminOpen.asStateFlow()
+
+    fun openSuperAdmin() {
+        _isSuperAdminOpen.value = true
+    }
+
+    fun closeSuperAdmin() {
+        _isSuperAdminOpen.value = false
+    }
+
+    fun saveAdminMedicine(
+        oldKey: String?,
+        fullName: String,
+        doseFrequency: String,
+        timing: String,
+        duration: String,
+        hindiInstruction: String,
+    ) {
+        viewModelScope.launch {
+            repository.upsertSavedMedicineAdmin(
+                oldKey = oldKey,
+                fullName = fullName,
+                doseFrequency = doseFrequency,
+                timing = timing,
+                duration = duration,
+                hindiInstruction = hindiInstruction,
+            )
+            _snackbarEvents.tryEmit("Medicine saved: $fullName")
+        }
+    }
+
+    fun deleteAdminMedicine(normalizedKey: String) {
+        viewModelScope.launch {
+            repository.deleteSavedMedicine(normalizedKey)
+            _snackbarEvents.tryEmit("Medicine removed from master list")
+        }
+    }
+
+    fun saveAdminProtocolTemplate(template: CustomProtocolTemplate) {
+        viewModelScope.launch {
+            repository.saveProtocolTemplate(template)
+            _snackbarEvents.tryEmit("Template saved: ${template.name}")
+        }
+    }
+
+    fun deleteAdminProtocolTemplate(id: String) {
+        viewModelScope.launch {
+            repository.deleteProtocolTemplate(id)
+            _snackbarEvents.tryEmit("Protocol template deleted")
+        }
+    }
+
+    fun restoreDefaultProtocolTemplates() {
+        viewModelScope.launch {
+            repository.restoreStarterProtocols()
+            _snackbarEvents.tryEmit("Default protocol templates restored")
+        }
+    }
+
+    fun clearAllPrescriptions() {
+        viewModelScope.launch {
+            repository.deleteAllPrescriptions()
+            resetForm()
+            _previewRecord.value = null
+            _snackbarEvents.tryEmit("All patient records cleared")
+        }
+    }
+
+    fun showAdminSnackbar(message: String) {
+        _snackbarEvents.tryEmit(message)
     }
 
     fun deleteRecord(localId: Long) {

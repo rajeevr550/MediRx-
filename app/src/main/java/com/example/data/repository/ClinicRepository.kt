@@ -108,11 +108,55 @@ class ClinicRepository(private val clinicDao: ClinicDao) {
         clinicDao.deletePrescriptionById(localId)
     }
 
+    suspend fun deleteAllPrescriptions() {
+        clinicDao.deleteAllPrescriptions()
+    }
+
+    suspend fun upsertSavedMedicineAdmin(
+        oldKey: String?,
+        fullName: String,
+        doseFrequency: String,
+        timing: String,
+        duration: String,
+        hindiInstruction: String,
+    ) {
+        val cleanName = fullName.trim()
+        if (cleanName.length < 2) return
+        val newKey = cleanName.lowercase(Locale.US)
+        if (!oldKey.isNullOrBlank() && oldKey != newKey) {
+            clinicDao.deleteSavedMedicineByKey(oldKey)
+        }
+        val existing = clinicDao.getSavedMedicineByKey(newKey)
+        clinicDao.upsertSavedMedicine(
+            SavedMedicineEntity(
+                normalizedKey = newKey,
+                fullName = cleanName,
+                shortName = RxCatalog.buildShortName(cleanName),
+                defaultDoseFrequency = doseFrequency.trim().ifBlank { "1-0-1 (BD)" },
+                defaultTiming = timing.trim().ifBlank { "After Food" },
+                defaultDuration = duration.trim().ifBlank { "5 Days" },
+                defaultHindiInstruction = hindiInstruction.trim(),
+                usageCount = existing?.usageCount ?: 1,
+                lastUsedMillis = System.currentTimeMillis(),
+            )
+        )
+    }
+
+    suspend fun deleteSavedMedicine(normalizedKey: String) {
+        clinicDao.deleteSavedMedicineByKey(normalizedKey)
+    }
+
     suspend fun seedStarterProtocolsIfNeeded() {
         if (clinicDao.getProtocolTemplatesCount() == 0) {
             ProtocolTemplateDefaults.starterTemplates.forEach { template ->
                 clinicDao.upsertProtocolTemplate(ProtocolTemplateEntity.fromDomain(template))
             }
+        }
+    }
+
+    suspend fun restoreStarterProtocols() {
+        ProtocolTemplateDefaults.starterTemplates.forEach { template ->
+            clinicDao.upsertProtocolTemplate(ProtocolTemplateEntity.fromDomain(template))
         }
     }
 

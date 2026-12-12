@@ -62,4 +62,10 @@ interface ClinicDao {
 
     @Query("DELETE FROM protocol_templates WHERE id = :id")
     suspend fun deleteProtocolTemplateById(id: String)
+
+    @Query("DELETE FROM saved_medicines WHERE normalizedKey = :key")
+    suspend fun deleteSavedMedicineByKey(key: String)
+
+    @Query("DELETE FROM prescriptions")
+    suspend fun deleteAllPrescriptions()
 }

@@ -6,7 +6,7 @@
   <title>MediRx Pro — Digital Prescription &amp; Clinic Manager</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -67,7 +67,7 @@
     #print-sheet-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #toast-container { display: none !important; }
+      #clinic-login-gate, #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -82,19 +82,186 @@
 </head>
 <body class="font-sans antialiased selection:bg-tealx-100 selection:text-tealx-900">
 
-  <!-- MAIN DESKTOP SHELL -->
-  <div id="app-shell" class="min-h-screen flex flex-col">
+  <!-- CLINIC LOGIN / FIRST-TIME PIN SETUP GATE -->
+  <div id="clinic-login-gate" class="min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-[#052b29] via-[#074341] to-[#127a75]">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/30 overflow-hidden">
+      <!-- Top Brand Strip -->
+      <div class="glass-header px-6 py-6 text-white text-center">
+        <div id="auth-brand-logo-box" class="w-14 h-14 mx-auto rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shadow-sm mb-3 overflow-hidden">
+          <span class="font-serif text-3xl font-bold leading-none">℞</span>
+        </div>
+        <h1 id="auth-clinic-title" class="font-serif text-2xl font-bold tracking-tight">MediRx Pro</h1>
+        <p id="auth-portal-subtitle" class="text-xs text-tealx-100/90 mt-1">Doctor Portal &middot; Secure User ID &amp; PIN Access</p>
+      </div>
+
+      <div class="p-6 sm:p-7 space-y-5">
+        <!-- Status / Error Banner (uses textContent only) -->
+        <div id="auth-status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold border" role="alert" aria-live="polite"></div>
+
+        <!-- FIRST-TIME SETUP FORM -->
+        <form id="auth-setup-form" class="hidden space-y-4" autocomplete="off">
+          <div class="rounded-xl bg-tealx-50 border border-tealx-200 px-3.5 py-2.5">
+            <div class="text-xs font-bold text-tealx-900">First-Time Clinic Lock Setup</div>
+            <p class="text-[11.5px] text-tealx-800/90 mt-0.5">Apna Doctor User ID aur 4&ndash;6 digit PIN set karein. Agli baar login ke baad hi website khulegi.</p>
+          </div>
+
+          <div>
+            <label for="setup-user-id" class="block text-xs font-bold text-slate-700 mb-1.5">Create User ID</label>
+            <input type="text" id="setup-user-id" required minlength="3" maxlength="32" autocomplete="username"
+              placeholder="e.g. dr.sharma or clinic01"
+              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 font-medium" />
+            <p class="text-[11px] text-slate-500 mt-1">3&ndash;32 characters (letters, numbers, dot, underscore, @, hyphen)</p>
+          </div>
+
+          <div>
+            <label for="setup-pin" class="block text-xs font-bold text-slate-700 mb-1.5">Create 4&ndash;6 Digit PIN</label>
+            <div class="relative">
+              <input type="password" id="setup-pin" required inputmode="numeric" minlength="4" maxlength="6" autocomplete="new-password"
+                placeholder="Enter 4 to 6 digit numeric PIN"
+                class="input-clean w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+              <button type="button" data-toggle-pin="setup-pin" aria-label="Toggle PIN visibility"
+                class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-tealx-700 rounded-lg">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="setup-pin-confirm" class="block text-xs font-bold text-slate-700 mb-1.5">Confirm PIN</label>
+            <input type="password" id="setup-pin-confirm" required inputmode="numeric" minlength="4" maxlength="6" autocomplete="new-password"
+              placeholder="Re-enter your 4 to 6 digit PIN"
+              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+          </div>
+
+          <button type="submit" id="btn-auth-setup-submit"
+            class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Set User ID &amp; Open Website</span>
+          </button>
+        </form>
+
+        <!-- LOGIN FORM -->
+        <form id="auth-login-form" class="hidden space-y-4" autocomplete="off">
+          <div>
+            <label for="login-user-id" class="block text-xs font-bold text-slate-700 mb-1.5">User ID</label>
+            <input type="text" id="login-user-id" required minlength="3" maxlength="32" autocomplete="username"
+              placeholder="Enter your Doctor User ID"
+              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 font-medium" />
+          </div>
+
+          <div>
+            <label for="login-pin" class="block text-xs font-bold text-slate-700 mb-1.5">PIN (4&ndash;6 Digits)</label>
+            <div class="relative">
+              <input type="password" id="login-pin" required inputmode="numeric" minlength="4" maxlength="6" autocomplete="current-password"
+                placeholder="Enter your numeric PIN"
+                class="input-clean w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+              <button type="button" data-toggle-pin="login-pin" aria-label="Toggle PIN visibility"
+                class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-tealx-700 rounded-lg">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-auth-login-submit"
+            class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Login &amp; Open Website</span>
+          </button>
+
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+            <button type="button" id="btn-auth-open-change"
+              class="text-tealx-700 hover:text-tealx-900 font-semibold py-1.5 px-2 rounded-lg hover:bg-tealx-50 transition">
+              Change User ID / PIN
+            </button>
+            <button type="button" id="btn-auth-reset-lock"
+              class="text-rose-600 hover:text-rose-800 font-semibold py-1.5 px-2 rounded-lg hover:bg-rose-50 transition">
+              Reset Local Lock
+            </button>
+          </div>
+
+          <!-- Inline Reset Confirmation -->
+          <div id="auth-reset-confirm-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3.5 space-y-2.5">
+            <p class="text-xs text-rose-900 font-medium">Resetting clears only your saved User ID &amp; PIN lock on this browser. Patient records remain completely safe.</p>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-auth-confirm-reset"
+                class="flex-1 py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                Yes, Reset Lock
+              </button>
+              <button type="button" id="btn-auth-cancel-reset"
+                class="flex-1 py-2 px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <!-- CHANGE USER ID / PIN FORM -->
+        <form id="auth-change-form" class="hidden space-y-3.5" autocomplete="off">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Change User ID / PIN</h2>
+            <button type="button" id="btn-auth-back-login" class="text-xs font-semibold text-tealx-700 hover:underline">
+              &larr; Back to Login
+            </button>
+          </div>
+
+          <div>
+            <label for="change-current-user-id" class="block text-xs font-bold text-slate-700 mb-1">Current User ID</label>
+            <input type="text" id="change-current-user-id" required minlength="3" maxlength="32"
+              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900" />
+          </div>
+
+          <div>
+            <label for="change-current-pin" class="block text-xs font-bold text-slate-700 mb-1">Current PIN</label>
+            <input type="password" id="change-current-pin" required inputmode="numeric" minlength="4" maxlength="6"
+              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+          </div>
+
+          <div class="border-t border-slate-100 pt-2">
+            <label for="change-new-user-id" class="block text-xs font-bold text-slate-700 mb-1">New User ID</label>
+            <input type="text" id="change-new-user-id" required minlength="3" maxlength="32"
+              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="change-new-pin" class="block text-xs font-bold text-slate-700 mb-1">New PIN (4&ndash;6)</label>
+              <input type="password" id="change-new-pin" required inputmode="numeric" minlength="4" maxlength="6"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+            </div>
+            <div>
+              <label for="change-confirm-pin" class="block text-xs font-bold text-slate-700 mb-1">Confirm PIN</label>
+              <input type="password" id="change-confirm-pin" required inputmode="numeric" minlength="4" maxlength="6"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+            </div>
+          </div>
+
+          <button type="submit" id="btn-auth-change-submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition">
+            Update Credentials
+          </button>
+        </form>
+
+        <p class="text-[11px] text-center text-slate-500 pt-1">
+          PIN is stored locally as a salted cryptographic hash &mdash; never in plain text.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN DESKTOP SHELL (hidden until unlocked via Login) -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
 
     <!-- STICKY MODERN CLINIC HEADER (scrolls naturally on mobile to maximize form space; sticky on xl desktop) -->
     <header id="main-clinic-header" class="glass-header text-white relative xl:sticky xl:top-0 z-30 shadow-md">
       <div class="max-w-[1520px] mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm">
+          <div id="hdr-brand-logo-box" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0 backdrop-blur-sm overflow-hidden">
             <span class="font-serif text-2xl font-bold tracking-tight text-white leading-none">℞</span>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2.5 flex-wrap">
               <h1 id="hdr-clinic-name" class="font-serif text-xl sm:text-2xl font-bold tracking-tight truncate">MediRx Care Clinic</h1>
+              <span id="hdr-app-name-badge" class="hidden text-[11px] font-bold bg-amber-300/20 border border-amber-200/40 px-2 py-0.5 rounded-md text-amber-50"></span>
               <span id="hdr-reg-no" class="font-mono text-[11px] bg-white/15 border border-white/20 px-2 py-0.5 rounded-md text-tealx-100">Reg. No. MCI-2026-4812</span>
             </div>
             <p class="text-xs sm:text-sm text-tealx-100/90 truncate mt-0.5">
@@ -141,10 +308,20 @@
             <i data-lucide="eye-off" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Hide Header</span>
           </button>
+          <button type="button" id="btn-open-super-admin" title="Super Admin Panel — Add/Edit/Delete All Modules"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/35 border border-amber-200/45 text-xs font-bold text-amber-50 transition">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Super Admin</span>
+          </button>
           <button type="button" id="btn-open-clinic-modal"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-tealx-700 hover:bg-tealx-50 text-xs sm:text-sm font-bold shadow-sm transition">
             <i data-lucide="building-2" class="w-4 h-4"></i>
             <span>Edit Clinic</span>
+          </button>
+          <button type="button" id="btn-lock-clinic" title="Lock &amp; Logout"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/35 text-xs font-bold text-white transition">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Lock</span>
           </button>
         </div>
       </div>
@@ -154,7 +331,7 @@
     <div id="collapsed-header-bar" class="hidden bg-white border-b border-tealx-200 relative xl:sticky xl:top-0 z-30 shadow-2xs">
       <div class="max-w-[1520px] mx-auto px-3.5 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
-          <span class="w-7 h-7 rounded-lg bg-tealx-600 text-white font-serif font-bold text-base flex items-center justify-center shrink-0">℞</span>
+          <span id="hdr-mini-logo-box" class="w-7 h-7 rounded-lg bg-tealx-600 text-white font-serif font-bold text-base flex items-center justify-center shrink-0 overflow-hidden">℞</span>
           <span id="hdr-mini-clinic-name" class="text-sm font-bold text-tealx-900 truncate">MediRx Care Clinic</span>
           <span id="hdr-print-hidden-badge" class="hidden text-[10.5px] font-semibold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md shrink-0">Print Header Hidden</span>
         </div>
@@ -167,9 +344,17 @@
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show Header
           </button>
+          <button type="button" id="btn-open-super-admin-mini" title="Super Admin Panel"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Super Admin
+          </button>
           <button type="button" id="btn-open-clinic-modal-mini"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
             <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Edit Clinic
+          </button>
+          <button type="button" id="btn-lock-clinic-mini" title="Lock &amp; Logout"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i> Lock
           </button>
         </div>
       </div>
@@ -482,6 +667,54 @@
                 <div id="protocol-templates-container" class="flex items-center gap-2 overflow-x-auto pb-1 custom-scroll"></div>
               </div>
 
+              <!-- SMART VOICE-TO-RX & AUTO DIET STRIP -->
+              <div class="rounded-2xl bg-gradient-to-r from-tealx-50 via-tealx-100/50 to-sky-50 border border-tealx-200/90 p-3.5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-tealx-600 text-white flex items-center justify-center shrink-0">
+                      <i data-lucide="mic" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                      <h3 class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                        <span>Voice-to-Rx &amp; Auto Diet Chart</span>
+                        <span class="text-[10px] bg-tealx-700 text-white px-2 py-0.5 rounded-full font-bold">बोलकर Rx</span>
+                      </h3>
+                      <p class="text-[11px] text-slate-600">Speak symptoms in Hindi/English with Auto Dawai + Diet Chart or Manual mode.</p>
+                    </div>
+                  </div>
+
+                  <!-- AUTO vs MANUAL MODE SELECTOR -->
+                  <div class="flex items-center gap-1 bg-white/90 p-1 rounded-xl border border-slate-200 shadow-xs">
+                    <button type="button" id="btn-mode-auto"
+                      class="px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-tealx-600 text-white shadow-xs">
+                      <span>⚡ Auto Mode</span>
+                    </button>
+                    <button type="button" id="btn-mode-manual"
+                      class="px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100">
+                      <span>✍️ Manual Mode</span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- MODE EXPLANATION BADGE -->
+                <div id="voice-mode-badge" class="bg-white/90 border border-tealx-200/60 rounded-lg px-2.5 py-1.5 text-[11px] text-tealx-900 flex items-center justify-between gap-2">
+                  <span><strong>⚡ Auto Mode ON:</strong> लक्षण बोलते ही (e.g. "बुखार और सिरदर्द 3 दिन से") दवाइयां अपने आप Rx में जुड़ जाएंगी और डाइट चार्ट खुल जाएगा!</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="btn-voice-to-rx"
+                    class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex-1 sm:flex-initial">
+                    <i data-lucide="mic" class="w-4 h-4 text-rose-300"></i>
+                    <span id="voice-btn-text">🎙️ Speak (बोलकर Rx लिखें)</span>
+                  </button>
+                  <button type="button" id="btn-open-diet-chart"
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex-1 sm:flex-initial">
+                    <i data-lucide="utensils" class="w-4 h-4"></i>
+                    <span>🥗 Auto Diet Chart</span>
+                  </button>
+                </div>
+              </div>
+
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <label class="block text-xs font-bold text-slate-700">
                   Chief Complaints &amp; Diagnosis
@@ -510,6 +743,11 @@
                     class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition">
                     <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
                     <span>English</span>
+                  </button>
+                  <button type="button" id="btn-quick-diet-chart" title="Auto Diet &amp; Lifestyle Chart for Patient"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+                    <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
+                    <span>Diet Chart</span>
                   </button>
                 </div>
               </div>
@@ -577,6 +815,10 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-open-pediatric-calc" title="Pediatric Weight-Based ml Syrup Dose Calculator"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 text-xs font-bold transition">
+                  <span>👶 Pediatric ml Calc</span>
+                </button>
                 <button type="button" id="btn-meds-one-click-hindi" title="Convert Medicine Timing &amp; Problem to Hindi in 1 Click"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition">
                   <i data-lucide="languages" class="w-3.5 h-3.5"></i> Dawai Timing Hindi
@@ -682,6 +924,26 @@
                 <button type="button" data-paper-size="A5" class="paper-size-btn px-2.5 py-1 rounded-lg text-[11px] font-bold transition">A5</button>
               </div>
             </div>
+          </div>
+
+          <!-- INLINE AUTO DIET & LIFESTYLE PREVIEW CARD -->
+          <div id="inline-diet-preview" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 sm:p-4 space-y-2 shadow-2xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="utensils" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="text-xs sm:text-sm font-bold text-emerald-950 truncate">🥗 Auto Diet &amp; Lifestyle Advice (डाइट चार्ट)</h3>
+                  <p id="inline-diet-condition" class="text-[11px] font-semibold text-emerald-700 truncate">लक्षण/समस्या चुनते ही ऑटो डाइट यहाँ दिखेगा</p>
+                </div>
+              </div>
+              <button type="button" id="btn-inline-edit-diet"
+                class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition">
+                <span>Edit / Print</span>
+              </button>
+            </div>
+            <div id="inline-diet-body" class="hidden space-y-1.5 pt-1 text-xs leading-relaxed"></div>
           </div>
 
           <!-- COMPACT ACTION BAR (inline on mobile so it never blocks form fields; sleek sticky bar on xl desktop) -->
@@ -1127,6 +1389,295 @@
     </div>
   </div>
 
+  <!-- AUTO DIET & LIFESTYLE CHART GENERATOR MODAL -->
+  <div id="diet-chart-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-emerald-700 to-tealx-700 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+            <i data-lucide="utensils" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold">Auto Diet &amp; Lifestyle Plan</h3>
+            <p id="diet-modal-subtitle" class="text-xs text-emerald-100">समस्यानुसार अनुशंसित आहार एवं परहेज चार्ट</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-diet-modal" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4 flex-1">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Patient Name</label>
+          <input type="text" id="diet-patient-name" placeholder="Patient Name"
+            class="input-clean w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Problem / Condition Preset (समस्यानुसार ऑटो डाइट):</label>
+          <div id="diet-presets-container" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto custom-scroll p-1 border border-slate-100 rounded-xl bg-slate-50/70"></div>
+        </div>
+
+        <!-- FOODS TO EAT -->
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-1.5">
+          <label class="block text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+            <span>🟢 Foods to Eat (क्या खाएं / अनुशंसित आहार):</span>
+          </label>
+          <textarea id="diet-foods-to-eat" rows="3"
+            class="input-clean w-full px-3 py-2 rounded-lg border border-emerald-300 bg-white text-xs leading-relaxed"></textarea>
+        </div>
+
+        <!-- FOODS TO AVOID -->
+        <div class="rounded-xl border border-rose-200 bg-rose-50/60 p-3 space-y-1.5">
+          <label class="block text-xs font-bold text-rose-900 flex items-center gap-1.5">
+            <span>🔴 Foods to Avoid (क्या न खाएं / सख्त परहेज):</span>
+          </label>
+          <textarea id="diet-foods-to-avoid" rows="3"
+            class="input-clean w-full px-3 py-2 rounded-lg border border-rose-300 bg-white text-xs leading-relaxed"></textarea>
+        </div>
+
+        <!-- LIFESTYLE HABITS -->
+        <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-3 space-y-1.5">
+          <label class="block text-xs font-bold text-sky-900 flex items-center gap-1.5">
+            <span>🏃 Lifestyle Habits &amp; Routine (दिनचर्या एवं व्यायाम):</span>
+          </label>
+          <textarea id="diet-lifestyle-advice" rows="2"
+            class="input-clean w-full px-3 py-2 rounded-lg border border-sky-300 bg-white text-xs leading-relaxed"></textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" id="btn-cancel-diet-modal"
+          class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+          Close
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-print-diet-chart"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-tealx-700 hover:bg-tealx-800 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Print A4 Diet Chart</span>
+          </button>
+          <button type="button" id="btn-whatsapp-diet-chart"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+            <span>📲 WhatsApp</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PEDIATRIC WEIGHT-BASED DOSE CALCULATOR MODAL -->
+  <div id="pediatric-calc-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-sky-700 to-tealx-700 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg">👶</div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold">Pediatric Weight-Based Dose Calculator</h3>
+            <p class="text-xs text-sky-100">बच्चे के वजन (kg) के हिसाब से सटीक ml सिरप डोज निकालें और 1-टैप में Rx में जोड़ें</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-pediatric-modal" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-3 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex-1 min-w-[160px]">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Child Weight (kg) / बच्चे का वजन</label>
+            <input type="number" id="ped-calc-weight" min="2" max="65" step="0.5" value="12"
+              class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono text-base font-bold text-slate-900" />
+          </div>
+          <div class="flex-1 min-w-[180px]">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Search Syrup / Salt</label>
+            <input type="text" id="ped-calc-search" placeholder="Paracetamol, Cefixime, Ondem..."
+              class="input-clean w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" />
+          </div>
+        </div>
+
+        <div id="ped-weight-quick-chips" class="flex flex-wrap gap-1.5">
+          <button type="button" data-ped-kg="6" class="ped-kg-chip px-2.5 py-1 rounded-lg text-xs font-mono font-bold border border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-700">6 kg</button>
+          <button type="button" data-ped-kg="8" class="ped-kg-chip px-2.5 py-1 rounded-lg text-xs font-mono font-bold border border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-700">8 kg</button>
+          <button type="button" data-ped-kg="10" class="ped-kg-chip px-2.5 py-1 rounded-lg text-xs font-mono font-bold border border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-700">10 kg</button>
+          <button type="button" data-ped-kg="12" class="ped-kg-chip px-2.5 py-1 rounded-lg text-xs font-mono font-bold border border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-700">12 kg</button>
+          <button type="button" data-ped-kg="15" class="ped-kg-chip px-2.5 py-1 rounded-lg text-xs font-mono font-bold border border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-700">15 kg</button>
+          <button type="button" data-ped-kg="20" class="ped-kg-chip px-2.5 py-1 rounded-lg text-xs font-mono font-bold border border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-700">20 kg</button>
+          <button type="button" data-ped-kg="25" class="ped-kg-chip px-2.5 py-1 rounded-lg text-xs font-mono font-bold border border-slate-200 bg-slate-50 hover:bg-sky-50 text-slate-700">25 kg</button>
+        </div>
+
+        <div id="ped-calc-list" class="space-y-2"></div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end shrink-0">
+        <button type="button" id="btn-done-pediatric-modal"
+          class="px-4 py-2 rounded-xl bg-tealx-700 hover:bg-tealx-800 text-white text-xs font-bold transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUPER ADMIN PANEL MODAL (ALL MODULES ADD / EDIT / DELETE) -->
+  <div id="super-admin-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[94vh] flex flex-col overflow-hidden border border-slate-200">
+      <div class="glass-header px-4 sm:px-6 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="admin-modal-logo-box" class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-200/40 flex items-center justify-center shrink-0 overflow-hidden">
+            <i data-lucide="shield-check" class="w-5 h-5 text-amber-200"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="admin-modal-title" class="text-base sm:text-lg font-bold tracking-tight truncate">Super Admin Panel</h2>
+            <p class="text-[11.5px] text-tealx-100/90 truncate">Sabhi features ka complete Add / Edit / Delete control center</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-admin-lock-portal"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/35 text-xs font-bold text-white transition">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i> Lock
+          </button>
+          <button type="button" id="btn-close-super-admin" aria-label="Close Super Admin"
+            class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Section Tabs -->
+      <div id="super-admin-tabs" class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto shrink-0"></div>
+
+      <!-- Main Admin Body -->
+      <div id="super-admin-body" class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 bg-slate-50/40 space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- SUPER ADMIN SEPARATE 6-DIGIT PIN GATE MODAL -->
+  <div id="super-admin-pin-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/40 overflow-hidden">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-200/45 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-amber-200"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="sa-pin-modal-title" class="text-base font-bold tracking-tight truncate">Super Admin 6-Digit PIN</h2>
+            <p class="text-[11px] text-tealx-100/90 truncate">Separate 6-digit security lock for Super Admin Panel</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-sa-pin-modal" aria-label="Close Super Admin PIN Gate"
+          class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-4">
+        <div id="sa-pin-status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold border" role="alert" aria-live="polite"></div>
+
+        <!-- FIRST-TIME 6-DIGIT SUPER ADMIN PIN SETUP -->
+        <form id="sa-pin-setup-form" class="hidden space-y-3.5" autocomplete="off">
+          <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5">
+            <div class="text-xs font-bold text-amber-900">Set Separate 6-Digit Super Admin PIN</div>
+            <p class="text-[11.5px] text-amber-800 mt-0.5">Super Admin Panel kholne ke liye apna alag 6-digit numeric PIN set karein.</p>
+          </div>
+          <div>
+            <label for="sa-setup-pin" class="block text-xs font-bold text-slate-700 mb-1">Create 6-Digit PIN</label>
+            <div class="relative">
+              <input type="password" id="sa-setup-pin" required inputmode="numeric" minlength="6" maxlength="6" autocomplete="new-password"
+                placeholder="Enter 6-digit numeric PIN"
+                class="input-clean w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-[0.25em] text-slate-900" />
+              <button type="button" data-sa-toggle="sa-setup-pin" aria-label="Toggle 6-digit PIN visibility"
+                class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-tealx-700 rounded-lg">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="sa-setup-pin-confirm" class="block text-xs font-bold text-slate-700 mb-1">Confirm 6-Digit PIN</label>
+            <input type="password" id="sa-setup-pin-confirm" required inputmode="numeric" minlength="6" maxlength="6" autocomplete="new-password"
+              placeholder="Re-enter 6-digit numeric PIN"
+              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-[0.25em] text-slate-900" />
+          </div>
+          <button type="submit" id="btn-sa-setup-submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition">
+            Set 6-Digit PIN &amp; Open Super Admin
+          </button>
+        </form>
+
+        <!-- 6-DIGIT SUPER ADMIN PIN LOGIN -->
+        <form id="sa-pin-login-form" class="hidden space-y-3.5" autocomplete="off">
+          <p class="text-xs text-slate-600">Super Admin Panel unlock karne ke liye apna <strong>6-digit Super Admin PIN</strong> darj karein.</p>
+          <div>
+            <label for="sa-login-pin" class="block text-xs font-bold text-slate-700 mb-1">6-Digit Super Admin PIN</label>
+            <div class="relative">
+              <input type="password" id="sa-login-pin" required inputmode="numeric" minlength="6" maxlength="6" autocomplete="off"
+                placeholder="• • • • • •"
+                class="input-clean w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 bg-slate-50 text-base font-mono tracking-[0.3em] text-slate-900" />
+              <button type="button" data-sa-toggle="sa-login-pin" aria-label="Toggle 6-digit PIN visibility"
+                class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-tealx-700 rounded-lg">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" id="btn-sa-login-submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition">
+            Unlock Super Admin Panel
+          </button>
+          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+            <button type="button" id="btn-sa-open-change"
+              class="text-tealx-700 hover:text-tealx-900 font-semibold py-1 px-2 rounded-lg hover:bg-tealx-50 transition">
+              Change 6-Digit PIN
+            </button>
+            <button type="button" id="btn-sa-open-reset"
+              class="text-rose-600 hover:text-rose-800 font-semibold py-1 px-2 rounded-lg hover:bg-rose-50 transition">
+              Reset Super Admin PIN
+            </button>
+          </div>
+          <div id="sa-reset-confirm-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 space-y-2">
+            <p class="text-xs text-rose-900 font-medium">Sirf Super Admin 6-digit PIN reset hoga. Patient records aur clinic settings safe rahenge.</p>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-sa-confirm-reset" class="flex-1 py-1.5 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Yes, Reset PIN</button>
+              <button type="button" id="btn-sa-cancel-reset" class="flex-1 py-1.5 px-3 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Cancel</button>
+            </div>
+          </div>
+        </form>
+
+        <!-- CHANGE 6-DIGIT SUPER ADMIN PIN -->
+        <form id="sa-pin-change-form" class="hidden space-y-3" autocomplete="off">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase text-slate-700">Update 6-Digit Super Admin PIN</h3>
+            <button type="button" id="btn-sa-back-login" class="text-xs font-semibold text-tealx-700 hover:underline">&larr; Back</button>
+          </div>
+          <div>
+            <label for="sa-change-current-pin" class="block text-xs font-bold text-slate-700 mb-1">Current 6-Digit PIN</label>
+            <input type="password" id="sa-change-current-pin" required inputmode="numeric" minlength="6" maxlength="6"
+              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-[0.25em] text-slate-900" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="sa-change-new-pin" class="block text-xs font-bold text-slate-700 mb-1">New 6-Digit PIN</label>
+              <input type="password" id="sa-change-new-pin" required inputmode="numeric" minlength="6" maxlength="6"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-[0.25em] text-slate-900" />
+            </div>
+            <div>
+              <label for="sa-change-confirm-pin" class="block text-xs font-bold text-slate-700 mb-1">Confirm PIN</label>
+              <input type="password" id="sa-change-confirm-pin" required inputmode="numeric" minlength="6" maxlength="6"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-[0.25em] text-slate-900" />
+            </div>
+          </div>
+          <button type="submit" id="btn-sa-change-submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-sm transition">
+            Save New 6-Digit PIN
+          </button>
+        </form>
+
+        <p class="text-[11px] text-center text-slate-500">
+          Super Admin 6-digit PIN is hashed separately with a random salt &mdash; never stored in plain text.
+        </p>
+      </div>
+    </div>
+  </div>
+
   <!-- DEDICATED PRINT-ONLY A4/A5 TARGET -->
   <div id="print-sheet-container"></div>
 
@@ -1140,6 +1691,29 @@
       const STORAGE_CLINIC = 'medirx_pro_clinic_v1';
       const STORAGE_RECORDS = 'medirx_pro_records_v1';
       const STORAGE_CUSTOM_TEMPLATES = 'medirx_custom_templates';
+      const STORAGE_ADMIN_COMPLAINTS = 'medirx_pro_admin_complaints_v1';
+      const STORAGE_ADMIN_LABS = 'medirx_pro_admin_labs_v1';
+      const STORAGE_ADMIN_FEES = 'medirx_pro_admin_fees_v1';
+      const STORAGE_ADMIN_DIETS = 'medirx_pro_admin_diets_v1';
+      const STORAGE_ADMIN_BRANDING = 'medirx_pro_admin_branding_v1';
+
+      const DEFAULT_APP_BRANDING = {
+        appName: 'MediRx Pro',
+        appLogoBase64: ''
+      };
+
+      let appBranding = (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_ADMIN_BRANDING) || 'null');
+          if (parsed && typeof parsed === 'object') {
+            return {
+              appName: String(parsed.appName || DEFAULT_APP_BRANDING.appName).trim().slice(0, 30) || DEFAULT_APP_BRANDING.appName,
+              appLogoBase64: typeof parsed.appLogoBase64 === 'string' && parsed.appLogoBase64.startsWith('data:image/') ? parsed.appLogoBase64 : ''
+            };
+          }
+        } catch (_) {}
+        return { ...DEFAULT_APP_BRANDING };
+      })();
 
       const DEFAULT_CLINIC = {
         clinicName: 'MediRx Care Clinic',
@@ -1345,11 +1919,19 @@
         }
       ];
 
-      const QUICK_COMPLAINTS = [
+      const DEFAULT_QUICK_COMPLAINTS = [
         'Fever', 'Cough', 'Cold / Sore Throat', 'Headache', 'Body Ache',
         'Acidity / Gas', 'Stomach Pain', 'Loose Motion', 'Vomiting',
         'Weakness', 'Allergy / Itching', 'High BP', 'Joint / Back Pain', 'Burning Urine'
       ];
+
+      let QUICK_COMPLAINTS = (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_ADMIN_COMPLAINTS) || 'null');
+          if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
+        } catch (_) {}
+        return [...DEFAULT_QUICK_COMPLAINTS];
+      })();
 
       const DOSAGE_PREFIXES = ['Tab. ', 'Cap. ', 'Syp. ', 'Inj. ', 'Oint. ', 'Drops ', 'Inh. '];
 
@@ -1362,7 +1944,7 @@
         'जरूरत पड़ने पर (बुखार / दर्द)'
       ];
 
-      const COMMON_LAB_TESTS = [
+      const DEFAULT_COMMON_LAB_TESTS = [
         'CBC, ESR',
         'BT, CT',
         'ABO RH Typing (H/W)',
@@ -1395,7 +1977,25 @@
         'Chest X-Ray'
       ];
 
-      const FEE_PRESETS = [0, 100, 200, 300, 500];
+      let COMMON_LAB_TESTS = (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_ADMIN_LABS) || 'null');
+          if (Array.isArray(parsed)) return parsed.map(String).filter(Boolean);
+        } catch (_) {}
+        return [...DEFAULT_COMMON_LAB_TESTS];
+      })();
+
+      const DEFAULT_FEE_PRESETS = [0, 100, 200, 300, 500];
+
+      let FEE_PRESETS = (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_ADMIN_FEES) || 'null');
+          if (Array.isArray(parsed)) {
+            return parsed.map(n => parseInt(n, 10)).filter(n => Number.isFinite(n) && n >= 0);
+          }
+        } catch (_) {}
+        return [...DEFAULT_FEE_PRESETS];
+      })();
 
       const STARTER_PROTOCOL_TEMPLATES = [
         {
@@ -2094,42 +2694,113 @@
           }
         }
 
-        return { allergyWarnings, pregnancyWarnings, duplicateSalts };
+        // Drug-Drug Interaction Checks
+        const interactionWarnings = [];
+        const hasMatch = (regex) => filledMeds.filter((m) => regex.test(m.cleanName.toLowerCase()));
+        const nsaids = hasMatch(/\b(?:ibuprofen|diclofenac|aceclofenac|nimesulide|mefenamic|ketorolac|naproxen|combiflam|zerodol|voveran|brufen|hifenac|meftal)\b/i);
+        const bloodThinners = hasMatch(/\b(?:aspirin|ecosprin|disprin|clopidogrel|clopitab|warfarin|acitrom)\b/i);
+        const steroids = hasMatch(/\b(?:prednisolone|wysolone|dexamethasone|dexona|deflazacort|methylprednisolone|medrol)\b/i);
+        const aceArbs = hasMatch(/\b(?:telmisartan|telma|losartan|losar|ramipril|enalapril|olmesartan)\b/i);
+        const qtAbx = hasMatch(/\b(?:azithromycin|azee|ciprofloxacin|ciplox|ofloxacin|levofloxacin)\b/i);
+        const qtAnti = hasMatch(/\b(?:ondansetron|ondem|emeset|domperidone|domstal|pan-d|pantocid-d)\b/i);
+        const quinolones = hasMatch(/\b(?:ciprofloxacin|ciplox|ofloxacin|oflox|levofloxacin|norfloxacin)\b/i);
+        const minerals = hasMatch(/\b(?:antacid|gelusil|digene|calcium|shelcal|iron|orofer|ferrous|sucralfate)\b/i);
+        const clopidogrel = hasMatch(/\b(?:clopidogrel|clopitab|deplatt)\b/i);
+        const omeprazole = hasMatch(/\b(?:omeprazole|omez|esomeprazole|nexpro)\b/i);
+
+        if (nsaids.length >= 2) {
+          interactionWarnings.push({
+            critical: true,
+            title: 'Dual NSAID Warning',
+            detail: `${nsaids.map((m) => `#${m.rowNum} ${m.cleanName}`).join(' + ')} — High GI ulcer & renal toxicity risk.`
+          });
+        }
+        if (nsaids.length && bloodThinners.length && nsaids[0].rowNum !== bloodThinners[0].rowNum) {
+          interactionWarnings.push({
+            critical: true,
+            title: 'Major Bleeding Risk (NSAID + Blood Thinner)',
+            detail: `#${nsaids[0].rowNum} ${nsaids[0].cleanName} + #${bloodThinners[0].rowNum} ${bloodThinners[0].cleanName} — High GI bleed risk; add PPI or switch to Paracetamol.`
+          });
+        }
+        if (nsaids.length && steroids.length) {
+          interactionWarnings.push({
+            critical: true,
+            title: 'GI Ulcer Risk (NSAID + Steroid)',
+            detail: `#${nsaids[0].rowNum} ${nsaids[0].cleanName} + #${steroids[0].rowNum} ${steroids[0].cleanName} — Co-prescribe PPI gastroprotection.`
+          });
+        }
+        if (clopidogrel.length && omeprazole.length) {
+          interactionWarnings.push({
+            critical: true,
+            title: 'Clopidogrel + Omeprazole Conflict',
+            detail: `#${omeprazole[0].rowNum} ${omeprazole[0].cleanName} reduces antiplatelet action of #${clopidogrel[0].rowNum} ${clopidogrel[0].cleanName}. Prefer Pantoprazole.`
+          });
+        }
+        if (nsaids.length && aceArbs.length) {
+          interactionWarnings.push({
+            critical: false,
+            title: 'BP / Renal Caution (NSAID + ACEi/ARB)',
+            detail: `#${nsaids[0].rowNum} ${nsaids[0].cleanName} may reduce BP control of #${aceArbs[0].rowNum} ${aceArbs[0].cleanName}.`
+          });
+        }
+        if (qtAbx.length && qtAnti.length) {
+          interactionWarnings.push({
+            critical: false,
+            title: 'QT Prolongation Caution',
+            detail: `#${qtAbx[0].rowNum} ${qtAbx[0].cleanName} + #${qtAnti[0].rowNum} ${qtAnti[0].cleanName} — Additive QT prolongation risk.`
+          });
+        }
+        if (quinolones.length && minerals.length) {
+          interactionWarnings.push({
+            critical: false,
+            title: 'Reduced Absorption (Quinolone + Antacid/Mineral)',
+            detail: `Space #${quinolones[0].rowNum} ${quinolones[0].cleanName} and #${minerals[0].rowNum} ${minerals[0].cleanName} by at least 2 hours.`
+          });
+        }
+
+        return { allergyWarnings, pregnancyWarnings, duplicateSalts, interactionWarnings };
       }
 
       function renderClinicalSafetyAlerts() {
         const container = document.getElementById('clinical-safety-alerts');
         if (!container) return;
-        const { allergyWarnings, pregnancyWarnings, duplicateSalts } = evaluateClinicalSafety();
+        const { allergyWarnings, pregnancyWarnings, duplicateSalts, interactionWarnings = [] } = evaluateClinicalSafety();
+
+        const criticalInteractions = interactionWarnings.filter((w) => w.critical);
+        const moderateInteractions = interactionWarnings.filter((w) => !w.critical);
 
         const blocks = [];
-        if (allergyWarnings.length || pregnancyWarnings.length) {
+        if (allergyWarnings.length || pregnancyWarnings.length || criticalInteractions.length) {
           const itemsHtml = [
             ...allergyWarnings.map((w) => `<li><strong>Allergy (${esc(w.allergy)}):</strong> Rx #${w.rowNum} <em>${esc(w.medName)}</em> — ${esc(w.detail)}</li>`),
-            ...pregnancyWarnings.map((w) => `<li><strong>Pregnant / Lactating Guard:</strong> Rx #${w.rowNum} <em>${esc(w.medName)}</em> — ${esc(w.detail)}</li>`)
+            ...pregnancyWarnings.map((w) => `<li><strong>Pregnant / Lactating Guard:</strong> Rx #${w.rowNum} <em>${esc(w.medName)}</em> — ${esc(w.detail)}</li>`),
+            ...criticalInteractions.map((w) => `<li><strong>${esc(w.title)}:</strong> ${esc(w.detail)}</li>`)
           ].join('');
           blocks.push(`
             <div class="rounded-xl border-2 border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900 space-y-1">
               <div class="flex items-center gap-1.5 font-extrabold text-rose-800">
                 <i data-lucide="shield-alert" class="w-4 h-4 shrink-0"></i>
-                <span>Clinical Safety Warning — Allergy / Pregnancy Conflict Detected</span>
+                <span>🚨 Clinical Safety Warning — Allergy / Pregnancy / Drug Interaction Detected</span>
               </div>
               <ul class="list-disc pl-5 space-y-0.5 text-[11.5px]">${itemsHtml}</ul>
             </div>
           `);
         }
 
-        if (duplicateSalts.length) {
-          const dupHtml = duplicateSalts.map((d) =>
-            `<li><span class="inline-block font-bold bg-amber-200/80 text-amber-950 px-1.5 py-0.5 rounded mr-1">${esc(d.salt)}</span> found in: ${d.meds.map((n) => `<em>${esc(n)}</em>`).join(' &amp; ')}</li>`
-          ).join('');
+        if (duplicateSalts.length || moderateInteractions.length) {
+          const warnItems = [
+            ...moderateInteractions.map((w) => `<li><strong>${esc(w.title)}:</strong> ${esc(w.detail)}</li>`),
+            ...duplicateSalts.map((d) =>
+              `<li><span class="inline-block font-bold bg-amber-200/80 text-amber-950 px-1.5 py-0.5 rounded mr-1">${esc(d.salt)}</span> Duplicate salt in: ${d.meds.map((n) => `<em>${esc(n)}</em>`).join(' &amp; ')}</li>`
+            )
+          ].join('');
           blocks.push(`
             <div class="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 space-y-1">
               <div class="flex items-center gap-1.5 font-extrabold text-amber-900">
                 <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 text-amber-600"></i>
-                <span>Duplicate Salt Alert — Same Active Ingredient Prescribed Twice</span>
+                <span>⚠️ Interaction &amp; Duplicate Salt Alert</span>
               </div>
-              <ul class="list-disc pl-5 space-y-0.5 text-[11.5px]">${dupHtml}</ul>
+              <ul class="list-disc pl-5 space-y-0.5 text-[11.5px]">${warnItems}</ul>
             </div>
           `);
         }
@@ -3040,6 +3711,7 @@
           input.addEventListener('input', (e) => {
             const target = complaintRows.find((r) => r.id === e.target.dataset.cid);
             if (target) target[e.target.dataset.cfield] = e.target.value;
+            updateInlineDietPreview();
           });
           input.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
@@ -3062,6 +3734,7 @@
           });
         });
 
+        updateInlineDietPreview();
         lucide.createIcons();
       }
 
@@ -3960,6 +4633,10 @@
                   class="record-action inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
                   <span>🔄 Repeat Rx</span>
                 </button>
+                <button type="button" data-action="diet" data-id="${esc(rec.id)}"
+                  class="record-action col-span-2 inline-flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 text-xs font-bold transition">
+                  <span>🥗 Auto Diet &amp; Lifestyle Advice Chart</span>
+                </button>
               </div>
             </article>
           `;
@@ -3975,6 +4652,7 @@
             else if (action === 'whatsapp') openWhatsAppShare(record);
             else if (action === 'edit') loadRecordIntoForm(record, true);
             else if (action === 'duplicate') loadRecordIntoForm(record, false);
+            else if (action === 'diet') openDietChartModal(record);
             else if (action === 'delete') deleteRecord(record);
           });
         });
@@ -4071,6 +4749,14 @@
             if (meta) lines.push(`   ${meta}`);
             if (bi.hindi) lines.push(`   _${bi.hindi}_`);
           });
+        }
+        const matchedDiet = findMatchingDietPreset(rec.diagnosis || '', '');
+        if (matchedDiet) {
+          lines.push('');
+          lines.push(`*🥗 आहार एवं दिनचर्या सलाह (${matchedDiet.conditionHindi || matchedDiet.condition}):*`);
+          lines.push(`🟢 *क्या खाएं:* ${matchedDiet.foodsToEat}`);
+          lines.push(`🔴 *परहेज (क्या न खाएं):* ${matchedDiet.foodsToAvoid}`);
+          lines.push(`🏃 *दिनचर्या:* ${matchedDiet.lifestyleAdvice}`);
         }
         if (rec.followUpDateIso) {
           lines.push('');
@@ -4227,6 +4913,19 @@
                 <tbody>${medsHtml}</tbody>
               </table>
             </div>
+
+            ${(() => {
+              const matchedDiet = findMatchingDietPreset(rec.diagnosis || '', '');
+              if (!matchedDiet) return '';
+              return `
+                <div style="font-family:'Noto Sans Devanagari','Nirmala UI','Mangal','Plus Jakarta Sans',sans-serif;" class="${isA5 ? 'mt-3 px-3 py-2' : 'mt-4 px-3.5 py-2.5'} rounded-lg bg-emerald-50 border border-emerald-200 border-l-4 border-l-emerald-600 ${bodyTextCls} space-y-1">
+                  <div class="text-[11px] font-bold text-emerald-800">🥗 आहार एवं दिनचर्या सलाह (डाइट चार्ट) &middot; ${esc(matchedDiet.conditionHindi || matchedDiet.condition)}</div>
+                  <div class="text-emerald-950"><strong>🟢 क्या खाएं:</strong> ${esc(matchedDiet.foodsToEat)}</div>
+                  <div class="text-rose-900"><strong>🔴 परहेज (क्या न खाएं):</strong> ${esc(matchedDiet.foodsToAvoid)}</div>
+                  <div class="text-sky-900"><strong>🏃 दिनचर्या:</strong> ${esc(matchedDiet.lifestyleAdvice)}</div>
+                </div>
+              `;
+            })()}
 
             ${rec.followUpDateIso ? `
               <div class="${isA5 ? 'mt-3 px-3 py-1.5' : 'mt-4 px-3 sm:px-4 py-2'} flex flex-wrap items-center justify-between gap-2 rounded-lg bg-tealx-50 border border-tealx-200 border-l-4 border-l-tealx-600 ${bodyTextCls}">
@@ -4681,6 +5380,610 @@
         medicineRows = generated.length ? generated : [createEmptyMed()];
         renderMedicines();
         showToast(`Auto-generated ${pediatric ? 'Pediatric' : 'Adult'} Rx + ${recommendedLabs.length} lab test(s) (${matched.map((r) => r.label).join(', ')})`);
+      }
+
+      // ---- VOICE-TO-RX & AUTO DIET CHART ENGINE ----
+      let voiceDictationMode = 'AUTO'; // 'AUTO' or 'MANUAL'
+      let isVoiceListening = false;
+      let activeSpeechRecognition = null;
+      let selectedDietPresetIndex = 0;
+
+      const DEFAULT_DIET_PRESETS = [
+        {
+          condition: "बुखार / वायरल (Fever & Typhoid)",
+          conditionHindi: "बुखार, वायरल एवं टाइफाइड",
+          keywords: ["fever", "bukhar", "बुखार", "viral", "typhoid", "dengue", "pyrexia", "body ache", "weakness", "कमजोरी"],
+          foodsToEat: "नारियल पानी, हल्की मूंग दाल की खिचड़ी, उबला हुआ पानी, पपीता, अनार, दलिया, उबले अंडे और ओआरएस (ORS) का घोल लें।",
+          foodsToAvoid: "तेल-मसालेदार व तला-भुना भोजन, भारी होटल का खाना, ठंडे पेय (कोल्ड ड्रिंक), कच्चा दूध और बाहर का स्ट्रीट फूड बिल्कुल न खाएं।",
+          lifestyleAdvice: "पूरा आराम करें, दिन में 3–4 लीटर उबला हुआ पानी पिएं, और बुखार 101°F से अधिक होने पर गुनगुने पानी की पट्टी करें।"
+        },
+        {
+          condition: "गैस / एसिडिटी (Acidity & Gas)",
+          conditionHindi: "गैस, एसिडिटी एवं पेट में जलन",
+          keywords: ["acidity", "gas", "गैस", "एसिडिटी", "gerd", "gastritis", "heartburn", "ulcer", "stomach pain", "burning", "indigestion", "pet dard", "jalan", "पेट दर्द", "जलन"],
+          foodsToEat: "ठंडा दूध, नारियल पानी, ओट्स (दलिया), केला, हल्का दही या छाछ, उबली हुई लौकी और उबला सेब लें।",
+          foodsToAvoid: "ज्यादा मिर्च-मसाले, तला-भुना नाश्ता, अचार, खट्टे फलों का जूस, अधिक चाय-कॉफी, कोल्ड ड्रिंक और देर रात भारी भोजन से बचें।",
+          lifestyleAdvice: "हर 3–4 घंटे में थोड़ा-थोड़ा हल्का भोजन करें, खाना खाने के तुरंत बाद (2 घंटे तक) न लेटें और सोते समय सिर थोड़ा ऊंचा रखें।"
+        },
+        {
+          condition: "दस्त / उल्टी (Diarrhea & Vomiting)",
+          conditionHindi: "दस्त एवं उल्टी",
+          keywords: ["diarrhea", "loose motion", "dast", "दस्त", "vomiting", "vomit", "ulti", "उल्टी", "food poison", "gastroenteritis", "stomach infection"],
+          foodsToEat: "बार-बार ओआरएस (ORS) घोल की घूंट लें, दही-चावल, पका केला, उबला आलू, पतली मूंग दाल का पानी और नारियल पानी लें।",
+          foodsToAvoid: "दूध, घी, मक्खन, मसालेदार सब्जी, कच्चा सलाद, तली हुई चीज़ें, बाज़ार की मिठाई और कोल्ड ड्रिंक न लें।",
+          lifestyleAdvice: "हर पतले दस्त के बाद थोड़ा-थोड़ा ओआरएस पिएं ताकि पानी की कमी न हो, और खाने से पहले हाथ साबुन से अच्छी तरह धोएं।"
+        },
+        {
+          condition: "मधुमेह / शुगर (Diabetes)",
+          conditionHindi: "मधुमेह (शुगर)",
+          keywords: ["diabetes", "sugar", "शुगर", "मधुमेह", "diabetic", "hyperglycemia", "glucose", "hba1c"],
+          foodsToEat: "करेला, हरी पत्तेदार सब्जियां, ओट्स, अंकुरित अनाज, मेथी दाना, चोकर युक्त आटे की रोटी, खीरा-सलाद और भीगे बादाम लें।",
+          foodsToAvoid: "सफेद चीनी, मिठाई, गुड़, शहद, डिब्बाबंद जूस, कोल्ड ड्रिंक, मैदा से बनी चीज़ें, आलू और सफेद ब्रेड से परहेज करें।",
+          lifestyleAdvice: "रोज़ाना 30–45 मिनट तेज़ पैदल चलें, तय समय पर भोजन करें और नियमित रूप से खाली पेट व खाने के बाद शुगर की जांच कराएं।"
+        },
+        {
+          condition: "हाई बीपी / हृदय (High BP)",
+          conditionHindi: "हाई ब्लड प्रेशर एवं हृदय देखभाल",
+          keywords: ["hypertension", "bp", "बीपी", "blood pressure", "ब्लड प्रेशर", "cardiac", "heart", "chest pain", "cholesterol"],
+          foodsToEat: "ताज़ी हरी सब्जियां, फल (केला, सेब), लहसुन, अलसी के बीज, ओट्स, नींबू पानी, बिना मलाई का दूध और कम तेल में बना भोजन लें।",
+          foodsToAvoid: "ऊपर से कच्चा नमक, अचार, पापड़, नमकीन, नमकीन मेवे, प्रोसेस्ड भोजन और अधिक चाय या कॉफी से बचें।",
+          lifestyleAdvice: "कम नमक वाला आहार लें (दिन में 5 ग्राम से कम नमक), रोज़ाना योग या 30 मिनट टहलें और तनाव कम करने के लिए प्राणायाम करें।"
+        },
+        {
+          condition: "यूरिक एसिड / जोड़ दर्द (Uric Acid)",
+          conditionHindi: "यूरिक एसिड एवं जोड़ों का दर्द",
+          keywords: ["uric", "gout", "joint pain", "जोड़ों", "swelling", "arthritis", "gathiya", "गठिया", "jodon me dard"],
+          foodsToEat: "सेब, चेरी, खीरा, नींबू-संतरा जैसे खट्टे फल, जौ का पानी, पर्याप्त पानी (3–4 लीटर), ताज़ा दही और हरी सब्जियां लें।",
+          foodsToAvoid: "लाल मांस, अधिक दालें/राजमा/चना, फूलगोभी, मशरूम, शराब/बीयर और ज़्यादा मीठे पेय पदार्थों से परहेज करें।",
+          lifestyleAdvice: "यूरिक एसिड को शरीर से बाहर निकालने के लिए रोज़ 3–4 लीटर पानी पिएं, वजन नियंत्रित रखें और लंबे समय तक भूखे न रहें।"
+        },
+        {
+          condition: "खांसी / जुकाम (Cough & Cold)",
+          conditionHindi: "खांसी, जुकाम एवं गले में खराश",
+          keywords: ["cough", "खांसी", "cold", "जुकाम", "throat", "गला", "urti", "pharyngitis", "tonsillitis", "bronchitis", "sneeze", "khasi", "jukam", "gala"],
+          foodsToEat: "गुनगुना पानी, अदरक-तुलसी की चाय, हल्का गरम सूप, रात को हल्दी वाला दूध और अदरक के रस के साथ शहद लें।",
+          foodsToAvoid: "आइसक्रीम, फ्रिज का ठंडा पानी, ठंडा दही या फल, तला-भुना नाश्ता, अधिक मसालेदार खाना और कोल्ड ड्रिंक से बचें।",
+          lifestyleAdvice: "दिन में 2 बार भाप (स्टीम) लें, दिन में 3 बार गुनगुने नमक वाले पानी से गरारे करें और छाती व गले को ठंडी हवा से बचाएं।"
+        },
+        {
+          condition: "पीलिया / फैटी लिवर (Jaundice & Liver)",
+          conditionHindi: "पीलिया एवं फैटी लिवर",
+          keywords: ["jaundice", "पीलिया", "liver", "fatty liver", "hepatitis", "sgpt", "bilirubin", "piliya"],
+          foodsToEat: "ताज़ा गन्ने का रस, ग्लूकोज़ पानी, उबली हुई सब्जियां, हल्का दलिया, ताज़ा दही, पपीता, ग्रीन टी और उबला सेब लें।",
+          foodsToAvoid: "तेल, घी, मक्खन, मसालेदार सब्जी, तली हुई चीज़ें, फास्ट फूड, भारी मांसाहार और शराब बिल्कुल न लें।",
+          lifestyleAdvice: "पूरी तरह आराम करें, बिना डॉक्टर की सलाह के दर्द निवारक दवाइयां न खाएं और साफ उबला हुआ पानी पिएं।"
+        },
+        {
+          condition: "कब्ज / बवासीर (Constipation & Piles)",
+          conditionHindi: "कब्ज एवं बवासीर",
+          keywords: ["constipation", "कब्ज", "piles", "बवासीर", "fissure", "kabz", "hemorrhoids", "hard stool"],
+          foodsToEat: "अधिक फाइबर वाला आहार (पपीता, हरा सलाद, ओट्स, अंजीर), रात को सोने से पहले गुनगुने पानी के साथ इसबगोल की भूसी और 3–4 लीटर पानी लें।",
+          foodsToAvoid: "मैदा, बेकरी बिस्कुट/ब्रेड, अधिक लाल मांस, फास्ट फूड, कड़क चाय-कॉफी और तीखा-मसालेदार भोजन न खाएं।",
+          lifestyleAdvice: "रोज़ाना 30 मिनट तेज़ टहलें, शौच के दौरान अधिक समय तक न बैठें व ज़ोर न लगाएं, और मल त्याग की इच्छा को कभी न रोकें।"
+        },
+        {
+          condition: "पथरी / पेशाब जलन (Kidney Stone & UTI)",
+          conditionHindi: "गुर्दे की पथरी एवं पेशाब में जलन",
+          keywords: ["stone", "pathri", "पथरी", "calculus", "uti", "burning urination", "flank pain", "renal", "kidney"],
+          foodsToEat: "नारियल पानी, जौ का पानी, नींबू पानी, तरबूज, खीरा और रोज़ाना 3.5 से 4 लीटर साफ उबला हुआ पानी पिएं।",
+          foodsToAvoid: "पालक, बीज वाले टमाटर, चॉकलेट, लाल मांस, अधिक सूखे मेवे, ज़्यादा नमक वाले पापड़-अचार और कोल्ड ड्रिंक से बचें।",
+          lifestyleAdvice: "लगातार पर्याप्त पानी पीते रहें (पेशाब साफ आना चाहिए), पेशाब को ज़्यादा देर तक न रोकें और रोज़ हल्की सैर करें।"
+        },
+        {
+          condition: "दमा / सांस एलर्जी (Asthma & Allergy)",
+          conditionHindi: "दमा एवं श्वास एलर्जी",
+          keywords: ["asthma", "दमा", "allergy", "wheezing", "breathlessness", "dyspnea", "saans", "सांस", "allergic rhinitis"],
+          foodsToEat: "गुनगुनी हर्बल चाय (तुलसी, अदरक, मुलेठी), गरम सूप, लहसुन, सेब, हल्दी वाला दूध और गुनगुना उबला पानी लें।",
+          foodsToAvoid: "बर्फ वाले ठंडे पेय, आइसक्रीम, फ्रिज का रखा ठंडा खाना, खमीर वाले भोजन, कृत्रिम रंग वाले खाद्य पदार्थ और रात को खट्टा दही न खाएं।",
+          lifestyleAdvice: "धूल और प्रदूषण वाली जगहों पर मास्क पहनें, गुनगुने पानी से गरारे करें और अचानक ठंडी हवा के संपर्क में आने से बचें।"
+        },
+        {
+          condition: "त्वचा रोग / खुजली (Skin & Fungal)",
+          conditionHindi: "त्वचा रोग, एलर्जी एवं खुजली",
+          keywords: ["rash", "fungal", "itching", "khujli", "खुजली", "eczema", "scabies", "urticaria", "dermatitis"],
+          foodsToEat: "नीम का पानी, खीरा, करेला, लौकी, नारियल पानी, हल्की मूंग दाल और दिन भर भरपूर पानी पिएं।",
+          foodsToAvoid: "खमीर वाले भोजन (इडली/डोसा), खट्टा दही व अचार, बैंगन, समुद्री भोजन, अधिक मसालेदार/तली हुई चीज़ें और गुड़ से बचें।",
+          lifestyleAdvice: "ढीले और सूती कपड़े पहनें, त्वचा को साफ व सूखा रखें, एंटीसेप्टिक साबुन से नहाएं और कपड़ों को गर्म पानी में धोएं।"
+        }
+      ];
+
+      let DIET_PRESETS = (() => {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_ADMIN_DIETS) || 'null');
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        } catch (_) {}
+        return DEFAULT_DIET_PRESETS.map(p => ({ ...p, keywords: [...p.keywords] }));
+      })();
+
+      function setVoiceDictationMode(mode) {
+        voiceDictationMode = mode;
+        const btnAuto = document.getElementById('btn-mode-auto');
+        const btnManual = document.getElementById('btn-mode-manual');
+        const badge = document.getElementById('voice-mode-badge');
+        const voiceBtnText = document.getElementById('voice-btn-text');
+
+        if (mode === 'AUTO') {
+          if (btnAuto) btnAuto.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-tealx-600 text-white shadow-xs';
+          if (btnManual) btnManual.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+          if (badge) badge.innerHTML = `<span><strong>⚡ Auto Mode ON:</strong> लक्षण बोलते ही (e.g. "बुखार और सिरदर्द 3 दिन से") दवाइयां अपने आप Rx में जुड़ जाएंगी और डाइट चार्ट खुल जाएगा!</span>`;
+          if (voiceBtnText) voiceBtnText.textContent = '🎙️ Speak (बोलकर Rx लिखें)';
+        } else {
+          if (btnManual) btnManual.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 bg-tealx-600 text-white shadow-xs';
+          if (btnAuto) btnAuto.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition flex items-center gap-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+          if (badge) badge.innerHTML = `<span><strong>✍️ Manual Mode ON:</strong> सिर्फ वही दवाइयां और नोट्स लिखे जाएंगे जो आप स्पष्ट रूप से बोलेंगे।</span>`;
+          if (voiceBtnText) voiceBtnText.textContent = '🎙️ Speak (Manual)';
+        }
+      }
+
+      function findBestDietPreset(diagnosis = '', complaints = '') {
+        const query = `${diagnosis} ${complaints}`.toLowerCase();
+        if (!query.trim()) return 0;
+        for (let i = 0; i < DIET_PRESETS.length; i++) {
+          if (DIET_PRESETS[i].keywords.some((kw) => query.includes(kw))) {
+            return i;
+          }
+        }
+        return 0;
+      }
+
+      function findMatchingDietPreset(diagnosis = '', complaints = '') {
+        const query = `${diagnosis} ${complaints}`.toLowerCase();
+        if (!query.trim()) return null;
+        return DIET_PRESETS.find((preset) => preset.keywords.some((kw) => query.includes(kw))) || null;
+      }
+
+      function updateInlineDietPreview() {
+        const condEl = document.getElementById('inline-diet-condition');
+        const bodyEl = document.getElementById('inline-diet-body');
+        if (!condEl || !bodyEl) return;
+        const diag = (document.getElementById('rx-diagnosis')?.value || '').trim();
+        const complaints = complaintRows.map((c) => c.text).filter(Boolean).join(', ');
+        const matched = findMatchingDietPreset(diag, complaints);
+        if (!matched) {
+          condEl.textContent = 'लक्षण/समस्या चुनते ही ऑटो डाइट यहाँ दिखेगा';
+          bodyEl.classList.add('hidden');
+          bodyEl.innerHTML = '';
+          return;
+        }
+        condEl.textContent = `Auto-matched: ${matched.condition}`;
+        bodyEl.classList.remove('hidden');
+        bodyEl.innerHTML = `
+          <div class="bg-white/90 border border-emerald-200 rounded-lg px-2.5 py-1.5 text-emerald-950">
+            <strong>🟢 क्या खाएं:</strong> ${esc(matched.foodsToEat)}
+          </div>
+          <div class="bg-white/90 border border-rose-200 rounded-lg px-2.5 py-1.5 text-rose-900">
+            <strong>🔴 परहेज (न खाएं):</strong> ${esc(matched.foodsToAvoid)}
+          </div>
+          <div class="bg-white/90 border border-sky-200 rounded-lg px-2.5 py-1.5 text-sky-900">
+            <strong>🏃 दिनचर्या:</strong> ${esc(matched.lifestyleAdvice)}
+          </div>
+        `;
+      }
+
+      function openDietChartModal(patientOrRecord = null) {
+        const modal = document.getElementById('diet-chart-modal');
+        if (!modal) return;
+
+        let pName = '';
+        let diag = '';
+        let complaints = '';
+
+        if (patientOrRecord && typeof patientOrRecord === 'object') {
+          pName = patientOrRecord.patientName || '';
+          diag = patientOrRecord.diagnosis || '';
+          complaints = (patientOrRecord.complaints && Array.isArray(patientOrRecord.complaints))
+            ? patientOrRecord.complaints.map(c => c.text).join(', ')
+            : '';
+        }
+        if (!pName) pName = document.getElementById('patient-name').value.trim() || 'Patient';
+        if (!diag) diag = document.getElementById('rx-diagnosis').value.trim();
+        if (!complaints) complaints = complaintRows.map(c => c.text).filter(Boolean).join(', ');
+
+        document.getElementById('diet-patient-name').value = pName;
+
+        selectedDietPresetIndex = findBestDietPreset(diag, complaints);
+        renderDietPresetsInModal();
+        applyDietPresetToInputs(selectedDietPresetIndex);
+
+        modal.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closeDietChartModal() {
+        const modal = document.getElementById('diet-chart-modal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      // ---- PEDIATRIC WEIGHT-BASED DOSE CALCULATOR MODAL ----
+      const PEDIATRIC_CALC_FORMULAS = [
+        { id: 'pcm_250', name: 'Syp. Paracetamol (250mg/5ml)', cat: 'Fever & Pain', strengthMg: 250, strengthMl: 5, mgPerKgDose: 15, maxSingleMg: 500, freq: 'Q6H / SOS', timing: 'After Food / SOS', dur: '3 Days', hindi: 'बुखार आने पर हर 6 घंटे में पिलाएं' },
+        { id: 'pcm_drops', name: 'Drops Paracetamol (100mg/ml)', cat: 'Infant Fever', strengthMg: 100, strengthMl: 1, mgPerKgDose: 15, maxSingleMg: 200, freq: 'Q6H / SOS', timing: 'SOS for Fever', dur: '3 Days', hindi: 'ड्रॉपर से बुखार आने पर हर 6 घंटे में पिलाएं' },
+        { id: 'ibu_100', name: 'Syp. Ibuprofen (100mg/5ml)', cat: 'Fever & Pain', strengthMg: 100, strengthMl: 5, mgPerKgDose: 10, maxSingleMg: 400, freq: 'TDS (1-1-1)', timing: 'After Food', dur: '3 Days', hindi: 'खाना खाने के बाद दिन में 3 बार पिलाएं' },
+        { id: 'amoxyclav', name: 'Syp. Amoxyclav (228.5mg/5ml)', cat: 'Antibiotic', strengthMg: 200, strengthMl: 5, mgPerKgDay: 35, dosesPerDay: 2, maxSingleMg: 500, freq: 'BD (1-0-1)', timing: 'After Food', dur: '5 Days', hindi: 'सुबह और शाम खाने के बाद पिलाएं' },
+        { id: 'amox_125', name: 'Syp. Amoxicillin (125mg/5ml)', cat: 'Antibiotic', strengthMg: 125, strengthMl: 5, mgPerKgDay: 40, dosesPerDay: 3, maxSingleMg: 500, freq: 'TDS (1-1-1)', timing: 'After Food', dur: '5 Days', hindi: 'सुबह, दोपहर और शाम खाने के बाद पिलाएं' },
+        { id: 'azithro_200', name: 'Syp. Azithromycin (200mg/5ml)', cat: 'Antibiotic', strengthMg: 200, strengthMl: 5, mgPerKgDay: 10, dosesPerDay: 1, maxSingleMg: 500, freq: 'OD (0-0-1)', timing: 'After Food (Once Daily)', dur: '3 Days', hindi: 'दिन में 1 बार रात को खाने के बाद 3 दिन तक' },
+        { id: 'cefixime_50', name: 'Syp. Cefixime (50mg/5ml)', cat: 'Antibiotic', strengthMg: 50, strengthMl: 5, mgPerKgDay: 8, dosesPerDay: 2, maxSingleMg: 200, freq: 'BD (1-0-1)', timing: 'After Food', dur: '5 Days', hindi: 'सुबह और शाम खाने के बाद 5 दिन तक पिलाएं' },
+        { id: 'ondem_2', name: 'Syp. Ondansetron (2mg/5ml)', cat: 'Vomiting / GI', strengthMg: 2, strengthMl: 5, mgPerKgDose: 0.15, maxSingleMg: 4, freq: 'SOS / TDS', timing: '30 min Before Food', dur: '2 Days', hindi: 'उल्टी होने पर या खाने से पहले पिलाएं' },
+        { id: 'cetirizine', name: 'Syp. Cetirizine (5mg/5ml)', cat: 'Cold & Allergy', strengthMg: 5, strengthMl: 5, mgPerKgDose: 0.25, maxSingleMg: 10, freq: 'OD (HS)', timing: 'At Bedtime', dur: '5 Days', hindi: 'रात को सोने से पहले 1 बार पिलाएं' },
+        { id: 'zinc_20', name: 'Syp. Zinc Sulfate (20mg/5ml)', cat: 'Diarrhea', strengthMg: 20, strengthMl: 5, mgPerKgDose: 2, maxSingleMg: 20, freq: 'OD (0-1-0)', timing: 'After Food', dur: '14 Days', hindi: 'दिन में 1 बार 14 दिन तक लगातार पिलाएं' }
+      ];
+
+      function openPediatricCalcModal() {
+        const modal = document.getElementById('pediatric-calc-modal');
+        if (!modal) return;
+        const wtInput = document.getElementById('ped-calc-weight');
+        const currentWt = getPatientWeightKg();
+        if (wtInput && currentWt && currentWt >= 2 && currentWt <= 65) {
+          wtInput.value = String(currentWt);
+        }
+        renderPediatricCalcList();
+        modal.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closePediatricCalcModal() {
+        const modal = document.getElementById('pediatric-calc-modal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function renderPediatricCalcList() {
+        const listEl = document.getElementById('ped-calc-list');
+        if (!listEl) return;
+        const weightKg = parseFloat(document.getElementById('ped-calc-weight')?.value || '0');
+        const q = (document.getElementById('ped-calc-search')?.value || '').trim().toLowerCase();
+        if (!weightKg || weightKg < 2 || weightKg > 65) {
+          listEl.innerHTML = `<div class="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-800">कृपया सही वजन (2–65 kg) दर्ज करें।</div>`;
+          return;
+        }
+        const items = PEDIATRIC_CALC_FORMULAS.filter((f) => !q || f.name.toLowerCase().includes(q) || f.cat.toLowerCase().includes(q));
+        listEl.innerHTML = items.map((f) => {
+          let mg = f.mgPerKgDose ? f.mgPerKgDose * weightKg : (f.mgPerKgDay * weightKg) / (f.dosesPerDay || 1);
+          const capped = f.maxSingleMg && mg > f.maxSingleMg;
+          if (capped) mg = f.maxSingleMg;
+          const rawMl = (mg / f.strengthMg) * f.strengthMl;
+          const ml = Math.max(0.2, rawMl >= 2 ? Math.round(rawMl * 2) / 2 : Math.round(rawMl * 10) / 10);
+          const mlStr = `${ml} ml`;
+          const doseStr = `${mlStr} · ${f.freq}`;
+          return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 flex items-center justify-between gap-3">
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="text-xs sm:text-sm font-bold text-slate-900">${esc(f.name)}</div>
+                <div class="inline-flex flex-wrap items-center gap-1.5 text-xs">
+                  <span class="font-mono font-bold bg-tealx-100 text-tealx-900 px-2 py-0.5 rounded-md">${esc(doseStr)} (${Math.round(mg)} mg)</span>
+                  <span class="text-[11px] text-slate-600">${esc(f.cat)}</span>
+                  ${capped ? `<span class="text-[10.5px] font-bold text-amber-700">⚠️ Max single dose cap</span>` : ''}
+                </div>
+                <div class="text-[11px] text-tealx-800">${esc(mlStr)} — ${esc(f.hindi)}</div>
+              </div>
+              <button type="button" data-ped-add="${esc(f.id)}" data-ped-dose="${esc(doseStr)}" data-ped-ml="${esc(mlStr)}"
+                class="ped-add-rx-btn shrink-0 px-3 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-2xs transition">
+                + Add
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('.ped-add-rx-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const formula = PEDIATRIC_CALC_FORMULAS.find((x) => x.id === btn.dataset.pedAdd);
+            if (!formula) return;
+            const wtEl = document.getElementById('vital-weight');
+            if (wtEl && !wtEl.value.trim()) wtEl.value = `${weightKg} kg`;
+            const newRow = {
+              id: uid(),
+              name: formula.name,
+              dose: btn.dataset.pedDose,
+              timing: formula.timing,
+              duration: formula.dur,
+              hindiInstruction: `${btn.dataset.pedMl} — ${formula.hindi}`
+            };
+            const emptyIdx = medicineRows.findIndex((m) => !(m.name || '').trim());
+            if (emptyIdx >= 0) medicineRows[emptyIdx] = newRow;
+            else medicineRows.push(newRow);
+            renderMedicines();
+            showToast(`Added ${formula.name} (${btn.dataset.pedDose}) to Rx`);
+          });
+        });
+      }
+
+      function renderDietPresetsInModal() {
+        const container = document.getElementById('diet-presets-container');
+        if (!container) return;
+        container.innerHTML = DIET_PRESETS.map((p, idx) => {
+          const isSelected = idx === selectedDietPresetIndex;
+          return `
+            <button type="button" data-preset-idx="${idx}"
+              class="diet-preset-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition border ${isSelected ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs font-bold' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
+              ${esc(p.condition)}
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.diet-preset-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedDietPresetIndex = parseInt(btn.dataset.presetIdx, 10) || 0;
+            renderDietPresetsInModal();
+            applyDietPresetToInputs(selectedDietPresetIndex);
+          });
+        });
+      }
+
+      function applyDietPresetToInputs(index) {
+        const preset = DIET_PRESETS[index] || DIET_PRESETS[0];
+        document.getElementById('diet-foods-to-eat').value = preset.foodsToEat;
+        document.getElementById('diet-foods-to-avoid').value = preset.foodsToAvoid;
+        document.getElementById('diet-lifestyle-advice').value = preset.lifestyleAdvice;
+        const sub = document.getElementById('diet-modal-subtitle');
+        if (sub) sub.textContent = `Auto-matched: ${preset.condition}`;
+      }
+
+      function printDietChartModal() {
+        const pName = document.getElementById('diet-patient-name').value.trim() || 'मरीज़';
+        const preset = DIET_PRESETS[selectedDietPresetIndex] || DIET_PRESETS[0];
+        const conditionHindi = preset.conditionHindi || preset.condition;
+        const foodsToEat = document.getElementById('diet-foods-to-eat').value.trim();
+        const foodsToAvoid = document.getElementById('diet-foods-to-avoid').value.trim();
+        const lifestyle = document.getElementById('diet-lifestyle-advice').value.trim();
+
+        const container = document.getElementById('print-sheet-container');
+        container.innerHTML = `
+          <div style="font-family:'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', 'Plus Jakarta Sans', Arial, sans-serif; padding:14mm; color:#0f2020; background:#fff;">
+            <div style="text-align:center; border-bottom:2px solid #0b5e5b; padding-bottom:12px; margin-bottom:20px;">
+              <h1 style="font-size:24px; margin:0; color:#074341; font-weight:bold;">${esc(clinic.clinicName)}</h1>
+              <p style="margin:4px 0 0; font-size:14px; color:#334155;">Dr. ${esc(clinic.doctorName)} &middot; ${esc(clinic.qualification)}</p>
+              <div style="display:inline-block; background:#d4f1ec; color:#074341; padding:5px 14px; border-radius:6px; font-size:14px; font-weight:bold; margin-top:8px;">
+                🥗 आहार एवं दिनचर्या सलाह चार्ट (डाइट प्लान)
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:18px; font-size:13.5px; font-weight:bold;">
+              <div>मरीज़ का नाम: <span style="color:#0f172a;">${esc(pName)}</span></div>
+              <div>समस्या: <span style="color:#074341;">${esc(conditionHindi)}</span></div>
+              <div>दिनांक: <span style="color:#475569;">${esc(formatDate(todayIso()))}</span></div>
+            </div>
+
+            <div style="background:#f0fdf4; border:1.5px solid #86efac; border-radius:10px; padding:14px 16px; margin-bottom:14px;">
+              <div style="font-size:15.5px; font-weight:bold; color:#14532d; margin-bottom:6px;">🟢 क्या खाएं (अनुशंसित आहार):</div>
+              <div style="font-size:14px; line-height:1.75; color:#14532d;">${esc(foodsToEat)}</div>
+            </div>
+
+            <div style="background:#fef2f2; border:1.5px solid #fca5a5; border-radius:10px; padding:14px 16px; margin-bottom:14px;">
+              <div style="font-size:15.5px; font-weight:bold; color:#7f1d1d; margin-bottom:6px;">🔴 क्या न खाएं (सख्त परहेज):</div>
+              <div style="font-size:14px; line-height:1.75; color:#7f1d1d;">${esc(foodsToAvoid)}</div>
+            </div>
+
+            <div style="background:#eff6ff; border:1.5px solid #93c5fd; border-radius:10px; padding:14px 16px; margin-bottom:14px;">
+              <div style="font-size:15.5px; font-weight:bold; color:#1e3a8a; margin-bottom:6px;">🏃 दिनचर्या एवं व्यायाम सलाह:</div>
+              <div style="font-size:14px; line-height:1.75; color:#1e3a8a;">${esc(lifestyle)}</div>
+            </div>
+
+            <div style="margin-top:32px; display:flex; justify-content:space-between; align-items:flex-end; border-top:1px solid #cbd5e1; padding-top:14px; font-size:12px; color:#475569;">
+              <div>जल्द स्वस्थ हों! नियमित रूप से इस सलाह का पालन करें।${clinic.contactNumber ? ` &middot; संपर्क: ${esc(clinic.contactNumber)}` : ''}</div>
+              <div style="text-align:right;">
+                <div style="font-weight:bold; color:#0f172a;">Dr. ${esc(clinic.doctorName)}</div>
+                <div>${esc(clinic.registrationNo || 'चिकित्सक हस्ताक्षर')}</div>
+              </div>
+            </div>
+          </div>
+        `;
+        window.print();
+      }
+
+      function shareDietChartOnWhatsApp() {
+        const pName = document.getElementById('diet-patient-name').value.trim() || 'मरीज़';
+        const preset = DIET_PRESETS[selectedDietPresetIndex] || DIET_PRESETS[0];
+        const conditionHindi = preset.conditionHindi || preset.condition;
+        const foodsToEat = document.getElementById('diet-foods-to-eat').value.trim();
+        const foodsToAvoid = document.getElementById('diet-foods-to-avoid').value.trim();
+        const lifestyle = document.getElementById('diet-lifestyle-advice').value.trim();
+
+        const message = [
+          `🥗 *आहार एवं दिनचर्या सलाह चार्ट (डाइट प्लान)*`,
+          `*${clinic.clinicName}* (Dr. ${clinic.doctorName})`,
+          `मरीज़ का नाम: *${pName}*`,
+          `समस्या: *${conditionHindi}*`,
+          `------------------------`,
+          `🟢 *क्या खाएं (अनुशंसित आहार):*`,
+          foodsToEat,
+          ``,
+          `🔴 *क्या न खाएं (सख्त परहेज):*`,
+          foodsToAvoid,
+          ``,
+          `🏃 *दिनचर्या एवं व्यायाम:*`,
+          lifestyle,
+          `------------------------`,
+          `जल्द स्वस्थ हों!`,
+          clinic.contactNumber ? `संपर्क: ${clinic.contactNumber}` : ''
+        ].filter(Boolean).join('\n');
+
+        const phone = (document.getElementById('patient-phone') ? document.getElementById('patient-phone').value.trim() : '').replace(/\D/g, '');
+        const cleanPhone = phone.length === 10 ? `91${phone}` : phone;
+        const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+        window.open(url, '_blank');
+      }
+
+      function parseVoiceRxText(text) {
+        const lower = text.toLowerCase();
+        const complaints = [];
+        const vitals = {};
+        const medicines = [];
+        let diagnosis = '';
+
+        // BP
+        const bpMatch = lower.match(/(?:bp|blood pressure)?\s*(\d{2,3})\s*(?:by|\/|over)\s*(\d{2,3})/);
+        if (bpMatch) vitals.bp = `${bpMatch[1]}/${bpMatch[2]}`;
+
+        // Weight
+        const wtMatch = lower.match(/(?:weight|wt)?\s*(\d{2,3}(?:\.\d+)?)\s*(?:kg|kilos)/);
+        if (wtMatch) vitals.weight = wtMatch[1];
+
+        // Pulse
+        const pulseMatch = lower.match(/(?:pulse|heart rate)\s*(\d{2,3})/);
+        if (pulseMatch) vitals.pulse = pulseMatch[1];
+
+        // SpO2
+        const spo2Match = lower.match(/(?:spo2|oxygen)\s*(\d{2,3})/);
+        if (spo2Match) vitals.spo2 = spo2Match[1];
+
+        const symptomMap = [
+          { key: "fever", label: "Fever (Bukhar)" },
+          { key: "bukhar", label: "Fever (Bukhar)" },
+          { key: "cough", label: "Cough (Khasi)" },
+          { key: "khansi", label: "Cough (Khasi)" },
+          { key: "cold", label: "Cold / Nasal Congestion" },
+          { key: "jukam", label: "Cold / Nasal Congestion" },
+          { key: "headache", label: "Headache (Sar Dard)" },
+          { key: "sar dard", label: "Headache (Sar Dard)" },
+          { key: "sir dard", label: "Headache (Sar Dard)" },
+          { key: "body ache", label: "Body Ache" },
+          { key: "badan dard", label: "Body Ache" },
+          { key: "throat pain", label: "Sore Throat" },
+          { key: "sore throat", label: "Sore Throat" },
+          { key: "stomach pain", label: "Abdominal Pain" },
+          { key: "pet dard", label: "Abdominal Pain" },
+          { key: "acidity", label: "Acidity / GERD" },
+          { key: "gas", label: "Acidity / GERD" },
+          { key: "jalan", label: "Acidity / GERD" },
+          { key: "vomiting", label: "Vomiting / Nausea" },
+          { key: "ulti", label: "Vomiting / Nausea" },
+          { key: "loose motion", label: "Acute Diarrhea" },
+          { key: "diarrhea", label: "Acute Diarrhea" },
+          { key: "dast", label: "Acute Diarrhea" },
+          { key: "weakness", label: "General Debility" },
+          { key: "kamzori", label: "General Debility" },
+          { key: "back pain", label: "Back Ache" },
+          { key: "joint pain", label: "Arthralgia / Joint Pain" },
+          { key: "pathri", label: "Renal Calculus / Stone" },
+          { key: "sugar", label: "Diabetes Mellitus" },
+          { key: "asthma", label: "Bronchial Asthma" },
+          { key: "khujli", label: "Skin Allergy / Rash" }
+        ];
+
+        for (const s of symptomMap) {
+          if (lower.includes(s.key)) {
+            const durRegex = new RegExp(`${s.key}\\s*(?:for|since)?\\s*(\\d+)\\s*(days|day|hrs|hours|weeks)`, 'i');
+            const durMatch = lower.match(durRegex);
+            const duration = durMatch ? `${durMatch[1]} ${durMatch[2]}` : '2-3 days';
+            if (!complaints.some(c => c.text.toLowerCase() === s.label.toLowerCase())) {
+              complaints.push({ text: s.label, duration });
+            }
+          }
+        }
+
+        if (lower.includes('gastritis') || lower.includes('acidity')) diagnosis = 'Acute Gastritis / Dyspepsia';
+        else if (lower.includes('urti') || lower.includes('throat')) diagnosis = 'Upper Respiratory Tract Infection';
+        else if (lower.includes('viral') || lower.includes('bukhar') || lower.includes('fever')) diagnosis = 'Acute Viral Pyrexia';
+        else if (lower.includes('hypertension')) diagnosis = 'Essential Hypertension';
+        else if (lower.includes('diabetes')) diagnosis = 'Type 2 Diabetes Mellitus';
+        else if (lower.includes('diarrhea') || lower.includes('dast')) diagnosis = 'Acute Gastroenteritis';
+
+        return { vitals, complaints, medicines, diagnosis, raw: text };
+      }
+
+      function startVoiceToRx() {
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          showToast('Speech Recognition not supported in this browser. Try Chrome.', 'error');
+          return;
+        }
+
+        const voiceBtn = document.getElementById('btn-voice-to-rx');
+        const voiceBtnText = document.getElementById('voice-btn-text');
+
+        if (isVoiceListening && activeSpeechRecognition) {
+          activeSpeechRecognition.stop();
+          isVoiceListening = false;
+          if (voiceBtnText) voiceBtnText.textContent = voiceDictationMode === 'AUTO' ? '🎙️ Speak (बोलकर Rx लिखें)' : '🎙️ Speak (Manual)';
+          return;
+        }
+
+        const recognition = new SpeechRec();
+        activeSpeechRecognition = recognition;
+        recognition.lang = 'en-IN';
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          isVoiceListening = true;
+          if (voiceBtnText) voiceBtnText.textContent = '🔴 Listening (बोलिए...)...';
+          showToast('Microphone active — speak patient symptoms, BP, or medicines...');
+        };
+
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          if (!transcript.trim()) return;
+
+          const parsed = parseVoiceRxText(transcript);
+
+          // Apply Vitals
+          if (parsed.vitals.bp && !document.getElementById('vital-bp').value.trim()) {
+            document.getElementById('vital-bp').value = parsed.vitals.bp;
+          }
+          if (parsed.vitals.weight && !document.getElementById('vital-weight').value.trim()) {
+            document.getElementById('vital-weight').value = parsed.vitals.weight;
+          }
+          if (parsed.vitals.pulse && !document.getElementById('vital-pulse').value.trim()) {
+            document.getElementById('vital-pulse').value = parsed.vitals.pulse;
+          }
+          if (parsed.vitals.spo2 && !document.getElementById('vital-spo2').value.trim()) {
+            document.getElementById('vital-spo2').value = parsed.vitals.spo2;
+          }
+
+          // Apply Complaints
+          if (parsed.complaints.length) {
+            for (const c of parsed.complaints) {
+              if (!complaintRows.some(row => row.text.toLowerCase().includes(c.text.toLowerCase()) || c.text.toLowerCase().includes(row.text.toLowerCase()))) {
+                const emptyIdx = complaintRows.findIndex(row => !row.text.trim());
+                if (emptyIdx >= 0) {
+                  complaintRows[emptyIdx] = { id: uid(), text: c.text, duration: c.duration };
+                } else {
+                  complaintRows.push({ id: uid(), text: c.text, duration: c.duration });
+                }
+              }
+            }
+            renderComplaints();
+          }
+
+          // Apply Diagnosis
+          const diagEl = document.getElementById('rx-diagnosis');
+          if (parsed.diagnosis && diagEl && !diagEl.value.trim()) {
+            diagEl.value = parsed.diagnosis;
+          }
+
+          if (voiceDictationMode === 'AUTO') {
+            // In Auto Mode: auto generate medicines + auto diet chart!
+            const combined = [
+              complaintRows.map(c => c.text).filter(Boolean).join(' '),
+              diagEl ? diagEl.value.trim() : '',
+              transcript
+            ].filter(Boolean).join(' ');
+
+            autoGenerateRx(combined);
+            openDietChartModal(buildDraftRecordFromForm());
+            showToast('⚡ Auto Mode: लक्षण के अनुसार दवाइयां और डाइट चार्ट ऑटोमैटिक तैयार!');
+          } else {
+            showToast(`✍️ Manual Mode: सुना गया "${transcript.slice(0, 35)}..." (सिर्फ शब्द दर्ज हुए)`);
+          }
+        };
+
+        recognition.onerror = (e) => {
+          isVoiceListening = false;
+          if (voiceBtnText) voiceBtnText.textContent = voiceDictationMode === 'AUTO' ? '🎙️ Speak (बोलकर Rx लिखें)' : '🎙️ Speak (Manual)';
+          if (e.error !== 'no-speech') {
+            showToast('Voice recognition error: ' + e.error, 'error');
+          }
+        };
+
+        recognition.onend = () => {
+          isVoiceListening = false;
+          if (voiceBtnText) voiceBtnText.textContent = voiceDictationMode === 'AUTO' ? '🎙️ Speak (बोलकर Rx लिखें)' : '🎙️ Speak (Manual)';
+        };
+
+        try {
+          recognition.start();
+        } catch (err) {
+          showToast('Could not start microphone: ' + err.message, 'error');
+        }
       }
 
       // ---- MEDICAL REPORT UPLOAD, OCR/PDF/AI VISION & AUTO-FILL ----
@@ -6003,6 +7306,53 @@
         document.getElementById('btn-one-click-hindi').addEventListener('click', convertProblemAndTimingToHindi);
         document.getElementById('btn-meds-one-click-hindi').addEventListener('click', convertProblemAndTimingToHindi);
         document.getElementById('btn-revert-hindi').addEventListener('click', revertRxFromHindiSnapshot);
+
+        // Voice-to-Rx, Auto vs Manual Mode & Auto Diet Chart Modal listeners
+        const btnVoice = document.getElementById('btn-voice-to-rx');
+        if (btnVoice) btnVoice.addEventListener('click', startVoiceToRx);
+        const btnModeAuto = document.getElementById('btn-mode-auto');
+        if (btnModeAuto) btnModeAuto.addEventListener('click', () => setVoiceDictationMode('AUTO'));
+        const btnModeManual = document.getElementById('btn-mode-manual');
+        if (btnModeManual) btnModeManual.addEventListener('click', () => setVoiceDictationMode('MANUAL'));
+        const openCurrentDiet = () => openDietChartModal(buildDraftRecordFromForm());
+        const btnOpenDiet = document.getElementById('btn-open-diet-chart');
+        if (btnOpenDiet) btnOpenDiet.addEventListener('click', openCurrentDiet);
+        const btnQuickDiet = document.getElementById('btn-quick-diet-chart');
+        if (btnQuickDiet) btnQuickDiet.addEventListener('click', openCurrentDiet);
+        const btnInlineDiet = document.getElementById('btn-inline-edit-diet');
+        if (btnInlineDiet) btnInlineDiet.addEventListener('click', openCurrentDiet);
+        const btnCloseDiet = document.getElementById('btn-close-diet-modal');
+        if (btnCloseDiet) btnCloseDiet.addEventListener('click', closeDietChartModal);
+        const btnCancelDiet = document.getElementById('btn-cancel-diet-modal');
+        if (btnCancelDiet) btnCancelDiet.addEventListener('click', closeDietChartModal);
+        const btnPrintDiet = document.getElementById('btn-print-diet-chart');
+        if (btnPrintDiet) btnPrintDiet.addEventListener('click', printDietChartModal);
+        const btnWaDiet = document.getElementById('btn-whatsapp-diet-chart');
+        if (btnWaDiet) btnWaDiet.addEventListener('click', shareDietChartOnWhatsApp);
+        const rxDiagInput = document.getElementById('rx-diagnosis');
+        if (rxDiagInput) rxDiagInput.addEventListener('input', updateInlineDietPreview);
+        setVoiceDictationMode('AUTO');
+
+        // Pediatric Weight-Based Dose Calculator Modal listeners
+        const btnOpenPedCalc = document.getElementById('btn-open-pediatric-calc');
+        if (btnOpenPedCalc) btnOpenPedCalc.addEventListener('click', openPediatricCalcModal);
+        const btnClosePedCalc = document.getElementById('btn-close-pediatric-modal');
+        if (btnClosePedCalc) btnClosePedCalc.addEventListener('click', closePediatricCalcModal);
+        const btnDonePedCalc = document.getElementById('btn-done-pediatric-modal');
+        if (btnDonePedCalc) btnDonePedCalc.addEventListener('click', closePediatricCalcModal);
+        const pedWtInput = document.getElementById('ped-calc-weight');
+        if (pedWtInput) pedWtInput.addEventListener('input', renderPediatricCalcList);
+        const pedSearchInput = document.getElementById('ped-calc-search');
+        if (pedSearchInput) pedSearchInput.addEventListener('input', renderPediatricCalcList);
+        document.querySelectorAll('.ped-kg-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            if (pedWtInput) {
+              pedWtInput.value = chip.dataset.pedKg || '12';
+              renderPediatricCalcList();
+            }
+          });
+        });
+
         document.getElementById('btn-add-complaint').addEventListener('click', () => {
           complaintRows.push(createEmptyComplaint());
           renderComplaints();
@@ -6463,6 +7813,7 @@
 
         // Desktop Keyboard Shortcuts
         document.addEventListener('keydown', (e) => {
+          if (!isClinicUnlocked) return;
           if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
             e.preventDefault();
             savePrescription(false);
@@ -6487,6 +7838,10 @@
             closeSaveTemplateModal();
             closeApplyTemplateModal();
             closeJoinModal();
+            closeDietChartModal();
+            closePediatricCalcModal();
+            closeSuperAdminPinModal();
+            closeSuperAdminModal();
             document.getElementById('last-visit-modal').classList.add('hidden');
             document.getElementById('patient-history-modal').classList.add('hidden');
             document.getElementById('opd-register-modal').classList.add('hidden');
@@ -6585,10 +7940,1671 @@
           }
         });
 
+        initClinicAuthGate();
         lucide.createIcons();
       }
 
+      // =========================================================================
+      // CLINIC PORTAL LOGIN GATE (USER ID + 4-6 DIGIT PIN, PBKDF2 SALTED HASH)
+      // =========================================================================
+      const CLINIC_AUTH_STORAGE_KEY = 'medirx_pro_auth_v1';
+      const USER_ID_PATTERN = /^[A-Za-z0-9._@-]{3,32}$/;
+      const PIN_PATTERN = /^\d{4,6}$/;
+      const MAX_FAILED_ATTEMPTS = 5;
+      const LOCKOUT_DURATION_MS = 30000;
+
+      let isClinicUnlocked = false;
+      let failedAuthAttempts = 0;
+      let lockoutUntilMs = 0;
+      let lockoutTimerId = null;
+
+      function bytesToHex(bytes) {
+        return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function hexToBytes(hex) {
+        const clean = String(hex || '');
+        const out = new Uint8Array(Math.floor(clean.length / 2));
+        for (let i = 0; i < out.length; i++) {
+          out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+        }
+        return out;
+      }
+
+      function generateSaltHex(byteLen = 16) {
+        const buf = new Uint8Array(byteLen);
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          window.crypto.getRandomValues(buf);
+        } else {
+          for (let i = 0; i < byteLen; i++) {
+            buf[i] = Math.floor(Math.random() * 256);
+          }
+        }
+        return bytesToHex(buf);
+      }
+
+      function timingSafeEqualHex(a, b) {
+        if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+        let diff = 0;
+        for (let i = 0; i < a.length; i++) {
+          diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+        }
+        return diff === 0;
+      }
+
+      // Pure-JS SHA-256 fallback only when crypto.subtle is unavailable (e.g., file:// context)
+      function sha256FallbackBytes(inputBytes) {
+        const K = new Uint32Array([
+          0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+          0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+          0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+          0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+          0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+          0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+          0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+          0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+        ]);
+        const H = new Uint32Array([
+          0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19
+        ]);
+        const bitLen = inputBytes.length * 8;
+        const paddedLen = Math.ceil((inputBytes.length + 9) / 64) * 64;
+        const msg = new Uint8Array(paddedLen);
+        msg.set(inputBytes);
+        msg[inputBytes.length] = 0x80;
+        const view = new DataView(msg.buffer);
+        view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+        view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+        const W = new Uint32Array(64);
+        const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+        for (let offset = 0; offset < paddedLen; offset += 64) {
+          for (let i = 0; i < 16; i++) W[i] = view.getUint32(offset + i * 4, false);
+          for (let i = 16; i < 64; i++) {
+            const s0 = rotr(W[i - 15], 7) ^ rotr(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+            const s1 = rotr(W[i - 2], 17) ^ rotr(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+            W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+          }
+          let [a, b, c, d, e, f, g, h] = H;
+          for (let i = 0; i < 64; i++) {
+            const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+            const ch = (e & f) ^ ((~e) & g);
+            const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+            const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const t2 = (S0 + maj) >>> 0;
+            h = g; g = f; f = e; e = (d + t1) >>> 0;
+            d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+          }
+          H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+          H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+        }
+        const out = new Uint8Array(32);
+        const outView = new DataView(out.buffer);
+        for (let i = 0; i < 8; i++) outView.setUint32(i * 4, H[i], false);
+        return out;
+      }
+
+      async function derivePinHash(userIdNorm, pin, saltHex, forceAlgo = null) {
+        const encoder = new TextEncoder();
+        const secretBytes = encoder.encode(`${userIdNorm}:${pin}`);
+        const saltBytes = hexToBytes(saltHex);
+        const useSubtle = (forceAlgo === null || forceAlgo === 'pbkdf2-sha256')
+          && window.crypto && window.crypto.subtle;
+
+        if (useSubtle) {
+          const keyMaterial = await window.crypto.subtle.importKey(
+            'raw',
+            secretBytes,
+            { name: 'PBKDF2' },
+            false,
+            ['deriveBits']
+          );
+          const derived = await window.crypto.subtle.deriveBits(
+            { name: 'PBKDF2', salt: saltBytes, iterations: 100000, hash: 'SHA-256' },
+            keyMaterial,
+            256
+          );
+          return { algo: 'pbkdf2-sha256', hashHex: bytesToHex(new Uint8Array(derived)) };
+        }
+
+        let digest = new Uint8Array(saltBytes.length + secretBytes.length);
+        digest.set(saltBytes, 0);
+        digest.set(secretBytes, saltBytes.length);
+        for (let i = 0; i < 5000; i++) {
+          const combined = new Uint8Array(digest.length + saltBytes.length);
+          combined.set(digest, 0);
+          combined.set(saltBytes, digest.length);
+          digest = sha256FallbackBytes(combined);
+        }
+        return { algo: 'sha256-iter', hashHex: bytesToHex(digest) };
+      }
+
+      function readSavedAuthRecord() {
+        try {
+          const raw = localStorage.getItem(CLINIC_AUTH_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed.userIdNormalized !== 'string' || typeof parsed.saltHex !== 'string' || typeof parsed.hashHex !== 'string') {
+            return null;
+          }
+          return parsed;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function saveAuthRecord(userIdRaw, pin) {
+        const displayId = userIdRaw.trim();
+        const normId = displayId.toLowerCase();
+        const saltHex = generateSaltHex(16);
+        const { algo, hashHex } = await derivePinHash(normId, pin, saltHex);
+        const payload = {
+          userIdDisplay: displayId,
+          userIdNormalized: normId,
+          saltHex,
+          hashHex,
+          algo,
+          updatedAt: Date.now()
+        };
+        localStorage.setItem(CLINIC_AUTH_STORAGE_KEY, JSON.stringify(payload));
+        return payload;
+      }
+
+      async function verifyAuthInput(userIdRaw, pin) {
+        const record = readSavedAuthRecord();
+        if (!record) return false;
+        const normId = userIdRaw.trim().toLowerCase();
+        if (normId !== record.userIdNormalized) return false;
+        const derived = await derivePinHash(normId, pin, record.saltHex, record.algo || 'pbkdf2-sha256');
+        return timingSafeEqualHex(derived.hashHex, record.hashHex);
+      }
+
+      function setAuthBanner(message, type = 'error') {
+        const banner = document.getElementById('auth-status-banner');
+        if (!banner) return;
+        if (!message) {
+          banner.classList.add('hidden');
+          banner.textContent = '';
+          return;
+        }
+        banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
+        if (type === 'success') {
+          banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        } else if (type === 'warn') {
+          banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+        } else {
+          banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+        }
+        banner.textContent = message;
+      }
+
+      function setAuthPanel(panelName) {
+        const setupForm = document.getElementById('auth-setup-form');
+        const loginForm = document.getElementById('auth-login-form');
+        const changeForm = document.getElementById('auth-change-form');
+        const resetBox = document.getElementById('auth-reset-confirm-box');
+        [setupForm, loginForm, changeForm].forEach(el => el && el.classList.add('hidden'));
+        if (resetBox) resetBox.classList.add('hidden');
+
+        if (panelName === 'setup' && setupForm) {
+          setupForm.classList.remove('hidden');
+        } else if (panelName === 'change' && changeForm) {
+          changeForm.classList.remove('hidden');
+          const saved = readSavedAuthRecord();
+          const curId = document.getElementById('change-current-user-id');
+          if (curId && saved) curId.value = saved.userIdDisplay || '';
+        } else if (loginForm) {
+          loginForm.classList.remove('hidden');
+          const saved = readSavedAuthRecord();
+          const loginIdInput = document.getElementById('login-user-id');
+          if (loginIdInput && saved && !loginIdInput.value) {
+            loginIdInput.value = saved.userIdDisplay || '';
+          }
+        }
+      }
+
+      function openClinicWorkspace() {
+        isClinicUnlocked = true;
+        failedAuthAttempts = 0;
+        lockoutUntilMs = 0;
+        if (lockoutTimerId) {
+          clearInterval(lockoutTimerId);
+          lockoutTimerId = null;
+        }
+        const gate = document.getElementById('clinic-login-gate');
+        const shell = document.getElementById('app-shell');
+        if (gate) gate.classList.add('hidden');
+        if (shell) shell.classList.remove('hidden');
+        ['login-pin', 'setup-pin', 'setup-pin-confirm', 'change-current-pin', 'change-new-pin', 'change-confirm-pin'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        setAuthBanner('');
+        lucide.createIcons();
+      }
+
+      function lockClinicPortal(noticeText = 'Clinic portal locked. Please enter your User ID & PIN to continue.') {
+        isClinicUnlocked = false;
+        isSuperAdminUnlocked = false;
+        closeSuperAdminPinModal();
+        closeSuperAdminModal();
+        const gate = document.getElementById('clinic-login-gate');
+        const shell = document.getElementById('app-shell');
+        if (shell) shell.classList.add('hidden');
+        if (gate) gate.classList.remove('hidden');
+        ['login-pin', 'change-current-pin', 'change-new-pin', 'change-confirm-pin'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        const hasCreds = Boolean(readSavedAuthRecord());
+        setAuthPanel(hasCreds ? 'login' : 'setup');
+        if (noticeText) setAuthBanner(noticeText, 'warn');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      function refreshLockoutUi() {
+        const remainingMs = lockoutUntilMs - Date.now();
+        const loginBtn = document.getElementById('btn-auth-login-submit');
+        const changeBtn = document.getElementById('btn-auth-change-submit');
+        if (remainingMs > 0) {
+          const secs = Math.ceil(remainingMs / 1000);
+          setAuthBanner(`Too many incorrect attempts. Please wait ${secs}s before trying again.`, 'error');
+          if (loginBtn) loginBtn.disabled = true;
+          if (changeBtn) changeBtn.disabled = true;
+          return true;
+        }
+        if (lockoutTimerId) {
+          clearInterval(lockoutTimerId);
+          lockoutTimerId = null;
+        }
+        if (loginBtn) loginBtn.disabled = false;
+        if (changeBtn) changeBtn.disabled = false;
+        return false;
+      }
+
+      function recordFailedAttempt() {
+        failedAuthAttempts += 1;
+        if (failedAuthAttempts >= MAX_FAILED_ATTEMPTS) {
+          lockoutUntilMs = Date.now() + LOCKOUT_DURATION_MS;
+          failedAuthAttempts = 0;
+          refreshLockoutUi();
+          if (lockoutTimerId) clearInterval(lockoutTimerId);
+          lockoutTimerId = setInterval(() => {
+            if (!refreshLockoutUi()) {
+              setAuthBanner('Cooldown ended. You may try logging in again.', 'warn');
+            }
+          }, 1000);
+        } else {
+          const left = MAX_FAILED_ATTEMPTS - failedAuthAttempts;
+          setAuthBanner(`Invalid User ID or PIN. (${left} attempt${left === 1 ? '' : 's'} remaining)`, 'error');
+        }
+      }
+
+      function enforceNumericPinInput(inputEl) {
+        if (!inputEl) return;
+        inputEl.addEventListener('input', () => {
+          inputEl.value = inputEl.value.replace(/\D/g, '').slice(0, 6);
+        });
+      }
+
+      function initClinicAuthGate() {
+        const titleEl = document.getElementById('auth-clinic-title');
+        if (titleEl && clinic && clinic.clinicName) {
+          titleEl.textContent = clinic.clinicName;
+        }
+
+        // Enforce numeric-only PIN fields
+        ['setup-pin', 'setup-pin-confirm', 'login-pin', 'change-current-pin', 'change-new-pin', 'change-confirm-pin'].forEach(id => {
+          enforceNumericPinInput(document.getElementById(id));
+        });
+
+        // Show / hide PIN toggles
+        document.querySelectorAll('[data-toggle-pin]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-toggle-pin');
+            const input = document.getElementById(targetId);
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+          });
+        });
+
+        // Setup Form
+        const setupForm = document.getElementById('auth-setup-form');
+        if (setupForm) {
+          setupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userId = document.getElementById('setup-user-id').value.trim();
+            const pin = document.getElementById('setup-pin').value.trim();
+            const confirmPin = document.getElementById('setup-pin-confirm').value.trim();
+
+            if (!USER_ID_PATTERN.test(userId)) {
+              setAuthBanner('User ID must be 3–32 characters (letters, numbers, ., _, @, -).', 'error');
+              return;
+            }
+            if (!PIN_PATTERN.test(pin)) {
+              setAuthBanner('PIN must be 4 to 6 numeric digits.', 'error');
+              return;
+            }
+            if (pin !== confirmPin) {
+              setAuthBanner('PIN and Confirm PIN do not match.', 'error');
+              return;
+            }
+
+            try {
+              await saveAuthRecord(userId, pin);
+              openClinicWorkspace();
+              showToast('Clinic login setup complete. Welcome, ' + userId + '!');
+            } catch (err) {
+              setAuthBanner('Could not save credentials securely on this browser.', 'error');
+            }
+          });
+        }
+
+        // Login Form
+        const loginForm = document.getElementById('auth-login-form');
+        if (loginForm) {
+          loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (refreshLockoutUi()) return;
+
+            const userId = document.getElementById('login-user-id').value.trim();
+            const pin = document.getElementById('login-pin').value.trim();
+
+            if (!USER_ID_PATTERN.test(userId) || !PIN_PATTERN.test(pin)) {
+              recordFailedAttempt();
+              return;
+            }
+
+            const ok = await verifyAuthInput(userId, pin);
+            if (ok) {
+              openClinicWorkspace();
+              showToast('Login successful. Welcome back!');
+            } else {
+              document.getElementById('login-pin').value = '';
+              recordFailedAttempt();
+            }
+          });
+        }
+
+        // Change Credentials Form
+        const changeForm = document.getElementById('auth-change-form');
+        if (changeForm) {
+          changeForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (refreshLockoutUi()) return;
+
+            const curId = document.getElementById('change-current-user-id').value.trim();
+            const curPin = document.getElementById('change-current-pin').value.trim();
+            const newId = document.getElementById('change-new-user-id').value.trim();
+            const newPin = document.getElementById('change-new-pin').value.trim();
+            const confirmPin = document.getElementById('change-confirm-pin').value.trim();
+
+            const verified = await verifyAuthInput(curId, curPin);
+            if (!verified) {
+              recordFailedAttempt();
+              return;
+            }
+            if (!USER_ID_PATTERN.test(newId)) {
+              setAuthBanner('New User ID must be 3–32 valid characters.', 'error');
+              return;
+            }
+            if (!PIN_PATTERN.test(newPin)) {
+              setAuthBanner('New PIN must be 4 to 6 numeric digits.', 'error');
+              return;
+            }
+            if (newPin !== confirmPin) {
+              setAuthBanner('New PIN and Confirm PIN do not match.', 'error');
+              return;
+            }
+
+            await saveAuthRecord(newId, newPin);
+            failedAuthAttempts = 0;
+            const loginIdEl = document.getElementById('login-user-id');
+            if (loginIdEl) loginIdEl.value = newId;
+            setAuthPanel('login');
+            setAuthBanner('User ID & PIN updated! Please log in with your new credentials.', 'success');
+          });
+        }
+
+        // Navigation & Reset buttons
+        const btnOpenChange = document.getElementById('btn-auth-open-change');
+        if (btnOpenChange) {
+          btnOpenChange.addEventListener('click', () => {
+            setAuthBanner('');
+            setAuthPanel('change');
+          });
+        }
+        const btnBackLogin = document.getElementById('btn-auth-back-login');
+        if (btnBackLogin) {
+          btnBackLogin.addEventListener('click', () => {
+            setAuthBanner('');
+            setAuthPanel('login');
+          });
+        }
+        const btnReset = document.getElementById('btn-auth-reset-lock');
+        const resetBox = document.getElementById('auth-reset-confirm-box');
+        if (btnReset && resetBox) {
+          btnReset.addEventListener('click', () => {
+            resetBox.classList.toggle('hidden');
+          });
+        }
+        const btnCancelReset = document.getElementById('btn-auth-cancel-reset');
+        if (btnCancelReset && resetBox) {
+          btnCancelReset.addEventListener('click', () => {
+            resetBox.classList.add('hidden');
+          });
+        }
+        const btnConfirmReset = document.getElementById('btn-auth-confirm-reset');
+        if (btnConfirmReset) {
+          btnConfirmReset.addEventListener('click', () => {
+            localStorage.removeItem(CLINIC_AUTH_STORAGE_KEY);
+            failedAuthAttempts = 0;
+            lockoutUntilMs = 0;
+            if (lockoutTimerId) {
+              clearInterval(lockoutTimerId);
+              lockoutTimerId = null;
+            }
+            setAuthPanel('setup');
+            setAuthBanner('Local lock cleared. Please set a new User ID and PIN.', 'warn');
+          });
+        }
+
+        // Header Lock / Logout buttons
+        const btnLock = document.getElementById('btn-lock-clinic');
+        if (btnLock) btnLock.addEventListener('click', () => lockClinicPortal());
+        const btnLockMini = document.getElementById('btn-lock-clinic-mini');
+        if (btnLockMini) btnLockMini.addEventListener('click', () => lockClinicPortal());
+
+        // Show gate on every fresh load (never auto-unlock from storage)
+        const existing = readSavedAuthRecord();
+        setAuthPanel(existing ? 'login' : 'setup');
+        isClinicUnlocked = false;
+      }
+
+      // =========================================================================
+      // SUPER ADMIN PANEL (ADD / EDIT / DELETE ALL CLINIC MODULES)
+      // =========================================================================
+      let superAdminTab = 'overview';
+      let superAdminSearch = '';
+      let adminEditingMedKey = null;
+      let adminEditingTplId = null;
+      let adminEditingDietIdx = null;
+      let adminEditingLabIdx = null;
+      let adminEditingCompIdx = null;
+      let adminEditingFeeIdx = null;
+      let adminPendingConfirm = null;
+
+      function saveAdminMastersToStorage() {
+        localStorage.setItem(STORAGE_ADMIN_COMPLAINTS, JSON.stringify(QUICK_COMPLAINTS));
+        localStorage.setItem(STORAGE_ADMIN_LABS, JSON.stringify(COMMON_LAB_TESTS));
+        localStorage.setItem(STORAGE_ADMIN_FEES, JSON.stringify(FEE_PRESETS));
+        localStorage.setItem(STORAGE_ADMIN_DIETS, JSON.stringify(DIET_PRESETS));
+      }
+
+      function saveAppBrandingStorage() {
+        localStorage.setItem(STORAGE_ADMIN_BRANDING, JSON.stringify(appBranding));
+      }
+
+      function renderLogoIntoContainer(containerEl, fallbackHtml) {
+        if (!containerEl) return;
+        const logo = appBranding.appLogoBase64;
+        if (logo && logo.startsWith('data:image/')) {
+          containerEl.innerHTML = '';
+          const img = document.createElement('img');
+          img.src = logo;
+          img.alt = (appBranding.appName || 'App') + ' Logo';
+          img.className = 'w-full h-full object-cover';
+          containerEl.appendChild(img);
+        } else {
+          containerEl.innerHTML = fallbackHtml;
+        }
+      }
+
+      function applyAppBranding() {
+        const brandName = (appBranding.appName || DEFAULT_APP_BRANDING.appName).trim().slice(0, 30) || DEFAULT_APP_BRANDING.appName;
+        document.title = `${brandName} — Digital Prescription & Clinic Manager`;
+
+        // Update dynamic browser favicon if custom logo exists
+        let favicon = document.getElementById('app-dynamic-favicon');
+        if (appBranding.appLogoBase64 && appBranding.appLogoBase64.startsWith('data:image/')) {
+          if (!favicon) {
+            favicon = document.createElement('link');
+            favicon.id = 'app-dynamic-favicon';
+            favicon.rel = 'icon';
+            document.head.appendChild(favicon);
+          }
+          favicon.href = appBranding.appLogoBase64;
+        } else if (favicon) {
+          favicon.remove();
+        }
+
+        // Update Login Gate
+        renderLogoIntoContainer(
+          document.getElementById('auth-brand-logo-box'),
+          '<span class="font-serif text-3xl font-bold leading-none">℞</span>'
+        );
+        const authTitle = document.getElementById('auth-clinic-title');
+        if (authTitle) authTitle.textContent = brandName;
+
+        // Update Main & Mini Headers
+        renderLogoIntoContainer(
+          document.getElementById('hdr-brand-logo-box'),
+          '<span class="font-serif text-2xl font-bold tracking-tight text-white leading-none">℞</span>'
+        );
+        renderLogoIntoContainer(
+          document.getElementById('hdr-mini-logo-box'),
+          '℞'
+        );
+        const badgeEl = document.getElementById('hdr-app-name-badge');
+        if (badgeEl) {
+          const showBadge = brandName !== DEFAULT_APP_BRANDING.appName;
+          badgeEl.textContent = brandName;
+          badgeEl.classList.toggle('hidden', !showBadge);
+        }
+
+        // Update Super Admin Modal Header
+        renderLogoIntoContainer(
+          document.getElementById('admin-modal-logo-box'),
+          '<i data-lucide="shield-check" class="w-5 h-5 text-amber-200"></i>'
+        );
+        const modalTitle = document.getElementById('admin-modal-title');
+        if (modalTitle) modalTitle.textContent = `${brandName} · Super Admin Panel`;
+      }
+
+      function processLogoImageFile(file, onDone) {
+        if (!file || !file.type || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file (PNG, JPG, WebP).', 'error');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 256;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round((img.width || maxDim) * scale));
+            const h = Math.max(1, Math.round((img.height || maxDim) * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+            ctx.drawImage(img, 0, 0, w, h);
+            onDone(canvas.toDataURL('image/png'));
+          };
+          img.onerror = () => showToast('Could not read image file.', 'error');
+          img.src = String(reader.result || '');
+        };
+        reader.onerror = () => showToast('Could not load image file.', 'error');
+        reader.readAsDataURL(file);
+      }
+
+      function refreshLiveWorkspaceFromAdmin() {
+        applyAppBranding();
+        renderClinicHeader();
+        renderRecords();
+        renderSavedMedsChips();
+        renderProtocolTemplates();
+        renderLabTests();
+        renderQuickComplaints();
+        renderPaymentControls();
+        updateInlineDietPreview();
+      }
+
+      // =========================================================================
+      // SUPER ADMIN SEPARATE 6-DIGIT PIN AUTHENTICATION (PBKDF2-SHA-256)
+      // =========================================================================
+      const SUPER_ADMIN_PIN_STORAGE_KEY = 'medirx_pro_super_admin_pin_v1';
+      const SUPER_ADMIN_PIN_PATTERN = /^\d{6}$/;
+      let isSuperAdminUnlocked = false;
+      let pendingSuperAdminTab = 'overview';
+      let saFailedAttempts = 0;
+      let saLockoutUntilMs = 0;
+      let saLockoutTimerId = null;
+
+      function readSavedSuperAdminPinRecord() {
+        try {
+          const raw = localStorage.getItem(SUPER_ADMIN_PIN_STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed.saltHex !== 'string' || typeof parsed.hashHex !== 'string') return null;
+          return parsed;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      async function saveSuperAdminPinRecord(pin) {
+        const saltHex = generateSaltHex(16);
+        const { algo, hashHex } = await derivePinHash('super_admin', pin, saltHex);
+        const payload = { saltHex, hashHex, algo, updatedAt: Date.now() };
+        localStorage.setItem(SUPER_ADMIN_PIN_STORAGE_KEY, JSON.stringify(payload));
+        return payload;
+      }
+
+      async function verifySuperAdminPinInput(pin) {
+        const record = readSavedSuperAdminPinRecord();
+        if (!record || !SUPER_ADMIN_PIN_PATTERN.test(pin)) return false;
+        const derived = await derivePinHash('super_admin', pin, record.saltHex, record.algo || 'pbkdf2-sha256');
+        return timingSafeEqualHex(derived.hashHex, record.hashHex);
+      }
+
+      function setSuperAdminPinBanner(message, type = 'error') {
+        const banner = document.getElementById('sa-pin-status-banner');
+        if (!banner) return;
+        if (!message) {
+          banner.classList.add('hidden');
+          banner.textContent = '';
+          return;
+        }
+        banner.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-amber-50', 'border-amber-200', 'text-amber-900');
+        if (type === 'success') banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        else if (type === 'warn') banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+        else banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+        banner.textContent = message;
+      }
+
+      function setSuperAdminPinPanel(panelName) {
+        const setupForm = document.getElementById('sa-pin-setup-form');
+        const loginForm = document.getElementById('sa-pin-login-form');
+        const changeForm = document.getElementById('sa-pin-change-form');
+        const resetBox = document.getElementById('sa-reset-confirm-box');
+        const titleEl = document.getElementById('sa-pin-modal-title');
+        [setupForm, loginForm, changeForm].forEach(el => el && el.classList.add('hidden'));
+        if (resetBox) resetBox.classList.add('hidden');
+        ['sa-setup-pin', 'sa-setup-pin-confirm', 'sa-login-pin', 'sa-change-current-pin', 'sa-change-new-pin', 'sa-change-confirm-pin'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+
+        if (panelName === 'setup' && setupForm) {
+          setupForm.classList.remove('hidden');
+          if (titleEl) titleEl.textContent = 'Set 6-Digit Super Admin PIN';
+          setTimeout(() => document.getElementById('sa-setup-pin')?.focus(), 40);
+        } else if (panelName === 'change' && changeForm) {
+          changeForm.classList.remove('hidden');
+          if (titleEl) titleEl.textContent = 'Change 6-Digit Super Admin PIN';
+          setTimeout(() => document.getElementById('sa-change-current-pin')?.focus(), 40);
+        } else if (loginForm) {
+          loginForm.classList.remove('hidden');
+          if (titleEl) titleEl.textContent = 'Super Admin 6-Digit PIN';
+          setTimeout(() => document.getElementById('sa-login-pin')?.focus(), 40);
+        }
+      }
+
+      function refreshSaLockoutUi() {
+        const remainingMs = saLockoutUntilMs - Date.now();
+        const loginBtn = document.getElementById('btn-sa-login-submit');
+        const changeBtn = document.getElementById('btn-sa-change-submit');
+        if (remainingMs > 0) {
+          const secs = Math.ceil(remainingMs / 1000);
+          setSuperAdminPinBanner(`Too many wrong Super Admin PIN attempts. Wait ${secs}s.`, 'error');
+          if (loginBtn) loginBtn.disabled = true;
+          if (changeBtn) changeBtn.disabled = true;
+          return true;
+        }
+        if (saLockoutTimerId) {
+          clearInterval(saLockoutTimerId);
+          saLockoutTimerId = null;
+        }
+        if (loginBtn) loginBtn.disabled = false;
+        if (changeBtn) changeBtn.disabled = false;
+        return false;
+      }
+
+      function recordSaFailedAttempt() {
+        saFailedAttempts += 1;
+        if (saFailedAttempts >= MAX_FAILED_ATTEMPTS) {
+          saLockoutUntilMs = Date.now() + LOCKOUT_DURATION_MS;
+          saFailedAttempts = 0;
+          refreshSaLockoutUi();
+          if (saLockoutTimerId) clearInterval(saLockoutTimerId);
+          saLockoutTimerId = setInterval(() => {
+            if (!refreshSaLockoutUi()) {
+              setSuperAdminPinBanner('Cooldown ended. Enter your 6-digit Super Admin PIN.', 'warn');
+            }
+          }, 1000);
+        } else {
+          const left = MAX_FAILED_ATTEMPTS - saFailedAttempts;
+          setSuperAdminPinBanner(`Incorrect 6-digit Super Admin PIN. (${left} attempt${left === 1 ? '' : 's'} left)`, 'error');
+        }
+      }
+
+      function openSuperAdminPinModal(panelOverride = null) {
+        if (!isClinicUnlocked) return;
+        const modal = document.getElementById('super-admin-pin-modal');
+        if (!modal) return;
+        setSuperAdminPinBanner('');
+        const configured = Boolean(readSavedSuperAdminPinRecord());
+        const targetPanel = panelOverride || (configured ? 'login' : 'setup');
+        setSuperAdminPinPanel(targetPanel);
+        refreshSaLockoutUi();
+        modal.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function closeSuperAdminPinModal() {
+        const modal = document.getElementById('super-admin-pin-modal');
+        if (modal) modal.classList.add('hidden');
+        ['sa-setup-pin', 'sa-setup-pin-confirm', 'sa-login-pin', 'sa-change-current-pin', 'sa-change-new-pin', 'sa-change-confirm-pin'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+      }
+
+      function initSuperAdminPinGate() {
+        ['sa-setup-pin', 'sa-setup-pin-confirm', 'sa-login-pin', 'sa-change-current-pin', 'sa-change-new-pin', 'sa-change-confirm-pin']
+          .forEach(id => enforceNumericPinInput(document.getElementById(id)));
+
+        document.querySelectorAll('[data-sa-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = document.getElementById(btn.dataset.saToggle);
+            if (!target) return;
+            target.type = target.type === 'password' ? 'text' : 'password';
+          });
+        });
+
+        document.getElementById('btn-close-sa-pin-modal')?.addEventListener('click', closeSuperAdminPinModal);
+        document.getElementById('btn-sa-open-change')?.addEventListener('click', () => {
+          setSuperAdminPinBanner('');
+          setSuperAdminPinPanel('change');
+        });
+        document.getElementById('btn-sa-back-login')?.addEventListener('click', () => {
+          setSuperAdminPinBanner('');
+          setSuperAdminPinPanel('login');
+        });
+        document.getElementById('btn-sa-open-reset')?.addEventListener('click', () => {
+          document.getElementById('sa-reset-confirm-box')?.classList.toggle('hidden');
+        });
+        document.getElementById('btn-sa-cancel-reset')?.addEventListener('click', () => {
+          document.getElementById('sa-reset-confirm-box')?.classList.add('hidden');
+        });
+        document.getElementById('btn-sa-confirm-reset')?.addEventListener('click', () => {
+          localStorage.removeItem(SUPER_ADMIN_PIN_STORAGE_KEY);
+          isSuperAdminUnlocked = false;
+          saFailedAttempts = 0;
+          saLockoutUntilMs = 0;
+          if (saLockoutTimerId) { clearInterval(saLockoutTimerId); saLockoutTimerId = null; }
+          setSuperAdminPinPanel('setup');
+          setSuperAdminPinBanner('Super Admin PIN cleared. Set a new 6-digit PIN.', 'warn');
+        });
+
+        document.getElementById('sa-pin-setup-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const pin = (document.getElementById('sa-setup-pin')?.value || '').trim();
+          const confirmPin = (document.getElementById('sa-setup-pin-confirm')?.value || '').trim();
+          if (!SUPER_ADMIN_PIN_PATTERN.test(pin)) {
+            setSuperAdminPinBanner('Super Admin PIN must be exactly 6 numeric digits.', 'error');
+            return;
+          }
+          if (pin !== confirmPin) {
+            setSuperAdminPinBanner('6-digit PIN and Confirm PIN do not match.', 'error');
+            return;
+          }
+          await saveSuperAdminPinRecord(pin);
+          isSuperAdminUnlocked = true;
+          closeSuperAdminPinModal();
+          showToast('Super Admin 6-digit PIN created!');
+          openSuperAdminModal(pendingSuperAdminTab);
+        });
+
+        document.getElementById('sa-pin-login-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (refreshSaLockoutUi()) return;
+          const pin = (document.getElementById('sa-login-pin')?.value || '').trim();
+          if (!SUPER_ADMIN_PIN_PATTERN.test(pin)) {
+            setSuperAdminPinBanner('Please enter your 6-digit Super Admin PIN.', 'error');
+            return;
+          }
+          const ok = await verifySuperAdminPinInput(pin);
+          if (ok) {
+            saFailedAttempts = 0;
+            isSuperAdminUnlocked = true;
+            closeSuperAdminPinModal();
+            openSuperAdminModal(pendingSuperAdminTab);
+          } else {
+            const inp = document.getElementById('sa-login-pin');
+            if (inp) inp.value = '';
+            recordSaFailedAttempt();
+          }
+        });
+
+        document.getElementById('sa-pin-change-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (refreshSaLockoutUi()) return;
+          const curPin = (document.getElementById('sa-change-current-pin')?.value || '').trim();
+          const newPin = (document.getElementById('sa-change-new-pin')?.value || '').trim();
+          const confirmPin = (document.getElementById('sa-change-confirm-pin')?.value || '').trim();
+          const ok = await verifySuperAdminPinInput(curPin);
+          if (!ok) {
+            const curEl = document.getElementById('sa-change-current-pin');
+            if (curEl) curEl.value = '';
+            recordSaFailedAttempt();
+            return;
+          }
+          if (!SUPER_ADMIN_PIN_PATTERN.test(newPin)) {
+            setSuperAdminPinBanner('New Super Admin PIN must be exactly 6 numeric digits.', 'error');
+            return;
+          }
+          if (newPin !== confirmPin) {
+            setSuperAdminPinBanner('New 6-digit PIN and Confirm PIN do not match.', 'error');
+            return;
+          }
+          await saveSuperAdminPinRecord(newPin);
+          saFailedAttempts = 0;
+          setSuperAdminPinPanel('login');
+          setSuperAdminPinBanner('Super Admin 6-digit PIN updated! Enter new PIN to unlock.', 'success');
+        });
+      }
+
+      function openSuperAdminModal(initialTab = 'overview') {
+        if (!isClinicUnlocked) return;
+        if (!isSuperAdminUnlocked) {
+          pendingSuperAdminTab = initialTab;
+          openSuperAdminPinModal();
+          return;
+        }
+        superAdminTab = initialTab;
+        superAdminSearch = '';
+        adminEditingMedKey = null;
+        adminEditingTplId = null;
+        adminEditingDietIdx = null;
+        adminEditingLabIdx = null;
+        adminEditingCompIdx = null;
+        adminEditingFeeIdx = null;
+        adminPendingConfirm = null;
+        const modal = document.getElementById('super-admin-modal');
+        if (modal) modal.classList.remove('hidden');
+        renderSuperAdminPanel();
+      }
+
+      function closeSuperAdminModal() {
+        isSuperAdminUnlocked = false;
+        const modal = document.getElementById('super-admin-modal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function renderSuperAdminTabs() {
+        const tabsEl = document.getElementById('super-admin-tabs');
+        if (!tabsEl) return;
+        const tabs = [
+          { id: 'overview', label: 'Overview' },
+          { id: 'clinic', label: 'Branding & Clinic' },
+          { id: 'patients', label: `Patients (${records.length})` },
+          { id: 'medicines', label: `Medicines (${savedMeds.length})` },
+          { id: 'templates', label: `Templates (${customTemplates.length})` },
+          { id: 'diets', label: `Hindi Diet (${DIET_PRESETS.length})` },
+          { id: 'labs', label: `Lab Tests (${COMMON_LAB_TESTS.length})` },
+          { id: 'complaints', label: `Complaints & Fees (${QUICK_COMPLAINTS.length}/${FEE_PRESETS.length})` },
+          { id: 'security', label: 'Security & Backup' }
+        ];
+        tabsEl.innerHTML = tabs.map(t => `
+          <button type="button" data-admin-tab="${t.id}"
+            class="admin-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition border ${
+              superAdminTab === t.id
+                ? 'bg-tealx-700 text-white border-tealx-700 shadow-xs'
+                : 'bg-white text-slate-700 border-slate-200 hover:bg-tealx-50 hover:text-tealx-800'
+            }">${esc(t.label)}</button>
+        `).join('');
+        tabsEl.querySelectorAll('.admin-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            superAdminTab = btn.dataset.adminTab;
+            superAdminSearch = '';
+            adminEditingMedKey = null;
+            adminEditingTplId = null;
+            adminEditingDietIdx = null;
+            adminEditingLabIdx = null;
+            adminEditingCompIdx = null;
+            adminEditingFeeIdx = null;
+            adminPendingConfirm = null;
+            renderSuperAdminPanel();
+          });
+        });
+      }
+
+      function renderConfirmBannerHtml() {
+        if (!adminPendingConfirm) return '';
+        return `
+          <div class="rounded-2xl bg-rose-50 border border-rose-300 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs font-semibold text-rose-900">${esc(adminPendingConfirm.message)}</div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-admin-confirm-yes" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Yes, Confirm</button>
+              <button type="button" id="btn-admin-confirm-no" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Cancel</button>
+            </div>
+          </div>
+        `;
+      }
+
+      function wireConfirmBanner() {
+        const yes = document.getElementById('btn-admin-confirm-yes');
+        const no = document.getElementById('btn-admin-confirm-no');
+        if (yes && adminPendingConfirm) {
+          yes.addEventListener('click', () => {
+            const fn = adminPendingConfirm.onConfirm;
+            adminPendingConfirm = null;
+            fn();
+            renderSuperAdminPanel();
+          });
+        }
+        if (no) {
+          no.addEventListener('click', () => {
+            adminPendingConfirm = null;
+            renderSuperAdminPanel();
+          });
+        }
+      }
+
+      function renderSuperAdminPanel() {
+        renderSuperAdminTabs();
+        const body = document.getElementById('super-admin-body');
+        if (!body) return;
+
+        const today = todayIso();
+        const todayCount = records.filter(r => r.dateIso === today).length;
+        const totalFees = records.reduce((sum, r) => sum + (Number(r.consultationFee) || 0), 0);
+        const confirmHtml = renderConfirmBannerHtml();
+
+        if (superAdminTab === 'overview') {
+          body.innerHTML = `
+            ${confirmHtml}
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <button type="button" data-jump="patients" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
+                <div class="text-[11px] font-semibold text-slate-500">Total Patients / Rx</div>
+                <div class="text-2xl font-bold text-tealx-700 mt-1">${records.length}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Today: ${todayCount}</div>
+              </button>
+              <button type="button" data-jump="patients" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
+                <div class="text-[11px] font-semibold text-slate-500">Total Collection</div>
+                <div class="text-2xl font-bold text-emerald-700 mt-1">₹${totalFees}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">All saved visits</div>
+              </button>
+              <button type="button" data-jump="medicines" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
+                <div class="text-[11px] font-semibold text-slate-500">Medicines Master</div>
+                <div class="text-2xl font-bold text-tealx-700 mt-1">${savedMeds.length}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Add / Edit / Delete</div>
+              </button>
+              <button type="button" data-jump="diets" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
+                <div class="text-[11px] font-semibold text-slate-500">Hindi Diet Plans</div>
+                <div class="text-2xl font-bold text-emerald-700 mt-1">${DIET_PRESETS.length}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Templates: ${customTemplates.length}</div>
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <button type="button" data-jump="labs" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
+                <div class="text-[11px] font-semibold text-slate-500">Lab Tests Master</div>
+                <div class="text-xl font-bold text-sky-700 mt-1">${COMMON_LAB_TESTS.length} Tests</div>
+              </button>
+              <button type="button" data-jump="complaints" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
+                <div class="text-[11px] font-semibold text-slate-500">Quick Complaints &amp; Fees</div>
+                <div class="text-xl font-bold text-violet-700 mt-1">${QUICK_COMPLAINTS.length} / ${FEE_PRESETS.length}</div>
+              </button>
+              <button type="button" data-jump="clinic" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
+                <div class="text-[11px] font-semibold text-slate-500">App Branding (Logo &amp; Name)</div>
+                <div class="text-sm font-bold text-tealx-700 mt-1 truncate">${esc(appBranding.appName || DEFAULT_APP_BRANDING.appName)}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${appBranding.appLogoBase64 ? 'Custom logo active' : 'Default ℞ emblem'}</div>
+              </button>
+              <button type="button" data-jump="security" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
+                <div class="text-[11px] font-semibold text-slate-500">Doctor Portal Login</div>
+                <div class="text-sm font-bold text-slate-900 mt-1 truncate">${esc((readSavedAuthRecord() || {}).userIdDisplay || 'Not set')}</div>
+              </button>
+            </div>
+          `;
+          body.querySelectorAll('.admin-jump').forEach(btn => {
+            btn.addEventListener('click', () => {
+              superAdminTab = btn.dataset.jump;
+              renderSuperAdminPanel();
+            });
+          });
+        } else if (superAdminTab === 'clinic') {
+          const hasLogo = Boolean(appBranding.appLogoBase64 && appBranding.appLogoBase64.startsWith('data:image/'));
+          body.innerHTML = `
+            ${confirmHtml}
+            <form id="admin-branding-form" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">App Branding (App Logo &amp; App Name)</h3>
+                  <p class="text-[11.5px] text-slate-500">Changes update the Login Screen, Top Header, Browser Tab Title &amp; Favicon live.</p>
+                </div>
+                <button type="button" id="btn-adm-brand-reset" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold">Reset Default</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-4">
+                <div id="adm-brand-logo-preview" class="w-16 h-16 rounded-2xl bg-tealx-50 border border-tealx-200 flex items-center justify-center overflow-hidden shrink-0">
+                  ${hasLogo
+                    ? `<img src="${appBranding.appLogoBase64}" alt="App Logo Preview" class="w-full h-full object-cover" />`
+                    : '<span class="font-serif text-3xl font-bold text-tealx-700">℞</span>'}
+                </div>
+                <div class="flex-1 min-w-[200px] space-y-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-tealx-50 hover:bg-tealx-100 border border-tealx-300 text-tealx-900 text-xs font-bold cursor-pointer transition">
+                      <i data-lucide="image-plus" class="w-4 h-4"></i>
+                      <span>${hasLogo ? 'Change App Logo' : 'Upload App Logo'}</span>
+                      <input type="file" id="adm-brand-logo-input" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+                    </label>
+                    ${hasLogo ? '<button type="button" id="btn-adm-brand-remove-logo" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">Remove Logo</button>' : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-500">PNG, JPG, or WebP (auto-resized cleanly for instant loading).</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">App Name (max 30 chars)</label>
+                  <input id="adm-brand-name" maxlength="30" required value="${esc(appBranding.appName || DEFAULT_APP_BRANDING.appName)}" placeholder="e.g. MediRx Pro" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
+                </div>
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">Save App Branding</button>
+              </div>
+            </form>
+
+            <form id="admin-clinic-form" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3.5">
+              <h3 class="text-sm font-bold text-slate-900">Edit Clinic Profile &amp; Print Settings</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Clinic Name</label><input id="adm-cl-name" value="${esc(clinic.clinicName || '')}" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Doctor Name</label><input id="adm-cl-doc" value="${esc(clinic.doctorName || '')}" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Qualification</label><input id="adm-cl-qual" value="${esc(clinic.qualification || '')}" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Registration No.</label><input id="adm-cl-reg" value="${esc(clinic.registrationNo || '')}" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Contact Phone</label><input id="adm-cl-phone" value="${esc(clinic.contactNumber || '')}" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-700 mb-1">Address</label><input id="adm-cl-addr" value="${esc(clinic.address || '')}" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
+              </div>
+              <div class="flex flex-wrap gap-4 pt-1 text-xs font-semibold text-slate-700">
+                <label class="inline-flex items-center gap-2"><input type="checkbox" id="adm-cl-hide-hdr" ${clinic.hideHeaderOnPrint ? 'checked' : ''} /> Hide Header on Print</label>
+                <label class="inline-flex items-center gap-2"><input type="checkbox" id="adm-cl-hide-ftr" ${clinic.hideFooterOnPrint ? 'checked' : ''} /> Hide Footer on Print</label>
+              </div>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">Save Clinic Profile</button>
+            </form>
+          `;
+          document.getElementById('adm-brand-logo-input')?.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            processLogoImageFile(file, (dataUrl) => {
+              appBranding.appLogoBase64 = dataUrl;
+              const nameInput = document.getElementById('adm-brand-name');
+              if (nameInput && nameInput.value.trim()) {
+                appBranding.appName = nameInput.value.trim().slice(0, 30);
+              }
+              saveAppBrandingStorage();
+              refreshLiveWorkspaceFromAdmin();
+              showToast('App logo updated!');
+              renderSuperAdminPanel();
+            });
+          });
+          document.getElementById('btn-adm-brand-remove-logo')?.addEventListener('click', () => {
+            appBranding.appLogoBase64 = '';
+            saveAppBrandingStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('Custom app logo removed.');
+            renderSuperAdminPanel();
+          });
+          document.getElementById('btn-adm-brand-reset')?.addEventListener('click', () => {
+            appBranding = { ...DEFAULT_APP_BRANDING };
+            saveAppBrandingStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('Default app name & logo restored!');
+            renderSuperAdminPanel();
+          });
+          document.getElementById('admin-branding-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const nextName = document.getElementById('adm-brand-name').value.trim().slice(0, 30);
+            appBranding.appName = nextName || DEFAULT_APP_BRANDING.appName;
+            saveAppBrandingStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('App name & branding saved!');
+            renderSuperAdminPanel();
+          });
+          document.getElementById('admin-clinic-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            clinic.clinicName = document.getElementById('adm-cl-name').value.trim() || clinic.clinicName;
+            clinic.doctorName = document.getElementById('adm-cl-doc').value.trim() || clinic.doctorName;
+            clinic.qualification = document.getElementById('adm-cl-qual').value.trim();
+            clinic.registrationNo = document.getElementById('adm-cl-reg').value.trim();
+            clinic.contactNumber = document.getElementById('adm-cl-phone').value.trim();
+            clinic.address = document.getElementById('adm-cl-addr').value.trim();
+            clinic.hideHeaderOnPrint = document.getElementById('adm-cl-hide-hdr').checked;
+            clinic.hideFooterOnPrint = document.getElementById('adm-cl-hide-ftr').checked;
+            saveClinicStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('Clinic profile updated from Super Admin!');
+          });
+        } else if (superAdminTab === 'patients') {
+          const q = superAdminSearch.trim().toLowerCase();
+          const filtered = records.filter(r => !q || (r.patientName || '').toLowerCase().includes(q) || (r.rxId || '').toLowerCase().includes(q) || (r.phone || '').toLowerCase().includes(q));
+          body.innerHTML = `
+            ${confirmHtml}
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <input type="text" id="admin-search-input" value="${esc(superAdminSearch)}" placeholder="Search patient, Rx ID, phone..."
+                class="input-clean flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+              ${records.length ? `<button type="button" id="btn-admin-clear-records" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">Clear All Records</button>` : ''}
+            </div>
+            <div class="space-y-2">
+              ${filtered.length ? filtered.map(r => `
+                <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900">${esc(r.patientName)} <span class="font-mono text-xs text-tealx-700">(${esc(r.rxId)})</span></div>
+                    <div class="text-xs text-slate-500">${esc(formatDate(r.dateIso))} &middot; ${(r.medicines || []).length} meds &middot; ₹${Number(r.consultationFee) || 0}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-rec-edit="${esc(r.id)}" class="adm-rec-edit px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-xs font-bold">Edit</button>
+                    <button type="button" data-rec-print="${esc(r.id)}" class="adm-rec-print px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">Print</button>
+                    <button type="button" data-rec-del="${esc(r.id)}" class="adm-rec-del px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+                  </div>
+                </div>
+              `).join('') : '<div class="text-xs text-slate-500 bg-white rounded-xl border border-slate-200 p-4">No patient records found.</div>'}
+            </div>
+          `;
+          document.getElementById('admin-search-input')?.addEventListener('input', (e) => { superAdminSearch = e.target.value; renderSuperAdminPanel(); });
+          document.getElementById('btn-admin-clear-records')?.addEventListener('click', () => {
+            adminPendingConfirm = {
+              message: `Permanently delete all ${records.length} patient records on this browser?`,
+              onConfirm: () => { records = []; saveRecordsStorage(); refreshLiveWorkspaceFromAdmin(); showToast('All patient records cleared.'); }
+            };
+            renderSuperAdminPanel();
+          });
+          body.querySelectorAll('.adm-rec-edit').forEach(b => b.addEventListener('click', () => {
+            const rec = records.find(x => String(x.id) === b.dataset.recEdit);
+            if (rec) { closeSuperAdminModal(); loadRecordIntoForm(rec, true); }
+          }));
+          body.querySelectorAll('.adm-rec-print').forEach(b => b.addEventListener('click', () => {
+            const rec = records.find(x => String(x.id) === b.dataset.recPrint);
+            if (rec) { closeSuperAdminModal(); openPrintPreview(rec); }
+          }));
+          body.querySelectorAll('.adm-rec-del').forEach(b => b.addEventListener('click', () => {
+            const rec = records.find(x => String(x.id) === b.dataset.recDel);
+            if (!rec) return;
+            adminPendingConfirm = {
+              message: `Delete prescription ${rec.rxId} (${rec.patientName}) permanently?`,
+              onConfirm: () => { records = records.filter(x => String(x.id) !== String(rec.id)); saveRecordsStorage(); refreshLiveWorkspaceFromAdmin(); showToast('Prescription deleted.'); }
+            };
+            renderSuperAdminPanel();
+          }));
+        } else if (superAdminTab === 'medicines') {
+          const editing = adminEditingMedKey ? savedMeds.find(m => m.key === adminEditingMedKey) : null;
+          const q = superAdminSearch.trim().toLowerCase();
+          const filtered = savedMeds.filter(m => !q || (m.name || '').toLowerCase().includes(q));
+          body.innerHTML = `
+            ${confirmHtml}
+            <form id="admin-med-form" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-tealx-800">${editing ? 'Edit Medicine' : '+ Add New Medicine to Master'}</h3>
+                ${editing ? '<button type="button" id="btn-adm-med-cancel" class="text-xs font-semibold text-slate-500 hover:underline">Cancel Edit</button>' : ''}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                <input id="adm-med-name" required value="${esc(editing ? editing.name : '')}" placeholder="Medicine Name (e.g. Tab. Paracetamol 650mg)" class="input-clean sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input id="adm-med-dose" value="${esc(editing ? (editing.dose || '') : '1-0-1 (BD)')}" placeholder="Dose (e.g. 1-0-1)" class="input-clean px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input id="adm-med-dur" value="${esc(editing ? (editing.duration || '') : '5 Days')}" placeholder="Duration (e.g. 5 Days)" class="input-clean px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input id="adm-med-timing" value="${esc(editing ? (editing.timing || '') : 'After Food')}" placeholder="Timing (e.g. After Food)" class="input-clean px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input id="adm-med-hindi" value="${esc(editing ? (editing.hindiInstruction || '') : '')}" placeholder="Hindi Note (e.g. सुबह-शाम खाने के बाद)" class="input-clean sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-3 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">${editing ? 'Update Medicine' : '+ Save Medicine'}</button>
+              </div>
+            </form>
+            <input type="text" id="admin-med-search" value="${esc(superAdminSearch)}" placeholder="Search medicines..." class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm" />
+            <div class="space-y-2">
+              ${filtered.map(m => `
+                <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900">${esc(m.name)}</div>
+                    <div class="text-xs text-slate-500">${esc(m.dose || '—')} &middot; ${esc(m.timing || '—')} &middot; ${esc(m.duration || '—')}${m.hindiInstruction ? ` &middot; ${esc(m.hindiInstruction)}` : ''}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-med-edit="${esc(m.key)}" class="adm-med-edit px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-xs font-bold">Edit</button>
+                    <button type="button" data-med-del="${esc(m.key)}" class="adm-med-del px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+                  </div>
+                </div>
+              `).join('') || '<div class="text-xs text-slate-500 bg-white rounded-xl border border-slate-200 p-4">No saved medicines yet. Add one above!</div>'}
+            </div>
+          `;
+          document.getElementById('btn-adm-med-cancel')?.addEventListener('click', () => { adminEditingMedKey = null; renderSuperAdminPanel(); });
+          document.getElementById('admin-med-search')?.addEventListener('input', (e) => { superAdminSearch = e.target.value; renderSuperAdminPanel(); });
+          document.getElementById('admin-med-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('adm-med-name').value.trim();
+            if (name.length < 2) return;
+            const key = name.toLowerCase();
+            if (adminEditingMedKey && adminEditingMedKey !== key) {
+              savedMeds = savedMeds.filter(x => x.key !== adminEditingMedKey);
+            }
+            const idx = savedMeds.findIndex(x => x.key === key);
+            const item = {
+              key,
+              name,
+              shortName: buildShortMedName(name),
+              dose: document.getElementById('adm-med-dose').value.trim() || '1-0-1 (BD)',
+              timing: document.getElementById('adm-med-timing').value.trim() || 'After Food',
+              duration: document.getElementById('adm-med-dur').value.trim() || '5 Days',
+              hindiInstruction: document.getElementById('adm-med-hindi').value.trim(),
+              usageCount: idx >= 0 ? (savedMeds[idx].usageCount || 1) : 1,
+              lastUsed: Date.now()
+            };
+            if (idx >= 0) savedMeds[idx] = item; else savedMeds.unshift(item);
+            saveSavedMedsStorage();
+            refreshLiveWorkspaceFromAdmin();
+            adminEditingMedKey = null;
+            showToast('Medicine saved to master list!');
+            renderSuperAdminPanel();
+          });
+          body.querySelectorAll('.adm-med-edit').forEach(b => b.addEventListener('click', () => { adminEditingMedKey = b.dataset.medEdit; renderSuperAdminPanel(); }));
+          body.querySelectorAll('.adm-med-del').forEach(b => b.addEventListener('click', () => {
+            const key = b.dataset.medDel;
+            savedMeds = savedMeds.filter(x => x.key !== key);
+            saveSavedMedsStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('Medicine deleted.');
+            renderSuperAdminPanel();
+          }));
+        } else if (superAdminTab === 'templates') {
+          const editing = adminEditingTplId ? customTemplates.find(t => String(t.id) === String(adminEditingTplId)) : null;
+          const medsText = editing ? (editing.medicines || []).map(m => `${m.name} | ${m.dose || '1-0-1'} | ${m.timing || 'After Food'} | ${m.duration || '5 Days'} | ${m.hindiInstruction || ''}`).join('\n') : '';
+          body.innerHTML = `
+            ${confirmHtml}
+            <form id="admin-tpl-form" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-tealx-800">${editing ? 'Edit Protocol Template' : '+ Add Protocol Template'}</h3>
+                <div class="flex items-center gap-2">
+                  ${editing ? '<button type="button" id="btn-adm-tpl-cancel" class="text-xs font-semibold text-slate-500 hover:underline">Cancel Edit</button>' : ''}
+                  <button type="button" id="btn-adm-tpl-restore" class="text-xs font-semibold text-tealx-700 hover:underline">Restore Starter Templates</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="adm-tpl-name" required value="${esc(editing ? editing.name : '')}" placeholder="Template Name (e.g. Viral Fever)" class="input-clean px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input id="adm-tpl-comp" value="${esc(editing ? (editing.complaints || []).map(c => c.text).join(', ') : '')}" placeholder="Complaints (comma separated)" class="input-clean px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input id="adm-tpl-labs" value="${esc(editing ? (editing.labTests || []).join(', ') : '')}" placeholder="Lab Tests (comma separated)" class="input-clean sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <textarea id="adm-tpl-notes" rows="2" placeholder="Clinical Notes / Diagnosis" class="input-clean sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs">${esc(editing ? (editing.clinicalNotes || '') : '')}</textarea>
+                <textarea id="adm-tpl-meds" rows="3" placeholder="One medicine per line: Name | Dose | Timing | Duration | Hindi Note" class="input-clean sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono">${esc(medsText)}</textarea>
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">${editing ? 'Update Template' : '+ Save Template'}</button>
+            </form>
+            <div class="space-y-2">
+              ${customTemplates.map(t => `
+                <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900">${esc(t.name)}</div>
+                    <div class="text-xs text-slate-500">${(t.medicines || []).length} meds &middot; ${(t.labTests || []).length} labs &middot; ${esc((t.complaints || []).map(c => c.text).join(', '))}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-tpl-edit="${esc(t.id)}" class="adm-tpl-edit px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-xs font-bold">Edit</button>
+                    <button type="button" data-tpl-del="${esc(t.id)}" class="adm-tpl-del px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          document.getElementById('btn-adm-tpl-cancel')?.addEventListener('click', () => { adminEditingTplId = null; renderSuperAdminPanel(); });
+          document.getElementById('btn-adm-tpl-restore')?.addEventListener('click', () => {
+            STARTER_PROTOCOL_TEMPLATES.forEach(st => {
+              if (!customTemplates.some(c => c.id === st.id)) customTemplates.push(JSON.parse(JSON.stringify(st)));
+            });
+            saveCustomTemplatesStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('Starter templates restored!');
+            renderSuperAdminPanel();
+          });
+          document.getElementById('admin-tpl-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('adm-tpl-name').value.trim();
+            if (!name) return;
+            const complaints = document.getElementById('adm-tpl-comp').value.split(',').map(s => s.trim()).filter(Boolean).map(text => ({ text, duration: '' }));
+            const labTests = document.getElementById('adm-tpl-labs').value.split(',').map(s => s.trim()).filter(Boolean);
+            const clinicalNotes = document.getElementById('adm-tpl-notes').value.trim();
+            const medicines = document.getElementById('adm-tpl-meds').value.split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+              const [mName, dose, timing, duration, hindiInstruction] = line.split('|').map(x => (x || '').trim());
+              return { name: mName, dose: dose || '1-0-1 (BD)', timing: timing || 'After Food', duration: duration || '5 Days', hindiInstruction: hindiInstruction || '' };
+            }).filter(m => m.name);
+            if (adminEditingTplId) {
+              const idx = customTemplates.findIndex(x => String(x.id) === String(adminEditingTplId));
+              if (idx >= 0) customTemplates[idx] = { ...customTemplates[idx], name, complaints, labTests, clinicalNotes, medicines };
+            } else {
+              customTemplates.unshift({ id: 'tpl_' + Date.now(), name, isStarter: false, complaints, labTests, clinicalNotes, medicines });
+            }
+            saveCustomTemplatesStorage();
+            refreshLiveWorkspaceFromAdmin();
+            adminEditingTplId = null;
+            showToast('Protocol template saved!');
+            renderSuperAdminPanel();
+          });
+          body.querySelectorAll('.adm-tpl-edit').forEach(b => b.addEventListener('click', () => { adminEditingTplId = b.dataset.tplEdit; renderSuperAdminPanel(); }));
+          body.querySelectorAll('.adm-tpl-del').forEach(b => b.addEventListener('click', () => {
+            customTemplates = customTemplates.filter(x => String(x.id) !== b.dataset.tplDel);
+            saveCustomTemplatesStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('Template deleted.');
+            renderSuperAdminPanel();
+          }));
+        } else if (superAdminTab === 'diets') {
+          const editing = adminEditingDietIdx !== null ? DIET_PRESETS[adminEditingDietIdx] : null;
+          body.innerHTML = `
+            ${confirmHtml}
+            <form id="admin-diet-form" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wide text-emerald-800">${editing ? 'Edit Hindi Diet Plan' : '+ Add Hindi Diet Plan'}</h3>
+                <div class="flex items-center gap-2">
+                  ${editing ? '<button type="button" id="btn-adm-diet-cancel" class="text-xs font-semibold text-slate-500 hover:underline">Cancel Edit</button>' : ''}
+                  <button type="button" id="btn-adm-diet-reset" class="text-xs font-semibold text-tealx-700 hover:underline">Restore Default 12 Hindi Plans</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="adm-diet-cond" required value="${esc(editing ? editing.condition : '')}" placeholder="Chip Label (e.g. बुखार / वायरल)" class="input-clean px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input id="adm-diet-hi" value="${esc(editing ? (editing.conditionHindi || editing.condition) : '')}" placeholder="Hindi Print Title (समस्या का नाम)" class="input-clean px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input id="adm-diet-kw" value="${esc(editing ? (editing.keywords || []).join(', ') : '')}" placeholder="Auto-match keywords (fever, bukhar, बुखार)" class="input-clean sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <textarea id="adm-diet-eat" rows="2" placeholder="🟢 क्या खाएं (Hindi)" class="input-clean sm:col-span-2 px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50/30 text-xs">${esc(editing ? editing.foodsToEat : '')}</textarea>
+                <textarea id="adm-diet-avoid" rows="2" placeholder="🔴 क्या न खाएं / परहेज (Hindi)" class="input-clean sm:col-span-2 px-3 py-2 rounded-xl border border-rose-300 bg-rose-50/30 text-xs">${esc(editing ? editing.foodsToAvoid : '')}</textarea>
+                <textarea id="adm-diet-life" rows="2" placeholder="🏃 दिनचर्या एवं व्यायाम (Hindi)" class="input-clean sm:col-span-2 px-3 py-2 rounded-xl border border-sky-300 bg-sky-50/30 text-xs">${esc(editing ? editing.lifestyleAdvice : '')}</textarea>
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">${editing ? 'Update Diet Plan' : '+ Save Diet Plan'}</button>
+            </form>
+            <div class="space-y-2">
+              ${DIET_PRESETS.map((d, idx) => `
+                <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold text-slate-900">${esc(d.conditionHindi || d.condition)}</div>
+                    <div class="text-xs text-emerald-800 truncate">🟢 ${esc(d.foodsToEat)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" data-diet-edit="${idx}" class="adm-diet-edit px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-xs font-bold">Edit</button>
+                    <button type="button" data-diet-del="${idx}" class="adm-diet-del px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          document.getElementById('btn-adm-diet-cancel')?.addEventListener('click', () => { adminEditingDietIdx = null; renderSuperAdminPanel(); });
+          document.getElementById('btn-adm-diet-reset')?.addEventListener('click', () => {
+            DIET_PRESETS = DEFAULT_DIET_PRESETS.map(p => ({ ...p, keywords: [...p.keywords] }));
+            saveAdminMastersToStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('Default Hindi diet plans restored!');
+            renderSuperAdminPanel();
+          });
+          document.getElementById('admin-diet-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const condition = document.getElementById('adm-diet-cond').value.trim();
+            if (!condition) return;
+            const conditionHindi = document.getElementById('adm-diet-hi').value.trim() || condition;
+            const keywords = document.getElementById('adm-diet-kw').value.split(',').map(s => s.trim()).filter(Boolean);
+            const item = {
+              condition,
+              conditionHindi,
+              keywords: keywords.length ? keywords : [condition.toLowerCase()],
+              foodsToEat: document.getElementById('adm-diet-eat').value.trim(),
+              foodsToAvoid: document.getElementById('adm-diet-avoid').value.trim(),
+              lifestyleAdvice: document.getElementById('adm-diet-life').value.trim()
+            };
+            if (adminEditingDietIdx !== null && DIET_PRESETS[adminEditingDietIdx]) {
+              DIET_PRESETS[adminEditingDietIdx] = item;
+            } else {
+              DIET_PRESETS.unshift(item);
+            }
+            saveAdminMastersToStorage();
+            refreshLiveWorkspaceFromAdmin();
+            adminEditingDietIdx = null;
+            showToast('Hindi Diet Plan saved!');
+            renderSuperAdminPanel();
+          });
+          body.querySelectorAll('.adm-diet-edit').forEach(b => b.addEventListener('click', () => { adminEditingDietIdx = Number(b.dataset.dietEdit); renderSuperAdminPanel(); }));
+          body.querySelectorAll('.adm-diet-del').forEach(b => b.addEventListener('click', () => {
+            DIET_PRESETS.splice(Number(b.dataset.dietDel), 1);
+            saveAdminMastersToStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('Diet plan deleted.');
+            renderSuperAdminPanel();
+          }));
+        } else if (superAdminTab === 'labs') {
+          const editingLab = adminEditingLabIdx !== null ? COMMON_LAB_TESTS[adminEditingLabIdx] : null;
+          body.innerHTML = `
+            ${confirmHtml}
+            <form id="admin-lab-form" class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2 items-center">
+              <input id="adm-lab-name" required value="${esc(editingLab || '')}" placeholder="Lab Test Name (e.g. Vitamin B12, CRP)" class="input-clean flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">${editingLab !== null ? 'Update Lab Test' : '+ Add Lab Test'}</button>
+              ${editingLab !== null ? '<button type="button" id="btn-adm-lab-cancel" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">Cancel</button>' : ''}
+              <button type="button" id="btn-adm-lab-reset" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">Defaults</button>
+            </form>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${COMMON_LAB_TESTS.map((t, idx) => `
+                <div class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-slate-800 truncate">${esc(t)}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-lab-edit="${idx}" class="adm-lab-edit px-2 py-1 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-[11px] font-bold">Edit</button>
+                    <button type="button" data-lab-del="${idx}" class="adm-lab-del px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">Delete</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          document.getElementById('btn-adm-lab-cancel')?.addEventListener('click', () => { adminEditingLabIdx = null; renderSuperAdminPanel(); });
+          document.getElementById('admin-lab-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = document.getElementById('adm-lab-name').value.trim();
+            if (!val) return;
+            if (adminEditingLabIdx !== null && COMMON_LAB_TESTS[adminEditingLabIdx] !== undefined) {
+              COMMON_LAB_TESTS[adminEditingLabIdx] = val;
+              adminEditingLabIdx = null;
+              saveAdminMastersToStorage();
+              refreshLiveWorkspaceFromAdmin();
+              showToast('Lab test updated: ' + val);
+            } else if (!COMMON_LAB_TESTS.some(x => x.toLowerCase() === val.toLowerCase())) {
+              COMMON_LAB_TESTS.unshift(val);
+              saveAdminMastersToStorage();
+              refreshLiveWorkspaceFromAdmin();
+              showToast('Lab test added: ' + val);
+            }
+            renderSuperAdminPanel();
+          });
+          document.getElementById('btn-adm-lab-reset').addEventListener('click', () => {
+            COMMON_LAB_TESTS = [...DEFAULT_COMMON_LAB_TESTS];
+            adminEditingLabIdx = null;
+            saveAdminMastersToStorage();
+            refreshLiveWorkspaceFromAdmin();
+            showToast('Default lab tests restored!');
+            renderSuperAdminPanel();
+          });
+          body.querySelectorAll('.adm-lab-edit').forEach(b => b.addEventListener('click', () => {
+            adminEditingLabIdx = Number(b.dataset.labEdit);
+            renderSuperAdminPanel();
+          }));
+          body.querySelectorAll('.adm-lab-del').forEach(b => b.addEventListener('click', () => {
+            COMMON_LAB_TESTS.splice(Number(b.dataset.labDel), 1);
+            adminEditingLabIdx = null;
+            saveAdminMastersToStorage();
+            refreshLiveWorkspaceFromAdmin();
+            renderSuperAdminPanel();
+          }));
+        } else if (superAdminTab === 'complaints') {
+          const editingFee = adminEditingFeeIdx !== null ? FEE_PRESETS[adminEditingFeeIdx] : null;
+          const editingComp = adminEditingCompIdx !== null ? QUICK_COMPLAINTS[adminEditingCompIdx] : null;
+          body.innerHTML = `
+            ${confirmHtml}
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+              <div class="flex items-center justify-between"><h3 class="text-xs font-bold uppercase text-tealx-800">Consultation Fee Presets (₹)</h3><button type="button" id="btn-adm-fee-reset" class="text-xs font-semibold text-tealx-700 hover:underline">Defaults</button></div>
+              <form id="admin-fee-form" class="flex flex-wrap gap-2">
+                <input id="adm-fee-val" type="number" min="0" max="100000" required value="${editingFee !== null && editingFee !== undefined ? editingFee : ''}" placeholder="Fee amount (e.g. 250)" class="input-clean flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">${editingFee !== null && editingFee !== undefined ? 'Update ₹' : '+ Add ₹'}</button>
+                ${editingFee !== null && editingFee !== undefined ? '<button type="button" id="btn-adm-fee-cancel" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">Cancel</button>' : ''}
+              </form>
+              <div class="flex flex-wrap gap-2">
+                ${FEE_PRESETS.map((amt, idx) => `
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-tealx-50 border border-tealx-200 text-xs font-bold text-tealx-900">
+                    ₹${amt}
+                    <button type="button" data-fee-edit="${idx}" class="adm-fee-edit text-tealx-700 hover:underline text-[11px] font-semibold">Edit</button>
+                    <button type="button" data-fee-del="${idx}" class="adm-fee-del text-rose-600 hover:text-rose-800 font-bold">&times;</button>
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+              <div class="flex items-center justify-between"><h3 class="text-xs font-bold uppercase text-tealx-800">Quick Complaints Master</h3><button type="button" id="btn-adm-comp-reset" class="text-xs font-semibold text-tealx-700 hover:underline">Defaults</button></div>
+              <form id="admin-comp-form" class="flex flex-wrap gap-2">
+                <input id="adm-comp-val" required value="${esc(editingComp || '')}" placeholder="Quick complaint (e.g. Chest Tightness)" class="input-clean flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">${editingComp !== null ? 'Update' : '+ Add'}</button>
+                ${editingComp !== null ? '<button type="button" id="btn-adm-comp-cancel" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">Cancel</button>' : ''}
+              </form>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${QUICK_COMPLAINTS.map((c, idx) => `
+                  <div class="rounded-xl border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-slate-800 truncate">${esc(c)}</span>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" data-comp-edit="${idx}" class="adm-comp-edit px-2 py-1 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-[11px] font-bold">Edit</button>
+                      <button type="button" data-comp-del="${idx}" class="adm-comp-del px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">Delete</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+          document.getElementById('btn-adm-fee-cancel')?.addEventListener('click', () => { adminEditingFeeIdx = null; renderSuperAdminPanel(); });
+          document.getElementById('admin-fee-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const amt = parseInt(document.getElementById('adm-fee-val').value, 10);
+            if (!Number.isFinite(amt) || amt < 0) return;
+            if (adminEditingFeeIdx !== null && FEE_PRESETS[adminEditingFeeIdx] !== undefined) {
+              FEE_PRESETS[adminEditingFeeIdx] = amt;
+              FEE_PRESETS = [...new Set(FEE_PRESETS)].sort((a, b) => a - b);
+              adminEditingFeeIdx = null;
+              saveAdminMastersToStorage();
+              refreshLiveWorkspaceFromAdmin();
+              showToast('Fee preset updated!');
+            } else if (!FEE_PRESETS.includes(amt)) {
+              FEE_PRESETS.push(amt);
+              FEE_PRESETS.sort((a, b) => a - b);
+              saveAdminMastersToStorage();
+              refreshLiveWorkspaceFromAdmin();
+            }
+            renderSuperAdminPanel();
+          });
+          document.getElementById('btn-adm-fee-reset').addEventListener('click', () => {
+            FEE_PRESETS = [...DEFAULT_FEE_PRESETS];
+            adminEditingFeeIdx = null;
+            saveAdminMastersToStorage();
+            refreshLiveWorkspaceFromAdmin();
+            renderSuperAdminPanel();
+          });
+          body.querySelectorAll('.adm-fee-edit').forEach(b => b.addEventListener('click', () => {
+            adminEditingFeeIdx = Number(b.dataset.feeEdit);
+            renderSuperAdminPanel();
+          }));
+          body.querySelectorAll('.adm-fee-del').forEach(b => b.addEventListener('click', () => {
+            FEE_PRESETS.splice(Number(b.dataset.feeDel), 1);
+            adminEditingFeeIdx = null;
+            saveAdminMastersToStorage();
+            refreshLiveWorkspaceFromAdmin();
+            renderSuperAdminPanel();
+          }));
+          document.getElementById('btn-adm-comp-cancel')?.addEventListener('click', () => { adminEditingCompIdx = null; renderSuperAdminPanel(); });
+          document.getElementById('admin-comp-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = document.getElementById('adm-comp-val').value.trim();
+            if (!val) return;
+            if (adminEditingCompIdx !== null && QUICK_COMPLAINTS[adminEditingCompIdx] !== undefined) {
+              QUICK_COMPLAINTS[adminEditingCompIdx] = val;
+              adminEditingCompIdx = null;
+              saveAdminMastersToStorage();
+              refreshLiveWorkspaceFromAdmin();
+              showToast('Quick complaint updated!');
+            } else if (!QUICK_COMPLAINTS.some(x => x.toLowerCase() === val.toLowerCase())) {
+              QUICK_COMPLAINTS.unshift(val);
+              saveAdminMastersToStorage();
+              refreshLiveWorkspaceFromAdmin();
+            }
+            renderSuperAdminPanel();
+          });
+          document.getElementById('btn-adm-comp-reset').addEventListener('click', () => {
+            QUICK_COMPLAINTS = [...DEFAULT_QUICK_COMPLAINTS];
+            adminEditingCompIdx = null;
+            saveAdminMastersToStorage();
+            refreshLiveWorkspaceFromAdmin();
+            renderSuperAdminPanel();
+          });
+          body.querySelectorAll('.adm-comp-edit').forEach(b => b.addEventListener('click', () => {
+            adminEditingCompIdx = Number(b.dataset.compEdit);
+            renderSuperAdminPanel();
+          }));
+          body.querySelectorAll('.adm-comp-del').forEach(b => b.addEventListener('click', () => {
+            QUICK_COMPLAINTS.splice(Number(b.dataset.compDel), 1);
+            adminEditingCompIdx = null;
+            saveAdminMastersToStorage();
+            refreshLiveWorkspaceFromAdmin();
+            renderSuperAdminPanel();
+          }));
+        } else if (superAdminTab === 'security') {
+          const savedAuth = readSavedAuthRecord();
+          body.innerHTML = `
+            ${confirmHtml}
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Login Security &amp; System Controls</h3>
+              <p class="text-xs text-slate-600">Current Doctor User ID: <strong class="text-slate-900">${esc((savedAuth && savedAuth.userIdDisplay) || 'Not configured')}</strong> &middot; Super Admin 6-Digit PIN: <strong class="text-emerald-700">${readSavedSuperAdminPinRecord() ? 'Active' : 'Not set'}</strong></p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-adm-sec-change-sa-pin" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Change Super Admin 6-Digit PIN</button>
+                <button type="button" id="btn-adm-sec-change" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">Change Doctor User ID / PIN</button>
+                <button type="button" id="btn-adm-sec-backup" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">Export JSON Backup</button>
+                <button type="button" id="btn-adm-sec-reset-masters" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold">Restore All Master Lists</button>
+                <button type="button" id="btn-adm-sec-reset-sa-pin" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">Reset Super Admin 6-Digit PIN</button>
+                <button type="button" id="btn-adm-sec-reset-lock" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">Reset Doctor Login Lock</button>
+              </div>
+            </div>
+          `;
+          document.getElementById('btn-adm-sec-change-sa-pin').addEventListener('click', () => {
+            closeSuperAdminModal();
+            openSuperAdminPinModal('change');
+          });
+          document.getElementById('btn-adm-sec-change').addEventListener('click', () => {
+            closeSuperAdminModal();
+            lockClinicPortal('Verify your current credentials to update User ID or PIN.');
+            setAuthPanel('change');
+          });
+          document.getElementById('btn-adm-sec-backup').addEventListener('click', () => {
+            document.getElementById('btn-export-backup')?.click();
+          });
+          document.getElementById('btn-adm-sec-reset-masters').addEventListener('click', () => {
+            adminPendingConfirm = {
+              message: 'Restore Diet Plans, Lab Tests, Quick Complaints, and Fee Presets to factory defaults? Patient records stay safe.',
+              onConfirm: () => {
+                QUICK_COMPLAINTS = [...DEFAULT_QUICK_COMPLAINTS];
+                COMMON_LAB_TESTS = [...DEFAULT_COMMON_LAB_TESTS];
+                FEE_PRESETS = [...DEFAULT_FEE_PRESETS];
+                DIET_PRESETS = DEFAULT_DIET_PRESETS.map(p => ({ ...p, keywords: [...p.keywords] }));
+                saveAdminMastersToStorage();
+                refreshLiveWorkspaceFromAdmin();
+                showToast('All master lists restored to defaults!');
+              }
+            };
+            renderSuperAdminPanel();
+          });
+          document.getElementById('btn-adm-sec-reset-sa-pin').addEventListener('click', () => {
+            adminPendingConfirm = {
+              message: 'Reset only the Super Admin 6-digit PIN so you can set a new one next time? Patient records stay safe.',
+              onConfirm: () => {
+                localStorage.removeItem(SUPER_ADMIN_PIN_STORAGE_KEY);
+                closeSuperAdminModal();
+                showToast('Super Admin 6-digit PIN cleared.');
+              }
+            };
+            renderSuperAdminPanel();
+          });
+          document.getElementById('btn-adm-sec-reset-lock').addEventListener('click', () => {
+            adminPendingConfirm = {
+              message: 'Reset local Doctor User ID & PIN lock? You will be returned to First-Time Setup. Patient records stay safe.',
+              onConfirm: () => {
+                localStorage.removeItem(CLINIC_AUTH_STORAGE_KEY);
+                closeSuperAdminModal();
+                lockClinicPortal('Local lock cleared. Please set a new User ID and PIN.');
+              }
+            };
+            renderSuperAdminPanel();
+          });
+        }
+
+        wireConfirmBanner();
+        lucide.createIcons();
+      }
+
+      initSuperAdminPinGate();
+
+      document.getElementById('btn-open-super-admin')?.addEventListener('click', () => openSuperAdminModal('overview'));
+      document.getElementById('btn-open-super-admin-mini')?.addEventListener('click', () => openSuperAdminModal('overview'));
+      document.getElementById('btn-close-super-admin')?.addEventListener('click', closeSuperAdminModal);
+      document.getElementById('btn-admin-lock-portal')?.addEventListener('click', () => {
+        closeSuperAdminModal();
+        lockClinicPortal();
+      });
+
       init();
+      applyAppBranding();
     })();
   </script>
 </body>

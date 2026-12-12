@@ -10,6 +10,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.example.data.model.ClinicProfile
 import com.example.data.model.PrescriptionRecord
+import com.example.ui.components.findMatchingDietPreset
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -125,6 +126,14 @@ object RxPrintHelper {
                 if (details.isNotBlank()) appendLine("   $details")
                 if (med.hindiInstruction.isNotBlank()) appendLine("   _${med.hindiInstruction.trim()}_")
             }
+        }
+        val matchedDiet = findMatchingDietPreset(record.diagnosis)
+        if (matchedDiet != null) {
+            appendLine()
+            appendLine("*🥗 आहार एवं दिनचर्या सलाह (${matchedDiet.conditionHindi}):*")
+            appendLine("🟢 *क्या खाएं:* ${matchedDiet.foodsToEat}")
+            appendLine("🔴 *परहेज (क्या न खाएं):* ${matchedDiet.foodsToAvoid}")
+            appendLine("🏃 *दिनचर्या:* ${matchedDiet.lifestyleAdvice}")
         }
         if (record.followUpDateIso.isNotBlank()) {
             appendLine()
@@ -287,6 +296,20 @@ object RxPrintHelper {
             </div>
             """.trimIndent()
         }
+
+        val matchedDiet = findMatchingDietPreset(record.diagnosis)
+        val dietAdviceHtml = if (matchedDiet != null) {
+            """
+            <div style="background:#f0fdf4; border:1px solid #86efac; border-left:4px solid #16a34a; border-radius:6px; padding:10px 14px; margin-bottom:14px; font-size:12px; line-height:1.6; font-family:'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;">
+              <div style="font-size:11.5px; font-weight:700; color:#166534; margin-bottom:5px;">
+                🥗 आहार एवं दिनचर्या सलाह (डाइट चार्ट) &middot; ${escapeHtml(matchedDiet.conditionHindi)}
+              </div>
+              <div style="color:#14532d; margin-bottom:4px;"><strong>🟢 क्या खाएं:</strong> ${escapeHtml(matchedDiet.foodsToEat)}</div>
+              <div style="color:#991b1b; margin-bottom:4px;"><strong>🔴 परहेज (क्या न खाएं):</strong> ${escapeHtml(matchedDiet.foodsToAvoid)}</div>
+              <div style="color:#1e3a8a;"><strong>🏃 दिनचर्या:</strong> ${escapeHtml(matchedDiet.lifestyleAdvice)}</div>
+            </div>
+            """.trimIndent()
+        } else ""
 
         val followUpHtml = if (record.followUpDateIso.isNotBlank()) {
             """
@@ -606,6 +629,7 @@ object RxPrintHelper {
             </tbody>
           </table>
 
+          $dietAdviceHtml
           $followUpHtml
           $footerHtml
         </body>
@@ -919,22 +943,22 @@ object RxPrintHelper {
     ) {
         try {
             val message = buildString {
-                appendLine("🥗 *DIET & LIFESTYLE ADVICE CHART*")
+                appendLine("🥗 *आहार एवं दिनचर्या सलाह चार्ट (डाइट प्लान)*")
                 appendLine("*${clinic.clinicName}* (Dr. ${clinic.doctorName})")
-                appendLine("Patient: *${patientName}*")
-                appendLine("Condition: *${condition}*")
+                appendLine("मरीज़ का नाम: *${patientName}*")
+                appendLine("समस्या: *${condition}*")
                 appendLine("------------------------")
-                appendLine("🟢 *Foods to Eat (क्या खाएं):*")
+                appendLine("🟢 *क्या खाएं (अनुशंसित आहार):*")
                 appendLine(foodsToEat)
                 appendLine()
-                appendLine("🔴 *Foods to Avoid (क्या न खाएं / परहेज):*")
+                appendLine("🔴 *क्या न खाएं (सख्त परहेज):*")
                 appendLine(foodsToAvoid)
                 appendLine()
-                appendLine("🏃 *Lifestyle & Exercise (दिनचर्या):*")
+                appendLine("🏃 *दिनचर्या एवं व्यायाम:*")
                 appendLine(lifestyleAdvice)
                 appendLine("------------------------")
-                appendLine("Get Well Soon!")
-                if (clinic.contactNumber.isNotBlank()) appendLine("Tel: ${clinic.contactNumber}")
+                appendLine("जल्द स्वस्थ हों!")
+                if (clinic.contactNumber.isNotBlank()) appendLine("संपर्क: ${clinic.contactNumber}")
             }.trim()
 
             val url = buildWhatsAppShareUrl("", message)
@@ -957,21 +981,25 @@ object RxPrintHelper {
     ): String {
         return """
         <!DOCTYPE html>
-        <html>
+        <html lang="hi">
         <head>
           <meta charset="utf-8">
           <style>
-            body { font-family: 'Plus Jakarta Sans', Arial, sans-serif; margin: 0; padding: 16mm; color: #0f2020; background: #fff; }
+            @page { size: A4; margin: 14mm; }
+            @media print {
+              body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            }
+            body { font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', 'Plus Jakarta Sans', Arial, sans-serif; margin: 0; padding: 14mm; color: #0f2020; background: #fff; }
             .header { text-align: center; border-bottom: 2px solid #0b5e5b; padding-bottom: 12px; margin-bottom: 20px; }
-            .title { font-size: 22px; font-weight: bold; color: #074341; text-transform: uppercase; margin-top: 8px; }
-            .badge { display: inline-block; background: #d4f1ec; color: #074341; padding: 4px 12px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-top: 6px; }
-            .patient-strip { display: flex; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 14px; margin-bottom: 18px; font-size: 13px; font-weight: bold; }
+            .title { font-size: 21px; font-weight: bold; color: #074341; margin-top: 8px; }
+            .badge { display: inline-block; background: #d4f1ec; color: #074341; padding: 5px 14px; border-radius: 6px; font-size: 13.5px; font-weight: bold; margin-top: 8px; }
+            .patient-strip { display: flex; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 14px; margin-bottom: 18px; font-size: 13.5px; font-weight: bold; }
             .card { border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
             .eat-card { background: #f0fdf4; border: 1.5px solid #86efac; color: #14532d; }
             .avoid-card { background: #fef2f2; border: 1.5px solid #fca5a5; color: #7f1d1d; }
             .lifestyle-card { background: #eff6ff; border: 1.5px solid #93c5fd; color: #1e3a8a; }
-            .card-title { font-size: 15px; font-weight: bold; margin-bottom: 6px; display: flex; align-items: center; }
-            .card-text { font-size: 13.5px; line-height: 1.7; }
+            .card-title { font-size: 15.5px; font-weight: bold; margin-bottom: 7px; display: flex; align-items: center; }
+            .card-text { font-size: 14px; line-height: 1.75; }
             .footer { margin-top: 30px; display: flex; justify-content: space-between; align-items: flex-end; border-top: 1px solid #cbd5e1; padding-top: 14px; }
             .sig-box { text-align: right; }
           </style>
@@ -980,35 +1008,34 @@ object RxPrintHelper {
           <div class="header">
             <div style="font-size: 19px; font-weight: bold; color: #0b5e5b;">${escapeHtml(clinic.clinicName)}</div>
             <div style="font-size: 13px; color: #555;">Dr. ${escapeHtml(clinic.doctorName)} &middot; ${escapeHtml(clinic.qualification)}</div>
-            <div style="font-size: 11px; color: #777;">${escapeHtml(clinic.address)} | Tel: ${escapeHtml(clinic.contactNumber)}</div>
-            <div class="title">Clinical Diet &amp; Lifestyle Plan</div>
-            <div class="badge">Condition: ${escapeHtml(condition)}</div>
+            <div style="font-size: 11px; color: #777;">${escapeHtml(clinic.address)} | संपर्क: ${escapeHtml(clinic.contactNumber)}</div>
+            <div class="title">🥗 आहार एवं दिनचर्या सलाह चार्ट</div>
+            <div class="badge">समस्या: ${escapeHtml(condition)}</div>
           </div>
 
           <div class="patient-strip">
-            <span>Patient: ${escapeHtml(patientName)}</span>
-            <span>Date: ${formatDisplayDate(todayIso())}</span>
+            <span>मरीज़ का नाम: ${escapeHtml(patientName)}</span>
+            <span>दिनांक: ${formatDisplayDate(todayIso())}</span>
           </div>
 
           <div class="card eat-card">
-            <div class="card-title">&#128994; Foods to Eat (क्या खाएं / अनुशंसित आहार):</div>
+            <div class="card-title">&#128994; क्या खाएं (अनुशंसित आहार):</div>
             <div class="card-text">${escapeHtml(foodsToEat)}</div>
           </div>
 
           <div class="card avoid-card">
-            <div class="card-title">&#128308; Foods to Avoid (क्या न खाएं / परहेज):</div>
+            <div class="card-title">&#128308; क्या न खाएं (सख्त परहेज):</div>
             <div class="card-text">${escapeHtml(foodsToAvoid)}</div>
           </div>
 
           <div class="card lifestyle-card">
-            <div class="card-title">&#127939; Daily Routine &amp; Lifestyle Habits (दिनचर्या एवं व्यायाम):</div>
+            <div class="card-title">&#127939; दिनचर्या एवं व्यायाम सलाह:</div>
             <div class="card-text">${escapeHtml(lifestyleAdvice)}</div>
           </div>
 
           <div class="footer">
-            <div style="font-size: 11.5px; color: #64748b;">
-              <p>Generated by MediRx Pro Digital Clinic</p>
-              <p>Follow advice consistently for faster clinical recovery.</p>
+            <div style="font-size: 12px; color: #475569;">
+              <p>जल्द स्वस्थ हों! बेहतर और तेज़ आराम के लिए नियमित रूप से इस सलाह का पालन करें।</p>
             </div>
             <div class="sig-box">
               <div style="font-weight: bold;">Dr. ${escapeHtml(clinic.doctorName)}</div>
