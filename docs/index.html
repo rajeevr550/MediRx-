@@ -5090,7 +5090,227 @@
         });
       }
 
-      function resetForm(silent = false) {
+      const RX_DRAFT_STORAGE_KEY = 'medirx_pro_rx_draft_v1';
+      let isDraftTrackingReady = false;
+      let restoredDraftOnLoad = false;
+      let rxDraftSaveTimer = null;
+
+      function captureRxDraft() {
+        const el = (id) => document.getElementById(id);
+        return {
+          editingId: editingId || null,
+          editingRxLabel: el('editing-rx-label') ? el('editing-rx-label').textContent || '' : '',
+          rxId: el('rx-id') ? el('rx-id').value : '',
+          dateIso: el('rx-date') ? el('rx-date').value : '',
+          followUpDateIso: el('rx-followup-date') ? el('rx-followup-date').value : '',
+          patientName: el('patient-name') ? el('patient-name').value : '',
+          ageValue: el('patient-age') ? el('patient-age').value : '',
+          ageUnit: el('patient-age-unit') ? el('patient-age-unit').value : 'Years',
+          gender: selectedGender || 'Male',
+          phone: el('patient-phone') ? el('patient-phone').value : '',
+          address: el('patient-address') ? el('patient-address').value : '',
+          selectedAllergies: Array.isArray(selectedAllergies) ? [...selectedAllergies] : [],
+          customAllergies: el('patient-allergies-custom') ? el('patient-allergies-custom').value : '',
+          pregnantLactating: Boolean(isPregnantLactating),
+          bp: el('vital-bp') ? el('vital-bp').value : '',
+          weight: el('vital-weight') ? el('vital-weight').value : '',
+          pulse: el('vital-pulse') ? el('vital-pulse').value : '',
+          spo2: el('vital-spo2') ? el('vital-spo2').value : '',
+          complaintRows: Array.isArray(complaintRows)
+            ? complaintRows.map((c) => ({
+                id: c.id || uid(),
+                text: c.text || '',
+                duration: c.duration || '',
+              }))
+            : [],
+          diagnosisNotes: el('rx-diagnosis') ? el('rx-diagnosis').value : '',
+          selectedLabTests: Array.isArray(selectedLabTests) ? [...selectedLabTests] : [],
+          customLabTestInput: el('custom-lab-test-input') ? el('custom-lab-test-input').value : '',
+          medicineRows: Array.isArray(medicineRows)
+            ? medicineRows.map((m) => ({
+                id: m.id || uid(),
+                name: m.name || '',
+                dose: m.dose || '',
+                timing: m.timing || '',
+                duration: m.duration || '',
+                hindiInstruction: m.hindiInstruction || '',
+              }))
+            : [],
+          consultationFee: el('consultation-fee-input') ? el('consultation-fee-input').value : '',
+          paymentMode: selectedPaymentMode || 'Cash',
+          savedAt: Date.now(),
+        };
+      }
+
+      function hasMeaningfulDraft(draft) {
+        if (!draft || typeof draft !== 'object') return false;
+        if (draft.editingId) return true;
+        const textFields = [
+          draft.patientName,
+          draft.ageValue,
+          draft.phone,
+          draft.address,
+          draft.customAllergies,
+          draft.bp,
+          draft.weight,
+          draft.pulse,
+          draft.spo2,
+          draft.diagnosisNotes,
+          draft.followUpDateIso,
+          draft.customLabTestInput,
+          draft.consultationFee,
+        ];
+        if (textFields.some((v) => String(v || '').trim() !== '')) return true;
+        if (draft.pregnantLactating) return true;
+        if (Array.isArray(draft.selectedAllergies) && draft.selectedAllergies.length > 0) return true;
+        if (Array.isArray(draft.selectedLabTests) && draft.selectedLabTests.length > 0) return true;
+        if (Array.isArray(draft.complaintRows) && draft.complaintRows.some((c) => (c.text || '').trim() !== '' || (c.duration || '').trim() !== '')) {
+          return true;
+        }
+        if (
+          Array.isArray(draft.medicineRows) &&
+          draft.medicineRows.some(
+            (m) =>
+              (m.name || '').trim() !== '' ||
+              (m.dose || '').trim() !== '' ||
+              (m.timing || '').trim() !== '' ||
+              (m.duration || '').trim() !== '' ||
+              (m.hindiInstruction || '').trim() !== ''
+          )
+        ) {
+          return true;
+        }
+        return false;
+      }
+
+      function clearRxDraft() {
+        if (rxDraftSaveTimer) {
+          clearTimeout(rxDraftSaveTimer);
+          rxDraftSaveTimer = null;
+        }
+        try {
+          localStorage.removeItem(RX_DRAFT_STORAGE_KEY);
+        } catch (err) {
+          console.warn('Could not clear Rx draft:', err);
+        }
+      }
+
+      function saveRxDraftNow() {
+        if (!isDraftTrackingReady) return;
+        if (rxDraftSaveTimer) {
+          clearTimeout(rxDraftSaveTimer);
+          rxDraftSaveTimer = null;
+        }
+        try {
+          const draft = captureRxDraft();
+          if (hasMeaningfulDraft(draft)) {
+            localStorage.setItem(RX_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+          } else {
+            localStorage.removeItem(RX_DRAFT_STORAGE_KEY);
+          }
+        } catch (err) {
+          console.warn('Could not persist Rx draft:', err);
+        }
+      }
+
+      function scheduleSaveRxDraft() {
+        if (!isDraftTrackingReady) return;
+        if (rxDraftSaveTimer) clearTimeout(rxDraftSaveTimer);
+        rxDraftSaveTimer = setTimeout(() => {
+          rxDraftSaveTimer = null;
+          saveRxDraftNow();
+        }, 120);
+      }
+
+      function restoreRxDraftIfPresent() {
+        try {
+          const raw = localStorage.getItem(RX_DRAFT_STORAGE_KEY);
+          if (!raw) return false;
+          const draft = JSON.parse(raw);
+          if (!hasMeaningfulDraft(draft)) {
+            localStorage.removeItem(RX_DRAFT_STORAGE_KEY);
+            return false;
+          }
+
+          if (draft.editingId) {
+            editingId = draft.editingId;
+            const editLabel = document.getElementById('editing-rx-label');
+            if (editLabel) editLabel.textContent = draft.editingRxLabel || draft.rxId || '';
+            document.getElementById('editing-banner').classList.remove('hidden');
+            document.getElementById('save-rx-label').textContent = 'Update Prescription';
+          } else {
+            editingId = null;
+            document.getElementById('editing-banner').classList.add('hidden');
+            document.getElementById('save-rx-label').textContent = 'Save Prescription';
+          }
+
+          if (draft.rxId) document.getElementById('rx-id').value = draft.rxId;
+          if (draft.dateIso) document.getElementById('rx-date').value = draft.dateIso;
+          document.getElementById('rx-followup-date').value = draft.followUpDateIso || '';
+          syncFollowUpButtons();
+
+          document.getElementById('patient-name').value = draft.patientName || '';
+          document.getElementById('patient-age').value = draft.ageValue || '';
+          document.getElementById('patient-age-unit').value = draft.ageUnit || 'Years';
+          selectedGender = draft.gender || 'Male';
+          renderGenderButtons();
+          document.getElementById('patient-phone').value = draft.phone || '';
+          document.getElementById('patient-address').value = draft.address || '';
+
+          selectedAllergies = Array.isArray(draft.selectedAllergies) ? [...draft.selectedAllergies] : [];
+          isPregnantLactating = Boolean(draft.pregnantLactating);
+          const customAllergyInput = document.getElementById('patient-allergies-custom');
+          if (customAllergyInput) customAllergyInput.value = draft.customAllergies || '';
+          renderAllergyControls();
+
+          document.getElementById('vital-bp').value = draft.bp || '';
+          document.getElementById('vital-weight').value = draft.weight || '';
+          document.getElementById('vital-pulse').value = draft.pulse || '';
+          document.getElementById('vital-spo2').value = draft.spo2 || '';
+
+          complaintRows = Array.isArray(draft.complaintRows) && draft.complaintRows.length
+            ? draft.complaintRows.map((c) => ({
+                id: c.id || uid(),
+                text: c.text || '',
+                duration: c.duration || '',
+              }))
+            : [createEmptyComplaint()];
+          renderComplaints();
+          document.getElementById('rx-diagnosis').value = draft.diagnosisNotes || '';
+
+          selectedLabTests = Array.isArray(draft.selectedLabTests) ? [...draft.selectedLabTests] : [];
+          document.getElementById('custom-lab-test-input').value = draft.customLabTestInput || '';
+          renderLabTests();
+
+          medicineRows = Array.isArray(draft.medicineRows) && draft.medicineRows.length
+            ? draft.medicineRows.map((m) => ({
+                id: m.id || uid(),
+                name: m.name || '',
+                dose: m.dose || '',
+                timing: m.timing || '',
+                duration: m.duration || '',
+                hindiInstruction: m.hindiInstruction || '',
+              }))
+            : [createEmptyMed()];
+          renderMedicines();
+
+          document.getElementById('consultation-fee-input').value = draft.consultationFee || '';
+          selectedPaymentMode = draft.paymentMode || 'Cash';
+          renderPaymentControls();
+
+          renderRecords();
+          updateReturningPatientBanner();
+          if (typeof updateInlineDietPreview === 'function') updateInlineDietPreview();
+          if (typeof updateAutoGenLabel === 'function') updateAutoGenLabel();
+          restoredDraftOnLoad = true;
+          return true;
+        } catch (err) {
+          console.warn('Could not restore Rx draft:', err);
+          return false;
+        }
+      }
+
+      function resetForm(silent = false, clearDraft = true) {
         editingId = null;
         document.getElementById('editing-banner').classList.add('hidden');
         document.getElementById('save-rx-label').textContent = 'Save Prescription';
@@ -5130,6 +5350,7 @@
         renderRecords();
         updateReturningPatientBanner();
         clearAllAttachments(true);
+        if (clearDraft) clearRxDraft();
         if (!silent) showToast('Form reset — ready for new prescription');
       }
 
@@ -5194,6 +5415,7 @@
 
         renderRecords();
         updateReturningPatientBanner();
+        saveRxDraftNow();
         switchMobileTab('builder');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         showToast(
@@ -7427,7 +7649,27 @@
         renderQuickPresets();
         renderSavedMedsChips();
         renderFilterPills();
-        resetForm(true);
+        resetForm(true, false);
+        restoreRxDraftIfPresent();
+        isDraftTrackingReady = true;
+
+        // Auto-save Rx Builder draft on any edit, chip click, tab switch, or page refresh/close
+        const builderPanelEl = document.getElementById('panel-builder');
+        if (builderPanelEl) {
+          builderPanelEl.addEventListener('input', scheduleSaveRxDraft);
+          builderPanelEl.addEventListener('change', scheduleSaveRxDraft);
+          builderPanelEl.addEventListener('click', (ev) => {
+            const target = ev.target && ev.target.closest ? ev.target.closest('button, input, label, select') : null;
+            if (!target) return;
+            if (target.id === 'btn-reset-form' || target.id === 'btn-cancel-edit') return;
+            setTimeout(saveRxDraftNow, 30);
+          });
+        }
+        window.addEventListener('beforeunload', saveRxDraftNow);
+        window.addEventListener('pagehide', saveRxDraftNow);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') saveRxDraftNow();
+        });
 
         // Returning Patient auto-lookup listeners, banner & history modal actions
         document.getElementById('patient-name').addEventListener('input', updateReturningPatientBanner);
@@ -8182,9 +8424,14 @@
         });
         setAuthBanner('');
         lucide.createIcons();
+        if (restoredDraftOnLoad) {
+          restoredDraftOnLoad = false;
+          showToast('Unsaved draft restored — aapka bhara hua data safe hai!');
+        }
       }
 
       function lockClinicPortal(noticeText = 'Clinic portal locked. Please enter your User ID & PIN to continue.') {
+        saveRxDraftNow();
         isClinicUnlocked = false;
         isSuperAdminUnlocked = false;
         closeSuperAdminPinModal();

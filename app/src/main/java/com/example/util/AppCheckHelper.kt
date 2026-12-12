@@ -87,6 +87,10 @@ private fun buildFirebaseOptionsFromResources(context: Context): FirebaseOptions
 
 private const val APPCHECK_META_PREFS = "medirx_appcheck_meta"
 private const val KEY_EXPLICIT_DEBUG_TOKEN = "explicit_debug_token_supplied"
+private const val EXPECTED_FIREBASE_SHA1 = "61ae9e956c4ca3c051b311ca2765043972da5817"
+
+@Volatile
+private var activeAppCheckProvider: String = "None"
 
 fun configureAppCheck(context: Context, intent: Intent?) {
     val appContext = context.applicationContext ?: context
@@ -132,6 +136,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                         )
                         appCheck.setTokenAutoRefreshEnabled(true)
                         appCheckInstalled = true
+                        activeAppCheckProvider = "Debug"
                         Log.d(TAG, "DebugAppCheckProviderFactory installed.")
                     }
                 } else if (!appCheckInstalled) {
@@ -140,6 +145,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     )
                     appCheck.setTokenAutoRefreshEnabled(true)
                     appCheckInstalled = true
+                    activeAppCheckProvider = "reCAPTCHA"
                     Log.d(TAG, "RecaptchaAppCheckProviderFactory installed for standalone debug launch.")
                 }
             } else if (!appCheckInstalled) {
@@ -150,6 +156,7 @@ fun configureAppCheck(context: Context, intent: Intent?) {
                     )
                     appCheck.setTokenAutoRefreshEnabled(true)
                     appCheckInstalled = true
+                    activeAppCheckProvider = "reCAPTCHA"
                     Log.d(TAG, "RecaptchaAppCheckProviderFactory installed.")
                 } else {
                     Log.e(TAG, "recaptcha_site_key resource string is missing or blank.")
@@ -164,6 +171,45 @@ fun configureAppCheck(context: Context, intent: Intent?) {
 fun ensureAppCheckConfigured(context: Context) {
     if (!appCheckInstalled) {
         configureAppCheck(context, null)
+    }
+}
+
+fun getAppCheckDiagnosticHint(context: Context): String {
+    val sha1 = getCurrentApkSha1Hex(context)
+    val buildType = if (BuildConfig.DEBUG) "debug" else "release"
+    if (sha1 != null && !sha1.equals(EXPECTED_FIREBASE_SHA1, ignoreCase = true)) {
+        return "APK signature mismatch ($buildType, ${sha1.take(8)}… ≠ registered Firebase key). " +
+            "Download APK directly from AI Studio, or add DEBUG_KEYSTORE_BASE64 in GitHub Secrets and rebuild."
+    }
+    return "Provider: $activeAppCheckProvider ($buildType). Check internet & Google Play Services."
+}
+
+@Suppress("DEPRECATION")
+private fun getCurrentApkSha1Hex(context: Context): String? {
+    return try {
+        val pm = context.packageManager
+        val sigBytes: ByteArray? = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+            val pkgInfo = pm.getPackageInfo(
+                context.packageName,
+                android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES
+            )
+            val signingInfo = pkgInfo.signingInfo
+            val sigs = if (signingInfo != null) {
+                if (signingInfo.hasMultipleSigners()) signingInfo.apkContentsSigners else signingInfo.signingCertificateHistory
+            } else null
+            sigs?.firstOrNull()?.toByteArray()
+        } else {
+            val pkgInfo = pm.getPackageInfo(
+                context.packageName,
+                android.content.pm.PackageManager.GET_SIGNATURES
+            )
+            pkgInfo.signatures?.firstOrNull()?.toByteArray()
+        }
+        if (sigBytes == null) return null
+        val digest = java.security.MessageDigest.getInstance("SHA-1").digest(sigBytes)
+        digest.joinToString("") { "%02x".format(it) }
+    } catch (_: Exception) {
+        null
     }
 }
 

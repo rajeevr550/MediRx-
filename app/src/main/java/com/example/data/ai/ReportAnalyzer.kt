@@ -14,6 +14,7 @@ import com.example.data.model.Gender
 import com.example.data.model.MedicineItem
 import com.example.util.ensureAppCheckConfigured
 import com.example.util.ensureFirebaseInitialized
+import com.example.util.getAppCheckDiagnosticHint
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.ai.GenerativeModel
@@ -230,6 +231,15 @@ class ReportAnalyzer {
                 }
                 buffer.toString()
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val rawMsg = e.localizedMessage ?: e.message.orEmpty()
+            if (rawMsg.contains("App Check", ignoreCase = true)) {
+                val hint = getAppCheckDiagnosticHint(context)
+                throw IllegalStateException("$rawMsg ($hint)", e)
+            }
+            throw e
         } finally {
             labeledBitmaps.forEach { (_, bmp) -> if (!bmp.isRecycled) bmp.recycle() }
         }
