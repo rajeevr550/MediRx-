@@ -269,8 +269,18 @@ fun MediRxApp(
                                     maxLines = 1,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 )
+                                val cleanDocName = clinicProfile.doctorName.trim().let { name ->
+                                    when {
+                                        name.isEmpty() -> ""
+                                        name.startsWith("dr.", ignoreCase = true) || name.startsWith("dr ", ignoreCase = true) -> name
+                                        else -> "Dr. $name"
+                                    }
+                                }
+                                val subtitleText = listOf(cleanDocName, clinicProfile.qualification.trim())
+                                    .filter { it.isNotBlank() }
+                                    .joinToString(" · ")
                                 Text(
-                                    text = "Dr. ${clinicProfile.doctorName} · ${clinicProfile.qualification}",
+                                    text = subtitleText,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,

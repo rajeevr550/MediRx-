@@ -55,7 +55,7 @@ jobs:
               echo "Restored debug.keystore from DEBUG_KEYSTORE_BASE64 secret (matches installed app signature)."
             elif [ -f .ci-signing/debug.keystore ]; then
               cp .ci-signing/debug.keystore debug.keystore
-              echo "Restored persistent CI signing keystore from GitHub Actions cache."
+              echo "::warning::Using fallback cached CI keystore (NOT AI Studio's Firebase-registered keystore). Firebase App Check / AI Report Scan requires setting DEBUG_KEYSTORE_BASE64 secret from AI Studio's debug.keystore.base64 (or generating the APK directly from AI Studio)."
             else
               mkdir -p .ci-signing
               keytool -genkeypair -v \
@@ -68,7 +68,7 @@ jobs:
                 -validity 10000 \
                 -dname "CN=Android Debug,O=Android,C=US"
               cp debug.keystore .ci-signing/debug.keystore
-              echo "::notice::Generated and cached a persistent CI signing keystore. Future GitHub APK builds will reuse this key for in-place updates (or set DEBUG_KEYSTORE_BASE64 secret to match AI Studio's keystore)."
+              echo "::warning::Generated a fallback CI signing keystore whose SHA-256 is NOT registered in Firebase App Check. Add DEBUG_KEYSTORE_BASE64 secret (contents of debug.keystore.base64 from AI Studio) in GitHub Secrets so AI Report Scan / App Check works in GitHub APKs."
             fi
           fi
           echo "Signing certificate fingerprint (stays constant across cached/secret updates):"
