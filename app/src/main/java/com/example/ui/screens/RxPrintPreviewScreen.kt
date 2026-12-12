@@ -781,13 +781,43 @@ fun RxPrintPreviewScreen(
                                     modifier = Modifier
                                         .weight(1.7f)
                                         .padding(end = 6.dp),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    verticalArrangement = Arrangement.spacedBy(3.dp),
                                 ) {
                                     Text(
                                         text = med.name,
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                                         color = InkCharcoal,
                                     )
+                                    val visual = remember(med.doseFrequency, med.timingInstructions, med.hindiInstruction) {
+                                        com.example.util.MedicineVisualSchedule.parse(med)
+                                    }
+                                    if (visual.hasAnySlot) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                                        ) {
+                                            if (visual.isSos && visual.morning == null && visual.afternoon == null && visual.night == null) {
+                                                SchedulePill("🆘 SOS · ज़रूरत पर", Color(0xFFFEE2E2), Color(0xFF991B1B))
+                                            } else {
+                                                visual.morning?.let {
+                                                    SchedulePill("☀️ सुबह $it", Color(0xFFFEF3C7), Color(0xFF92400E))
+                                                }
+                                                visual.afternoon?.let {
+                                                    SchedulePill("🌤️ दोपहर $it", Color(0xFFFFEDD5), Color(0xFF9A3412))
+                                                }
+                                                visual.night?.let {
+                                                    SchedulePill("🌙 रात $it", Color(0xFFE0E7FF), Color(0xFF312E81))
+                                                }
+                                            }
+                                            if (visual.mealTiming != com.example.util.MedicineVisualSchedule.MealTiming.NONE) {
+                                                SchedulePill(
+                                                    "${visual.mealTiming.icon} ${visual.mealTiming.hindiLabel}",
+                                                    Color(0xFFF1F5F9),
+                                                    Color(0xFF334155),
+                                                )
+                                            }
+                                        }
+                                    }
                                     if (med.hindiInstruction.isNotBlank()) {
                                         Text(
                                             text = med.hindiInstruction,
@@ -1240,5 +1270,28 @@ private fun PaperVitalBox(
                 maxLines = 1,
             )
         }
+    }
+}
+
+@Composable
+private fun SchedulePill(
+    label: String,
+    bgColor: Color,
+    textColor: Color,
+) {
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(999.dp),
+        border = BorderStroke(0.8.dp, textColor.copy(alpha = 0.35f)),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            color = textColor,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+        )
     }
 }

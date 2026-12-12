@@ -40,6 +40,18 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material3.Button
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import com.example.util.ClinicBackupManager
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -120,6 +132,29 @@ fun MediRxApp(
     }
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+    var backupRefreshTick by remember { mutableIntStateOf(0) }
+    val backupStatus = remember(allPrescriptions.size, backupRefreshTick) {
+        ClinicBackupManager.getStatus(context, allPrescriptions.size)
+    }
+    val snapshotExportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            val json = ClinicBackupManager.buildSnapshotJson(
+                clinic = clinicProfile,
+                records = allPrescriptions,
+                savedMedicines = savedMedicines,
+                customTemplates = protocolTemplates,
+            )
+            val saved = ClinicBackupManager.writeSnapshotToUri(context, uri, json)
+            backupRefreshTick++
+            coroutineScope.launch {
+                snackbarHostState.showSnackbar(
+                    if (saved) "Full clinic snapshot backed up safely!" else "Unable to save backup file",
+                )
+            }
+        }
+    }
     var isClinicUnlocked by remember { mutableStateOf(false) }
     var isSuperAdminUnlocked by remember { mutableStateOf(false) }
 
@@ -387,10 +422,76 @@ fun MediRxApp(
                 }
             },
         ) { innerPadding ->
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding),
+            ) {
+                if (backupStatus.isDue) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("smart_backup_reminder_banner"),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CloudDownload,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (backupStatus.daysSinceLastBackup == null) {
+                                        "Clinic Data Backup Recommended (${allPrescriptions.size} Rx)"
+                                    } else {
+                                        "Weekly Backup Due (${backupStatus.daysSinceLastBackup} days since last backup)"
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                                Text(
+                                    text = "1-tap full snapshot (patients, templates & clinic settings)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f),
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    snapshotExportLauncher.launch(ClinicBackupManager.defaultSnapshotFileName())
+                                },
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier.testTag("one_tap_backup_now_button"),
+                            ) {
+                                Text("Backup", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            }
+                            TextButton(
+                                onClick = {
+                                    ClinicBackupManager.snoozeReminder(context)
+                                    backupRefreshTick++
+                                },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
+                                modifier = Modifier.testTag("snooze_backup_reminder_button"),
+                            ) {
+                                Text("Later", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
             ) {
                 if (useNavigationRail) {
                     NavigationRail(
@@ -661,6 +762,7 @@ fun MediRxApp(
                         }
                     }
                 }
+            }
             }
         }
     }

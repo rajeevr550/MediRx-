@@ -264,7 +264,17 @@ object BluetoothThermalPrinterHelper {
                     )
                 }
                 val hiLine = med.hindiInstruction.trim()
-                if (hiLine.isNotBlank() && hiLine != details) {
+                val visualThermal = MedicineVisualSchedule.parse(med).toThermalLine()
+                if (visualThermal.isNotBlank() && hiLine.isBlank()) {
+                    blocks += ReceiptBlock.Text(
+                        text = visualThermal,
+                        textSizePx = smallSize,
+                        bold = false,
+                        indentPx = indentSize,
+                        topPadPx = 1,
+                        bottomPadPx = 4,
+                    )
+                } else if (hiLine.isNotBlank() && hiLine != details) {
                     blocks += ReceiptBlock.Text(
                         text = hiLine,
                         textSizePx = smallSize,

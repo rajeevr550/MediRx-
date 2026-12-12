@@ -122,8 +122,10 @@ object RxPrintHelper {
                 val details = listOf(med.doseFrequency, med.timingInstructions, med.duration)
                     .filter { it.isNotBlank() }
                     .joinToString(" • ")
+                val visualLine = MedicineVisualSchedule.parse(med).toWhatsAppLine()
                 appendLine("${index + 1}. *${med.name}*")
                 if (details.isNotBlank()) appendLine("   $details")
+                if (visualLine.isNotBlank()) appendLine("   $visualLine")
                 if (med.hindiInstruction.isNotBlank()) appendLine("   _${med.hindiInstruction.trim()}_")
             }
         }
@@ -239,6 +241,7 @@ object RxPrintHelper {
             """<tr><td colspan="5" style="text-align:center;color:#64748b;padding:18px;">No medicines prescribed</td></tr>"""
         } else {
             record.medicines.mapIndexed { idx, med ->
+                val visualHtml = MedicineVisualSchedule.parse(med).toA4Html()
                 val hindiHtml = if (med.hindiInstruction.isNotBlank()) {
                     """<div class="drug-hindi">${escapeHtml(med.hindiInstruction)}</div>"""
                 } else ""
@@ -247,6 +250,7 @@ object RxPrintHelper {
                   <td class="col-num">${idx + 1}</td>
                   <td class="col-drug">
                     <div>${escapeHtml(med.name)}</div>
+                    $visualHtml
                     $hindiHtml
                   </td>
                   <td class="col-dose">${escapeHtml(med.doseFrequency.ifBlank { "—" })}</td>
@@ -538,6 +542,13 @@ object RxPrintHelper {
             .col-num { width: 32px; color: #64748b; font-weight: 700; }
             .col-drug { font-weight: 700; color: #0f2020; }
             .drug-hindi { font-size: 11px; font-weight: 500; color: #0b5e5b; margin-top: 3px; }
+            .vis-schedule-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+            .vis-pill { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; border: 1px solid #cbd5e1; line-height: 1.25; }
+            .vis-morn { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+            .vis-aft { background: #ffedd5; border-color: #fb923c; color: #9a3412; }
+            .vis-night { background: #e0e7ff; border-color: #6366f1; color: #312e81; }
+            .vis-sos { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+            .vis-meal { background: #f1f5f9; border-color: #94a3b8; color: #334155; }
             .col-dose { font-family: "Courier New", monospace; font-weight: 600; color: #0b5e5b; }
             .followup-banner {
               display: flex;

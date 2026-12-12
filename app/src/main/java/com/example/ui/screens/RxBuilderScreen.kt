@@ -106,6 +106,7 @@ import androidx.compose.material.icons.filled.GppBad
 import androidx.compose.material.icons.filled.Healing
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Restaurant
@@ -141,6 +142,7 @@ import com.example.ui.components.ClinicHeaderCard
 import com.example.ui.components.EmergencyRedFlagBanner
 import com.example.ui.components.LastVisitPreviewDialog
 import com.example.ui.components.MedicineRowEditor
+import com.example.ui.components.PatientCareLeafletsDialog
 import com.example.ui.components.ProtocolTemplatesBar
 import com.example.ui.components.ReturningPatientBannerCard
 import com.example.ui.components.SaveProtocolTemplateDialog
@@ -435,6 +437,23 @@ fun RxBuilderScreen(
                 pendingTemplateConfirm = null
             },
             onDismiss = { pendingTemplateConfirm = null },
+        )
+    }
+
+    var showCareLeafletsDialog by remember { mutableStateOf(false) }
+
+    if (showCareLeafletsDialog) {
+        val clinicalContext = buildString {
+            formState.complaints.forEach { if (it.text.isNotBlank()) append(it.text).append(' ') }
+            if (formState.diagnosis.isNotBlank()) append(formState.diagnosis)
+        }
+        PatientCareLeafletsDialog(
+            clinicProfile = clinicProfile,
+            patientName = formState.patientName,
+            patientPhone = formState.phone,
+            clinicalContextText = clinicalContext,
+            onDismiss = { showCareLeafletsDialog = false },
+            onShowMessage = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() },
         )
     }
 
@@ -1562,6 +1581,26 @@ fun RxBuilderScreen(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                 }
+                            }
+
+                            OutlinedButton(
+                                onClick = { showCareLeafletsDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(44.dp)
+                                    .testTag("open_care_leaflets_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            ) {
+                                Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "📖 Disease Care Leaflets (रोग देखभाल गाइड — Print / WhatsApp)",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }

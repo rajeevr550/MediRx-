@@ -67,7 +67,7 @@
     #print-sheet-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #clinic-login-gate, #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
+      #clinic-login-gate, #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -371,6 +371,32 @@
         <i data-lucide="folder-heart" class="w-4 h-4"></i> Saved Records
         <span id="mobile-record-badge" class="font-mono text-xs bg-tealx-100 text-tealx-900 px-1.5 py-0.5 rounded-full">0</span>
       </button>
+    </div>
+
+    <!-- SMART WEEKLY AUTO-BACKUP REMINDER BANNER -->
+    <div id="smart-backup-reminder-banner" class="hidden max-w-[1520px] w-full mx-auto px-3 sm:px-6 pt-3">
+      <div class="rounded-2xl border border-tealx-300 bg-gradient-to-r from-tealx-50 via-emerald-50/70 to-sky-50 px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
+        <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <span class="w-8 h-8 rounded-xl bg-tealx-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <div id="backup-reminder-title" class="text-xs sm:text-[13px] font-extrabold text-tealx-900">Weekly Clinic Data Backup Recommended</div>
+            <div id="backup-reminder-sub" class="text-[11px] font-medium text-tealx-800/80">1-tap full snapshot (patients, templates &amp; clinic settings)</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-backup-now-banner"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>1-Tap Backup Snapshot</span>
+          </button>
+          <button type="button" id="btn-snooze-backup-banner"
+            class="px-2.5 py-1.5 rounded-xl border border-tealx-200 bg-white/80 hover:bg-white text-tealx-800 text-xs font-semibold transition">
+            Remind Later
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- SPLIT-PANE DESKTOP WORKSPACE -->
@@ -723,6 +749,11 @@
                     class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex-1 sm:flex-initial">
                     <i data-lucide="utensils" class="w-4 h-4"></i>
                     <span>🥗 Auto Diet Chart</span>
+                  </button>
+                  <button type="button" id="btn-open-care-leaflets"
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex-1 sm:flex-initial">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>📖 Care Leaflets</span>
                   </button>
                 </div>
               </div>
@@ -1473,6 +1504,56 @@
           <button type="button" id="btn-whatsapp-diet-chart"
             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
             <span>📲 WhatsApp</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1-CLICK HINDI/ENGLISH DISEASE CARE LEAFLETS MODAL -->
+  <div id="care-leaflets-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-indigo-700 to-tealx-700 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg shrink-0">📖</div>
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-lg font-bold truncate">Disease Care Leaflets (रोग देखभाल गाइड)</h3>
+            <p class="text-xs text-indigo-100">Ready-made Hindi/English patient guides — 1-Click Print or WhatsApp</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-care-leaflets" class="p-1.5 rounded-lg hover:bg-white/15 transition shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="px-4 sm:px-5 pt-3.5 pb-2 border-b border-slate-100 space-y-2.5 shrink-0 bg-slate-50/70">
+        <div id="care-leaflet-chips" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Language:</span>
+          <div class="inline-flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200">
+            <button type="button" data-leaflet-lang="both" class="leaflet-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white">दोनों / Both</button>
+            <button type="button" data-leaflet-lang="hi" class="leaflet-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">हिंदी</button>
+            <button type="button" data-leaflet-lang="en" class="leaflet-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">English</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="care-leaflet-preview-body" class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-3 flex-1"></div>
+
+      <div class="px-4 sm:px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" id="btn-cancel-care-leaflets"
+          class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+          Close
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-print-care-leaflet"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-tealx-700 hover:bg-tealx-800 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Print A4 Leaflet</span>
+          </button>
+          <button type="button" id="btn-whatsapp-care-leaflet"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+            <span>📲 Send WhatsApp</span>
           </button>
         </div>
       </div>
@@ -5213,6 +5294,83 @@
         };
       }
 
+      function parseVisualMedicineSchedule(med) {
+        const dose = String(med?.dose || '').trim();
+        const timing = String(med?.timing || '').trim();
+        const hindi = String(med?.hindiInstruction || '').trim();
+        const combined = `${dose} ${timing} ${hindi}`.toLowerCase();
+
+        const norm = (v) => {
+          const c = String(v || '').trim();
+          if (!c || c === '0' || c === '0.0') return null;
+          if (c === '0.5' || c === '1/2' || c === '½') return '½';
+          return c;
+        };
+
+        let morning = null, afternoon = null, night = null, isSos = false;
+        const tri = (dose.match(/(\d+(?:\.\d+)?|½|1\/2)\s*[-–—]\s*(\d+(?:\.\d+)?|½|1\/2)\s*[-–—]\s*(\d+(?:\.\d+)?|½|1\/2)/)
+          || timing.match(/(\d+(?:\.\d+)?|½|1\/2)\s*[-–—]\s*(\d+(?:\.\d+)?|½|1\/2)\s*[-–—]\s*(\d+(?:\.\d+)?|½|1\/2)/));
+        if (tri) {
+          morning = norm(tri[1]);
+          afternoon = norm(tri[2]);
+          night = norm(tri[3]);
+        } else {
+          const u = dose.toUpperCase();
+          if (/\b(QID|TDS|TID|Q6H|Q8H|3\s*TIMES|4\s*TIMES)\b/.test(u)) {
+            morning = '1'; afternoon = '1'; night = '1';
+          } else if (/\b(BD|BID|TWICE|Q12H)\b/.test(u)) {
+            morning = '1'; night = '1';
+          } else if (/\b(HS|BEDTIME|NIGHT)\b/.test(u)) {
+            night = '1';
+          } else if (/\b(OD|ONCE|MORNING)\b/.test(u)) {
+            if (combined.includes('night') || combined.includes('bedtime') || combined.includes('रात') || combined.includes('सोते')) night = '1';
+            else morning = '1';
+          }
+          if (/\b(SOS|PRN|AS NEEDED)\b/.test(u) || combined.includes('ज़रूरत') || combined.includes('बुखार आने पर')) isSos = true;
+          if (!morning && !afternoon && !night) {
+            if (combined.includes('सुबह') || combined.includes('morning')) morning = '1';
+            if (combined.includes('दोपहर') || combined.includes('afternoon')) afternoon = '1';
+            if (combined.includes('शाम') || combined.includes('रात') || combined.includes('night') || combined.includes('evening')) night = '1';
+          }
+        }
+
+        let meal = null;
+        if (combined.includes('empty stomach') || combined.includes('खाली पेट') || combined.includes('before breakfast')) {
+          meal = { icon: '⏳', hi: 'खाली पेट', en: 'Empty Stomach' };
+        } else if (combined.includes('before food') || combined.includes('before meal') || combined.includes('खाने से पहले') || combined.includes('भोजन से पहले')) {
+          meal = { icon: '🍽️', hi: 'खाने से पहले', en: 'Before Food' };
+        } else if (combined.includes('after food') || combined.includes('after meal') || combined.includes('खाने के बाद') || combined.includes('खाना खाने के बाद')) {
+          meal = { icon: '🍽️', hi: 'खाने के बाद', en: 'After Food' };
+        } else if (combined.includes('bedtime') || combined.includes('at night') || combined.includes('सोते समय') || combined.includes('सोने से पहले')) {
+          meal = { icon: '🌙', hi: 'सोते समय', en: 'At Bedtime' };
+        }
+
+        const hasAny = Boolean(morning || afternoon || night || isSos || meal);
+        const whatsAppParts = [];
+        if (isSos && !morning && !afternoon && !night) {
+          whatsAppParts.push('🆘 ज़रूरत पड़ने पर (SOS)');
+        } else {
+          if (morning) whatsAppParts.push(`☀️ सुबह: ${morning}`);
+          if (afternoon) whatsAppParts.push(`🌤️ दोपहर: ${afternoon}`);
+          if (night) whatsAppParts.push(`🌙 रात: ${night}`);
+        }
+        const waLine = [whatsAppParts.join('  |  '), meal ? `${meal.icon} ${meal.hi}` : ''].filter(Boolean).join(' • ');
+
+        const pills = [];
+        if (isSos && !morning && !afternoon && !night) {
+          pills.push('<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-rose-50 border border-rose-300 text-rose-800">🆘 SOS · ज़रूरत पर</span>');
+        } else {
+          if (morning) pills.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-50 border border-amber-300 text-amber-900">☀️ सुबह ${esc(morning)}</span>`);
+          if (afternoon) pills.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-orange-50 border border-orange-300 text-orange-900">🌤️ दोपहर ${esc(afternoon)}</span>`);
+          if (night) pills.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-indigo-50 border border-indigo-300 text-indigo-900">🌙 रात ${esc(night)}</span>`);
+        }
+        if (meal) {
+          pills.push(`<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9.5px] font-semibold bg-slate-100 border border-slate-300 text-slate-700">${meal.icon} ${esc(meal.hi)}</span>`);
+        }
+        const html = hasAny ? `<div class="flex flex-wrap gap-1 mt-1">${pills.join('')}</div>` : '';
+        return { hasAny, waLine, html };
+      }
+
       function buildWhatsAppRxSummary(rec) {
         const ageLabel = rec.ageValue ? `${rec.ageValue} ${rec.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
         const lines = [];
@@ -5253,8 +5411,10 @@
           rec.medicines.forEach((m, i) => {
             const meta = [m.dose, m.timing, m.duration].filter(Boolean).join(' • ');
             const bi = getBilingualDosageDisplay(m);
+            const vis = parseVisualMedicineSchedule(m);
             lines.push(`${i + 1}. *${m.name}*`);
             if (meta) lines.push(`   ${meta}`);
+            if (vis.waLine) lines.push(`   ${vis.waLine}`);
             if (bi.hindi) lines.push(`   _${bi.hindi}_`);
           });
         }
@@ -5295,11 +5455,13 @@
         const medsHtml = (rec.medicines && rec.medicines.length)
           ? rec.medicines.map((m, i) => {
               const bi = getBilingualDosageDisplay(m);
+              const vis = parseVisualMedicineSchedule(m);
               return `
                 <tr class="${i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'} border-b border-slate-200">
                   <td class="${cellPad} font-bold text-slate-500 w-8 align-top">${i + 1}</td>
                   <td class="${cellPad} align-top">
                     <div class="font-bold text-slate-900">${esc(m.name)}</div>
+                    ${vis.html}
                     ${bi.hindi ? `<div class="${isA5 ? 'text-[10px]' : 'text-[11px]'} font-medium text-tealx-700 mt-0.5">${esc(bi.hindi)}</div>` : ''}
                   </td>
                   <td class="${cellPad} font-mono font-semibold text-tealx-700 align-top">${esc(m.dose || '—')}</td>
@@ -8529,16 +8691,436 @@
           window.print();
         });
 
-        // Export / Import JSON Backup
-        document.getElementById('btn-export-backup').addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify({ clinic, records, savedMeds, customTemplates }, null, 2)], { type: 'application/json' });
+        // Export / Import JSON Backup (with Smart Weekly Backup Timestamp)
+        const BACKUP_LAST_KEY = 'medirx_pro_last_backup_ms_v1';
+        const BACKUP_SNOOZE_KEY = 'medirx_pro_backup_snooze_until_v1';
+        const BACKUP_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+
+        function updateSmartBackupReminder() {
+          const banner = document.getElementById('smart-backup-reminder-banner');
+          if (!banner) return;
+          const total = Array.isArray(records) ? records.length : 0;
+          const lastMs = Number(localStorage.getItem(BACKUP_LAST_KEY) || '0');
+          const snoozeUntil = Number(localStorage.getItem(BACKUP_SNOOZE_KEY) || '0');
+          const now = Date.now();
+          const due = total >= 1 && snoozeUntil <= now && (!lastMs || (now - lastMs) >= BACKUP_INTERVAL_MS);
+          if (!due) {
+            banner.classList.add('hidden');
+            return;
+          }
+          const days = lastMs ? Math.floor((now - lastMs) / (24 * 60 * 60 * 1000)) : null;
+          const titleEl = document.getElementById('backup-reminder-title');
+          const subEl = document.getElementById('backup-reminder-sub');
+          if (titleEl) {
+            titleEl.textContent = days === null
+              ? `Clinic Data Backup Recommended (${total} saved Rx)`
+              : `Weekly Backup Due (${days} days since last backup)`;
+          }
+          if (subEl) {
+            subEl.textContent = '1-tap full snapshot (patients, templates, saved meds & clinic settings)';
+          }
+          banner.classList.remove('hidden');
+          lucide.createIcons();
+        }
+
+        function exportClinicSnapshot() {
+          const payload = {
+            formatVersion: 1,
+            exportedAtIso: new Date().toISOString(),
+            clinic,
+            records,
+            savedMeds,
+            customTemplates
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
-          a.download = `MediRx_Backup_${todayIso()}.json`;
+          a.download = `MediRx_Snapshot_${todayIso()}.json`;
           a.click();
           URL.revokeObjectURL(a.href);
-          showToast('Backup JSON exported');
+          localStorage.setItem(BACKUP_LAST_KEY, String(Date.now()));
+          localStorage.removeItem(BACKUP_SNOOZE_KEY);
+          updateSmartBackupReminder();
+          showToast('Full clinic backup snapshot saved!');
+        }
+
+        document.getElementById('btn-export-backup').addEventListener('click', exportClinicSnapshot);
+        document.getElementById('btn-backup-now-banner')?.addEventListener('click', exportClinicSnapshot);
+        document.getElementById('btn-snooze-backup-banner')?.addEventListener('click', () => {
+          localStorage.setItem(BACKUP_SNOOZE_KEY, String(Date.now() + 24 * 60 * 60 * 1000));
+          updateSmartBackupReminder();
+          showToast('Backup reminder snoozed for 24 hours');
         });
+
+        // 1-Click Hindi/English Disease Care Leaflets
+        const CARE_LEAFLETS = [
+          {
+            id: 'dengue_fever', emoji: '🦟', shortLabel: 'Dengue / Fever',
+            titleEn: 'Dengue & Viral Fever Home Care Guide',
+            titleHi: 'डेंगू एवं वायरल बुखार — घर पर देखभाल गाइड',
+            keywords: ['dengue', 'viral', 'fever', 'malaria', 'typhoid', 'बुखार', 'डेंगू'],
+            dosEn: [
+              'Drink plenty of fluids: ORS, coconut water, lemon water, dal soup (2.5–3 L/day).',
+              'Use ONLY Paracetamol for fever/body ache as prescribed; lukewarm sponging if temp > 101°F.',
+              'Take complete rest and monitor urine output (passing urine at least 4–6 times/day).',
+              'Repeat CBC / Platelet count on the day advised by your doctor.'
+            ],
+            dosHi: [
+              'खूब तरल पदार्थ लें: ORS घोल, नारियल पानी, नींबू पानी, दाल का पानी (दिन में 2.5–3 लीटर)।',
+              'बुखार या बदन दर्द के लिए केवल डॉक्टर द्वारा दी गई पैरासिटामोल लें; 101°F से ऊपर गुनगुने पानी की पट्टी करें।',
+              'पूरा आराम करें और ध्यान रखें कि दिन में 4–6 बार पेशाब ठीक से हो।',
+              'डॉक्टर की सलाह के अनुसार समय पर CBC / प्लेटलेट जांच करवाएं।'
+            ],
+            dontsEn: [
+              'NEVER take Aspirin, Ibuprofen, Diclofenac, Combiflam or painkiller injections (bleeding risk).',
+              'Do not lower guard when fever drops on Day 3–5 — stay alert for warning signs.',
+              'Avoid oily, spicy street food.'
+            ],
+            dontsHi: [
+              'एस्पिरिन, इबुप्रोफेन, डाइक्लोफेनाक, कॉम्बिफ्लैम या कोई भी पेनकिलर बिल्कुल न लें (खून बहने का खतरा)।',
+              'तीसरे से पांचवें दिन बुखार उतरने पर लापरवाही न करें — इस समय खास सतर्कता रखें।',
+              'तला-भुना और बाहर का खाना बिल्कुल न खाएं।'
+            ],
+            warnEn: [
+              'Severe stomach pain or persistent vomiting (> 3 times/day)',
+              'Bleeding from gums/nose, blood in vomit/stool, or red skin spots',
+              'Extreme weakness, drowsiness, cold hands/feet, or reduced urine output'
+            ],
+            warnHi: [
+              'पेट में तेज दर्द या लगातार उल्टी (दिन में 3 से ज्यादा बार)',
+              'मसूड़ों/नाक से खून आना, उल्टी/मल में खून या शरीर पर लाल दाने',
+              'बहुत ज्यादा कमजोरी, बेहोशी, हाथ-पैर ठंडे पड़ना या पेशाब बहुत कम आना'
+            ]
+          },
+          {
+            id: 'diabetes', emoji: '🩸', shortLabel: 'Diabetes',
+            titleEn: 'Diabetes & Blood Sugar Control Guide',
+            titleHi: 'डायबिटीज (शुगर) कंट्रोल — मरीज देखभाल गाइड',
+            keywords: ['diabetes', 'sugar', 'dm', 'hba1c', 'metformin', 'शुगर', 'मधुमेह'],
+            dosEn: [
+              'Follow Healthy Plate rule: 50% green veggies/salad, 25% dal/protein, 25% multigrain roti.',
+              'Walk briskly for 30 minutes daily (especially 15 min after dinner).',
+              'Check feet daily for cuts/blisters and wear comfortable closed footwear.',
+              'Take medicines/insulin at the same time daily and check HbA1c every 3 months.'
+            ],
+            dosHi: [
+              'थाली का नियम अपनाएं: 50% हरी सब्जियां/सलाद, 25% दाल/प्रोटीन, 25% मल्टीग्रेन रोटी।',
+              'रोज़ाना कम से कम 30 मिनट तेज चलें (खासकर रात के खाने के बाद 15 मिनट टहलें)।',
+              'रोज़ पैरों की जांच करें कि कोई घाव/छाला न हो; आरामदायक जूते-चप्पल पहनें।',
+              'दवाई/इंसुलिन रोज़ तय समय पर लें और हर 3 महीने में HbA1c जांच करवाएं।'
+            ],
+            dontsEn: [
+              'Avoid sugar, jaggery (gur), honey, fruit juices, sweets, maida & cold drinks.',
+              'Never skip meals after taking diabetes pills or insulin (risk of low sugar).',
+              'Do not walk barefoot inside or outside the house.'
+            ],
+            dontsHi: [
+              'चीनी, गुड़, शहद, मिठाई, फलों का जूस, मैदा और मीठी चाय/कोल्ड ड्रिंक से बचें।',
+              'शुगर की दवाई या इंसुलिन लेने के बाद खाना कभी न छोड़ें (लो शुगर का खतरा)।',
+              'घर के अंदर या बाहर नंगे पैर बिल्कुल न चलें।'
+            ],
+            warnEn: [
+              'Low Sugar (< 70): Sweating, trembling, dizziness — immediately take 3 tsp glucose/sugar water & recheck in 15 min.',
+              'High Sugar (> 300) with vomiting, deep breathing, or confusion — rush to ER.'
+            ],
+            warnHi: [
+              'लो शुगर (< 70): अचानक पसीना, कंपकंपी, चक्कर — तुरंत 3 चम्मच ग्लूकोज या मीठा पानी पिएं और 15 मिनट में शुगर जांचें।',
+              'हाई शुगर (> 300) के साथ उल्टी, तेज सांस या बेहोशी होने पर तुरंत अस्पताल जाएं।'
+            ]
+          },
+          {
+            id: 'hypertension', emoji: '❤️', shortLabel: 'High BP',
+            titleEn: 'High Blood Pressure & Heart Care Guide',
+            titleHi: 'हाई ब्लड प्रेशर (BP) और हृदय देखभाल गाइड',
+            keywords: ['hypertension', 'htn', 'bp', 'blood pressure', 'telmisartan', 'amlodipine', 'बीपी'],
+            dosEn: [
+              'Limit total salt intake to less than 1 teaspoon (5g) per day.',
+              'Take BP medicines daily even if you feel completely fine.',
+              'Exercise 30 min daily (walking/yoga/pranayama) and maintain healthy weight.',
+              'Check BP seated calmly for 5 minutes and maintain a written BP log.'
+            ],
+            dosHi: [
+              'पूरे दिन में नमक की मात्रा 1 छोटे चम्मच (5 ग्राम) से कम रखें।',
+              'बिल्कुल ठीक महसूस होने पर भी बीपी की दवाई रोज़ नियमित समय पर लेते रहें।',
+              'रोज़ 30 मिनट टहलना/योग/प्राणायाम करें और वजन नियंत्रित रखें।',
+              '5 मिनट शांत बैठने के बाद बीपी मापें और डायरी में नोट करके डॉक्टर को दिखाएं।'
+            ],
+            dontsEn: [
+              'Avoid pickles (achaar), papad, namkeen, chips, sauces & extra table salt.',
+              'Never stop BP medicines abruptly (risk of rebound BP spike).',
+              'Avoid smoking, tobacco, excess alcohol & frequent painkillers.'
+            ],
+            dontsHi: [
+              'अचार, पापड़, नमकीन, चिप्स, सॉस और ऊपर से कच्चा नमक खाना बंद करें।',
+              'बीपी की दवाई अपने आप अचानक बंद न करें — बीपी खतरनाक स्तर तक बढ़ सकता है।',
+              'धूम्रपान, तंबाकू, शराब और बार-बार दर्द की गोलियों से बचें।'
+            ],
+            warnEn: [
+              'Chest pain/tightness, shortness of breath, or left arm/jaw pain',
+              'Severe sudden headache, blurred vision, slurred speech, or one-sided weakness'
+            ],
+            warnHi: [
+              'सीने में दर्द/जकड़न, सांस फूलना या बाएं हाथ/जबड़े में दर्द',
+              'अचानक तेज सिरदर्द, धुंधला दिखना, बोली लड़खड़ाना या शरीर के एक हिस्से में कमजोरी'
+            ]
+          },
+          {
+            id: 'child_ors', emoji: '👶', shortLabel: 'Child ORS / Fever',
+            titleEn: 'Child Fever, Vomiting & Diarrhea (ORS) Guide',
+            titleHi: 'बच्चों में बुखार, उल्टी एवं दस्त (ORS) गाइड',
+            keywords: ['pediatric', 'child', 'diarrhea', 'loose motion', 'ors', 'zinc', 'vomit', 'दस्त', 'बच्चा', 'उल्टी'],
+            dosEn: [
+              'Mix 1 full WHO ORS packet in 1 litre clean water; give frequent small sips after every loose stool.',
+              'Continue breastfeeding / soft home foods (khichdi, dal water, curd rice, banana).',
+              'Give prescribed Zinc syrup daily for the full 14 days.',
+              'Always measure syrup accurately in ml using the marked dropper/cap.'
+            ],
+            dosHi: [
+              '1 पूरा WHO ORS पैकेट 1 लीटर साफ पानी में घोलें; हर पतले दस्त के बाद थोड़ा-थोड़ा घूंट पिलाएं।',
+              'मां का दूध और हल्का घर का खाना (खिचड़ी, दाल का पानी, दही-चावल, केला) जारी रखें।',
+              'डॉक्टर द्वारा दिया गया जिंक सिरप पूरे 14 दिन तक रोज़ पिलाएं।',
+              'सिरप हमेशा मापने वाले ढक्कन/ड्रॉपर से सटीक ml में ही पिलाएं।'
+            ],
+            dontsEn: [
+              'Discard leftover ORS solution after 24 hours and prepare fresh.',
+              'Avoid packaged juices, colas, or unprescribed anti-diarrheal drops.',
+              'Never use ice-cold water for fever sponging.'
+            ],
+            dontsHi: [
+              'बनाया हुआ ORS घोल 24 घंटे से ज्यादा न रखें; अगले दिन ताजा घोल बनाएं।',
+              'पैकेट वाले जूस, कोल्ड ड्रिंक या बिना सलाह के दस्त रोकने की दवा न दें।',
+              'बुखार उतारने के लिए बर्फ वाले पानी की पट्टी न करें (सादा/गुनगुना पानी लें)।'
+            ],
+            warnEn: [
+              'No urine for > 6 hours, crying without tears, sunken eyes or dry tongue',
+              'Unable to drink, repeated vomiting, blood in stool, fast breathing, or drowsiness'
+            ],
+            warnHi: [
+              '6 घंटे से ज्यादा पेशाब न होना, बिना आंसू रोना, आंखें धंसना या जीभ सूखना',
+              'पानी न पी पाना, लगातार उल्टी, मल में खून, तेज सांस या सुस्ती/झटके आना'
+            ]
+          },
+          {
+            id: 'asthma_inhaler', emoji: '🫁', shortLabel: 'Asthma / Inhaler',
+            titleEn: 'Asthma, Cough & Inhaler Care Guide',
+            titleHi: 'अस्थमा, खांसी और इनहेलर उपयोग गाइड',
+            keywords: ['asthma', 'wheeze', 'copd', 'inhaler', 'cough', 'bronchitis', 'breath', 'खांसी', 'दमा', 'सांस'],
+            dosEn: [
+              'Use inhaler with a Spacer; shake well before every puff.',
+              'Breathe out gently, press puff once, inhale slowly & hold breath for 10 seconds.',
+              'ALWAYS gargle & rinse mouth with water after any steroid/controller inhaler.',
+              'Take controller inhaler daily even when symptom-free.'
+            ],
+            dosHi: [
+              'इनहेलर को हमेशा स्पेसर (Spacer) के साथ इस्तेमाल करें और हर पफ से पहले अच्छी तरह हिलाएं।',
+              'धीरे सांस छोड़ें, पफ दबाकर गहरी सांस अंदर लें और 10 सेकंड तक सांस रोककर रखें।',
+              'स्टेरॉयड/नियमित इनहेलर लेने के बाद हमेशा साफ पानी से कुल्ला करें।',
+              'नियमित इनहेलर बिना नागा रोज़ लें और इमरजेंसी इनहेलर पास रखें।'
+            ],
+            dontsEn: [
+              'Avoid mosquito coils, agarbatti smoke, cigarette smoke, dust & strong sprays.',
+              'Do not fear inhalers — micro-dose inhalers are much safer than oral steroid tablets.'
+            ],
+            dontsHi: [
+              'मच्छर कॉइल, अगरबत्ती, सिगरेट के धुएं, धूल और तेज स्प्रे से बचें।',
+              'इनहेलर से न डरें — यह गोलियों की तुलना में कहीं अधिक सुरक्षित है।'
+            ],
+            warnEn: [
+              'Breathlessness not improving after rescue inhaler, difficulty speaking full sentences, or SpO2 < 94%'
+            ],
+            warnHi: [
+              'इनहेलर के बाद भी सांस न खुलना, पूरा वाक्य बोलने में दिक्कत या SpO2 < 94% — तुरंत अस्पताल जाएं।'
+            ]
+          },
+          {
+            id: 'acidity_gastritis', emoji: '🫄', shortLabel: 'Acidity / Gas',
+            titleEn: 'Acidity, GERD & Stomach Care Guide',
+            titleHi: 'एसिडिटी, गैस और पेट देखभाल गाइड',
+            keywords: ['acidity', 'gerd', 'gastritis', 'gas', 'ulcer', 'reflux', 'pantoprazole', 'एसिडिटी', 'गैस', 'पेट'],
+            dosEn: [
+              'Take empty-stomach acidity pills (Pantoprazole/Rabeprazole) 30 min BEFORE breakfast.',
+              'Eat smaller, timely meals and keep a 2–3 hour gap between dinner and lying down.',
+              'Drink lukewarm water, buttermilk (chaas) & fibre-rich meals.'
+            ],
+            dosHi: [
+              'एसिडिटी की खाली पेट वाली दवा नाश्ते से 30 मिनट पहले लें।',
+              'थोड़ा-थोड़ा और समय पर भोजन करें; रात के खाने के 2–3 घंटे बाद ही लेटें।',
+              'गुनगुना पानी, छाछ और फाइबर युक्त हल्का भोजन लें।'
+            ],
+            dontsEn: [
+              'Avoid empty-stomach tea/coffee, fried/spicy food, late heavy dinners & smoking/alcohol.',
+              'Avoid frequent over-the-counter painkillers (NSAIDs).'
+            ],
+            dontsHi: [
+              'खाली पेट चाय/कॉफी, तला-मसालेदार खाना, देर रात भारी भोजन और तंबाकू/शराब से बचें।',
+              'बार-बार बिना सलाह के दर्द की गोलियां न खाएं।'
+            ],
+            warnEn: [
+              'Black tarry stools, vomiting blood, unexplained weight loss, or chest/left-arm pain'
+            ],
+            warnHi: [
+              'काला मल आना, खून की उल्टी, बिना कारण वजन घटना या सीने/बाएं हाथ में दर्द'
+            ]
+          }
+        ];
+
+        let activeLeafletId = CARE_LEAFLETS[0].id;
+        let activeLeafletLang = 'both';
+
+        function renderCareLeafletsModal() {
+          const preset = CARE_LEAFLETS.find((l) => l.id === activeLeafletId) || CARE_LEAFLETS[0];
+          const chipsEl = document.getElementById('care-leaflet-chips');
+          if (chipsEl) {
+            chipsEl.innerHTML = CARE_LEAFLETS.map((l) => `
+              <button type="button" data-lid="${l.id}"
+                class="leaflet-chip-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition ${l.id === preset.id ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                <span>${l.emoji}</span><span>${esc(l.shortLabel)}</span>
+              </button>
+            `).join('');
+            chipsEl.querySelectorAll('.leaflet-chip-btn').forEach((b) => {
+              b.addEventListener('click', () => {
+                activeLeafletId = b.dataset.lid;
+                renderCareLeafletsModal();
+              });
+            });
+          }
+          document.querySelectorAll('.leaflet-lang-btn').forEach((b) => {
+            const on = b.dataset.leafletLang === activeLeafletLang;
+            b.className = `leaflet-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold transition ${on ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+          });
+
+          const listHtml = (hi, en) => {
+            if (activeLeafletLang === 'hi') return hi.map((x) => `<li>${esc(x)}</li>`).join('');
+            if (activeLeafletLang === 'en') return en.map((x) => `<li>${esc(x)}</li>`).join('');
+            return hi.map((h, i) => `<li><strong class="text-slate-900">${esc(h)}</strong><div class="text-[11px] text-slate-600">${esc(en[i] || '')}</div></li>`).join('');
+          };
+
+          const bodyEl = document.getElementById('care-leaflet-preview-body');
+          if (bodyEl) {
+            const heading = activeLeafletLang === 'hi'
+              ? `${preset.emoji} ${esc(preset.titleHi)}`
+              : activeLeafletLang === 'en'
+                ? `${preset.emoji} ${esc(preset.titleEn)}`
+                : `${preset.emoji} ${esc(preset.titleHi)}<div class="text-xs font-semibold text-tealx-700 mt-0.5">${esc(preset.titleEn)}</div>`;
+            bodyEl.innerHTML = `
+              <div class="rounded-xl bg-tealx-50/70 border border-tealx-200 px-3.5 py-2.5">
+                <div class="text-sm font-extrabold text-tealx-900">${heading}</div>
+              </div>
+              <div class="rounded-xl bg-emerald-50/80 border border-emerald-200 p-3.5 space-y-1.5">
+                <div class="text-xs font-extrabold text-emerald-900">✅ ${activeLeafletLang === 'en' ? "DO's — Essential Home Care" : 'क्या करें (जरूरी देखभाल)'}</div>
+                <ul class="list-disc pl-5 space-y-1.5 text-xs text-slate-800">${listHtml(preset.dosHi, preset.dosEn)}</ul>
+              </div>
+              <div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 space-y-1.5">
+                <div class="text-xs font-extrabold text-amber-900">🚫 ${activeLeafletLang === 'en' ? "DON'Ts — What to Avoid" : 'क्या न करें (परहेज)'}</div>
+                <ul class="list-disc pl-5 space-y-1.5 text-xs text-slate-800">${listHtml(preset.dontsHi, preset.dontsEn)}</ul>
+              </div>
+              <div class="rounded-xl bg-rose-50/90 border-2 border-rose-300 p-3.5 space-y-1.5">
+                <div class="text-xs font-extrabold text-rose-900">🚨 ${activeLeafletLang === 'en' ? 'Warning Signs — Go to Hospital Immediately' : 'खतरे के लक्षण — तुरंत डॉक्टर/अस्पताल जाएं'}</div>
+                <ul class="list-disc pl-5 space-y-1.5 text-xs text-slate-800">${listHtml(preset.warnHi, preset.warnEn)}</ul>
+              </div>
+            `;
+          }
+        }
+
+        function openCareLeafletsModal() {
+          const contextText = [
+            ...(complaintRows || []).map((c) => c.text || ''),
+            document.getElementById('rx-diagnosis')?.value || ''
+          ].join(' ').toLowerCase();
+          const matched = CARE_LEAFLETS.find((l) => l.keywords.some((k) => contextText.includes(k)));
+          if (matched) activeLeafletId = matched.id;
+          renderCareLeafletsModal();
+          document.getElementById('care-leaflets-modal')?.classList.remove('hidden');
+          lucide.createIcons();
+        }
+
+        document.getElementById('btn-open-care-leaflets')?.addEventListener('click', openCareLeafletsModal);
+        document.getElementById('btn-close-care-leaflets')?.addEventListener('click', () => {
+          document.getElementById('care-leaflets-modal')?.classList.add('hidden');
+        });
+        document.getElementById('btn-cancel-care-leaflets')?.addEventListener('click', () => {
+          document.getElementById('care-leaflets-modal')?.classList.add('hidden');
+        });
+        document.querySelectorAll('.leaflet-lang-btn').forEach((b) => {
+          b.addEventListener('click', () => {
+            activeLeafletLang = b.dataset.leafletLang;
+            renderCareLeafletsModal();
+          });
+        });
+
+        document.getElementById('btn-print-care-leaflet')?.addEventListener('click', () => {
+          const preset = CARE_LEAFLETS.find((l) => l.id === activeLeafletId) || CARE_LEAFLETS[0];
+          const pName = (document.getElementById('patient-name')?.value || '').trim();
+          const listHtml = (hi, en) => {
+            if (activeLeafletLang === 'hi') return hi.map((x) => `<li>${esc(x)}</li>`).join('');
+            if (activeLeafletLang === 'en') return en.map((x) => `<li>${esc(x)}</li>`).join('');
+            return hi.map((h, i) => `<li><strong>${esc(h)}</strong><div class="text-xs text-slate-600">${esc(en[i] || '')}</div></li>`).join('');
+          };
+          const printHtml = `
+            <div class="p-4 text-slate-900 space-y-4">
+              <div class="flex justify-between items-end pb-3 border-b-[3px] border-tealx-600">
+                <div>
+                  <h1 class="font-serif text-2xl font-bold text-tealx-800">${esc(clinic.clinicName || 'MediRx Care Clinic')}</h1>
+                  <div class="text-xs text-slate-600">${esc(clinic.doctorName || '')}${clinic.qualification ? ` · ${esc(clinic.qualification)}` : ''}${clinic.contactNumber ? ` · Tel: ${esc(clinic.contactNumber)}` : ''}</div>
+                </div>
+                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-tealx-50 border border-tealx-200 text-tealx-800">PATIENT CARE LEAFLET</span>
+              </div>
+              <div class="rounded-xl bg-tealx-50 border border-tealx-200 px-4 py-3">
+                <div class="text-lg font-extrabold text-tealx-900">${preset.emoji} ${activeLeafletLang === 'en' ? esc(preset.titleEn) : esc(preset.titleHi)}</div>
+                ${activeLeafletLang === 'both' ? `<div class="text-xs font-semibold text-tealx-700">${esc(preset.titleEn)}</div>` : ''}
+                ${pName ? `<div class="text-xs text-slate-600 mt-1">Prepared for: <strong>${esc(pName)}</strong> · Date: ${formatDate(todayIso())}</div>` : ''}
+              </div>
+              <div class="rounded-xl bg-emerald-50 border border-emerald-300 p-4 space-y-1.5">
+                <div class="text-sm font-extrabold text-emerald-900">✅ ${activeLeafletLang === 'en' ? "DO's — Essential Home Care" : 'क्या करें (जरूरी देखभाल)'}</div>
+                <ul class="list-disc pl-5 space-y-1.5 text-sm">${listHtml(preset.dosHi, preset.dosEn)}</ul>
+              </div>
+              <div class="rounded-xl bg-amber-50 border border-amber-300 p-4 space-y-1.5">
+                <div class="text-sm font-extrabold text-amber-900">🚫 ${activeLeafletLang === 'en' ? "DON'Ts — What to Avoid" : 'क्या न करें (परहेज)'}</div>
+                <ul class="list-disc pl-5 space-y-1.5 text-sm">${listHtml(preset.dontsHi, preset.dontsEn)}</ul>
+              </div>
+              <div class="rounded-xl bg-rose-50 border-2 border-rose-400 p-4 space-y-1.5">
+                <div class="text-sm font-extrabold text-rose-900">🚨 ${activeLeafletLang === 'en' ? 'Warning Signs — Seek Urgent Hospital Care' : 'खतरे के लक्षण — तुरंत डॉक्टर या इमरजेंसी में संपर्क करें'}</div>
+                <ul class="list-disc pl-5 space-y-1.5 text-sm">${listHtml(preset.warnHi, preset.warnEn)}</ul>
+              </div>
+              <div class="pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex justify-between">
+                <span>${esc(clinic.address || '')}</span>
+                <span>Patient Education Sheet · Follow doctor's prescribed medicines</span>
+              </div>
+            </div>
+          `;
+          applyPageSizeStyle();
+          document.getElementById('print-sheet-container').innerHTML = printHtml;
+          window.print();
+        });
+
+        document.getElementById('btn-whatsapp-care-leaflet')?.addEventListener('click', () => {
+          const preset = CARE_LEAFLETS.find((l) => l.id === activeLeafletId) || CARE_LEAFLETS[0];
+          const pName = (document.getElementById('patient-name')?.value || '').trim();
+          const pPhone = (document.getElementById('patient-phone')?.value || '').trim();
+          const lines = [`*${clinic.clinicName || 'MediRx Care Clinic'}*`];
+          if (clinic.doctorName) lines.push(`${clinic.doctorName}${clinic.qualification ? ` (${clinic.qualification})` : ''}`);
+          lines.push('------------------------');
+          if (pName) lines.push(`Patient: *${pName}*`);
+          if (activeLeafletLang === 'hi') {
+            lines.push(`${preset.emoji} *${preset.titleHi}*`, '', '✅ *क्या करें:*', ...preset.dosHi.map((x) => `• ${x}`), '', '🚫 *क्या न करें:*', ...preset.dontsHi.map((x) => `• ${x}`), '', '🚨 *खतरे के लक्षण:*', ...preset.warnHi.map((x) => `• ${x}`));
+          } else if (activeLeafletLang === 'en') {
+            lines.push(`${preset.emoji} *${preset.titleEn}*`, '', "✅ *DO's:*", ...preset.dosEn.map((x) => `• ${x}`), '', "🚫 *DON'Ts:*", ...preset.dontsEn.map((x) => `• ${x}`), '', '🚨 *Warning Signs:*', ...preset.warnEn.map((x) => `• ${x}`));
+          } else {
+            lines.push(`${preset.emoji} *${preset.titleHi}*`, `_${preset.titleEn}_`, '', '✅ *क्या करें / DOs:*');
+            preset.dosHi.forEach((h, i) => { lines.push(`• ${h}`); if (preset.dosEn[i]) lines.push(`  _${preset.dosEn[i]}_`); });
+            lines.push('', '🚫 *क्या न करें / DONTs:*');
+            preset.dontsHi.forEach((h, i) => { lines.push(`• ${h}`); if (preset.dontsEn[i]) lines.push(`  _${preset.dontsEn[i]}_`); });
+            lines.push('', '🚨 *खतरे के लक्षण / Warning Signs:*');
+            preset.warnHi.forEach((h, i) => { lines.push(`• ${h}`); if (preset.warnEn[i]) lines.push(`  _${preset.warnEn[i]}_`); });
+          }
+          if (clinic.contactNumber) lines.push('', `📞 Helpline: ${clinic.contactNumber}`);
+          const digits = pPhone.replace(/\D/g, '');
+          const targetPhone = digits.length === 10 ? `91${digits}` : (digits.length === 11 && digits.startsWith('0') ? `91${digits.slice(1)}` : (digits.length >= 11 ? digits : ''));
+          const url = targetPhone ? `https://wa.me/${targetPhone}?text=${encodeURIComponent(lines.join('\n'))}` : `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+          window.open(url, '_blank', 'noopener,noreferrer');
+        });
+
+        setTimeout(updateSmartBackupReminder, 400);
         document.getElementById('input-import-backup').addEventListener('change', (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
