@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +50,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -72,6 +77,7 @@ import com.example.ui.theme.MutedSlate
 import com.example.ui.theme.SourceSerifFontFamily
 import com.example.ui.theme.SurgicalTeal
 import com.example.util.BluetoothThermalPrinterHelper
+import com.example.util.PairedPrintersResult
 import com.example.util.RxPrintHelper
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -90,6 +96,25 @@ fun RxPrintPreviewScreen(
     }
     var printMode by remember { mutableStateOf(0) } // 0: A4, 1: 80mm, 2: 58mm
     var showBluetoothDialog by remember { mutableStateOf(false) }
+    var bluetoothRefreshTick by remember { mutableIntStateOf(0) }
+
+    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        bluetoothRefreshTick += 1
+        showBluetoothDialog = true
+    }
+
+    fun requestBluetoothAndOpenPicker() {
+        val needed = BluetoothThermalPrinterHelper.requiredPermissions()
+        if (needed.isNotEmpty() && !BluetoothThermalPrinterHelper.hasBluetoothConnectPermission(context)) {
+            bluetoothPermissionLauncher.launch(needed)
+        } else {
+            bluetoothRefreshTick += 1
+            showBluetoothDialog = true
+        }
+    }
+
     val effectiveRecord = remember(record, isHindiPreview) {
         if (isHindiPreview) RxCatalog.convertRecordToHindi(record) else record
     }
@@ -225,7 +250,7 @@ fun RxPrintPreviewScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Button(
-                                onClick = { showBluetoothDialog = true },
+                                onClick = { requestBluetoothAndOpenPicker() },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = Color(0xFF1D4ED8),
                                     contentColor = Color.White,
@@ -948,44 +973,144 @@ fun RxPrintPreviewScreen(
     }
 
     if (showBluetoothDialog) {
-        val pairedPrinters = remember { BluetoothThermalPrinterHelper.getPairedPrinters() }
+        val printerResult = remember(bluetoothRefreshTick) {
+            BluetoothThermalPrinterHelper.getPairedPrintersSafe(context)
+        }
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showBluetoothDialog = false },
-            title = { Text("📶 Pair / Select Bluetooth Printer") },
+            title = { Text("Bluetooth Thermal Printer") },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (pairedPrinters.isEmpty()) {
-                        Text("No paired Bluetooth printers found. Please pair your 58mm/80mm thermal printer in Android Bluetooth Settings first.", style = MaterialTheme.typography.bodyMedium)
-                    } else {
-                        Text("Select your paired Bluetooth thermal printer:", style = MaterialTheme.typography.bodyMedium)
-                        pairedPrinters.forEach { device ->
-                            androidx.compose.material3.OutlinedButton(
+                    when (printerResult) {
+                        PairedPrintersResult.NotSupported -> {
+                            Text(
+                                text = "Bluetooth is not available on this device. Please use 'System Thermal' to print via Android Print Service.",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        PairedPrintersResult.PermissionRequired -> {
+                            Text(
+                                text = "Bluetooth (Nearby Devices) permission is required to list and connect to your paired thermal printer.",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Button(
                                 onClick = {
-                                    showBluetoothDialog = false
-                                    BluetoothThermalPrinterHelper.printViaBluetooth(
-                                        device = device,
-                                        clinic = clinicProfile,
-                                        record = effectiveRecord,
-                                        is58mm = (printMode == 2),
-                                        onError = { err -> onPrintError("Bluetooth Error: $err") },
-                                        onSuccess = { onPrintError("Successfully printed via Bluetooth!") },
-                                    )
+                                    val needed = BluetoothThermalPrinterHelper.requiredPermissions()
+                                    if (needed.isNotEmpty()) {
+                                        bluetoothPermissionLauncher.launch(needed)
+                                    }
                                 },
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("bluetooth_grant_permission_button"),
                                 shape = RoundedCornerShape(10.dp),
                             ) {
-                                Text(device.name ?: device.address ?: "Unknown Printer")
+                                Text("Allow Bluetooth Permission")
+                            }
+                        }
+                        PairedPrintersResult.BluetoothDisabled -> {
+                            Text(
+                                text = "Bluetooth is currently OFF. Please turn ON Bluetooth and pair your 58mm/80mm thermal printer.",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            androidx.compose.material3.OutlinedButton(
+                                onClick = {
+                                    try {
+                                        context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                                    } catch (_: Exception) {
+                                        onPrintError("Please open Android Bluetooth Settings manually.")
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("bluetooth_open_settings_button"),
+                                shape = RoundedCornerShape(10.dp),
+                            ) {
+                                Text("Open Bluetooth Settings")
+                            }
+                        }
+                        is PairedPrintersResult.Ready -> {
+                            if (printerResult.printers.isEmpty()) {
+                                Text(
+                                    text = "No paired Bluetooth printers found. Please pair your 58mm/80mm thermal printer in Android Bluetooth Settings first, then tap Refresh.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                androidx.compose.material3.OutlinedButton(
+                                    onClick = {
+                                        try {
+                                            context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                                        } catch (_: Exception) {
+                                            onPrintError("Please open Android Bluetooth Settings manually.")
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("bluetooth_open_settings_button"),
+                                    shape = RoundedCornerShape(10.dp),
+                                ) {
+                                    Text("Open Bluetooth Settings")
+                                }
+                            } else {
+                                Text(
+                                    text = "Select your paired Bluetooth thermal printer:",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                                printerResult.printers.forEach { printer ->
+                                    androidx.compose.material3.OutlinedButton(
+                                        onClick = {
+                                            showBluetoothDialog = false
+                                            BluetoothThermalPrinterHelper.printViaBluetooth(
+                                                context = context,
+                                                device = printer.device,
+                                                clinic = clinicProfile,
+                                                record = effectiveRecord,
+                                                is58mm = (printMode == 2),
+                                                onError = { err -> onPrintError("Bluetooth Error: $err") },
+                                                onSuccess = { onPrintError("Successfully printed via Bluetooth!") },
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(10.dp),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalAlignment = Alignment.Start,
+                                        ) {
+                                            Text(
+                                                text = printer.name,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            if (printer.address.isNotBlank()) {
+                                                Text(
+                                                    text = printer.address,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { bluetoothRefreshTick += 1 },
+                    modifier = Modifier.testTag("bluetooth_refresh_button"),
+                ) {
+                    Text("Refresh")
+                }
+            },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = { showBluetoothDialog = false }) {
-                    Text("Cancel")
+                    Text("Close")
                 }
             },
         )
