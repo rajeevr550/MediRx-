@@ -241,6 +241,20 @@
           </button>
         </form>
 
+        <div class="pt-1">
+          <div class="relative flex items-center py-1.5">
+            <div class="flex-grow border-t border-slate-200"></div>
+            <span class="shrink mx-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">or</span>
+            <div class="flex-grow border-t border-slate-200"></div>
+          </div>
+          <button type="button" id="btn-auth-try-demo"
+            class="w-full mt-1.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-tealx-600 hover:from-indigo-700 hover:to-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Try Live Interactive Demo (No PIN)</span>
+          </button>
+          <p class="text-[11px] text-center text-slate-500 mt-1.5">Sample clinic &amp; patients ke sath turant test karein &mdash; aapka real data safe rahega.</p>
+        </div>
+
         <p class="text-[11px] text-center text-slate-500 pt-1">
           PIN is stored locally as a salted cryptographic hash &mdash; never in plain text.
         </p>
@@ -318,6 +332,11 @@
             <i data-lucide="building-2" class="w-4 h-4"></i>
             <span>Edit Clinic</span>
           </button>
+          <button type="button" id="btn-copy-demo-link" title="Copy Shareable Live Demo Link"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-200/40 text-xs font-bold text-white transition">
+            <i data-lucide="link" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Demo Link</span>
+          </button>
           <button type="button" id="btn-lock-clinic" title="Lock &amp; Logout"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/35 text-xs font-bold text-white transition">
             <i data-lucide="lock" class="w-4 h-4"></i>
@@ -352,6 +371,10 @@
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
             <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Edit Clinic
           </button>
+          <button type="button" id="btn-copy-demo-link-mini" title="Copy Shareable Live Demo Link"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold transition">
+            <i data-lucide="link" class="w-3.5 h-3.5"></i> Demo Link
+          </button>
           <button type="button" id="btn-lock-clinic-mini" title="Lock &amp; Logout"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i> Lock
@@ -371,6 +394,40 @@
         <i data-lucide="folder-heart" class="w-4 h-4"></i> Saved Records
         <span id="mobile-record-badge" class="font-mono text-xs bg-tealx-100 text-tealx-900 px-1.5 py-0.5 rounded-full">0</span>
       </button>
+    </div>
+
+    <!-- LIVE DEMO MODE BANNER -->
+    <div id="live-demo-banner" class="hidden max-w-[1520px] w-full mx-auto px-3 sm:px-6 pt-3">
+      <div class="rounded-2xl border border-indigo-300 bg-gradient-to-r from-indigo-50 via-tealx-50 to-sky-50 px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-2xs overflow-hidden">
+        <div class="flex items-start sm:items-center gap-2.5 w-full sm:flex-1 sm:min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs sm:text-[13px] font-extrabold text-indigo-950 leading-snug break-words">Live Interactive Demo Mode &middot; MediRx Pro</div>
+            <div class="text-[11px] font-medium text-indigo-800/85 leading-snug mt-0.5 break-words">Sample clinic &amp; test patients loaded &mdash; real clinic data stays safe &amp; separate</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">
+          <button type="button" id="btn-demo-load-sample"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
+            <span>👤 Sample Rx</span>
+          </button>
+          <button type="button" id="btn-demo-load-emergency"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition">
+            <span>🚨 Red-Flag Demo</span>
+          </button>
+          <button type="button" id="btn-demo-copy-link"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-900 text-xs font-bold transition">
+            <i data-lucide="link" class="w-3.5 h-3.5 shrink-0"></i>
+            <span>Copy Demo Link</span>
+          </button>
+          <button type="button" id="btn-demo-exit"
+            class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+            <span>Exit Demo</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- SMART WEEKLY AUTO-BACKUP REMINDER BANNER -->
@@ -1792,6 +1849,30 @@
   <script>
     (function () {
       'use strict';
+
+      const urlParamsOnLoad = new URLSearchParams(window.location.search || '');
+      let isDemoMode = urlParamsOnLoad.get('demo') === '1' || window.location.hash === '#demo';
+      const DEMO_SANDBOX_PREFIX = 'medirx_demo_sandbox_v1__';
+
+      function appStorageGet(key) {
+        try {
+          return isDemoMode ? sessionStorage.getItem(DEMO_SANDBOX_PREFIX + key) : localStorage.getItem(key);
+        } catch (_) {
+          return null;
+        }
+      }
+      function appStorageSet(key, value) {
+        try {
+          if (isDemoMode) sessionStorage.setItem(DEMO_SANDBOX_PREFIX + key, value);
+          else localStorage.setItem(key, value);
+        } catch (_) {}
+      }
+      function appStorageRemove(key) {
+        try {
+          if (isDemoMode) sessionStorage.removeItem(DEMO_SANDBOX_PREFIX + key);
+          else localStorage.removeItem(key);
+        } catch (_) {}
+      }
 
       const STORAGE_CLINIC = 'medirx_pro_clinic_v1';
       const STORAGE_RECORDS = 'medirx_pro_records_v1';
@@ -3985,18 +4066,18 @@
       }
       function loadClinic() {
         try {
-          const raw = localStorage.getItem(STORAGE_CLINIC);
+          const raw = appStorageGet(STORAGE_CLINIC);
           return raw ? { ...DEFAULT_CLINIC, ...JSON.parse(raw) } : { ...DEFAULT_CLINIC };
         } catch {
           return { ...DEFAULT_CLINIC };
         }
       }
       function saveClinicStorage() {
-        localStorage.setItem(STORAGE_CLINIC, JSON.stringify(clinic));
+        appStorageSet(STORAGE_CLINIC, JSON.stringify(clinic));
       }
       function loadRecords() {
         try {
-          const raw = localStorage.getItem(STORAGE_RECORDS);
+          const raw = appStorageGet(STORAGE_RECORDS);
           const parsed = raw ? JSON.parse(raw) : [];
           return Array.isArray(parsed) ? parsed : [];
         } catch {
@@ -4004,13 +4085,13 @@
         }
       }
       function saveRecordsStorage() {
-        localStorage.setItem(STORAGE_RECORDS, JSON.stringify(records));
+        appStorageSet(STORAGE_RECORDS, JSON.stringify(records));
       }
       function loadCustomTemplates() {
         try {
-          const raw = localStorage.getItem(STORAGE_CUSTOM_TEMPLATES);
+          const raw = appStorageGet(STORAGE_CUSTOM_TEMPLATES);
           if (raw === null) {
-            localStorage.setItem(STORAGE_CUSTOM_TEMPLATES, JSON.stringify(STARTER_PROTOCOL_TEMPLATES));
+            appStorageSet(STORAGE_CUSTOM_TEMPLATES, JSON.stringify(STARTER_PROTOCOL_TEMPLATES));
             return STARTER_PROTOCOL_TEMPLATES.map((t) => ({ ...t }));
           }
           const parsed = JSON.parse(raw);
@@ -4020,7 +4101,7 @@
         }
       }
       function saveCustomTemplatesStorage() {
-        localStorage.setItem(STORAGE_CUSTOM_TEMPLATES, JSON.stringify(customTemplates));
+        appStorageSet(STORAGE_CUSTOM_TEMPLATES, JSON.stringify(customTemplates));
       }
       function stripDosagePrefix(name) {
         const trimmed = (name || '').trim();
@@ -4070,7 +4151,7 @@
       }
       function loadSavedMeds() {
         try {
-          const raw = localStorage.getItem(STORAGE_SAVED_MEDS);
+          const raw = appStorageGet(STORAGE_SAVED_MEDS);
           const parsed = raw ? JSON.parse(raw) : [];
           return Array.isArray(parsed) ? parsed : [];
         } catch {
@@ -4078,7 +4159,7 @@
         }
       }
       function saveSavedMedsStorage() {
-        localStorage.setItem(STORAGE_SAVED_MEDS, JSON.stringify(savedMeds));
+        appStorageSet(STORAGE_SAVED_MEDS, JSON.stringify(savedMeds));
       }
       function learnMedicines(medsList) {
         let changed = false;
@@ -6025,7 +6106,7 @@
           rxDraftSaveTimer = null;
         }
         try {
-          localStorage.removeItem(RX_DRAFT_STORAGE_KEY);
+          appStorageRemove(RX_DRAFT_STORAGE_KEY);
         } catch (err) {
           console.warn('Could not clear Rx draft:', err);
         }
@@ -6040,9 +6121,9 @@
         try {
           const draft = captureRxDraft();
           if (hasMeaningfulDraft(draft)) {
-            localStorage.setItem(RX_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+            appStorageSet(RX_DRAFT_STORAGE_KEY, JSON.stringify(draft));
           } else {
-            localStorage.removeItem(RX_DRAFT_STORAGE_KEY);
+            appStorageRemove(RX_DRAFT_STORAGE_KEY);
           }
         } catch (err) {
           console.warn('Could not persist Rx draft:', err);
@@ -6060,11 +6141,11 @@
 
       function restoreRxDraftIfPresent() {
         try {
-          const raw = localStorage.getItem(RX_DRAFT_STORAGE_KEY);
+          const raw = appStorageGet(RX_DRAFT_STORAGE_KEY);
           if (!raw) return false;
           const draft = JSON.parse(raw);
           if (!hasMeaningfulDraft(draft)) {
-            localStorage.removeItem(RX_DRAFT_STORAGE_KEY);
+            appStorageRemove(RX_DRAFT_STORAGE_KEY);
             return false;
           }
 
@@ -8871,6 +8952,10 @@
         function updateSmartBackupReminder() {
           const banner = document.getElementById('smart-backup-reminder-banner');
           if (!banner) return;
+          if (isDemoMode) {
+            banner.classList.add('hidden');
+            return;
+          }
           const total = Array.isArray(records) ? records.length : 0;
           const lastMs = Number(localStorage.getItem(BACKUP_LAST_KEY) || '0');
           const snoozeUntil = Number(localStorage.getItem(BACKUP_SNOOZE_KEY) || '0');
@@ -9932,14 +10017,296 @@
 
         // Header Lock / Logout buttons
         const btnLock = document.getElementById('btn-lock-clinic');
-        if (btnLock) btnLock.addEventListener('click', () => lockClinicPortal());
+        if (btnLock) btnLock.addEventListener('click', () => {
+          if (isDemoMode) exitDemoMode();
+          else lockClinicPortal();
+        });
         const btnLockMini = document.getElementById('btn-lock-clinic-mini');
-        if (btnLockMini) btnLockMini.addEventListener('click', () => lockClinicPortal());
+        if (btnLockMini) btnLockMini.addEventListener('click', () => {
+          if (isDemoMode) exitDemoMode();
+          else lockClinicPortal();
+        });
 
-        // Show gate on every fresh load (never auto-unlock from storage)
-        const existing = readSavedAuthRecord();
-        setAuthPanel(existing ? 'login' : 'setup');
-        isClinicUnlocked = false;
+        // Live Demo Mode helpers & listeners
+        function getDemoShareUrl() {
+          try {
+            const loc = window.location;
+            if (!loc || !loc.origin || loc.origin === 'null') return './index.html?demo=1';
+            const cleanPath = (loc.pathname || '/').replace(/\/demo\.html$/i, '/index.html');
+            return `${loc.origin}${cleanPath}?demo=1`;
+          } catch (_) {
+            return '?demo=1';
+          }
+        }
+
+        async function copyDemoShareLink() {
+          const url = getDemoShareUrl();
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              await navigator.clipboard.writeText(url);
+              showToast('Demo link copied! Share anytime: ' + url);
+              return;
+            }
+          } catch (_) {}
+          try {
+            const temp = document.createElement('input');
+            temp.value = url;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Demo link copied! Share anytime: ' + url);
+          } catch (_) {
+            showToast('Demo URL: ' + url);
+          }
+        }
+
+        function seedDemoDataIfEmpty() {
+          if (records.length === 0) {
+            const today = todayIso();
+            const threeDaysAgo = addDaysToIso(today, -3);
+            const sevenDaysAgo = addDaysToIso(today, -7);
+            records = [
+              {
+                id: 'demo_rec_1',
+                rxId: 'RX-2026-003',
+                dateIso: today,
+                followUpDateIso: addDaysToIso(today, 3),
+                patientName: 'Rajeev Ranjan',
+                ageValue: '34',
+                ageUnit: 'Years',
+                gender: 'Male',
+                phone: '9876543210',
+                address: 'Kankarbagh, Patna',
+                knownAllergies: [],
+                pregnantLactating: false,
+                bp: '122/80 mmHg',
+                weight: '68 kg',
+                pulse: '82 bpm',
+                spo2: '99%',
+                diagnosis: 'Chief Complaints: High Fever (2 Days), Body Ache (2 Days)\nClinical Note: Viral pyrexia — advise hydration & rest.',
+                labTests: ['CBC, ESR', 'Dengue NS1'],
+                medicines: [
+                  { name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days', hindiInstruction: 'सुबह - दोपहर - रात (खाने के बाद)' },
+                  { name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days', hindiInstruction: 'सुबह खाली पेट (नाश्ते से पहले)' },
+                  { name: 'Sachet ORS Electrolyte', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '3 Days', hindiInstruction: '' }
+                ],
+                consultationFee: 400,
+                paymentMode: 'UPI',
+                createdAt: Date.now() - 3600000,
+                updatedAt: Date.now() - 3600000
+              },
+              {
+                id: 'demo_rec_2',
+                rxId: 'RX-2026-002',
+                dateIso: threeDaysAgo,
+                followUpDateIso: addDaysToIso(today, 12),
+                patientName: 'Priya Verma',
+                ageValue: '42',
+                ageUnit: 'Years',
+                gender: 'Female',
+                phone: '9811223344',
+                address: 'Boring Road, Patna',
+                knownAllergies: ['Penicillin'],
+                pregnantLactating: false,
+                bp: '148/94 mmHg',
+                weight: '64 kg',
+                pulse: '78 bpm',
+                spo2: '98%',
+                diagnosis: 'Chief Complaints: Headache (4 Days), Acidity (3 Days)\nClinical Note: Stage 1 Hypertension + Gastritis.',
+                labTests: ['Total Lipid Profile', 'B. Sugar (F) & (PP)'],
+                medicines: [
+                  { name: 'Tab. Amlodipine 5mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month', hindiInstruction: '' },
+                  { name: 'Cap. Rabeprazole + Domperidone', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '10 Days', hindiInstruction: '' }
+                ],
+                consultationFee: 500,
+                paymentMode: 'Cash',
+                createdAt: Date.now() - 3 * 86400000,
+                updatedAt: Date.now() - 3 * 86400000
+              },
+              {
+                id: 'demo_rec_3',
+                rxId: 'RX-2026-001',
+                dateIso: sevenDaysAgo,
+                followUpDateIso: '',
+                patientName: 'Aarav Kumar',
+                ageValue: '5',
+                ageUnit: 'Years',
+                gender: 'Male',
+                phone: '9988776655',
+                address: 'Rajendra Nagar',
+                knownAllergies: [],
+                pregnantLactating: false,
+                bp: '',
+                weight: '18 kg',
+                pulse: '102 bpm',
+                spo2: '98%',
+                diagnosis: 'Chief Complaints: Cough (3 Days), Cold / Coryza (3 Days)\nClinical Note: Pediatric URTI — steam inhalation advised.',
+                labTests: ['CBC, ESR'],
+                medicines: [
+                  { name: 'Syp. Ambroxol + Guaifenesin', dose: '1-0-1 (BD)', timing: 'With Warm Water', duration: '5 Days', hindiInstruction: '' },
+                  { name: 'Syp. Cetirizine 5mg/5ml', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days', hindiInstruction: '' }
+                ],
+                consultationFee: 300,
+                paymentMode: 'UPI',
+                createdAt: Date.now() - 7 * 86400000,
+                updatedAt: Date.now() - 7 * 86400000
+              }
+            ];
+            saveRecordsStorage();
+          }
+          if (savedMeds.length === 0) {
+            learnMedicines(records.flatMap(r => r.medicines || []));
+          }
+        }
+
+        function fillDemoSamplePatient(variant = 'normal') {
+          editingId = null;
+          document.getElementById('editing-banner').classList.add('hidden');
+          document.getElementById('save-rx-label').textContent = 'Save Prescription';
+
+          if (variant === 'emergency') {
+            document.getElementById('patient-name').value = 'Suresh Prasad (Demo)';
+            document.getElementById('patient-age').value = '58';
+            document.getElementById('patient-age-unit').value = 'Years';
+            selectedGender = 'Male';
+            renderGenderButtons();
+            document.getElementById('patient-phone').value = '9800112233';
+            document.getElementById('patient-address').value = 'Demo Ward 4';
+            document.getElementById('vital-bp').value = '188/114 mmHg';
+            document.getElementById('vital-weight').value = '74 kg';
+            document.getElementById('vital-pulse').value = '132 bpm';
+            document.getElementById('vital-spo2').value = '89%';
+            complaintRows = [
+              createEmptyComplaint('Chest pain radiating to left arm', '2 Hours'),
+              createEmptyComplaint('Shortness of breath', '2 Hours')
+            ];
+            renderComplaints();
+            document.getElementById('rx-diagnosis').value = 'Suspect acute hypertensive crisis / cardiac emergency.';
+            selectedLabTests = ['Tropo Kit', 'Serum Electrolyte', 'Chest X-Ray'];
+            renderLabTests();
+            medicineRows = [
+              { id: uid(), name: 'Tab. Aspirin 325mg (STAT)', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Day', hindiInstruction: '' },
+              { id: uid(), name: 'Tab. Atorvastatin 40mg', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '15 Days', hindiInstruction: '' }
+            ];
+            renderMedicines();
+            document.getElementById('consultation-fee-input').value = '500';
+            selectedPaymentMode = 'Cash';
+            renderPaymentControls();
+            showToast('Emergency Red-Flag Demo loaded! Check Vitals Alert below.');
+          } else {
+            document.getElementById('patient-name').value = 'Rohan Sharma (Demo)';
+            document.getElementById('patient-age').value = '32';
+            document.getElementById('patient-age-unit').value = 'Years';
+            selectedGender = 'Male';
+            renderGenderButtons();
+            document.getElementById('patient-phone').value = '9876543210';
+            document.getElementById('patient-address').value = 'Civil Lines';
+            document.getElementById('vital-bp').value = '120/80 mmHg';
+            document.getElementById('vital-weight').value = '68 kg';
+            document.getElementById('vital-pulse').value = '78 bpm';
+            document.getElementById('vital-spo2').value = '99%';
+            complaintRows = [
+              createEmptyComplaint('Fever', '2 Days'),
+              createEmptyComplaint('Cough', '3 Days')
+            ];
+            renderComplaints();
+            document.getElementById('rx-diagnosis').value = 'Acute viral URTI. Drink warm fluids & take rest.';
+            selectedLabTests = ['CBC, ESR'];
+            renderLabTests();
+            medicineRows = [
+              { id: uid(), name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days', hindiInstruction: 'सुबह - दोपहर - रात (खाने के बाद)' },
+              { id: uid(), name: 'Tab. Azithromycin 500mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '3 Days', hindiInstruction: '' },
+              { id: uid(), name: 'Tab. Levocetirizine 5mg', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '5 Days', hindiInstruction: '' }
+            ];
+            renderMedicines();
+            document.getElementById('consultation-fee-input').value = '400';
+            selectedPaymentMode = 'UPI';
+            renderPaymentControls();
+            document.getElementById('rx-followup-date').value = addDaysToIso(todayIso(), 5);
+            syncFollowUpButtons();
+          }
+          syncAllVitalUnitHints();
+          updateAutoGenLabel();
+          updateInlineDietPreview();
+          updateReturningPatientBanner();
+          renderClinicalSafetyAlerts();
+          renderEmergencyRedFlagAlerts();
+          lucide.createIcons();
+        }
+
+        function enterDemoMode(shouldUpdateUrl = true) {
+          isDemoMode = true;
+          if (shouldUpdateUrl) {
+            try {
+              const u = new URL(window.location.href);
+              u.searchParams.set('demo', '1');
+              window.history.replaceState({}, '', u.toString());
+            } catch (_) {}
+          }
+          clinic = loadClinic();
+          records = loadRecords();
+          savedMeds = loadSavedMeds();
+          customTemplates = loadCustomTemplates();
+          seedDemoDataIfEmpty();
+          renderClinicHeader();
+          renderProtocolTemplates();
+          renderSavedMedsChips();
+          renderRecords();
+          const hasDraft = restoreRxDraftIfPresent();
+          if (!hasDraft && !document.getElementById('patient-name').value.trim()) {
+            fillDemoSamplePatient('normal');
+          }
+          const demoBanner = document.getElementById('live-demo-banner');
+          if (demoBanner) demoBanner.classList.remove('hidden');
+          const backupBanner = document.getElementById('smart-backup-reminder-banner');
+          if (backupBanner) backupBanner.classList.add('hidden');
+          openClinicWorkspace();
+          showToast('Live Demo Mode active — explore all features freely!');
+        }
+
+        function exitDemoMode() {
+          isDemoMode = false;
+          try {
+            const u = new URL(window.location.href);
+            u.searchParams.delete('demo');
+            if (u.hash === '#demo') u.hash = '';
+            window.history.replaceState({}, '', u.toString());
+          } catch (_) {}
+          const demoBanner = document.getElementById('live-demo-banner');
+          if (demoBanner) demoBanner.classList.add('hidden');
+          clinic = loadClinic();
+          records = loadRecords();
+          savedMeds = loadSavedMeds();
+          customTemplates = loadCustomTemplates();
+          renderClinicHeader();
+          renderProtocolTemplates();
+          renderSavedMedsChips();
+          resetForm(true, false);
+          renderRecords();
+          if (typeof updateSmartBackupReminder === 'function') updateSmartBackupReminder();
+          lockClinicPortal('Exited Demo Mode. Please login with your clinic credentials.');
+        }
+
+        document.getElementById('btn-auth-try-demo')?.addEventListener('click', () => enterDemoMode(true));
+        document.getElementById('btn-copy-demo-link')?.addEventListener('click', copyDemoShareLink);
+        document.getElementById('btn-copy-demo-link-mini')?.addEventListener('click', copyDemoShareLink);
+        document.getElementById('btn-demo-copy-link')?.addEventListener('click', copyDemoShareLink);
+        document.getElementById('btn-demo-load-sample')?.addEventListener('click', () => {
+          fillDemoSamplePatient('normal');
+          showToast('Sample OPD Rx loaded!');
+        });
+        document.getElementById('btn-demo-load-emergency')?.addEventListener('click', () => fillDemoSamplePatient('emergency'));
+        document.getElementById('btn-demo-exit')?.addEventListener('click', exitDemoMode);
+
+        if (isDemoMode) {
+          enterDemoMode(false);
+        } else {
+          // Show gate on every fresh load (never auto-unlock from storage)
+          const existing = readSavedAuthRecord();
+          setAuthPanel(existing ? 'login' : 'setup');
+          isClinicUnlocked = false;
+        }
       }
 
       // =========================================================================

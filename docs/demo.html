@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediRx Pro — Live Interactive Demo</title>
+  <meta http-equiv="refresh" content="0; url=./index.html?demo=1" />
+  <script>
+    (function () {
+      var target = './index.html?demo=1';
+      if (window.location && window.location.replace) {
+        window.location.replace(target);
+      } else {
+        window.location.href = target;
+      }
+    })();
+  </script>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f0f9f8;
+      color: #0f3d3e;
+      padding: 24px;
+      text-align: center;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #cce3e2;
+      border-radius: 18px;
+      padding: 24px 28px;
+      max-width: 380px;
+      box-shadow: 0 8px 24px rgba(13, 148, 136, 0.12);
+    }
+    a {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: #0d9488;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div style="font-size: 28px; font-weight: 800; color: #0d9488;">&#8478; MediRx Pro</div>
+    <p style="font-size: 14px; margin: 10px 0 4px;">Opening Live Interactive Demo&hellip;</p>
+    <a href="./index.html?demo=1">Launch Demo Now</a>
+  </div>
+</body>
+</html>
