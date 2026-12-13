@@ -107,4 +107,5 @@
     <string name="cd_subscription_lock">Subscription trial lock icon</string>
     <string name="sub_trial_expired_title">7-Day Free Trial Expired</string>
     <string name="sub_clock_tampered_title">Device Clock Rollback Detected</string>
+    <string name="sub_cloud_locked_title">Cloud License Expired or Suspended</string>
 </resources>

@@ -1347,6 +1347,10 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    suspend fun exportWorkspaceSnapshotJson(): String = repository.exportJsonBackup()
+
+    suspend fun importWorkspaceSnapshotJson(json: String): Result<Int> = repository.importJsonBackup(json)
+
     private val _isSuperAdminOpen = MutableStateFlow(false)
     val isSuperAdminOpen: StateFlow<Boolean> = _isSuperAdminOpen.asStateFlow()
 

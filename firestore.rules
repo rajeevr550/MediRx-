@@ -1,0 +1,166 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasVerifiedEmail() {
+      return isAuthenticated() &&
+        request.auth.token.email != null &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'rajeevr550@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidClinicSeat(data) {
+      return data.keys().hasOnly([
+          'customerEmail', 'customerName', 'clinicName', 'phone',
+          'planCode', 'status', 'expiresAtMillis', 'notes',
+          'lastLoginAtMillis', 'lastDevicePlatform',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'customerEmail', 'customerName', 'clinicName', 'phone',
+          'planCode', 'status', 'expiresAtMillis', 'notes',
+          'lastLoginAtMillis', 'lastDevicePlatform',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160 &&
+        data.customerName is string && data.customerName.size() <= 120 &&
+        data.clinicName is string && data.clinicName.size() >= 1 && data.clinicName.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 40 &&
+        data.planCode in ['TR', '1M', '3M', '1Y', 'LT'] &&
+        data.status in ['active', 'suspended'] &&
+        data.expiresAtMillis is number &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.lastLoginAtMillis is number &&
+        data.lastDevicePlatform is string && data.lastDevicePlatform.size() <= 32 &&
+        data.ownerUid is string &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isSeatCustomer(seatId) {
+      return hasVerifiedEmail() &&
+        exists(/databases/$(database)/documents/clinicSeats/$(seatId)) &&
+        get(/databases/$(database)/documents/clinicSeats/$(seatId)).data.customerEmail == request.auth.token.email;
+    }
+
+    function isSeatActiveAndValid(seatId) {
+      let seat = get(/databases/$(database)/documents/clinicSeats/$(seatId)).data;
+      return seat.status == 'active' &&
+        (seat.planCode == 'LT' || seat.expiresAtMillis > request.time.toMillis());
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasOnly([
+          'seatId', 'customerEmail', 'clinicName', 'backupJson',
+          'recordCount', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'seatId', 'customerEmail', 'clinicName', 'backupJson',
+          'recordCount', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.seatId is string && data.seatId.size() >= 1 && data.seatId.size() <= 160 &&
+        data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160 &&
+        data.clinicName is string && data.clinicName.size() <= 160 &&
+        data.backupJson is string && data.backupJson.size() <= 900000 &&
+        data.recordCount is int && data.recordCount >= 0 &&
+        data.updatedByUid is string &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClinicShare(data) {
+      return data.keys().hasOnly(['joinCode', 'updatedAtMillis', 'backupJson', 'ownerUid']) &&
+        data.keys().hasAll(['joinCode', 'updatedAtMillis', 'backupJson', 'ownerUid']) &&
+        data.joinCode is string && data.joinCode.size() >= 4 && data.joinCode.size() <= 64 &&
+        data.updatedAtMillis is number &&
+        data.backupJson is string && data.backupJson.size() <= 900000 &&
+        data.ownerUid is string;
+    }
+
+    match /admins/{adminUid} {
+      allow get, list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /clinicSeats/{seatId} {
+      allow get: if isAdmin() || (hasVerifiedEmail() && resource.data.customerEmail == request.auth.token.email);
+      allow list: if isAdmin() || (hasVerifiedEmail() && resource.data.customerEmail == request.auth.token.email);
+
+      allow create: if isAdmin() &&
+        isValidClinicSeat(request.resource.data) &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt <= request.time;
+
+      allow update: if (
+        isAdmin() &&
+        isValidClinicSeat(request.resource.data) &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt <= request.time
+      ) || (
+        hasVerifiedEmail() &&
+        resource.data.customerEmail == request.auth.token.email &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLoginAtMillis', 'lastDevicePlatform', 'updatedAt']) &&
+        request.resource.data.lastLoginAtMillis is number &&
+        request.resource.data.lastDevicePlatform in ['web', 'android'] &&
+        request.resource.data.updatedAt <= request.time
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /clinicWorkspaces/{seatId} {
+      allow get: if isAdmin() || isSeatCustomer(seatId);
+      allow list: if isAdmin();
+
+      allow create: if (isAdmin() || (isSeatCustomer(seatId) && isSeatActiveAndValid(seatId))) &&
+        isValidWorkspace(request.resource.data) &&
+        request.resource.data.seatId == seatId &&
+        request.resource.data.updatedByUid == request.auth.uid &&
+        request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt <= request.time;
+
+      allow update: if (isAdmin() || (isSeatCustomer(seatId) && isSeatActiveAndValid(seatId))) &&
+        isValidWorkspace(request.resource.data) &&
+        request.resource.data.seatId == resource.data.seatId &&
+        request.resource.data.customerEmail == resource.data.customerEmail &&
+        request.resource.data.updatedByUid == request.auth.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt <= request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    match /clinic_shares/{joinCode} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isAuthenticated() &&
+        isValidClinicShare(request.resource.data) &&
+        request.resource.data.joinCode == joinCode &&
+        request.resource.data.ownerUid == request.auth.uid;
+
+      allow update: if (isAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid)) &&
+        isValidClinicShare(request.resource.data) &&
+        request.resource.data.joinCode == resource.data.joinCode &&
+        request.resource.data.ownerUid == resource.data.ownerUid;
+
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

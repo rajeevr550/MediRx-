@@ -1,5 +1,6 @@
 package com.example
 
+import android.app.Application
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -52,13 +53,24 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.cloud.CloudAuthHelper
+import com.example.data.cloud.CloudCentralRepository
+import com.example.data.cloud.CloudSeatSessionState
+import com.example.data.cloud.authStateFlow
+import com.example.ui.viewmodel.CloudCentralViewModel
 import com.example.util.ClinicBackupManager
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -191,14 +203,191 @@ fun MediRxApp(
             }
         }
     }
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val currentFirebaseUser by Firebase.auth.authStateFlow().collectAsStateWithLifecycle(
+        initialValue = Firebase.auth.currentUser,
+    )
+    LaunchedEffect(context) {
+        CloudAuthHelper.attemptAutoSignIn(context, credentialManager, this)
+    }
+
+    var cloudVm by remember { mutableStateOf<CloudCentralViewModel?>(null) }
+    var cloudSession by remember { mutableStateOf<CloudSeatSessionState>(CloudSeatSessionState.SignedOut) }
+
+    val activeFirebaseUser = currentFirebaseUser
+    if (activeFirebaseUser != null) {
+        key(activeFirebaseUser.uid) {
+            val app = context.applicationContext as Application
+            val vm: CloudCentralViewModel = viewModel(
+                key = activeFirebaseUser.uid,
+                factory = viewModelFactory {
+                    initializer {
+                        CloudCentralViewModel(
+                            repository = CloudCentralRepository(app),
+                            currentUserId = activeFirebaseUser.uid,
+                            currentUserEmail = activeFirebaseUser.email.orEmpty(),
+                            currentEmailVerified = activeFirebaseUser.isEmailVerified,
+                        )
+                    }
+                },
+            )
+            val liveSession by vm.sessionState.collectAsStateWithLifecycle()
+            LaunchedEffect(vm, liveSession) {
+                cloudVm = vm
+                cloudSession = liveSession
+            }
+        }
+    } else {
+        LaunchedEffect(Unit) {
+            cloudVm = null
+            cloudSession = CloudSeatSessionState.SignedOut
+        }
+    }
+
     var isClinicUnlocked by remember { mutableStateOf(false) }
     var isSuperAdminUnlocked by remember { mutableStateOf(false) }
     var superAdminInitialSection by remember { mutableStateOf(SuperAdminSection.OVERVIEW) }
     var isSubscriptionDialogOpen by remember { mutableStateOf(false) }
+    var lastCloudAutoUnlockedUid by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(cloudSession) {
+        when (val session = cloudSession) {
+            is CloudSeatSessionState.OwnerMaster -> {
+                SubscriptionManager.applyCloudLicenseOverride(
+                    context = context,
+                    email = session.email,
+                    planCode = SubscriptionPlan.LIFETIME.code,
+                    expiresAtMs = Long.MAX_VALUE,
+                    isOwnerMaster = true,
+                )
+                if (lastCloudAutoUnlockedUid != session.uid) {
+                    lastCloudAutoUnlockedUid = session.uid
+                    isClinicUnlocked = true
+                }
+            }
+            is CloudSeatSessionState.ActiveCustomer -> {
+                SubscriptionManager.applyCloudLicenseOverride(
+                    context = context,
+                    email = session.email,
+                    planCode = session.seat.planCode,
+                    expiresAtMs = session.seat.expiresAtMillis,
+                    isOwnerMaster = false,
+                )
+                if (lastCloudAutoUnlockedUid != session.uid) {
+                    lastCloudAutoUnlockedUid = session.uid
+                    isClinicUnlocked = true
+                    val seatClinic = session.seat.clinicName.trim()
+                    if (seatClinic.isNotBlank() &&
+                        (clinicProfile.clinicName.isBlank() || clinicProfile.clinicName == "MediRx Care Clinic")
+                    ) {
+                        viewModel.saveClinicProfile(clinicProfile.copy(clinicName = seatClinic))
+                    }
+                }
+            }
+            is CloudSeatSessionState.LockedCustomer -> {
+                SubscriptionManager.applyCloudLicenseOverride(
+                    context = context,
+                    email = session.email,
+                    planCode = session.seat.planCode,
+                    expiresAtMs = session.seat.expiresAtMillis,
+                    isOwnerMaster = false,
+                    lockedReason = session.reason,
+                )
+                lastCloudAutoUnlockedUid = null
+            }
+            CloudSeatSessionState.SignedOut,
+            is CloudSeatSessionState.UnregisteredCustomer -> {
+                SubscriptionManager.clearCloudLicenseOverride(context)
+                lastCloudAutoUnlockedUid = null
+            }
+            is CloudSeatSessionState.Checking,
+            is CloudSeatSessionState.Error -> Unit
+        }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.snackbarEvents.collect { message ->
             snackbarHostState.showSnackbar(message)
+        }
+    }
+
+    val pushWorkspaceToCloud: (() -> Unit)? = remember(cloudVm, cloudSession, clinicProfile.clinicName, allPrescriptions.size) {
+        val vm = cloudVm
+        when (val session = cloudSession) {
+            is CloudSeatSessionState.ActiveCustomer -> {
+                {
+                    coroutineScope.launch {
+                        val json = viewModel.exportWorkspaceSnapshotJson()
+                        vm?.pushWorkspace(
+                            seatId = session.seat.id,
+                            customerEmail = session.email,
+                            clinicName = session.seat.clinicName.ifBlank { clinicProfile.clinicName },
+                            backupJson = json,
+                            recordCount = allPrescriptions.size,
+                        ) { _, msg ->
+                            viewModel.showAdminSnackbar(msg)
+                        }
+                    }
+                }
+            }
+            is CloudSeatSessionState.OwnerMaster -> {
+                {
+                    coroutineScope.launch {
+                        val json = viewModel.exportWorkspaceSnapshotJson()
+                        vm?.pushWorkspace(
+                            seatId = "owner_${session.uid}",
+                            customerEmail = session.email,
+                            clinicName = clinicProfile.clinicName,
+                            backupJson = json,
+                            recordCount = allPrescriptions.size,
+                        ) { _, msg ->
+                            viewModel.showAdminSnackbar(msg)
+                        }
+                    }
+                }
+            }
+            else -> null
+        }
+    }
+
+    val pullWorkspaceFromCloud: (() -> Unit)? = remember(cloudVm, cloudSession) {
+        val vm = cloudVm
+        when (val session = cloudSession) {
+            is CloudSeatSessionState.ActiveCustomer -> {
+                {
+                    vm?.pullWorkspace(session.seat.id) { ok, json, msg ->
+                        if (ok && !json.isNullOrBlank()) {
+                            coroutineScope.launch {
+                                val res = viewModel.importWorkspaceSnapshotJson(json)
+                                viewModel.showAdminSnackbar(
+                                    if (res.isSuccess) "Restored ${res.getOrDefault(0)} Rx records from Cloud!"
+                                    else res.exceptionOrNull()?.localizedMessage ?: "Import failed",
+                                )
+                            }
+                        } else {
+                            viewModel.showAdminSnackbar(msg)
+                        }
+                    }
+                }
+            }
+            is CloudSeatSessionState.OwnerMaster -> {
+                {
+                    vm?.pullWorkspace("owner_${session.uid}") { ok, json, msg ->
+                        if (ok && !json.isNullOrBlank()) {
+                            coroutineScope.launch {
+                                val res = viewModel.importWorkspaceSnapshotJson(json)
+                                viewModel.showAdminSnackbar(
+                                    if (res.isSuccess) "Restored ${res.getOrDefault(0)} Rx records from Owner Cloud!"
+                                    else res.exceptionOrNull()?.localizedMessage ?: "Import failed",
+                                )
+                            }
+                        } else {
+                            viewModel.showAdminSnackbar(msg)
+                        }
+                    }
+                }
+            }
+            else -> null
         }
     }
 
@@ -268,6 +457,9 @@ fun MediRxApp(
                 superAdminInitialSection = SuperAdminSection.SUBSCRIPTION
                 viewModel.openSuperAdmin()
             },
+            cloudSession = cloudSession,
+            signedInEmail = activeFirebaseUser?.email,
+            onNotify = viewModel::showAdminSnackbar,
         )
         if (isSuperAdminOpen && !isSuperAdminUnlocked) {
             com.example.ui.components.SuperAdminPinGateDialog(
@@ -291,6 +483,9 @@ fun MediRxApp(
                 isSuperAdminUnlocked = false
                 isClinicUnlocked = true
             },
+            cloudSession = cloudSession,
+            signedInEmail = activeFirebaseUser?.email,
+            onNotify = viewModel::showAdminSnackbar,
         )
         return
     }
@@ -975,6 +1170,11 @@ fun MediRxApp(
                 isSubscriptionDialogOpen = false
                 coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
             },
+            cloudSession = cloudSession,
+            signedInEmail = activeFirebaseUser?.email,
+            onPushWorkspaceToCloud = pushWorkspaceToCloud,
+            onPullWorkspaceFromCloud = pullWorkspaceFromCloud,
+            onNotify = viewModel::showAdminSnackbar,
         )
     }
 }

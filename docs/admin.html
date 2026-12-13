@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#074341" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="MediRx Central" />
+  <title>MediRx Cloud Central — Owner Customer Control</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23074341'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='Georgia,serif' font-size='36' font-weight='bold'%3E%E2%84%9E%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script type="module">
+    import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
+      query, orderBy, onSnapshot, serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    window.MediRxAdminFirebase = {
+      initializeApp, getApps,
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+      getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
+      query, orderBy, onSnapshot, serverTimestamp
+    };
+    window.dispatchEvent(new CustomEvent('medirx-admin-firebase-ready'));
+  </script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            serif: ['"Source Serif 4"', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            tealx: {
+              50: '#eef8f7',
+              100: '#d4f1ec',
+              200: '#a8e2d9',
+              500: '#127a75',
+              600: '#0b5e5b',
+              700: '#074341',
+              900: '#052b29',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #f2f6f6; color: #0f2020; }
+    .glass-header {
+      background: linear-gradient(125deg, #052b29 0%, #074341 55%, #127a75 100%);
+    }
+    .input-clean {
+      transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+    }
+    .input-clean:focus {
+      outline: none;
+      border-color: #0b5e5b;
+      box-shadow: 0 0 0 3px rgba(11, 94, 91, 0.14);
+      background-color: #ffffff;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-tealx-100 selection:text-tealx-900 min-h-screen">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- AUTH GATE (WHEN SIGNED OUT OR NON-OWNER) -->
+  <div id="admin-auth-gate" class="min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-[#052b29] via-[#074341] to-[#127a75]">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/30 overflow-hidden">
+      <div class="glass-header px-6 py-7 text-white text-center">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shadow-sm mb-3">
+          <i data-lucide="shield-check" class="w-7 h-7 text-white"></i>
+        </div>
+        <h1 class="font-serif text-2xl font-bold tracking-tight">MediRx Cloud Central</h1>
+        <p class="text-xs text-tealx-100/90 mt-1">Separate Owner Control Console &middot; Customer Licensing &amp; Cloud Sync</p>
+      </div>
+      <div class="p-6 sm:p-7 space-y-4">
+        <div id="gate-status-box" class="rounded-2xl bg-tealx-50 border border-tealx-200 p-4 text-xs text-tealx-950 space-y-1.5">
+          <div class="font-bold flex items-center gap-1.5">
+            <i data-lucide="lock" class="w-4 h-4 text-tealx-700"></i>
+            <span>Owner Authentication Required</span>
+          </div>
+          <p class="text-tealx-800/90 leading-relaxed">
+            Sign in with your Owner Google Account (<strong class="font-mono">rajeevr550@gmail.com</strong>) to create customer logins, set validity, auto-lock expired seats, and monitor logins on <strong>medirxpro.in</strong> and Android.
+          </p>
+        </div>
+
+        <button type="button" id="btn-gate-signin"
+          class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2.5">
+          <span class="w-6 h-6 rounded-full bg-white text-tealx-800 font-bold text-xs flex items-center justify-center">G</span>
+          <span>Sign in with Owner Google Account</span>
+        </button>
+
+        <button type="button" id="btn-gate-signout" class="hidden w-full py-2.5 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+          Sign Out / Switch Google Account
+        </button>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Connected Database: MediRx Pro Cloud</span>
+          <a href="./index.html" class="font-semibold text-tealx-700 hover:underline">Customer Portal &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OWNER ADMIN DASHBOARD SHELL -->
+  <div id="admin-shell" class="hidden min-h-screen flex flex-col">
+    <header class="glass-header text-white sticky top-0 z-40 shadow-md">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud-cog" class="w-5 h-5 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-serif text-lg sm:text-xl font-bold leading-tight truncate">MediRx Cloud Central</h1>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-200/40 text-[10px] font-bold text-emerald-50">OWNER PORTAL</span>
+            </div>
+            <p id="hdr-owner-email" class="text-[11px] text-tealx-100/90 truncate font-mono"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <a href="./index.html" target="_blank" rel="noopener"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
+            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            <span>Customer Site</span>
+          </a>
+          <button type="button" id="btn-owner-signout"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-300/35 text-xs font-bold transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+      <!-- TOP KPI CARDS -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Total Clinics</div>
+          <div id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-tealx-700 mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Cloud seats registered</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Active &amp; Unlocked</div>
+          <div id="kpi-active" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Live on Web &amp; Android</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Expired / Locked</div>
+          <div id="kpi-locked" class="text-2xl sm:text-3xl font-extrabold text-rose-700 mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Auto-locked accounts</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500">Lifetime Seats</div>
+          <div id="kpi-lifetime" class="text-2xl sm:text-3xl font-extrabold text-amber-700 mt-1">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Permanent licenses</div>
+        </div>
+      </section>
+
+      <!-- INLINE DELETE CONFIRMATION BANNER -->
+      <div id="inline-confirm-banner" class="hidden rounded-2xl bg-rose-50 border border-rose-300 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div id="inline-confirm-text" class="text-xs font-bold text-rose-900"></div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-confirm-yes" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Yes, Remove</button>
+          <button type="button" id="btn-confirm-no" class="px-3.5 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Cancel</button>
+        </div>
+      </div>
+
+      <!-- TWO-COLUMN LAYOUT: SEAT DIRECTORY + EDITOR & OFFLINE KEYGEN -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT COLUMN: ADD/EDIT CUSTOMER & OFFLINE KEYGEN -->
+        <div class="lg:col-span-5 space-y-5">
+          <form id="seat-form" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="seat-form-title" class="text-base font-bold text-slate-900">Add Clinic Customer Seat</h2>
+              <button type="button" id="btn-cancel-edit" class="hidden text-xs font-bold text-slate-500 hover:underline">Cancel Edit</button>
+            </div>
+            <p class="text-[11.5px] text-slate-500">Customer adds their Google Email here, then logs in at <strong>medirxpro.in</strong> or the MediRx Pro Android App.</p>
+
+            <div class="space-y-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="inp-email">Customer Google Email *</label>
+                <input id="inp-email" type="email" required placeholder="dr.sharma@gmail.com"
+                  class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium disabled:opacity-60" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="inp-clinic">Clinic / Hospital Name *</label>
+                <input id="inp-clinic" type="text" required placeholder="Sharma Care Clinic"
+                  class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium" />
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1" for="inp-doctor">Doctor Name</label>
+                  <input id="inp-doctor" type="text" placeholder="Dr. R. K. Sharma"
+                    class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1" for="inp-phone">Phone / WhatsApp</label>
+                  <input id="inp-phone" type="text" placeholder="+91 98XXXXXXXX"
+                    class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="inp-notes">Notes (City / Amount / Details)</label>
+                <input id="inp-notes" type="text" placeholder="Patna · Yearly Plan Paid"
+                  class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-700">Subscription Plan Duration</div>
+              <div id="plan-picker" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <label class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-1">
+              <span>Account Active (Off = Auto-Lock immediately)</span>
+              <input type="checkbox" id="inp-active" checked class="w-4 h-4 accent-tealx-600 rounded" />
+            </label>
+
+            <button type="submit" id="btn-save-seat"
+              class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
+              + Save Customer Seat to Cloud
+            </button>
+          </form>
+
+          <!-- OFFLINE LICENSE KEY GENERATOR -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="key-round" class="w-4 h-4 text-tealx-700"></i>
+                <span>Offline Signed License Key Generator</span>
+              </h3>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold text-slate-600">MRX1</span>
+            </div>
+            <p class="text-[11px] text-slate-500">For offline clinics that activate via key instead of Google login (works on both Android &amp; medirxpro.in).</p>
+            <div id="keygen-plan-picker" class="flex flex-wrap gap-1.5"></div>
+            <label class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <span>Universal Key (Any Device)</span>
+              <input type="checkbox" id="keygen-universal" class="w-4 h-4 accent-tealx-600 rounded" />
+            </label>
+            <input id="keygen-install-id" type="text" placeholder="Clinic Install ID (MRX-XXXX-XXXX)"
+              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono uppercase" />
+            <button type="button" id="btn-generate-key"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              Generate Signed MRX1 Key
+            </button>
+            <div id="keygen-output-box" class="hidden rounded-xl bg-tealx-50 border border-tealx-200 p-3 space-y-2">
+              <div id="keygen-output-text" class="text-xs font-mono font-bold text-tealx-900 break-all"></div>
+              <button type="button" id="btn-copy-gen-key"
+                class="w-full py-1.5 px-3 rounded-lg bg-white border border-tealx-300 text-tealx-800 text-xs font-bold hover:bg-tealx-100 transition">
+                Copy Key
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE CUSTOMER DIRECTORY -->
+        <div class="lg:col-span-7 space-y-3.5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-bold text-slate-900">Cloud Customer Directory</h2>
+              <div id="status-filter-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+            <div class="relative">
+              <input id="inp-search" type="text" placeholder="Search by clinic name, Google email, doctor, or phone..."
+                class="input-clean w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm" />
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+          </div>
+
+          <div id="seats-list-container" class="space-y-3"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- WORKSPACE BACKUP INSPECTOR MODAL -->
+  <div id="workspace-modal" class="hidden fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between">
+        <div>
+          <h3 id="ws-modal-title" class="text-sm font-bold">Cloud Clinic Backup Status</h3>
+          <p id="ws-modal-subtitle" class="text-[11px] text-tealx-100 font-mono"></p>
+        </div>
+        <button type="button" id="btn-close-ws-modal" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="ws-modal-body" class="p-5 space-y-3 text-xs text-slate-700"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const OWNER_MASTER_EMAIL = 'rajeevr550@gmail.com';
+      const FIRESTORE_DB_ID = 'ai-studio-android-medirxpr-33b0d0c8-f058-4b3b-af2d-59365d0fa033';
+      const FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyBauNY3T6YVOMLyYJt-FXIp0TT8tykT8g0',
+        authDomain: 'gen-lang-client-0835277685.firebaseapp.com',
+        projectId: 'gen-lang-client-0835277685',
+        storageBucket: 'gen-lang-client-0835277685.firebasestorage.app'
+      };
+      const DAY_MS = 24 * 60 * 60 * 1000;
+      const LICENSE_SECRET = 'MEDIRX_SUB_2026_SECRET_V1';
+      const PLANS = [
+        { code: 'TR', label: '7d Trial', days: 7 },
+        { code: '1M', label: '1 Month', days: 30 },
+        { code: '3M', label: '3 Months', days: 90 },
+        { code: '1Y', label: '1 Year', days: 365 },
+        { code: 'LT', label: 'Lifetime', days: 365000 }
+      ];
+      const PLAN_BY_CODE = Object.fromEntries(PLANS.map(p => [p.code, p]));
+
+      let fbCtx = null;
+      let seatsUnsub = null;
+      let allSeats = [];
+      let seatsLoading = false;
+      let seatsError = '';
+      let editingSeatId = null;
+      let selectedPlan = '1Y';
+      let keygenPlan = '1Y';
+      let filterMode = 'all';
+      let searchQuery = '';
+      let pendingDeleteSeat = null;
+
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg, type = 'ok') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        const cls = type === 'error'
+          ? 'bg-rose-700 text-white'
+          : (type === 'warn' ? 'bg-amber-600 text-white' : 'bg-tealx-700 text-white');
+        el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold ${cls}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => { el.remove(); }, 3400);
+      }
+
+      async function copyText(text, toastMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(toastMsg || 'Copied!');
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(toastMsg || 'Copied!');
+        }
+      }
+
+      function seatIdForEmail(email) {
+        const clean = String(email || '').trim().toLowerCase()
+          .replace(/[^a-z0-9]/g, '_')
+          .replace(/_+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 100);
+        return 'seat_' + (clean || 'clinic');
+      }
+
+      function isSeatValid(seat, now = Date.now()) {
+        if (!seat) return false;
+        if (String(seat.status || '').toLowerCase() !== 'active') return false;
+        if (String(seat.planCode || '').toUpperCase() === 'LT') return true;
+        return Number(seat.expiresAtMillis || 0) > now;
+      }
+
+      function remainingDays(seat, now = Date.now()) {
+        if (!seat) return 0;
+        if (String(seat.planCode || '').toUpperCase() === 'LT') return 365000;
+        const diff = Math.max(0, Number(seat.expiresAtMillis || 0) - now);
+        if (diff <= 0) return 0;
+        return Math.max(1, Math.ceil(diff / DAY_MS));
+      }
+
+      // Pure-JS SHA-256 matching Android & Customer Portal MRX1 keys
+      function sha256Hex(ascii) {
+        function rightRotate(v, amount) { return (v >>> amount) | (v << (32 - amount)); }
+        const maxWord = Math.pow(2, 32);
+        let result = '';
+        const words = [];
+        const bitLen = ascii.length * 8;
+        let hash = sha256Hex.h = sha256Hex.h || [];
+        let k = sha256Hex.k = sha256Hex.k || [];
+        let primeCounter = k.length;
+        const isComposite = {};
+        for (let candidate = 2; primeCounter < 64; candidate++) {
+          if (!isComposite[candidate]) {
+            for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+            hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+            k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+          }
+        }
+        ascii += '\x80';
+        while (ascii.length % 64 - 56) ascii += '\x00';
+        for (let i = 0; i < ascii.length; i++) {
+          const j = ascii.charCodeAt(i);
+          words[i >> 2] |= j << ((3 - i) % 4) * 8;
+        }
+        words[words.length] = (bitLen / maxWord) | 0;
+        words[words.length] = bitLen;
+        for (let j = 0; j < words.length;) {
+          const w = words.slice(j, j += 16);
+          const oldHash = hash.slice(0);
+          for (let i = 0; i < 64; i++) {
+            const w15 = w[i - 15], w2 = w[i - 2];
+            const a = hash[0], e = hash[4];
+            const temp1 = hash[7]
+              + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+              + ((e & hash[5]) ^ ((~e) & hash[6]))
+              + k[i]
+              + (w[i] = (i < 16) ? w[i] : (
+                w[i - 16]
+                + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                + w[i - 7]
+                + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+              ) | 0);
+            const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+              + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+            hash = [(temp1 + temp2) | 0].concat(hash);
+            hash[4] = (hash[4] + temp1) | 0;
+            hash.pop();
+          }
+          for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+        }
+        for (let i = 0; i < 8; i++) {
+          for (let j = 3; j + 1; j--) {
+            const b = (hash[i] >> (j * 8)) & 255;
+            result += ((b < 16) ? '0' : '') + b.toString(16);
+          }
+        }
+        return result.toUpperCase();
+      }
+
+      function generateOfflineKey(planCode, installIdInput, universal) {
+        const cleanHex = String(installIdInput || '').toUpperCase().replace(/^MRX-/, '').replace(/[^0-9A-F]/g, '').padEnd(8, '0').slice(0, 8);
+        const target = (universal || !installIdInput.trim()) ? 'ALL00000' : cleanHex;
+        const nonceBytes = new Uint8Array(2);
+        crypto.getRandomValues(nonceBytes);
+        const nonce = Array.from(nonceBytes).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+        const sig = sha256Hex(`${LICENSE_SECRET}|${planCode}|${target}|${nonce}`).slice(0, 8);
+        return `MRX1-${planCode}-${target}-${nonce}-${sig}`;
+      }
+
+      function ensureFirebase() {
+        if (fbCtx) return fbCtx;
+        const fb = window.MediRxAdminFirebase;
+        if (!fb) return null;
+        const app = fb.getApps().length ? fb.getApps()[0] : fb.initializeApp(FIREBASE_CONFIG);
+        const auth = fb.getAuth(app);
+        const db = fb.getFirestore(app, FIRESTORE_DB_ID);
+        fbCtx = { fb, app, auth, db };
+        return fbCtx;
+      }
+
+      function renderPlanPickers() {
+        const seatPicker = document.getElementById('plan-picker');
+        if (seatPicker) {
+          seatPicker.innerHTML = PLANS.map(p => `
+            <button type="button" data-seat-plan-pick="${p.code}"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                selectedPlan === p.code ? 'bg-tealx-700 text-white border-tealx-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-tealx-50'
+              }">${esc(p.label)}</button>
+          `).join('');
+          seatPicker.querySelectorAll('[data-seat-plan-pick]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              selectedPlan = btn.dataset.seatPlanPick;
+              renderPlanPickers();
+            });
+          });
+        }
+        const kgPicker = document.getElementById('keygen-plan-picker');
+        if (kgPicker) {
+          kgPicker.innerHTML = PLANS.map(p => `
+            <button type="button" data-kg-plan="${p.code}"
+              class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition ${
+                keygenPlan === p.code ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }">${esc(p.label)}</button>
+          `).join('');
+          kgPicker.querySelectorAll('[data-kg-plan]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              keygenPlan = btn.dataset.kgPlan;
+              renderPlanPickers();
+            });
+          });
+        }
+      }
+
+      function renderFilterPills() {
+        const el = document.getElementById('status-filter-pills');
+        if (!el) return;
+        const options = [
+          { id: 'all', label: 'All' },
+          { id: 'active', label: 'Active' },
+          { id: 'locked', label: 'Expired / Locked' },
+          { id: 'suspended', label: 'Suspended' }
+        ];
+        el.innerHTML = options.map(o => `
+          <button type="button" data-filter="${o.id}"
+            class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+              filterMode === o.id ? 'bg-tealx-700 text-white border-tealx-700' : 'bg-white text-slate-600 border-slate-200 hover:bg-tealx-50'
+            }">${esc(o.label)}</button>
+        `).join('');
+        el.querySelectorAll('[data-filter]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            filterMode = btn.dataset.filter;
+            renderFilterPills();
+            renderSeatsList();
+          });
+        });
+      }
+
+      function renderConfirmBanner() {
+        const banner = document.getElementById('inline-confirm-banner');
+        const txt = document.getElementById('inline-confirm-text');
+        if (!banner || !txt) return;
+        if (!pendingDeleteSeat) {
+          banner.classList.add('hidden');
+          return;
+        }
+        txt.textContent = `Remove cloud login seat for ${pendingDeleteSeat.clinicName} (${pendingDeleteSeat.customerEmail})? Customer will be locked out immediately.`;
+        banner.classList.remove('hidden');
+      }
+
+      function renderSeatsList() {
+        const now = Date.now();
+        const activeCount = allSeats.filter(s => isSeatValid(s, now)).length;
+        const lifetimeCount = allSeats.filter(s => String(s.planCode || '').toUpperCase() === 'LT').length;
+        const lockedCount = allSeats.length - activeCount;
+
+        document.getElementById('kpi-total').textContent = String(allSeats.length);
+        document.getElementById('kpi-active').textContent = String(activeCount);
+        document.getElementById('kpi-locked').textContent = String(lockedCount);
+        document.getElementById('kpi-lifetime').textContent = String(lifetimeCount);
+
+        const wrap = document.getElementById('seats-list-container');
+        if (!wrap) return;
+
+        if (seatsLoading) {
+          wrap.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">Connecting to MediRx Cloud Firestore...</div>';
+          return;
+        }
+        if (seatsError) {
+          wrap.innerHTML = `<div class="bg-rose-50 rounded-2xl border border-rose-200 p-5 text-xs font-semibold text-rose-800">${esc(seatsError)}</div>`;
+          return;
+        }
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = allSeats.filter(s => {
+          const valid = isSeatValid(s, now);
+          const suspended = String(s.status || '').toLowerCase() !== 'active';
+          if (filterMode === 'active' && !valid) return false;
+          if (filterMode === 'locked' && valid) return false;
+          if (filterMode === 'suspended' && !suspended) return false;
+          if (!q) return true;
+          return (s.clinicName || '').toLowerCase().includes(q) ||
+            (s.customerEmail || '').toLowerCase().includes(q) ||
+            (s.customerName || '').toLowerCase().includes(q) ||
+            (s.phone || '').toLowerCase().includes(q);
+        });
+
+        if (!filtered.length) {
+          wrap.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">${
+            allSeats.length ? 'No clinic customer matches this search/filter.' : 'No customer clinics added yet. Add your 10+ customers on the left to issue Google logins for medirxpro.in & Android.'
+          }</div>`;
+          return;
+        }
+
+        wrap.innerHTML = filtered.map(seat => {
+          const valid = isSeatValid(seat, now);
+          const suspended = String(seat.status || '').toLowerCase() !== 'active';
+          const isLT = String(seat.planCode || '').toUpperCase() === 'LT';
+          const rem = remainingDays(seat, now);
+          const badge = suspended ? 'SUSPENDED' : (!valid ? 'EXPIRED' : (isLT ? 'ACTIVE · LIFETIME' : `ACTIVE · ${rem}d LEFT`));
+          const expStr = isLT ? 'Lifetime' : new Date(Number(seat.expiresAtMillis || 0)).toLocaleDateString();
+          const lastLogin = Number(seat.lastLoginAtMillis || 0) > 0
+            ? `Last login (${seat.lastDevicePlatform || 'cloud'}): ${new Date(Number(seat.lastLoginAtMillis)).toLocaleString()}`
+            : 'Never logged in yet';
+
+          return `
+            <div class="bg-white rounded-2xl border ${valid ? 'border-slate-200' : 'border-rose-300'} p-4 sm:p-5 shadow-2xs space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-sm sm:text-base font-bold text-slate-900">${esc(seat.clinicName)}</div>
+                  <div class="text-xs font-mono text-tealx-700 break-all">${esc(seat.customerEmail)}</div>
+                  ${(seat.customerName || seat.phone) ? `<div class="text-xs text-slate-500 mt-0.5">${esc([seat.customerName, seat.phone].filter(Boolean).join(' · '))}</div>` : ''}
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${valid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${esc(badge)}
+                </span>
+              </div>
+              <div class="text-xs text-slate-600 flex flex-wrap gap-x-3 gap-y-1">
+                <span>Plan: <strong>${esc(seat.planCode)}</strong></span>
+                <span>Valid Until: <strong>${esc(expStr)}</strong></span>
+                <span>${esc(lastLogin)}</span>
+              </div>
+              ${seat.notes ? `<div class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2">${esc(seat.notes)}</div>` : ''}
+              <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+                <button type="button" data-extend="${esc(seat.id)}" data-plan="TR" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-xs font-bold">+7d</button>
+                <button type="button" data-extend="${esc(seat.id)}" data-plan="1M" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-xs font-bold">+1M</button>
+                <button type="button" data-extend="${esc(seat.id)}" data-plan="1Y" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-xs font-bold">+1Y</button>
+                <button type="button" data-extend="${esc(seat.id)}" data-plan="LT" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">Lifetime</button>
+                <button type="button" data-toggle="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg border ${suspended ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-rose-300 bg-rose-50 text-rose-700'} text-xs font-bold">
+                  ${suspended ? 'Activate' : 'Suspend'}
+                </button>
+                <button type="button" data-invite="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold">
+                  Copy Invite
+                </button>
+                <button type="button" data-backup="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-bold">
+                  Cloud Backup
+                </button>
+                <button type="button" data-edit="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold">Edit</button>
+                <button type="button" data-delete="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        wrap.querySelectorAll('[data-extend]').forEach(btn => {
+          btn.addEventListener('click', () => handleExtendSeat(btn.dataset.extend, btn.dataset.plan));
+        });
+        wrap.querySelectorAll('[data-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => handleToggleStatus(btn.dataset.toggle));
+        });
+        wrap.querySelectorAll('[data-invite]').forEach(btn => {
+          btn.addEventListener('click', () => handleCopyInvite(btn.dataset.invite));
+        });
+        wrap.querySelectorAll('[data-backup]').forEach(btn => {
+          btn.addEventListener('click', () => handleInspectBackup(btn.dataset.backup));
+        });
+        wrap.querySelectorAll('[data-edit]').forEach(btn => {
+          btn.addEventListener('click', () => startEditSeat(btn.dataset.edit));
+        });
+        wrap.querySelectorAll('[data-delete]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const seat = allSeats.find(s => s.id === btn.dataset.delete);
+            if (!seat) return;
+            pendingDeleteSeat = seat;
+            renderConfirmBanner();
+          });
+        });
+      }
+
+      async function handleExtendSeat(seatId, planCode) {
+        const seat = allSeats.find(s => s.id === seatId);
+        const ctx = ensureFirebase();
+        if (!seat || !ctx) return;
+        const now = Date.now();
+        const plan = PLAN_BY_CODE[planCode] || PLAN_BY_CODE['1M'];
+        const base = (Number(seat.expiresAtMillis || 0) > now && String(seat.planCode || '').toUpperCase() !== 'LT')
+          ? Number(seat.expiresAtMillis)
+          : now;
+        const nextExpiry = plan.code === 'LT' ? now + 365000 * DAY_MS : base + plan.days * DAY_MS;
+        try {
+          await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'clinicSeats', seat.id), {
+            planCode: plan.code,
+            status: 'active',
+            expiresAtMillis: nextExpiry,
+            updatedAt: ctx.fb.serverTimestamp()
+          });
+          showToast(`${seat.clinicName}: Extended (${plan.label})`);
+        } catch (err) {
+          showToast('Extend failed: ' + (err?.message || 'Error'), 'error');
+        }
+      }
+
+      async function handleToggleStatus(seatId) {
+        const seat = allSeats.find(s => s.id === seatId);
+        const ctx = ensureFirebase();
+        if (!seat || !ctx) return;
+        const nextActive = String(seat.status || '').toLowerCase() !== 'active';
+        try {
+          await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'clinicSeats', seat.id), {
+            status: nextActive ? 'active' : 'suspended',
+            updatedAt: ctx.fb.serverTimestamp()
+          });
+          showToast(`${seat.clinicName} is now ${nextActive ? 'ACTIVE' : 'SUSPENDED'}`);
+        } catch (err) {
+          showToast('Update failed: ' + (err?.message || 'Error'), 'error');
+        }
+      }
+
+      function handleCopyInvite(seatId) {
+        const seat = allSeats.find(s => s.id === seatId);
+        if (!seat) return;
+        const expStr = String(seat.planCode || '').toUpperCase() === 'LT'
+          ? 'Lifetime'
+          : new Date(Number(seat.expiresAtMillis || 0)).toLocaleDateString();
+        const invite = [
+          `Welcome to MediRx Pro (${seat.clinicName})!`,
+          'Web Portal Login: https://medirxpro.in',
+          `Google Login Email: ${seat.customerEmail}`,
+          `Plan Valid Until: ${expStr}`
+        ].join('\n');
+        copyText(invite, `Copied WhatsApp invite for ${seat.clinicName}!`);
+      }
+
+      async function handleInspectBackup(seatId) {
+        const seat = allSeats.find(s => s.id === seatId);
+        const ctx = ensureFirebase();
+        if (!seat || !ctx) return;
+        const modal = document.getElementById('workspace-modal');
+        document.getElementById('ws-modal-title').textContent = seat.clinicName;
+        document.getElementById('ws-modal-subtitle').textContent = seat.customerEmail;
+        const body = document.getElementById('ws-modal-body');
+        body.innerHTML = '<div class="py-4 text-center text-slate-500">Checking clinic cloud backup...</div>';
+        modal.classList.remove('hidden');
+        try {
+          const snap = await ctx.fb.getDoc(ctx.fb.doc(ctx.db, 'clinicWorkspaces', seat.id));
+          if (!snap.exists()) {
+            body.innerHTML = '<div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">This customer has not pushed a cloud workspace backup yet.</div>';
+            return;
+          }
+          const data = snap.data();
+          const updatedAtStr = data.updatedAt && data.updatedAt.toDate ? data.updatedAt.toDate().toLocaleString() : 'Recently';
+          body.innerHTML = `
+            <div class="rounded-xl bg-tealx-50 border border-tealx-200 p-3.5 space-y-1">
+              <div>Saved Prescriptions: <strong>${Number(data.recordCount || 0)}</strong></div>
+              <div>Last Cloud Sync: <strong>${esc(updatedAtStr)}</strong></div>
+              <div>Snapshot Size: <strong>${Math.round((data.backupJson || '').length / 1024)} KB</strong></div>
+            </div>
+            <button type="button" id="btn-dl-ws-json" class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">
+              Download Customer Cloud Backup (JSON)
+            </button>
+          `;
+          document.getElementById('btn-dl-ws-json')?.addEventListener('click', () => {
+            const blob = new Blob([data.backupJson || '{}'], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `medirx-${seat.id}-backup.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+          });
+        } catch (err) {
+          body.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800">${esc(err?.message || 'Unable to load backup')}</div>`;
+        }
+      }
+
+      function startEditSeat(seatId) {
+        const seat = allSeats.find(s => s.id === seatId);
+        if (!seat) return;
+        editingSeatId = seat.id;
+        document.getElementById('seat-form-title').textContent = `Edit Customer: ${seat.clinicName}`;
+        document.getElementById('btn-cancel-edit').classList.remove('hidden');
+        document.getElementById('btn-save-seat').textContent = 'Update Customer Seat';
+        const emailEl = document.getElementById('inp-email');
+        emailEl.value = seat.customerEmail || '';
+        emailEl.disabled = true;
+        document.getElementById('inp-clinic').value = seat.clinicName || '';
+        document.getElementById('inp-doctor').value = seat.customerName || '';
+        document.getElementById('inp-phone').value = seat.phone || '';
+        document.getElementById('inp-notes').value = seat.notes || '';
+        document.getElementById('inp-active').checked = String(seat.status || '').toLowerCase() === 'active';
+        selectedPlan = PLAN_BY_CODE[seat.planCode] ? seat.planCode : 'TR';
+        renderPlanPickers();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function resetSeatForm() {
+        editingSeatId = null;
+        document.getElementById('seat-form-title').textContent = 'Add Clinic Customer Seat';
+        document.getElementById('btn-cancel-edit').classList.add('hidden');
+        document.getElementById('btn-save-seat').textContent = '+ Save Customer Seat to Cloud';
+        const emailEl = document.getElementById('inp-email');
+        emailEl.value = '';
+        emailEl.disabled = false;
+        document.getElementById('inp-clinic').value = '';
+        document.getElementById('inp-doctor').value = '';
+        document.getElementById('inp-phone').value = '';
+        document.getElementById('inp-notes').value = '';
+        document.getElementById('inp-active').checked = true;
+        selectedPlan = '1Y';
+        renderPlanPickers();
+      }
+
+      function wireUi() {
+        renderPlanPickers();
+        renderFilterPills();
+
+        document.getElementById('btn-gate-signin')?.addEventListener('click', async () => {
+          const ctx = ensureFirebase();
+          if (!ctx) return showToast('Cloud SDK still loading...', 'warn');
+          try {
+            const provider = new ctx.fb.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            await ctx.fb.signInWithPopup(ctx.auth, provider);
+          } catch (err) {
+            if (err?.code === 'auth/popup-closed-by-user') return;
+            const msg = err?.code === 'auth/unauthorized-domain'
+              ? `Add ${window.location.hostname} under Firebase Auth -> Authorized Domains.`
+              : (err?.message || 'Sign-in failed');
+            showToast(msg, 'error');
+          }
+        });
+
+        const handleSignOut = async () => {
+          const ctx = ensureFirebase();
+          if (!ctx) return;
+          await ctx.fb.signOut(ctx.auth);
+        };
+        document.getElementById('btn-gate-signout')?.addEventListener('click', handleSignOut);
+        document.getElementById('btn-owner-signout')?.addEventListener('click', handleSignOut);
+
+        document.getElementById('btn-cancel-edit')?.addEventListener('click', resetSeatForm);
+        document.getElementById('inp-search')?.addEventListener('input', (e) => {
+          searchQuery = e.target.value;
+          renderSeatsList();
+        });
+
+        document.getElementById('btn-confirm-no')?.addEventListener('click', () => {
+          pendingDeleteSeat = null;
+          renderConfirmBanner();
+        });
+        document.getElementById('btn-confirm-yes')?.addEventListener('click', async () => {
+          const seat = pendingDeleteSeat;
+          pendingDeleteSeat = null;
+          renderConfirmBanner();
+          const ctx = ensureFirebase();
+          if (!seat || !ctx) return;
+          try {
+            await ctx.fb.deleteDoc(ctx.fb.doc(ctx.db, 'clinicSeats', seat.id));
+            showToast(`Removed cloud seat for ${seat.customerEmail}`);
+          } catch (err) {
+            showToast('Delete failed: ' + (err?.message || 'Error'), 'error');
+          }
+        });
+
+        document.getElementById('seat-form')?.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const ctx = ensureFirebase();
+          if (!ctx || !ctx.auth.currentUser) return showToast('Owner must be signed in.', 'error');
+          const cleanEmail = (document.getElementById('inp-email').value || '').trim().toLowerCase();
+          const cleanClinic = (document.getElementById('inp-clinic').value || '').trim();
+          const cleanDoctor = (document.getElementById('inp-doctor').value || '').trim();
+          const cleanPhone = (document.getElementById('inp-phone').value || '').trim();
+          const cleanNotes = (document.getElementById('inp-notes').value || '').trim();
+          const isActive = Boolean(document.getElementById('inp-active').checked);
+          if (!cleanEmail.includes('@') || !cleanClinic) {
+            return showToast('Valid Google Email and Clinic Name are required.', 'error');
+          }
+          const existing = editingSeatId ? allSeats.find(s => s.id === editingSeatId) : null;
+          const now = Date.now();
+          const plan = PLAN_BY_CODE[selectedPlan] || PLAN_BY_CODE['1Y'];
+          const expiresAtMillis = (existing && existing.planCode === plan.code && Number(existing.expiresAtMillis || 0) > now)
+            ? Number(existing.expiresAtMillis)
+            : (plan.code === 'LT' ? now + 365000 * DAY_MS : now + plan.days * DAY_MS);
+          const seatId = existing ? existing.id : seatIdForEmail(cleanEmail);
+          try {
+            const ref = ctx.fb.doc(ctx.db, 'clinicSeats', seatId);
+            const snap = await ctx.fb.getDoc(ref);
+            if (snap.exists()) {
+              await ctx.fb.updateDoc(ref, {
+                customerEmail: cleanEmail,
+                customerName: cleanDoctor.slice(0, 120),
+                clinicName: cleanClinic.slice(0, 160),
+                phone: cleanPhone.slice(0, 40),
+                planCode: plan.code,
+                status: isActive ? 'active' : 'suspended',
+                expiresAtMillis: expiresAtMillis,
+                notes: cleanNotes.slice(0, 500),
+                updatedAt: ctx.fb.serverTimestamp()
+              });
+            } else {
+              await ctx.fb.setDoc(ref, {
+                customerEmail: cleanEmail,
+                customerName: cleanDoctor.slice(0, 120),
+                clinicName: cleanClinic.slice(0, 160),
+                phone: cleanPhone.slice(0, 40),
+                planCode: plan.code,
+                status: isActive ? 'active' : 'suspended',
+                expiresAtMillis: expiresAtMillis,
+                notes: cleanNotes.slice(0, 500),
+                lastLoginAtMillis: 0,
+                lastDevicePlatform: '',
+                ownerUid: ctx.auth.currentUser.uid,
+                createdAt: ctx.fb.serverTimestamp(),
+                updatedAt: ctx.fb.serverTimestamp()
+              });
+            }
+            resetSeatForm();
+            showToast(`Saved cloud seat for ${cleanEmail}`);
+          } catch (err) {
+            showToast('Save failed: ' + (err?.message || 'Error'), 'error');
+          }
+        });
+
+        document.getElementById('btn-generate-key')?.addEventListener('click', () => {
+          const universal = Boolean(document.getElementById('keygen-universal')?.checked);
+          const installId = document.getElementById('keygen-install-id')?.value || '';
+          const key = generateOfflineKey(keygenPlan, installId, universal);
+          document.getElementById('keygen-output-text').textContent = key;
+          document.getElementById('keygen-output-box').classList.remove('hidden');
+          showToast('Generated signed offline license key!');
+        });
+        document.getElementById('btn-copy-gen-key')?.addEventListener('click', () => {
+          const key = document.getElementById('keygen-output-text')?.textContent || '';
+          if (key) copyText(key, 'Copied signed MRX1 license key!');
+        });
+        document.getElementById('btn-close-ws-modal')?.addEventListener('click', () => {
+          document.getElementById('workspace-modal')?.classList.add('hidden');
+        });
+      }
+
+      function initAuthObserver() {
+        const ctx = ensureFirebase();
+        if (!ctx) return;
+        ctx.fb.onAuthStateChanged(ctx.auth, async (user) => {
+          if (seatsUnsub) { try { seatsUnsub(); } catch (_) {} seatsUnsub = null; }
+          allSeats = [];
+          seatsError = '';
+
+          const authGate = document.getElementById('admin-auth-gate');
+          const shell = document.getElementById('admin-shell');
+          const statusBox = document.getElementById('gate-status-box');
+          const signOutGateBtn = document.getElementById('btn-gate-signout');
+
+          if (!user) {
+            shell.classList.add('hidden');
+            authGate.classList.remove('hidden');
+            signOutGateBtn.classList.add('hidden');
+            statusBox.className = 'rounded-2xl bg-tealx-50 border border-tealx-200 p-4 text-xs text-tealx-950 space-y-1.5';
+            statusBox.innerHTML = `
+              <div class="font-bold">Owner Authentication Required</div>
+              <p class="text-tealx-800/90 leading-relaxed">Sign in with your Owner Google Account (<strong class="font-mono">${OWNER_MASTER_EMAIL}</strong>) to manage clinic customer logins and cloud subscriptions.</p>
+            `;
+            lucide.createIcons();
+            return;
+          }
+
+          const email = String(user.email || '').trim().toLowerCase();
+          let isOwner = (email === OWNER_MASTER_EMAIL && user.emailVerified);
+          if (!isOwner) {
+            try {
+              const adminSnap = await ctx.fb.getDoc(ctx.fb.doc(ctx.db, 'admins', user.uid));
+              isOwner = adminSnap.exists();
+            } catch (_) {
+              isOwner = false;
+            }
+          }
+
+          if (!isOwner) {
+            shell.classList.add('hidden');
+            authGate.classList.remove('hidden');
+            signOutGateBtn.classList.remove('hidden');
+            statusBox.className = 'rounded-2xl bg-rose-50 border border-rose-200 p-4 text-xs text-rose-900 space-y-1.5';
+            statusBox.innerHTML = `
+              <div class="font-bold">Access Denied (${esc(email)})</div>
+              <p>This separate portal is restricted strictly to the MediRx Pro Owner (<strong class="font-mono">${OWNER_MASTER_EMAIL}</strong>). Clinic customers should sign in on <a href="./index.html" class="underline font-bold">medirxpro.in</a>.</p>
+            `;
+            lucide.createIcons();
+            return;
+          }
+
+          authGate.classList.add('hidden');
+          shell.classList.remove('hidden');
+          document.getElementById('hdr-owner-email').textContent = `Signed in as ${email}`;
+          seatsLoading = true;
+          renderSeatsList();
+
+          const qSeats = ctx.fb.query(ctx.fb.collection(ctx.db, 'clinicSeats'), ctx.fb.orderBy('updatedAt', 'desc'));
+          seatsUnsub = ctx.fb.onSnapshot(qSeats, (snap) => {
+            seatsLoading = false;
+            seatsError = '';
+            allSeats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderSeatsList();
+          }, (err) => {
+            seatsLoading = false;
+            seatsError = err?.message || 'Failed to sync cloud customer seats.';
+            renderSeatsList();
+          });
+
+          lucide.createIcons();
+        });
+      }
+
+      wireUi();
+      if (window.MediRxAdminFirebase) {
+        initAuthObserver();
+      } else {
+        window.addEventListener('medirx-admin-firebase-ready', initAuthObserver, { once: true });
+      }
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>

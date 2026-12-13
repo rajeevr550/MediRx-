@@ -12,8 +12,21 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script type="module">
+    import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+      query, where, orderBy, limit, onSnapshot, serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+    window.MediRxCloudFirebase = {
+      initializeApp, getApps,
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+      getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+      query, where, orderBy, limit, onSnapshot, serverTimestamp
+    };
+    window.dispatchEvent(new CustomEvent('medirx-cloud-firebase-ready'));
+  </script>
   <script>
     tailwind.config = {
       theme: {
@@ -241,6 +254,8 @@
           </button>
         </form>
 
+        <div id="cloud-login-gate-card" class="rounded-2xl border border-tealx-200 bg-tealx-50/50 p-4 space-y-2.5"></div>
+
         <p class="text-[11px] text-center text-slate-500 pt-1">
           PIN is stored locally as a salted cryptographic hash &mdash; never in plain text.
         </p>
@@ -313,11 +328,6 @@
             <i data-lucide="award" class="w-4 h-4"></i>
             <span id="sub-pill-label">Trial 7d</span>
           </button>
-          <button type="button" id="btn-sub-status-pill" title="7-Day Trial &amp; Pro Subscription Status"
-            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/35 border border-emerald-200/45 text-xs font-bold text-emerald-50 transition">
-            <i data-lucide="award" class="w-4 h-4"></i>
-            <span id="sub-pill-label">Trial 7d</span>
-          </button>
           <button type="button" id="btn-open-super-admin" title="Super Admin Panel — Add/Edit/Delete All Modules"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/35 border border-amber-200/45 text-xs font-bold text-amber-50 transition">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -358,11 +368,6 @@
           <button type="button" id="btn-show-header"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show Header
-          </button>
-          <button type="button" id="btn-sub-status-pill-mini" title="Subscription Status"
-            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold transition">
-            <i data-lucide="award" class="w-3.5 h-3.5"></i>
-            <span id="sub-pill-label-mini">Trial 7d</span>
           </button>
           <button type="button" id="btn-sub-status-pill-mini" title="Subscription Status"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold transition">
@@ -1860,11 +1865,14 @@
           </div>
         </div>
         <p id="sub-lock-subtitle" class="text-xs text-tealx-100/90 mt-3 leading-relaxed">
-          Aapka 7-din ka free trial samapt ho gaya hai aur software auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain &mdash; continue karne ke liye License Key darj karein.
+          Aapka 7-din ka free trial samapt ho gaya hai aur software auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain &mdash; continue karne ke liye License Key darj karein ya Cloud Clinic Google login karein.
         </p>
       </div>
 
       <div class="p-6 space-y-4">
+        <!-- Cloud Central Google Login Card -->
+        <div id="cloud-sub-lock-card" class="rounded-2xl border border-tealx-200 bg-tealx-50/50 p-4 space-y-2.5"></div>
+
         <!-- Clinic Install ID Card -->
         <div class="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
           <div class="min-w-0">
@@ -1931,13 +1939,13 @@
 
   <!-- SUBSCRIPTION STATUS & ACTIVATION MODAL (FROM ACTIVE HEADER) -->
   <div id="subscription-status-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/40 overflow-hidden">
-      <div class="glass-header px-5 py-4 text-white flex items-center justify-between gap-3">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/40 overflow-hidden max-h-[92dvh] flex flex-col">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5">
           <i data-lucide="award" class="w-5 h-5 text-emerald-200"></i>
           <div>
-            <h2 class="text-base font-bold">Subscription &amp; 7-Day Trial</h2>
-            <p class="text-[11px] text-tealx-100/90">Offline license &amp; auto-lock protection</p>
+            <h2 class="text-base font-bold">Subscription &amp; Cloud Login</h2>
+            <p class="text-[11px] text-tealx-100/90">Multi-device Cloud license &amp; offline backup</p>
           </div>
         </div>
         <button type="button" id="btn-close-sub-modal" aria-label="Close Subscription Modal"
@@ -1945,139 +1953,13 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="p-5 space-y-4">
+      <div class="p-5 space-y-4 overflow-y-auto custom-scroll flex-1">
         <div class="rounded-2xl bg-tealx-50 border border-tealx-200 p-3.5 space-y-1">
           <div id="sub-modal-status-title" class="text-sm font-bold text-tealx-900">7-Day Free Trial Active</div>
           <div id="sub-modal-expiry-text" class="text-xs text-tealx-800">Valid until: --</div>
           <div id="sub-modal-key-masked" class="hidden text-[11px] font-mono text-tealx-700"></div>
         </div>
-        <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
-          <div>
-            <div class="text-[10.5px] font-bold uppercase text-slate-500">Install ID</div>
-            <div id="sub-modal-install-id" class="font-mono text-sm font-bold text-slate-900">MRX-0000-0000</div>
-          </div>
-          <button type="button" id="btn-sub-modal-copy-id"
-            class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700">Copy</button>
-        </div>
-        <div id="sub-modal-feedback" class="hidden rounded-xl px-3 py-2 text-xs font-semibold border"></div>
-        <form id="sub-modal-form" class="space-y-2.5" autocomplete="off">
-          <label for="sub-modal-key-input" class="block text-xs font-bold text-slate-700">Activate / Extend License Key</label>
-          <input type="text" id="sub-modal-key-input" required placeholder="MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX"
-            class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono uppercase text-slate-900" />
-          <button type="submit" id="btn-sub-modal-activate"
-            class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
-            Activate License Key
-          </button>
-        </form>
-      </div>
-    </div>
-  </div>
-
-  <!-- 7-DAY TRIAL EXPIRED / SUBSCRIPTION AUTO-LOCK GATE -->
-  <div id="subscription-lock-gate" class="hidden min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-[#052b29] via-[#074341] to-[#127a75]">
-    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-tealx-200/30 overflow-hidden">
-      <div class="glass-header px-6 py-6 text-white">
-        <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-            <i data-lucide="lock" class="w-6 h-6 text-amber-200"></i>
-          </div>
-          <div class="min-w-0">
-            <div id="sub-lock-clinic-name" class="text-xs font-semibold text-tealx-100/90 truncate">MediRx Pro</div>
-            <h1 id="sub-lock-heading" class="font-serif text-xl sm:text-2xl font-bold tracking-tight">7-Day Free Trial Expired</h1>
-          </div>
-        </div>
-        <p id="sub-lock-subtitle" class="text-xs text-tealx-100/90 mt-3 leading-relaxed">
-          Aapka 7-din ka free trial samapt ho gaya hai aur software auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain &mdash; continue karne ke liye License Key darj karein.
-        </p>
-      </div>
-
-      <div class="p-6 space-y-4">
-        <!-- Clinic Install ID Card -->
-        <div class="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Clinic Install ID (Share with Owner)</div>
-            <div id="sub-lock-install-id" class="font-mono text-base font-bold text-tealx-800 truncate">MRX-0000-0000</div>
-          </div>
-          <button type="button" id="btn-sub-lock-copy-id"
-            class="px-3 py-2 rounded-xl bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold shrink-0 transition">
-            Copy ID
-          </button>
-        </div>
-
-        <!-- Available Plans -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/70 p-2.5">
-            <div class="text-xs font-bold text-tealx-900">1 Month</div>
-            <div class="text-[10.5px] text-slate-600">30 Days</div>
-          </div>
-          <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/70 p-2.5">
-            <div class="text-xs font-bold text-tealx-900">3 Months</div>
-            <div class="text-[10.5px] text-slate-600">90 Days</div>
-          </div>
-          <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/70 p-2.5">
-            <div class="text-xs font-bold text-tealx-900">1 Year Pro</div>
-            <div class="text-[10.5px] text-slate-600">365 Days</div>
-          </div>
-          <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5">
-            <div class="text-xs font-bold text-amber-900">Lifetime</div>
-            <div class="text-[10.5px] text-amber-700">Forever</div>
-          </div>
-        </div>
-
-        <!-- Activation Banner -->
-        <div id="sub-lock-feedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold border" role="alert"></div>
-
-        <!-- License Key Form -->
-        <form id="sub-lock-form" class="space-y-3" autocomplete="off">
-          <div>
-            <label for="sub-lock-key-input" class="block text-xs font-bold text-slate-700 mb-1">Enter License Activation Key</label>
-            <input type="text" id="sub-lock-key-input" required placeholder="MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX"
-              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono uppercase tracking-wider text-slate-900" />
-          </div>
-          <button type="submit" id="btn-sub-lock-activate"
-            class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
-            <i data-lucide="badge-check" class="w-4 h-4"></i>
-            <span>Activate &amp; Unlock MediRx Pro</span>
-          </button>
-        </form>
-
-        <!-- Safe Data Backup + Owner Super Admin Unlock -->
-        <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row gap-2">
-          <button type="button" id="btn-sub-lock-backup"
-            class="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON Backup
-          </button>
-          <button type="button" id="btn-sub-lock-owner-admin"
-            class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition flex items-center justify-center gap-1.5">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Owner Super Admin (6-Digit PIN)
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- SUBSCRIPTION STATUS & ACTIVATION MODAL (FROM ACTIVE HEADER) -->
-  <div id="subscription-status-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/40 overflow-hidden">
-      <div class="glass-header px-5 py-4 text-white flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <i data-lucide="award" class="w-5 h-5 text-emerald-200"></i>
-          <div>
-            <h2 class="text-base font-bold">Subscription &amp; 7-Day Trial</h2>
-            <p class="text-[11px] text-tealx-100/90">Offline license &amp; auto-lock protection</p>
-          </div>
-        </div>
-        <button type="button" id="btn-close-sub-modal" aria-label="Close Subscription Modal"
-          class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <div class="p-5 space-y-4">
-        <div class="rounded-2xl bg-tealx-50 border border-tealx-200 p-3.5 space-y-1">
-          <div id="sub-modal-status-title" class="text-sm font-bold text-tealx-900">7-Day Free Trial Active</div>
-          <div id="sub-modal-expiry-text" class="text-xs text-tealx-800">Valid until: --</div>
-          <div id="sub-modal-key-masked" class="hidden text-[11px] font-mono text-tealx-700"></div>
-        </div>
+        <div id="cloud-sub-modal-card" class="rounded-2xl border border-tealx-200 bg-tealx-50/50 p-3.5 space-y-2"></div>
         <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
           <div>
             <div class="text-[10.5px] font-bold uppercase text-slate-500">Install ID</div>
@@ -9711,17 +9593,7 @@
           }
         });
 
-        // Firebase Cloud Join Code Sync setup
-        const firebaseConfig = {
-          apiKey: "AIzaSyBauNY3T6YVOMLyYJt-FXIp0TT8tykT8g0",
-          projectId: "gen-lang-client-0835277685",
-          storageBucket: "gen-lang-client-0835277685.firebasestorage.app"
-        };
-        if (!firebase.apps.length) {
-          firebase.initializeApp(firebaseConfig);
-        }
-        const db = firebase.firestore();
-
+        // Cloud Join Code Sync (Modular Firebase v10 + Named Database)
         const openJoinModal = () => document.getElementById('join-code-modal').classList.remove('hidden');
         const closeJoinModal = () => document.getElementById('join-code-modal').classList.add('hidden');
         document.getElementById('btn-open-join-code').addEventListener('click', openJoinModal);
@@ -9735,25 +9607,24 @@
             return;
           }
           try {
+            const ctx = ensureCloudFirebaseReady();
+            if (!ctx || !ctx.auth.currentUser) {
+              showToast('Please sign in with Google first (click Trial/Pro badge -> Sign in with Google).', 'error');
+              return;
+            }
             showToast('Publishing clinic backup to cloud...');
-            const backupObj = {
-              clinicProfile,
-              records,
-              savedMeds,
-              customTemplates,
-              version: 1,
-              updatedAt: Date.now()
-            };
-            await db.collection('clinic_shares').doc(code).set({
+            const payload = buildWorkspaceSnapshotPayload();
+            await ctx.fb.setDoc(ctx.fb.doc(ctx.db, 'clinic_shares', code), {
               joinCode: code,
               updatedAtMillis: Date.now(),
-              backupJson: JSON.stringify(backupObj)
+              backupJson: JSON.stringify(payload),
+              ownerUid: ctx.auth.currentUser.uid
             });
             showToast('Successfully published clinic under code: ' + code);
             closeJoinModal();
           } catch (err) {
             console.error(err);
-            showToast('Failed to publish: ' + err.message, 'error');
+            showToast('Failed to publish: ' + (err && err.message ? err.message : 'Error'), 'error');
           }
         });
 
@@ -9764,42 +9635,25 @@
             return;
           }
           try {
+            const ctx = ensureCloudFirebaseReady();
+            if (!ctx || !ctx.auth.currentUser) {
+              showToast('Please sign in with Google first (click Trial/Pro badge -> Sign in with Google).', 'error');
+              return;
+            }
             showToast('Pulling clinic data from cloud...');
-            const doc = await db.collection('clinic_shares').doc(code).get();
-            if (!doc.exists) {
+            const snap = await ctx.fb.getDoc(ctx.fb.doc(ctx.db, 'clinic_shares', code));
+            if (!snap.exists()) {
               showToast('No shared clinic found for join code: ' + code, 'error');
               return;
             }
-            const data = doc.data();
+            const data = snap.data();
             const backup = JSON.parse(data.backupJson);
-            if (backup.clinicProfile) {
-              clinicProfile = backup.clinicProfile;
-              saveClinicProfileStorage();
-              applyClinicProfileToUi();
-            }
-            if (Array.isArray(backup.records)) {
-              const existingMap = new Map(records.map(r => [r.localId, r]));
-              backup.records.forEach(r => {
-                existingMap.set(r.localId, r);
-              });
-              records = Array.from(existingMap.values()).sort((a, b) => b.localId - a.localId);
-              saveRecordsStorage();
-              renderSavedRecordsTable();
-            }
-            if (Array.isArray(backup.savedMeds)) {
-              savedMeds = backup.savedMeds;
-              saveSavedMedsStorage();
-            }
-            if (Array.isArray(backup.customTemplates)) {
-              customTemplates = backup.customTemplates;
-              saveCustomTemplatesStorage();
-              renderProtocolTemplates();
-            }
+            applyWorkspaceSnapshotPayload(backup);
             showToast('Successfully synced clinic data! (' + records.length + ' records)');
             closeJoinModal();
           } catch (err) {
             console.error(err);
-            showToast('Sync failed: ' + err.message, 'error');
+            showToast('Sync failed: ' + (err && err.message ? err.message : 'Error'), 'error');
           }
         });
 
@@ -11100,7 +10954,7 @@
                 <div class="text-[11px] text-slate-500 mt-0.5">Templates: ${customTemplates.length}</div>
               </button>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button type="button" data-jump="labs" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
                 <div class="text-[11px] font-semibold text-slate-500">Lab Tests Master</div>
                 <div class="text-xl font-bold text-sky-700 mt-1">${COMMON_LAB_TESTS.length} Tests</div>
@@ -11113,10 +10967,6 @@
                 <div class="text-[11px] font-semibold text-slate-500">App Branding (Logo &amp; Name)</div>
                 <div class="text-sm font-bold text-tealx-700 mt-1 truncate">${esc(appBranding.appName || DEFAULT_APP_BRANDING.appName)}</div>
                 <div class="text-[11px] text-slate-500 mt-0.5">${appBranding.appLogoBase64 ? 'Custom logo active' : 'Default ℞ emblem'}</div>
-              </button>
-              <button type="button" data-jump="security" class="admin-jump text-left rounded-2xl bg-white border border-slate-200 p-4 hover:border-tealx-400 transition">
-                <div class="text-[11px] font-semibold text-slate-500">Doctor Portal Login</div>
-                <div class="text-sm font-bold text-slate-900 mt-1 truncate">${esc((readSavedAuthRecord() || {}).userIdDisplay || 'Not set')}</div>
               </button>
             </div>
           `;
@@ -11884,6 +11734,407 @@
       }
 
       // =========================================================================
+      // CLINIC CLOUD LOGIN & WORKSPACE SYNC (CUSTOMER PORTAL)
+      // =========================================================================
+      const CLOUD_OWNER_MASTER_EMAIL = 'rajeevr550@gmail.com';
+      const CLOUD_FIRESTORE_DB_ID = 'ai-studio-android-medirxpr-33b0d0c8-f058-4b3b-af2d-59365d0fa033';
+      const CLOUD_FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyBauNY3T6YVOMLyYJt-FXIp0TT8tykT8g0',
+        authDomain: 'gen-lang-client-0835277685.firebaseapp.com',
+        projectId: 'gen-lang-client-0835277685',
+        storageBucket: 'gen-lang-client-0835277685.firebasestorage.app'
+      };
+
+      let cloudFbContext = null;
+      let cloudCurrentUser = null;
+      let cloudSession = { kind: 'signed_out', email: '', uid: '', reason: '', seat: null };
+      let cloudSeatUnsub = null;
+      let cloudHeartbeatSentSeatId = null;
+      let cloudLastAutoUnlockedUid = null;
+      let cloudLicenseOverride = null;
+
+      function seatIdForEmail(email) {
+        const clean = String(email || '').trim().toLowerCase()
+          .replace(/[^a-z0-9]/g, '_')
+          .replace(/_+/g, '_')
+          .replace(/^_+|_+$/g, '')
+          .slice(0, 100);
+        return 'seat_' + (clean || 'clinic');
+      }
+
+      function buildWorkspaceSnapshotPayload() {
+        return {
+          clinic: clinic,
+          clinicProfile: clinic,
+          records: records,
+          savedMeds: savedMeds,
+          customTemplates: customTemplates,
+          version: 1,
+          updatedAt: Date.now()
+        };
+      }
+
+      function applyWorkspaceSnapshotPayload(data) {
+        if (!data || typeof data !== 'object') return;
+        const incomingClinic = data.clinic || data.clinicProfile;
+        if (incomingClinic && typeof incomingClinic === 'object') {
+          clinic = { ...DEFAULT_CLINIC, ...incomingClinic };
+          saveClinicStorage();
+          renderClinicHeader();
+          renderPrintModeControls();
+        }
+        if (Array.isArray(data.records)) {
+          const existingMap = new Map(records.map(r => [String(r.localId || r.id || ''), r]));
+          data.records.forEach(r => {
+            const k = String(r.localId || r.id || '');
+            if (k) existingMap.set(k, r);
+          });
+          records = Array.from(existingMap.values()).sort((a, b) => (Number(b.localId || 0) - Number(a.localId || 0)));
+          saveRecordsStorage();
+          renderRecords();
+        }
+        if (Array.isArray(data.savedMeds)) {
+          savedMeds = data.savedMeds;
+          saveSavedMedsStorage();
+        }
+        if (Array.isArray(data.customTemplates)) {
+          customTemplates = data.customTemplates;
+          saveCustomTemplatesStorage();
+          renderProtocolTemplates();
+        }
+        backfillSavedMedsFromRecords();
+        renderSavedMedsChips();
+        updateReturningPatientBanner();
+        const rxEl = document.getElementById('rx-id');
+        if (rxEl) rxEl.value = generateNextRxId();
+      }
+
+      function ensureCloudFirebaseReady() {
+        if (cloudFbContext) return cloudFbContext;
+        const fb = window.MediRxCloudFirebase;
+        if (!fb) return null;
+        try {
+          const app = fb.getApps().length ? fb.getApps()[0] : fb.initializeApp(CLOUD_FIREBASE_CONFIG);
+          const auth = fb.getAuth(app);
+          const db = fb.getFirestore(app, CLOUD_FIRESTORE_DB_ID);
+          cloudFbContext = { fb, app, auth, db };
+          return cloudFbContext;
+        } catch (err) {
+          console.error('Firebase init failed:', err);
+          return null;
+        }
+      }
+
+      function isCloudSeatActiveAndValid(seat, now = Date.now()) {
+        if (!seat) return false;
+        if (String(seat.status || '').toLowerCase() !== 'active') return false;
+        if (String(seat.planCode || '').toUpperCase() === 'LT') return true;
+        return Number(seat.expiresAtMillis || 0) > now;
+      }
+
+      function getCloudSeatRemainingDays(seat, now = Date.now()) {
+        if (!seat) return 0;
+        if (String(seat.planCode || '').toUpperCase() === 'LT') return 365000;
+        const diff = Math.max(0, Number(seat.expiresAtMillis || 0) - now);
+        if (diff <= 0) return 0;
+        return Math.max(1, Math.ceil(diff / SUB_DAY_MS));
+      }
+
+      async function signInWithCloudGoogle() {
+        const ctx = ensureCloudFirebaseReady();
+        if (!ctx) {
+          showToast('Cloud SDK still loading, please try again in 1 second.', 'warn');
+          return;
+        }
+        try {
+          const provider = new ctx.fb.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          await ctx.fb.signInWithPopup(ctx.auth, provider);
+          showToast('Signed in with Google!');
+        } catch (err) {
+          if (err && err.code === 'auth/popup-closed-by-user') return;
+          console.error('Google Sign-In failed:', err);
+          const msg = (err && err.code === 'auth/unauthorized-domain')
+            ? 'Add ' + window.location.hostname + ' under Firebase Auth -> Authorized Domains.'
+            : (err && err.message) || 'Google Sign-In failed';
+          showToast(msg, 'error');
+        }
+      }
+
+      async function signOutCloudGoogle() {
+        const ctx = ensureCloudFirebaseReady();
+        if (!ctx) return;
+        try {
+          cloudLastAutoUnlockedUid = null;
+          await ctx.fb.signOut(ctx.auth);
+          showToast('Signed out of Google account.');
+        } catch (err) {
+          console.error('Sign-Out failed:', err);
+        }
+      }
+
+      async function pushWorkspaceToCloud() {
+        const ctx = ensureCloudFirebaseReady();
+        if (!ctx || !ctx.auth.currentUser) {
+          showToast('Sign in with Google first.', 'error');
+          return;
+        }
+        const seatId = cloudSession.kind === 'active' && cloudSession.seat
+          ? cloudSession.seat.id
+          : (cloudSession.kind === 'owner_master' ? 'owner_' + ctx.auth.currentUser.uid : '');
+        if (!seatId) {
+          showToast('Active cloud clinic seat required for workspace cloud backup.', 'error');
+          return;
+        }
+        try {
+          showToast('Saving clinic workspace to cloud...');
+          const ref = ctx.fb.doc(ctx.db, 'clinicWorkspaces', seatId);
+          const existingSnap = await ctx.fb.getDoc(ref);
+          const jsonStr = JSON.stringify(buildWorkspaceSnapshotPayload());
+          if (existingSnap.exists()) {
+            await ctx.fb.updateDoc(ref, {
+              clinicName: String((clinic && clinic.clinicName) || 'MediRx Clinic').slice(0, 160),
+              backupJson: jsonStr,
+              recordCount: Math.max(0, Math.floor(records.length)),
+              updatedByUid: ctx.auth.currentUser.uid,
+              updatedAt: ctx.fb.serverTimestamp()
+            });
+          } else {
+            await ctx.fb.setDoc(ref, {
+              seatId: seatId,
+              customerEmail: String(ctx.auth.currentUser.email || '').trim().toLowerCase(),
+              clinicName: String((clinic && clinic.clinicName) || 'MediRx Clinic').slice(0, 160),
+              backupJson: jsonStr,
+              recordCount: Math.max(0, Math.floor(records.length)),
+              updatedByUid: ctx.auth.currentUser.uid,
+              createdAt: ctx.fb.serverTimestamp(),
+              updatedAt: ctx.fb.serverTimestamp()
+            });
+          }
+          showToast('Clinic workspace saved to Cloud! (' + records.length + ' Rx)');
+        } catch (err) {
+          console.error('Cloud backup error:', err);
+          showToast('Cloud backup failed: ' + (err && err.message ? err.message : 'Error'), 'error');
+        }
+      }
+
+      async function pullWorkspaceFromCloud() {
+        const ctx = ensureCloudFirebaseReady();
+        if (!ctx || !ctx.auth.currentUser) {
+          showToast('Sign in with Google first.', 'error');
+          return;
+        }
+        const seatId = cloudSession.kind === 'active' && cloudSession.seat
+          ? cloudSession.seat.id
+          : (cloudSession.kind === 'owner_master' ? 'owner_' + ctx.auth.currentUser.uid : '');
+        if (!seatId) {
+          showToast('Active cloud clinic seat required.', 'error');
+          return;
+        }
+        try {
+          showToast('Loading clinic workspace from cloud...');
+          const snap = await ctx.fb.getDoc(ctx.fb.doc(ctx.db, 'clinicWorkspaces', seatId));
+          if (!snap.exists()) {
+            showToast('No cloud backup saved for this account yet.', 'warn');
+            return;
+          }
+          const data = snap.data();
+          const backup = JSON.parse(data.backupJson || '{}');
+          applyWorkspaceSnapshotPayload(backup);
+          showToast('Restored clinic workspace from Cloud! (' + records.length + ' Rx)');
+        } catch (err) {
+          console.error('Cloud restore error:', err);
+          showToast('Cloud restore failed: ' + (err && err.message ? err.message : 'Error'), 'error');
+        }
+      }
+
+      function renderCloudCardInto(containerEl, showWorkspaceSync) {
+        if (!containerEl) return;
+        if (!cloudCurrentUser) {
+          containerEl.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-tealx-900">Clinic Cloud Login (Google)</div>
+                <p class="text-[11px] text-slate-600 mt-0.5">Sign in with your clinic Google account to unlock Pro &amp; sync Rx backup.</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-tealx-100 text-tealx-800 text-[10px] font-bold">medirxpro.in</span>
+            </div>
+            <button type="button" data-cloud-action="signin"
+              class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold shadow-xs transition flex items-center justify-center gap-2">
+              <span class="font-bold text-tealx-700">G</span>
+              <span>Sign in with Google</span>
+            </button>
+          `;
+        } else {
+          const email = cloudSession.email || cloudCurrentUser.email || '';
+          let statusLine = 'Checking clinic cloud license...';
+          let warn = false;
+          if (cloudSession.kind === 'owner_master') {
+            statusLine = 'Verified Lifetime Pro · Cloud Sync Active';
+          } else if (cloudSession.kind === 'active' && cloudSession.seat) {
+            const days = getCloudSeatRemainingDays(cloudSession.seat);
+            statusLine = `${cloudSession.seat.clinicName} · Active (${cloudSession.seat.planCode === 'LT' ? 'Lifetime' : days + 'd left'})`;
+          } else if (cloudSession.kind === 'locked') {
+            statusLine = cloudSession.reason || 'Account locked. Contact your MediRx Pro provider.';
+            warn = true;
+          } else if (cloudSession.kind === 'unregistered') {
+            statusLine = 'This Google account is not registered for a Clinic Cloud license. Contact your MediRx Pro provider.';
+            warn = true;
+          } else if (cloudSession.kind === 'error') {
+            statusLine = cloudSession.reason || 'Unable to verify cloud license';
+            warn = true;
+          }
+          containerEl.innerHTML = `
+            <div class="rounded-xl ${warn ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-white border-tealx-200 text-tealx-950'} border p-2.5 space-y-1">
+              <div class="text-xs font-bold truncate">${esc(email)}</div>
+              <div class="text-[11px] font-semibold">${esc(statusLine)}</div>
+            </div>
+            ${(showWorkspaceSync && (cloudSession.kind === 'active' || cloudSession.kind === 'owner_master')) ? `
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-cloud-action="push"
+                  class="py-2 px-3 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
+                  Save to Cloud
+                </button>
+                <button type="button" data-cloud-action="pull"
+                  class="py-2 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold transition">
+                  Load from Cloud
+                </button>
+              </div>
+            ` : ''}
+            <button type="button" data-cloud-action="signout"
+              class="w-full py-1.5 px-3 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">
+              Sign Out / Switch Google Account
+            </button>
+          `;
+        }
+        containerEl.querySelectorAll('[data-cloud-action]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = btn.dataset.cloudAction;
+            if (act === 'signin') signInWithCloudGoogle();
+            else if (act === 'signout') signOutCloudGoogle();
+            else if (act === 'push') pushWorkspaceToCloud();
+            else if (act === 'pull') pullWorkspaceFromCloud();
+          });
+        });
+      }
+
+      function renderAllCloudCards() {
+        renderCloudCardInto(document.getElementById('cloud-login-gate-card'), false);
+        renderCloudCardInto(document.getElementById('cloud-sub-lock-card'), false);
+        renderCloudCardInto(document.getElementById('cloud-sub-modal-card'), true);
+      }
+
+      function applyCloudStateToUiAndSubscription() {
+        updateSubscriptionUiBadges();
+        enforceSubscriptionGate();
+        renderAllCloudCards();
+        if (!document.getElementById('subscription-status-modal')?.classList.contains('hidden')) {
+          openSubscriptionStatusModal();
+        }
+      }
+
+      function initCloudCentralModule() {
+        renderAllCloudCards();
+        const start = () => {
+          const ctx = ensureCloudFirebaseReady();
+          if (!ctx) return;
+          ctx.fb.onAuthStateChanged(ctx.auth, (user) => {
+            if (cloudSeatUnsub) { try { cloudSeatUnsub(); } catch (_) {} cloudSeatUnsub = null; }
+
+            cloudCurrentUser = user || null;
+
+            if (!user) {
+              cloudHeartbeatSentSeatId = null;
+              cloudLicenseOverride = null;
+              cloudSession = { kind: 'signed_out', email: '', uid: '', reason: '', seat: null };
+              applyCloudStateToUiAndSubscription();
+              return;
+            }
+
+            const email = String(user.email || '').trim().toLowerCase();
+            if (email === CLOUD_OWNER_MASTER_EMAIL && user.emailVerified) {
+              cloudSession = { kind: 'owner_master', email: email, uid: user.uid, reason: '', seat: null };
+              cloudLicenseOverride = {
+                email: email,
+                planCode: 'LT',
+                expiresAtMs: Number.MAX_SAFE_INTEGER,
+                isOwnerMaster: true,
+                lockedReason: ''
+              };
+              if (cloudLastAutoUnlockedUid !== user.uid) {
+                cloudLastAutoUnlockedUid = user.uid;
+                openClinicWorkspace();
+              }
+              applyCloudStateToUiAndSubscription();
+            } else {
+              cloudSession = { kind: 'checking', email: email, uid: user.uid, reason: '', seat: null };
+              applyCloudStateToUiAndSubscription();
+
+              const qMySeat = ctx.fb.query(
+                ctx.fb.collection(ctx.db, 'clinicSeats'),
+                ctx.fb.where('customerEmail', '==', email),
+                ctx.fb.limit(1)
+              );
+              cloudSeatUnsub = ctx.fb.onSnapshot(qMySeat, (snap) => {
+                if (snap.empty) {
+                  cloudLicenseOverride = null;
+                  cloudSession = { kind: 'unregistered', email: email, uid: user.uid, reason: '', seat: null };
+                  applyCloudStateToUiAndSubscription();
+                  return;
+                }
+                const docSnap = snap.docs[0];
+                const seat = { id: docSnap.id, ...docSnap.data() };
+                const now = Date.now();
+                if (String(seat.status || '').toLowerCase() !== 'active') {
+                  const reason = 'Account suspended by Provider. Contact MediRx Pro Support.';
+                  cloudSession = { kind: 'locked', email: email, uid: user.uid, reason: reason, seat: seat };
+                  cloudLicenseOverride = { email: email, planCode: seat.planCode || 'TR', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: reason };
+                  applyCloudStateToUiAndSubscription();
+                  return;
+                }
+                if (String(seat.planCode || '').toUpperCase() !== 'LT' && Number(seat.expiresAtMillis || 0) <= now) {
+                  const reason = 'Cloud subscription expired. Please renew your plan.';
+                  cloudSession = { kind: 'locked', email: email, uid: user.uid, reason: reason, seat: seat };
+                  cloudLicenseOverride = { email: email, planCode: seat.planCode || 'EX', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: reason };
+                  applyCloudStateToUiAndSubscription();
+                  return;
+                }
+
+                cloudSession = { kind: 'active', email: email, uid: user.uid, reason: '', seat: seat };
+                cloudLicenseOverride = { email: email, planCode: seat.planCode || 'TR', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: '' };
+                if (cloudHeartbeatSentSeatId !== seat.id) {
+                  cloudHeartbeatSentSeatId = seat.id;
+                  ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'clinicSeats', seat.id), {
+                    lastLoginAtMillis: Date.now(),
+                    lastDevicePlatform: 'web',
+                    updatedAt: ctx.fb.serverTimestamp()
+                  }).catch(() => {});
+                }
+                if (cloudLastAutoUnlockedUid !== user.uid) {
+                  cloudLastAutoUnlockedUid = user.uid;
+                  if (seat.clinicName && (!clinic.clinicName || clinic.clinicName === DEFAULT_CLINIC.clinicName || clinic.clinicName === 'MediRx Care Clinic')) {
+                    clinic.clinicName = seat.clinicName;
+                    saveClinicStorage();
+                    renderClinicHeader();
+                  }
+                  openClinicWorkspace();
+                }
+                applyCloudStateToUiAndSubscription();
+              }, (err) => {
+                cloudSession = { kind: 'error', email: email, uid: user.uid, reason: (err && err.message) || 'Failed to verify cloud license', seat: null };
+                applyCloudStateToUiAndSubscription();
+              });
+            }
+          });
+        };
+        if (window.MediRxCloudFirebase) {
+          start();
+        } else {
+          window.addEventListener('medirx-cloud-firebase-ready', start, { once: true });
+        }
+      }
+
+      // =========================================================================
       // SUBSCRIPTION & 7-DAY TRIAL AUTO-LOCK MODULE (SHARED CRYPTO WITH ANDROID)
       // =========================================================================
       const SUBSCRIPTION_STORAGE_KEY = 'medirx_pro_subscription_v1';
@@ -11959,6 +12210,53 @@
       function getSubscriptionStatus() {
         const state = readSubscriptionState();
         const now = Date.now();
+
+        if (cloudLicenseOverride) {
+          if (cloudLicenseOverride.lockedReason) {
+            return {
+              installId: state.installId,
+              planCode: 'EX',
+              isLifetime: false,
+              clockTampered: false,
+              unlocked: false,
+              expiresAtMs: Number(cloudLicenseOverride.expiresAtMs) || 0,
+              remainingMs: 0,
+              remainingDays: 0,
+              remainingHours: 0,
+              activatedKeyMasked: '',
+              cloudLockedReason: cloudLicenseOverride.lockedReason,
+              cloudAccountEmail: cloudLicenseOverride.email,
+              badgeLabel: 'Cloud Locked',
+              statusTitle: cloudLicenseOverride.lockedReason
+            };
+          }
+          const cPlan = cloudLicenseOverride.isOwnerMaster ? 'LT' : (SUB_PLAN_META[cloudLicenseOverride.planCode] ? cloudLicenseOverride.planCode : 'TR');
+          const cLifetime = cloudLicenseOverride.isOwnerMaster || cPlan === 'LT';
+          const cRemMs = cLifetime ? Number.MAX_SAFE_INTEGER : Math.max(0, Number(cloudLicenseOverride.expiresAtMs || 0) - now);
+          const cUnlocked = cLifetime || cRemMs > 0;
+          const cDays = !cUnlocked ? 0 : (cLifetime ? 365000 : Math.max(1, Math.ceil(cRemMs / SUB_DAY_MS)));
+          const cHours = !cUnlocked ? 0 : (cLifetime ? 8760000 : Math.max(1, Math.ceil(cRemMs / SUB_HOUR_MS)));
+          const cLabel = (SUB_PLAN_META[cPlan] && SUB_PLAN_META[cPlan].label) || 'Cloud Pro';
+          return {
+            installId: state.installId,
+            planCode: cUnlocked ? cPlan : 'EX',
+            isLifetime: cLifetime,
+            clockTampered: false,
+            unlocked: cUnlocked,
+            expiresAtMs: cLifetime ? Number.MAX_SAFE_INTEGER : Number(cloudLicenseOverride.expiresAtMs || 0),
+            remainingMs: cRemMs,
+            remainingDays: cDays,
+            remainingHours: cHours,
+            activatedKeyMasked: `CLOUD:${cloudLicenseOverride.email}`,
+            cloudLockedReason: cUnlocked ? '' : 'Cloud license expired. Ask Owner to renew.',
+            cloudAccountEmail: cloudLicenseOverride.email,
+            badgeLabel: !cUnlocked ? 'Cloud Expired' : (cLifetime ? 'Cloud Lifetime' : (cDays > 1 ? `Cloud ${cDays}d` : `Cloud ${cHours}h`)),
+            statusTitle: !cUnlocked
+              ? 'Cloud Subscription Expired'
+              : (cLifetime ? `Cloud Owner / Lifetime Active (${cloudLicenseOverride.email})` : `Cloud ${cLabel} Active (${cDays}d remaining)`)
+          };
+        }
+
         const planCode = SUB_PLAN_META[state.planCode] ? state.planCode : 'TR';
         const isLifetime = planCode === 'LT';
         const clockTampered = !isLifetime && (now + SUB_CLOCK_TOLERANCE_MS < (Number(state.maxSeenTimeMs) || 0));
@@ -12007,6 +12305,7 @@
           remainingDays,
           remainingHours,
           activatedKeyMasked: state.activatedKeyMasked || '',
+          cloudLockedReason: '',
           badgeLabel,
           statusTitle
         };
@@ -12142,7 +12441,15 @@
         const lockClinicEl = document.getElementById('sub-lock-clinic-name');
         if (lockClinicEl && clinic && clinic.clinicName) lockClinicEl.textContent = clinic.clinicName;
         const lockHeadEl = document.getElementById('sub-lock-heading');
-        if (lockHeadEl) lockHeadEl.textContent = st.clockTampered ? 'Device Clock Rollback Detected' : '7-Day Free Trial Expired';
+        if (lockHeadEl) {
+          lockHeadEl.textContent = st.cloudLockedReason
+            ? 'Cloud Account Suspended / Expired'
+            : (st.clockTampered ? 'Device Clock Rollback Detected' : '7-Day Free Trial Expired');
+        }
+        const lockSubEl = document.getElementById('sub-lock-subtitle');
+        if (lockSubEl && st.cloudLockedReason) {
+          lockSubEl.textContent = `${st.cloudLockedReason} (${st.cloudAccountEmail || ''}). Aapke patient records safe hain.`;
+        }
       }
 
       function enforceSubscriptionGate() {
@@ -12175,7 +12482,7 @@
       function ensureSubscriptionUnlockedOrLock() {
         if (!getSubscriptionStatus().unlocked) {
           enforceSubscriptionGate();
-          showToast('7-day trial expired. Please activate a subscription key to continue.', 'error');
+          showToast('7-day trial expired. Please activate a subscription key or sign in with an active Cloud account.', 'error');
           return false;
         }
         return true;
@@ -12214,6 +12521,7 @@
             maskEl.classList.add('hidden');
           }
         }
+        renderCloudCardInto(document.getElementById('cloud-sub-modal-card'), true);
         setSubFeedback('sub-modal-feedback', '', false);
         const inp = document.getElementById('sub-modal-key-input');
         if (inp) inp.value = '';
@@ -12287,6 +12595,7 @@
 
       init();
       initSubscriptionModule();
+      initCloudCentralModule();
       applyAppBranding();
     })();
   </script>

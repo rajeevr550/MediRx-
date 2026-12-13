@@ -68,6 +68,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.cloud.CloudSeatSessionState
+import com.example.ui.components.CloudSignInCard
 import com.example.util.SubscriptionManager
 import com.example.util.SubscriptionStatus
 import java.text.SimpleDateFormat
@@ -81,6 +83,9 @@ fun SubscriptionLockScreen(
     onActivated: (SubscriptionStatus, String) -> Unit,
     onExportBackupSnapshot: () -> Unit,
     onOpenOwnerAdmin: () -> Unit,
+    cloudSession: CloudSeatSessionState = CloudSeatSessionState.SignedOut,
+    signedInEmail: String? = null,
+    onNotify: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -168,10 +173,10 @@ fun SubscriptionLockScreen(
                                     color = Color.White.copy(alpha = 0.85f),
                                 )
                                 Text(
-                                    text = if (status.clockTampered) {
-                                        stringResource(R.string.sub_clock_tampered_title)
-                                    } else {
-                                        stringResource(R.string.sub_trial_expired_title)
+                                    text = when {
+                                        status.cloudLockedReason.isNotBlank() -> stringResource(R.string.sub_cloud_locked_title)
+                                        status.clockTampered -> stringResource(R.string.sub_clock_tampered_title)
+                                        else -> stringResource(R.string.sub_trial_expired_title)
                                     },
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
@@ -180,10 +185,13 @@ fun SubscriptionLockScreen(
                             }
                         }
                         Text(
-                            text = if (status.clockTampered) {
-                                "Device date/time piche ki gayi lagti hai. Sahi date set karein ya valid license key se unlock karein."
-                            } else {
-                                "Aapka 7-din ka free trial samapt ho gaya hai aur workspace auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — continue karne ke liye subscription key enter karein."
+                            text = when {
+                                status.cloudLockedReason.isNotBlank() ->
+                                    "${status.cloudLockedReason} (${status.cloudAccountEmail}). Patient records stay 100% safe."
+                                status.clockTampered ->
+                                    "Device date/time piche ki gayi lagti hai. Sahi date set karein ya valid license key se unlock karein."
+                                else ->
+                                    "Aapka 7-din ka free trial samapt ho gaya hai aur workspace auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — continue karne ke liye subscription key enter karein ya Cloud Clinic Google login karein."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.92f),
@@ -359,6 +367,12 @@ fun SubscriptionLockScreen(
                 }
             }
 
+            CloudSignInCard(
+                cloudSession = cloudSession,
+                signedInEmail = signedInEmail,
+                onNotify = onNotify,
+            )
+
             // Data Safety + Owner Admin Row
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -438,6 +452,11 @@ fun SubscriptionStatusDialog(
     status: SubscriptionStatus,
     onDismiss: () -> Unit,
     onActivated: (SubscriptionStatus, String) -> Unit,
+    cloudSession: CloudSeatSessionState = CloudSeatSessionState.SignedOut,
+    signedInEmail: String? = null,
+    onPushWorkspaceToCloud: (() -> Unit)? = null,
+    onPullWorkspaceFromCloud: (() -> Unit)? = null,
+    onNotify: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
@@ -506,6 +525,18 @@ fun SubscriptionStatusDialog(
                         }
                     }
                 }
+
+                CloudSignInCard(
+                    cloudSession = cloudSession,
+                    signedInEmail = signedInEmail,
+                    onPushWorkspaceToCloud = onPushWorkspaceToCloud,
+                    onPullWorkspaceFromCloud = onPullWorkspaceFromCloud,
+                    onNotify = { msg ->
+                        feedback = msg
+                        isError = false
+                        onNotify(msg)
+                    },
+                )
 
                 Surface(
                     shape = RoundedCornerShape(12.dp),

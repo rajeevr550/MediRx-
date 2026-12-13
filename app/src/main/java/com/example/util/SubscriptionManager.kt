@@ -46,13 +46,22 @@ data class SubscriptionStatus(
     val remainingDays: Int,
     val remainingHours: Int,
     val activatedKeyMasked: String,
+    val cloudSeatActive: Boolean = false,
+    val cloudLockedReason: String = "",
+    val cloudAccountEmail: String = "",
 ) {
     val isLifetime: Boolean get() = plan == SubscriptionPlan.LIFETIME && isUnlocked
 
     val compactBadgeLabel: String
         get() = when {
+            cloudLockedReason.isNotBlank() -> "Cloud Locked"
             clockTampered -> "Clock Locked"
             !isUnlocked -> "Trial Expired"
+            cloudSeatActive && plan == SubscriptionPlan.LIFETIME -> "Cloud Lifetime"
+            cloudSeatActive -> {
+                if (remainingDays > 1) "Cloud ${remainingDays}d"
+                else "Cloud ${remainingHours.coerceAtLeast(1)}h"
+            }
             plan == SubscriptionPlan.LIFETIME -> "Lifetime Pro"
             plan == SubscriptionPlan.TRIAL -> {
                 if (remainingDays > 1) "Trial ${remainingDays}d left"
@@ -66,8 +75,11 @@ data class SubscriptionStatus(
 
     val statusTitle: String
         get() = when {
+            cloudLockedReason.isNotBlank() -> cloudLockedReason
             clockTampered -> "Device Clock Tampering Detected"
             !isUnlocked -> "7-Day Free Trial Expired — Subscription Required"
+            cloudSeatActive && plan == SubscriptionPlan.LIFETIME -> "Cloud Owner / Lifetime Active ($cloudAccountEmail)"
+            cloudSeatActive -> "Cloud ${plan.displayName} Active (${remainingDays}d remaining)"
             plan == SubscriptionPlan.LIFETIME -> "Lifetime Pro Subscription Active"
             plan == SubscriptionPlan.TRIAL -> "7-Day Free Trial Active (${remainingDays}d remaining)"
             else -> "${plan.displayName} Active (${remainingDays}d remaining)"
@@ -80,8 +92,17 @@ data class ActivationResult(
     val status: SubscriptionStatus,
 )
 
+private data class CloudLicenseOverride(
+    val email: String = "",
+    val planCode: String = "",
+    val expiresAtMs: Long = 0L,
+    val isOwnerMaster: Boolean = false,
+    val lockedReason: String = "",
+)
+
 /**
- * Offline-first 7-day trial & signed license key manager for MediRx Pro.
+ * Offline-first 7-day trial & signed license key manager for MediRx Pro,
+ * with live Cloud Central Dashboard seat enforcement when signed in via Google.
  *
  * Key format: MRX1-<PLAN>-<TARGET8>-<NONCE4>-<SIG8>
  * - <PLAN>: 1M (30d), 3M (90d), 1Y (365d), LT (Lifetime), TR (+7d trial)
@@ -110,6 +131,32 @@ object SubscriptionManager {
 
     private val _status = MutableStateFlow<SubscriptionStatus?>(null)
     val status: StateFlow<SubscriptionStatus?> = _status.asStateFlow()
+
+    @Volatile
+    private var cloudOverride: CloudLicenseOverride? = null
+
+    fun applyCloudLicenseOverride(
+        context: Context,
+        email: String,
+        planCode: String,
+        expiresAtMs: Long,
+        isOwnerMaster: Boolean = false,
+        lockedReason: String = "",
+    ): SubscriptionStatus {
+        cloudOverride = CloudLicenseOverride(
+            email = email,
+            planCode = planCode,
+            expiresAtMs = expiresAtMs,
+            isOwnerMaster = isOwnerMaster,
+            lockedReason = lockedReason,
+        )
+        return evaluateAndPublish(context, System.currentTimeMillis())
+    }
+
+    fun clearCloudLicenseOverride(context: Context): SubscriptionStatus {
+        cloudOverride = null
+        return evaluateAndPublish(context, System.currentTimeMillis())
+    }
 
     fun ensureInitialized(context: Context): SubscriptionStatus {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -283,6 +330,67 @@ object SubscriptionManager {
             ?: createInstallId().also { prefs.edit().putString(KEY_INSTALL_ID, it).apply() }
 
         val trialStarted = prefs.getLong(KEY_TRIAL_STARTED_AT, now)
+        val cloud = cloudOverride
+        if (cloud != null) {
+            if (cloud.lockedReason.isNotBlank()) {
+                val locked = SubscriptionStatus(
+                    installId = installId,
+                    plan = SubscriptionPlan.EXPIRED,
+                    isUnlocked = false,
+                    isExpired = true,
+                    clockTampered = false,
+                    trialStartedAtMs = trialStarted,
+                    expiresAtMs = cloud.expiresAtMs,
+                    remainingMs = 0L,
+                    remainingDays = 0,
+                    remainingHours = 0,
+                    activatedKeyMasked = "",
+                    cloudSeatActive = false,
+                    cloudLockedReason = cloud.lockedReason,
+                    cloudAccountEmail = cloud.email,
+                )
+                _status.value = locked
+                return locked
+            }
+
+            val cloudPlan = if (cloud.isOwnerMaster) {
+                SubscriptionPlan.LIFETIME
+            } else {
+                SubscriptionPlan.fromCode(cloud.planCode) ?: SubscriptionPlan.TRIAL
+            }
+            val isLifetime = cloud.isOwnerMaster || cloudPlan == SubscriptionPlan.LIFETIME
+            val remainingMs = if (isLifetime) Long.MAX_VALUE else (cloud.expiresAtMs - now).coerceAtLeast(0L)
+            val unlocked = isLifetime || remainingMs > 0L
+            val days = when {
+                !unlocked -> 0
+                isLifetime -> 365_000
+                else -> ceil(remainingMs.toDouble() / DAY_MS.toDouble()).toInt().coerceAtLeast(1)
+            }
+            val hours = when {
+                !unlocked -> 0
+                isLifetime -> 8_760_000
+                else -> ceil(remainingMs.toDouble() / HOUR_MS.toDouble()).toInt().coerceAtLeast(1)
+            }
+            val evaluatedCloud = SubscriptionStatus(
+                installId = installId,
+                plan = if (unlocked) cloudPlan else SubscriptionPlan.EXPIRED,
+                isUnlocked = unlocked,
+                isExpired = !unlocked,
+                clockTampered = false,
+                trialStartedAtMs = trialStarted,
+                expiresAtMs = if (isLifetime) Long.MAX_VALUE else cloud.expiresAtMs,
+                remainingMs = remainingMs,
+                remainingDays = days,
+                remainingHours = hours,
+                activatedKeyMasked = "CLOUD:${cloud.email}",
+                cloudSeatActive = unlocked,
+                cloudLockedReason = if (unlocked) "" else "Cloud license expired. Contact Owner.",
+                cloudAccountEmail = cloud.email,
+            )
+            _status.value = evaluatedCloud
+            return evaluatedCloud
+        }
+
         val storedExpiresAt = prefs.getLong(KEY_EXPIRES_AT, trialStarted + TRIAL_DURATION_MS)
         val maxSeenTime = prefs.getLong(KEY_MAX_SEEN_TIME, trialStarted)
         val storedPlanCode = prefs.getString(KEY_PLAN_CODE, SubscriptionPlan.TRIAL.code) ?: SubscriptionPlan.TRIAL.code

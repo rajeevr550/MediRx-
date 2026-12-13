@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Cloud Central Dashboard administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID of the admin" },
+        "email": { "type": "string", "format": "email", "description": "Verified admin email" },
+        "role": { "type": "string", "description": "admin role label" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "ClinicSeat": {
+      "title": "ClinicSeat",
+      "description": "Licensed clinic customer seat managed centrally by the Owner for multi-device browser and Android cloud login and auto-lock enforcement.",
+      "type": "object",
+      "properties": {
+        "customerEmail": { "type": "string", "format": "email", "description": "Normalized lowercase Google email assigned to this clinic customer" },
+        "customerName": { "type": "string", "description": "Doctor or customer display name" },
+        "clinicName": { "type": "string", "description": "Clinic or hospital name" },
+        "phone": { "type": "string", "description": "Contact phone number" },
+        "planCode": { "type": "string", "enum": ["TR", "1M", "3M", "1Y", "LT"], "description": "Active subscription plan code" },
+        "status": { "type": "string", "enum": ["active", "suspended"], "description": "Central seat status controlled by Owner" },
+        "expiresAtMillis": { "type": "integer", "description": "UTC epoch milliseconds when license expires" },
+        "notes": { "type": "string", "description": "Internal owner notes" },
+        "lastLoginAtMillis": { "type": "integer", "description": "Epoch milliseconds of customer last cloud login" },
+        "lastDevicePlatform": { "type": "string", "description": "Last platform used: web or android" },
+        "ownerUid": { "type": "string", "description": "UID of owner/admin who provisioned this seat" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "customerEmail",
+        "customerName",
+        "clinicName",
+        "phone",
+        "planCode",
+        "status",
+        "expiresAtMillis",
+        "notes",
+        "lastLoginAtMillis",
+        "lastDevicePlatform",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClinicWorkspace": {
+      "title": "ClinicWorkspace",
+      "description": "Isolated per-customer cloud workspace snapshot storing clinic profile, prescriptions, saved medicines, and templates.",
+      "type": "object",
+      "properties": {
+        "seatId": { "type": "string", "description": "Seat ID owning this cloud workspace" },
+        "customerEmail": { "type": "string", "format": "email", "description": "Customer email" },
+        "clinicName": { "type": "string", "description": "Clinic name" },
+        "backupJson": { "type": "string", "description": "Serialized clinic JSON snapshot" },
+        "recordCount": { "type": "integer", "description": "Number of prescription records in snapshot" },
+        "updatedByUid": { "type": "string", "description": "Firebase Auth UID that wrote this snapshot" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "seatId",
+        "customerEmail",
+        "clinicName",
+        "backupJson",
+        "recordCount",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClinicShare": {
+      "title": "ClinicShare",
+      "description": "Join-code clinic backup transfer document for authenticated cross-device sync.",
+      "type": "object",
+      "properties": {
+        "joinCode": { "type": "string" },
+        "updatedAtMillis": { "type": "integer" },
+        "backupJson": { "type": "string" },
+        "ownerUid": { "type": "string" }
+      },
+      "required": ["joinCode", "updatedAtMillis", "backupJson", "ownerUid"]
+    }
+  },
+  "firestore": {
+    "admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Central dashboard administrator access records."
+    },
+    "clinicSeats/{seatId}": {
+      "schema": { "$ref": "#/entities/ClinicSeat" },
+      "description": "Central directory of clinic customer accounts, plans, expiries, and active/suspended statuses."
+    },
+    "clinicWorkspaces/{seatId}": {
+      "schema": { "$ref": "#/entities/ClinicWorkspace" },
+      "description": "Isolated cloud clinic workspace snapshot for each licensed clinic customer."
+    },
+    "clinic_shares/{joinCode}": {
+      "schema": { "$ref": "#/entities/ClinicShare" },
+      "description": "Authenticated join-code clinic sync snapshots."
+    }
+  }
+}

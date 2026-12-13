@@ -65,6 +65,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.data.cloud.CloudSeatSessionState
+import com.example.ui.components.CloudSignInCard
 import com.example.util.AdminMasterStore
 import com.example.util.ClinicAuthManager
 import kotlinx.coroutines.delay
@@ -82,6 +84,9 @@ private const val LOCKOUT_DURATION_MS = 30_000L
 fun ClinicLoginScreen(
     clinicName: String,
     onAuthenticated: () -> Unit,
+    cloudSession: CloudSeatSessionState = CloudSeatSessionState.SignedOut,
+    signedInEmail: String? = null,
+    onNotify: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     LaunchedEffect(context) { AdminMasterStore.ensureInitialized(context) }
@@ -648,6 +653,14 @@ fun ClinicLoginScreen(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            CloudSignInCard(
+                cloudSession = cloudSession,
+                signedInEmail = signedInEmail,
+                onNotify = onNotify,
+            )
         }
     }
 

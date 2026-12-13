@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">MediRx Central</string>
+    <string name="app_subtitle">Owner Cloud Licensing &amp; Clinic Control</string>
+    <string name="nav_customers">Customers</string>
+    <string name="nav_keys">Offline Keys</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_sign_out">Sign out of Owner Google account</string>
+    <string name="cd_shield_icon">Owner cloud security shield</string>
+</resources>

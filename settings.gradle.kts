@@ -24,4 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "MediRx Pro"
 
-include(":app")
+include(":app", ":admin")
