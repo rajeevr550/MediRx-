@@ -30,13 +30,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -68,9 +71,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -90,9 +96,12 @@ import com.example.ui.components.ClinicalDietPreset
 import com.example.util.AdminMasterStore
 import com.example.util.ClinicAuthManager
 import com.example.util.RxPrintHelper
+import com.example.util.SubscriptionManager
+import com.example.util.SubscriptionPlan
 
-private enum class SuperAdminSection(val title: String) {
+enum class SuperAdminSection(val title: String) {
     OVERVIEW("Overview"),
+    SUBSCRIPTION("Subscription"),
     CLINIC("Branding & Clinic"),
     PATIENTS("Patients"),
     MEDICINES("Medicines"),
@@ -124,18 +133,27 @@ fun SuperAdminPanelScreen(
     onRestoreStarterTemplates: () -> Unit,
     onOpenJoinCodeSync: () -> Unit,
     onNotify: (String) -> Unit,
+    initialSection: SuperAdminSection = SuperAdminSection.OVERVIEW,
+    onSubscriptionChanged: () -> Unit = {},
 ) {
     BackHandler { onClose() }
 
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val appBranding by AdminMasterStore.appBranding.collectAsStateWithLifecycle()
     val dietPresets by AdminMasterStore.dietPresets.collectAsStateWithLifecycle()
     val labTests by AdminMasterStore.labTests.collectAsStateWithLifecycle()
     val quickComplaints by AdminMasterStore.quickComplaints.collectAsStateWithLifecycle()
     val feePresets by AdminMasterStore.feePresets.collectAsStateWithLifecycle()
+    val subscriptionStateFlow by SubscriptionManager.status.collectAsStateWithLifecycle()
+    val subStatus = subscriptionStateFlow ?: remember(context) { SubscriptionManager.ensureInitialized(context) }
 
-    var activeSection by remember { mutableStateOf(SuperAdminSection.OVERVIEW) }
+    var activeSection by remember(initialSection) { mutableStateOf(initialSection) }
     var searchText by remember { mutableStateOf("") }
+    var genPlan by remember { mutableStateOf(SubscriptionPlan.YEARLY_1Y) }
+    var genTargetInstallId by remember(subStatus.installId) { mutableStateOf(subStatus.installId) }
+    var genUniversal by remember { mutableStateOf(false) }
+    var generatedKey by remember { mutableStateOf("") }
 
     // App Branding form state
     var appNameDraft by remember(appBranding) { mutableStateOf(appBranding.appName) }
@@ -389,9 +407,266 @@ fun SuperAdminPanelScreen(
                                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                         ) { Text("App Logo & Name") }
                                         FilledTonalButton(
+                                            onClick = { activeSection = SuperAdminSection.SUBSCRIPTION },
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                        ) { Text("Subscription Keys") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                        FilledTonalButton(
                                             onClick = onOpenJoinCodeSync,
                                             modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                         ) { Text("Cloud Sync") }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    SuperAdminSection.SUBSCRIPTION -> {
+                        item {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Text(
+                                        text = "Subscription & 7-Day Trial Status",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (subStatus.isUnlocked) {
+                                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                                        } else {
+                                            MaterialTheme.colorScheme.errorContainer
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            Text(
+                                                text = subStatus.statusTitle,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (subStatus.isUnlocked) {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer
+                                                } else {
+                                                    MaterialTheme.colorScheme.onErrorContainer
+                                                },
+                                            )
+                                            Text(
+                                                text = "Install ID: ${subStatus.installId} · Mode: ${subStatus.compactBadgeLabel}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontFamily = FontFamily.Monospace,
+                                                color = if (subStatus.isUnlocked) {
+                                                    MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                                } else {
+                                                    MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
+                                                },
+                                            )
+                                        }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                        FilledTonalButton(
+                                            onClick = {
+                                                clipboard.setText(AnnotatedString(subStatus.installId))
+                                                onNotify("Copied Install ID: ${subStatus.installId}")
+                                            },
+                                            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                        ) {
+                                            Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Copy Install ID")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Icon(Icons.Filled.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Text(
+                                            text = "Owner License Key Generator",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    }
+                                    Text(
+                                        text = "Generate offline signed keys (compatible with Android & Web) for any clinic device or universal use.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        val plans = listOf(
+                                            SubscriptionPlan.TRIAL to "+7d Trial",
+                                            SubscriptionPlan.MONTHLY_1M to "1 Month",
+                                            SubscriptionPlan.QUARTERLY_3M to "3 Months",
+                                            SubscriptionPlan.YEARLY_1Y to "1 Year",
+                                            SubscriptionPlan.LIFETIME to "Lifetime",
+                                        )
+                                        items(plans) { (plan, label) ->
+                                            FilterChip(
+                                                selected = genPlan == plan,
+                                                onClick = { genPlan = plan },
+                                                label = { Text(label) },
+                                            )
+                                        }
+                                    }
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("Universal Key (Works on Any Clinic)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                            Text("Off = Locked to target Install ID below", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        Switch(
+                                            checked = genUniversal,
+                                            onCheckedChange = { genUniversal = it },
+                                        )
+                                    }
+                                    if (!genUniversal) {
+                                        OutlinedTextField(
+                                            value = genTargetInstallId,
+                                            onValueChange = { genTargetInstallId = it.uppercase() },
+                                            label = { Text("Target Clinic Install ID") },
+                                            placeholder = { Text("MRX-XXXX-XXXX") },
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth().testTag("admin_sub_target_id_input"),
+                                        )
+                                    }
+                                    Button(
+                                        onClick = {
+                                            generatedKey = SubscriptionManager.generateActivationKey(
+                                                plan = genPlan,
+                                                targetInstallId = genTargetInstallId,
+                                                universal = genUniversal,
+                                            )
+                                            onNotify("Signed ${genPlan.displayName} key generated!")
+                                        },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("admin_sub_generate_key_button"),
+                                    ) {
+                                        Icon(Icons.Filled.Key, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Generate Signed License Key", fontWeight = FontWeight.Bold)
+                                    }
+
+                                    if (generatedKey.isNotBlank()) {
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = MaterialTheme.colorScheme.secondaryContainer,
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                Text(
+                                                    text = generatedKey,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    modifier = Modifier.testTag("admin_sub_generated_key_text"),
+                                                )
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                                    FilledTonalButton(
+                                                        onClick = {
+                                                            clipboard.setText(AnnotatedString(generatedKey))
+                                                            onNotify("License key copied to clipboard!")
+                                                        },
+                                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                                    ) {
+                                                        Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text("Copy Key")
+                                                    }
+                                                    Button(
+                                                        onClick = {
+                                                            val res = SubscriptionManager.activateWithKey(context, generatedKey)
+                                                            onSubscriptionChanged()
+                                                            onNotify(res.message)
+                                                        },
+                                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("admin_sub_activate_now_button"),
+                                                    ) {
+                                                        Icon(Icons.Filled.Verified, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Text("Activate Here")
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Text(
+                                        text = "7-Day Auto-Lock Testing Controls",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    Text(
+                                        text = "Test the automatic lock screen immediately without waiting 7 days.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    OutlinedButton(
+                                        onClick = {
+                                            SubscriptionManager.simulateTrialExpiredForTest(context)
+                                            onSubscriptionChanged()
+                                            onNotify("7-day expiry simulated — closing Super Admin will show Subscription Lock.")
+                                            onClose()
+                                        },
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("admin_sub_simulate_expire_button"),
+                                    ) {
+                                        Text("Simulate 7-Day Expiry (Test Auto-Lock)")
+                                    }
+                                    FilledTonalButton(
+                                        onClick = {
+                                            SubscriptionManager.resetFresh7DayTrialForTest(context)
+                                            onSubscriptionChanged()
+                                            onNotify("Fresh 7-day trial restored!")
+                                        },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("admin_sub_reset_trial_button"),
+                                    ) {
+                                        Text("Reset Fresh 7-Day Trial")
                                     }
                                 }
                             }

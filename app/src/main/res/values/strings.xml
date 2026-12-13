@@ -104,4 +104,7 @@
     <string name="cd_lock_clinic">Lock and logout</string>
     <string name="cd_super_admin">Open Super Admin Panel</string>
     <string name="cd_app_logo">Custom application logo</string>
+    <string name="cd_subscription_lock">Subscription trial lock icon</string>
+    <string name="sub_trial_expired_title">7-Day Free Trial Expired</string>
+    <string name="sub_clock_tampered_title">Device Clock Rollback Detected</string>
 </resources>

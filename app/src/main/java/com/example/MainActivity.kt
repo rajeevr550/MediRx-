@@ -45,12 +45,19 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.util.ClinicBackupManager
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -78,12 +85,18 @@ import com.example.ui.screens.ClinicLoginScreen
 import com.example.ui.screens.RxBuilderScreen
 import com.example.ui.screens.RxPrintPreviewScreen
 import com.example.ui.screens.SavedRecordsScreen
+import com.example.ui.screens.SubscriptionLockScreen
+import com.example.ui.screens.SubscriptionStatusDialog
 import com.example.ui.screens.SuperAdminPanelScreen
+import com.example.ui.screens.SuperAdminSection
 import com.example.ui.theme.MediRxTheme
 import com.example.ui.viewmodel.MediRxTab
 import com.example.ui.viewmodel.MediRxViewModel
 import com.example.util.RxPrintHelper
+import com.example.util.SubscriptionManager
+import com.example.util.SubscriptionPlan
 import com.example.util.configureAppCheck
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -125,7 +138,30 @@ fun MediRxApp(
     val reportScanState by viewModel.reportScanState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
-    LaunchedEffect(context) { com.example.util.AdminMasterStore.ensureInitialized(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(context) {
+        com.example.util.AdminMasterStore.ensureInitialized(context)
+        SubscriptionManager.ensureInitialized(context)
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000L)
+            SubscriptionManager.refresh(context)
+        }
+    }
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                SubscriptionManager.refresh(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val subscriptionFlow by SubscriptionManager.status.collectAsStateWithLifecycle()
+    val subStatus = subscriptionFlow ?: remember(context) { SubscriptionManager.ensureInitialized(context) }
+
     val appBranding by com.example.util.AdminMasterStore.appBranding.collectAsStateWithLifecycle()
     val brandLogoBitmap = remember(appBranding.logoBase64) {
         com.example.util.AdminMasterStore.decodeLogoBitmap(appBranding.logoBase64)
@@ -157,17 +193,8 @@ fun MediRxApp(
     }
     var isClinicUnlocked by remember { mutableStateOf(false) }
     var isSuperAdminUnlocked by remember { mutableStateOf(false) }
-
-    if (!isClinicUnlocked) {
-        ClinicLoginScreen(
-            clinicName = clinicProfile.clinicName,
-            onAuthenticated = {
-                isSuperAdminUnlocked = false
-                isClinicUnlocked = true
-            },
-        )
-        return
-    }
+    var superAdminInitialSection by remember { mutableStateOf(SuperAdminSection.OVERVIEW) }
+    var isSubscriptionDialogOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.snackbarEvents.collect { message ->
@@ -175,36 +202,23 @@ fun MediRxApp(
         }
     }
 
-    val todayIso = remember { RxPrintHelper.todayIso() }
-    val todayRecords = remember(allPrescriptions, todayIso) {
-        allPrescriptions.filter { it.dateIso == todayIso }
-    }
-    val todayCount = todayRecords.size
-    val todayCashTotal = remember(todayRecords) {
-        todayRecords
-            .filter { it.paymentMode == com.example.data.model.PaymentMode.CASH }
-            .sumOf { it.consultationFee }
-    }
-    val todayUpiTotal = remember(todayRecords) {
-        todayRecords
-            .filter { it.paymentMode == com.example.data.model.PaymentMode.UPI }
-            .sumOf { it.consultationFee }
-    }
-    val todayCollectionTotal = todayCashTotal + todayUpiTotal
-
-    // Full-screen Super Admin Panel overlay (strictly gated by separate 6-digit Super Admin PIN)
+    // Owner Super Admin Panel can be opened either from the active workspace OR from Subscription Lock Screen
     if (isSuperAdminOpen && isSuperAdminUnlocked) {
         SuperAdminPanelScreen(
             clinicProfile = clinicProfile,
             allPrescriptions = allPrescriptions,
             savedMedicines = savedMedicines,
             protocolTemplates = protocolTemplates,
+            initialSection = superAdminInitialSection,
             onClose = {
                 isSuperAdminUnlocked = false
+                superAdminInitialSection = SuperAdminSection.OVERVIEW
                 viewModel.closeSuperAdmin()
+                SubscriptionManager.refresh(context)
             },
             onLockClinic = {
                 isSuperAdminUnlocked = false
+                superAdminInitialSection = SuperAdminSection.OVERVIEW
                 viewModel.closeSuperAdmin()
                 isClinicUnlocked = false
             },
@@ -232,9 +246,73 @@ fun MediRxApp(
                 viewModel.openJoinCodeDialog()
             },
             onNotify = viewModel::showAdminSnackbar,
+            onSubscriptionChanged = {
+                SubscriptionManager.refresh(context)
+            },
         )
         return
     }
+
+    // 7-day trial expired or clock tampered -> auto-lock the workspace
+    if (!subStatus.isUnlocked) {
+        SubscriptionLockScreen(
+            clinicName = clinicProfile.clinicName,
+            status = subStatus,
+            onActivated = { _, msg ->
+                coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
+            },
+            onExportBackupSnapshot = {
+                snapshotExportLauncher.launch(ClinicBackupManager.defaultSnapshotFileName())
+            },
+            onOpenOwnerAdmin = {
+                superAdminInitialSection = SuperAdminSection.SUBSCRIPTION
+                viewModel.openSuperAdmin()
+            },
+        )
+        if (isSuperAdminOpen && !isSuperAdminUnlocked) {
+            com.example.ui.components.SuperAdminPinGateDialog(
+                onDismiss = {
+                    isSuperAdminUnlocked = false
+                    superAdminInitialSection = SuperAdminSection.OVERVIEW
+                    viewModel.closeSuperAdmin()
+                },
+                onUnlocked = {
+                    isSuperAdminUnlocked = true
+                },
+            )
+        }
+        return
+    }
+
+    if (!isClinicUnlocked) {
+        ClinicLoginScreen(
+            clinicName = clinicProfile.clinicName,
+            onAuthenticated = {
+                isSuperAdminUnlocked = false
+                isClinicUnlocked = true
+            },
+        )
+        return
+    }
+
+    val todayIso = remember { RxPrintHelper.todayIso() }
+    val todayRecords = remember(allPrescriptions, todayIso) {
+        allPrescriptions.filter { it.dateIso == todayIso }
+    }
+    val todayCount = todayRecords.size
+    val todayCashTotal = remember(todayRecords) {
+        todayRecords
+            .filter { it.paymentMode == com.example.data.model.PaymentMode.CASH }
+            .sumOf { it.consultationFee }
+    }
+    val todayUpiTotal = remember(todayRecords) {
+        todayRecords
+            .filter { it.paymentMode == com.example.data.model.PaymentMode.UPI }
+            .sumOf { it.consultationFee }
+    }
+    val todayCollectionTotal = todayCashTotal + todayUpiTotal
+
+    // Super Admin Panel is already handled at the top level of MediRxApp (including when expired).
 
     if (isSuperAdminOpen && !isSuperAdminUnlocked) {
         com.example.ui.components.SuperAdminPinGateDialog(
@@ -427,6 +505,73 @@ fun MediRxApp(
                     .fillMaxSize()
                     .padding(innerPadding),
             ) {
+                // Live 7-Day Trial / Pro Subscription Status Strip
+                val isTrialUrgent = subStatus.plan == SubscriptionPlan.TRIAL && subStatus.remainingDays <= 2
+                Surface(
+                    onClick = { isSubscriptionDialogOpen = true },
+                    color = when {
+                        isTrialUrgent -> MaterialTheme.colorScheme.tertiaryContainer
+                        subStatus.plan == SubscriptionPlan.TRIAL -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                        else -> MaterialTheme.colorScheme.surfaceContainerLow
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (isTrialUrgent) {
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                        },
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("subscription_status_strip"),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (subStatus.plan == SubscriptionPlan.TRIAL) Icons.Filled.Schedule else Icons.Filled.Verified,
+                            contentDescription = null,
+                            tint = if (isTrialUrgent) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Text(
+                            text = subStatus.statusTitle,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primary,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Key,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(12.dp),
+                                )
+                                Text(
+                                    text = if (subStatus.plan == SubscriptionPlan.TRIAL) "Activate Key" else "Pro Status",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                )
+                            }
+                        }
+                    }
+                }
                 if (backupStatus.isDue) {
                     Surface(
                         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -818,6 +963,17 @@ fun MediRxApp(
             onDismiss = viewModel::closePediatricCalculator,
             onAddMedicineToRx = { medicine, weightKg ->
                 viewModel.addCalculatedPediatricMedicine(medicine, weightKg)
+            },
+        )
+    }
+
+    if (isSubscriptionDialogOpen) {
+        SubscriptionStatusDialog(
+            status = subStatus,
+            onDismiss = { isSubscriptionDialogOpen = false },
+            onActivated = { _, msg ->
+                isSubscriptionDialogOpen = false
+                coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
             },
         )
     }

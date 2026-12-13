@@ -67,7 +67,7 @@
     #print-sheet-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #clinic-login-gate, #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
+      #clinic-login-gate, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -308,6 +308,16 @@
             <i data-lucide="eye-off" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Hide Header</span>
           </button>
+          <button type="button" id="btn-sub-status-pill" title="7-Day Trial &amp; Pro Subscription Status"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/35 border border-emerald-200/45 text-xs font-bold text-emerald-50 transition">
+            <i data-lucide="award" class="w-4 h-4"></i>
+            <span id="sub-pill-label">Trial 7d</span>
+          </button>
+          <button type="button" id="btn-sub-status-pill" title="7-Day Trial &amp; Pro Subscription Status"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/35 border border-emerald-200/45 text-xs font-bold text-emerald-50 transition">
+            <i data-lucide="award" class="w-4 h-4"></i>
+            <span id="sub-pill-label">Trial 7d</span>
+          </button>
           <button type="button" id="btn-open-super-admin" title="Super Admin Panel — Add/Edit/Delete All Modules"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/35 border border-amber-200/45 text-xs font-bold text-amber-50 transition">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -348,6 +358,16 @@
           <button type="button" id="btn-show-header"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show Header
+          </button>
+          <button type="button" id="btn-sub-status-pill-mini" title="Subscription Status"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold transition">
+            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+            <span id="sub-pill-label-mini">Trial 7d</span>
+          </button>
+          <button type="button" id="btn-sub-status-pill-mini" title="Subscription Status"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold transition">
+            <i data-lucide="award" class="w-3.5 h-3.5"></i>
+            <span id="sub-pill-label-mini">Trial 7d</span>
           </button>
           <button type="button" id="btn-open-super-admin-mini" title="Super Admin Panel"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition">
@@ -1822,6 +1842,260 @@
         <p class="text-[11px] text-center text-slate-500">
           Super Admin 6-digit PIN is hashed separately with a random salt &mdash; never stored in plain text.
         </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7-DAY TRIAL EXPIRED / SUBSCRIPTION AUTO-LOCK GATE -->
+  <div id="subscription-lock-gate" class="hidden min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-[#052b29] via-[#074341] to-[#127a75]">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-tealx-200/30 overflow-hidden">
+      <div class="glass-header px-6 py-6 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <i data-lucide="lock" class="w-6 h-6 text-amber-200"></i>
+          </div>
+          <div class="min-w-0">
+            <div id="sub-lock-clinic-name" class="text-xs font-semibold text-tealx-100/90 truncate">MediRx Pro</div>
+            <h1 id="sub-lock-heading" class="font-serif text-xl sm:text-2xl font-bold tracking-tight">7-Day Free Trial Expired</h1>
+          </div>
+        </div>
+        <p id="sub-lock-subtitle" class="text-xs text-tealx-100/90 mt-3 leading-relaxed">
+          Aapka 7-din ka free trial samapt ho gaya hai aur software auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain &mdash; continue karne ke liye License Key darj karein.
+        </p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- Clinic Install ID Card -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Clinic Install ID (Share with Owner)</div>
+            <div id="sub-lock-install-id" class="font-mono text-base font-bold text-tealx-800 truncate">MRX-0000-0000</div>
+          </div>
+          <button type="button" id="btn-sub-lock-copy-id"
+            class="px-3 py-2 rounded-xl bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold shrink-0 transition">
+            Copy ID
+          </button>
+        </div>
+
+        <!-- Available Plans -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/70 p-2.5">
+            <div class="text-xs font-bold text-tealx-900">1 Month</div>
+            <div class="text-[10.5px] text-slate-600">30 Days</div>
+          </div>
+          <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/70 p-2.5">
+            <div class="text-xs font-bold text-tealx-900">3 Months</div>
+            <div class="text-[10.5px] text-slate-600">90 Days</div>
+          </div>
+          <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/70 p-2.5">
+            <div class="text-xs font-bold text-tealx-900">1 Year Pro</div>
+            <div class="text-[10.5px] text-slate-600">365 Days</div>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5">
+            <div class="text-xs font-bold text-amber-900">Lifetime</div>
+            <div class="text-[10.5px] text-amber-700">Forever</div>
+          </div>
+        </div>
+
+        <!-- Activation Banner -->
+        <div id="sub-lock-feedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold border" role="alert"></div>
+
+        <!-- License Key Form -->
+        <form id="sub-lock-form" class="space-y-3" autocomplete="off">
+          <div>
+            <label for="sub-lock-key-input" class="block text-xs font-bold text-slate-700 mb-1">Enter License Activation Key</label>
+            <input type="text" id="sub-lock-key-input" required placeholder="MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX"
+              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono uppercase tracking-wider text-slate-900" />
+          </div>
+          <button type="submit" id="btn-sub-lock-activate"
+            class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="badge-check" class="w-4 h-4"></i>
+            <span>Activate &amp; Unlock MediRx Pro</span>
+          </button>
+        </form>
+
+        <!-- Safe Data Backup + Owner Super Admin Unlock -->
+        <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row gap-2">
+          <button type="button" id="btn-sub-lock-backup"
+            class="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON Backup
+          </button>
+          <button type="button" id="btn-sub-lock-owner-admin"
+            class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Owner Super Admin (6-Digit PIN)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBSCRIPTION STATUS & ACTIVATION MODAL (FROM ACTIVE HEADER) -->
+  <div id="subscription-status-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/40 overflow-hidden">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="award" class="w-5 h-5 text-emerald-200"></i>
+          <div>
+            <h2 class="text-base font-bold">Subscription &amp; 7-Day Trial</h2>
+            <p class="text-[11px] text-tealx-100/90">Offline license &amp; auto-lock protection</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-sub-modal" aria-label="Close Subscription Modal"
+          class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="rounded-2xl bg-tealx-50 border border-tealx-200 p-3.5 space-y-1">
+          <div id="sub-modal-status-title" class="text-sm font-bold text-tealx-900">7-Day Free Trial Active</div>
+          <div id="sub-modal-expiry-text" class="text-xs text-tealx-800">Valid until: --</div>
+          <div id="sub-modal-key-masked" class="hidden text-[11px] font-mono text-tealx-700"></div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10.5px] font-bold uppercase text-slate-500">Install ID</div>
+            <div id="sub-modal-install-id" class="font-mono text-sm font-bold text-slate-900">MRX-0000-0000</div>
+          </div>
+          <button type="button" id="btn-sub-modal-copy-id"
+            class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700">Copy</button>
+        </div>
+        <div id="sub-modal-feedback" class="hidden rounded-xl px-3 py-2 text-xs font-semibold border"></div>
+        <form id="sub-modal-form" class="space-y-2.5" autocomplete="off">
+          <label for="sub-modal-key-input" class="block text-xs font-bold text-slate-700">Activate / Extend License Key</label>
+          <input type="text" id="sub-modal-key-input" required placeholder="MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX"
+            class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono uppercase text-slate-900" />
+          <button type="submit" id="btn-sub-modal-activate"
+            class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
+            Activate License Key
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7-DAY TRIAL EXPIRED / SUBSCRIPTION AUTO-LOCK GATE -->
+  <div id="subscription-lock-gate" class="hidden min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-[#052b29] via-[#074341] to-[#127a75]">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-tealx-200/30 overflow-hidden">
+      <div class="glass-header px-6 py-6 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+            <i data-lucide="lock" class="w-6 h-6 text-amber-200"></i>
+          </div>
+          <div class="min-w-0">
+            <div id="sub-lock-clinic-name" class="text-xs font-semibold text-tealx-100/90 truncate">MediRx Pro</div>
+            <h1 id="sub-lock-heading" class="font-serif text-xl sm:text-2xl font-bold tracking-tight">7-Day Free Trial Expired</h1>
+          </div>
+        </div>
+        <p id="sub-lock-subtitle" class="text-xs text-tealx-100/90 mt-3 leading-relaxed">
+          Aapka 7-din ka free trial samapt ho gaya hai aur software auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain &mdash; continue karne ke liye License Key darj karein.
+        </p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <!-- Clinic Install ID Card -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Clinic Install ID (Share with Owner)</div>
+            <div id="sub-lock-install-id" class="font-mono text-base font-bold text-tealx-800 truncate">MRX-0000-0000</div>
+          </div>
+          <button type="button" id="btn-sub-lock-copy-id"
+            class="px-3 py-2 rounded-xl bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold shrink-0 transition">
+            Copy ID
+          </button>
+        </div>
+
+        <!-- Available Plans -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/70 p-2.5">
+            <div class="text-xs font-bold text-tealx-900">1 Month</div>
+            <div class="text-[10.5px] text-slate-600">30 Days</div>
+          </div>
+          <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/70 p-2.5">
+            <div class="text-xs font-bold text-tealx-900">3 Months</div>
+            <div class="text-[10.5px] text-slate-600">90 Days</div>
+          </div>
+          <div class="rounded-xl bg-tealx-50/70 border border-tealx-200/70 p-2.5">
+            <div class="text-xs font-bold text-tealx-900">1 Year Pro</div>
+            <div class="text-[10.5px] text-slate-600">365 Days</div>
+          </div>
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5">
+            <div class="text-xs font-bold text-amber-900">Lifetime</div>
+            <div class="text-[10.5px] text-amber-700">Forever</div>
+          </div>
+        </div>
+
+        <!-- Activation Banner -->
+        <div id="sub-lock-feedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold border" role="alert"></div>
+
+        <!-- License Key Form -->
+        <form id="sub-lock-form" class="space-y-3" autocomplete="off">
+          <div>
+            <label for="sub-lock-key-input" class="block text-xs font-bold text-slate-700 mb-1">Enter License Activation Key</label>
+            <input type="text" id="sub-lock-key-input" required placeholder="MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX"
+              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono uppercase tracking-wider text-slate-900" />
+          </div>
+          <button type="submit" id="btn-sub-lock-activate"
+            class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="badge-check" class="w-4 h-4"></i>
+            <span>Activate &amp; Unlock MediRx Pro</span>
+          </button>
+        </form>
+
+        <!-- Safe Data Backup + Owner Super Admin Unlock -->
+        <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row gap-2">
+          <button type="button" id="btn-sub-lock-backup"
+            class="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON Backup
+          </button>
+          <button type="button" id="btn-sub-lock-owner-admin"
+            class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition flex items-center justify-center gap-1.5">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Owner Super Admin (6-Digit PIN)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SUBSCRIPTION STATUS & ACTIVATION MODAL (FROM ACTIVE HEADER) -->
+  <div id="subscription-status-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/40 overflow-hidden">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="award" class="w-5 h-5 text-emerald-200"></i>
+          <div>
+            <h2 class="text-base font-bold">Subscription &amp; 7-Day Trial</h2>
+            <p class="text-[11px] text-tealx-100/90">Offline license &amp; auto-lock protection</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-sub-modal" aria-label="Close Subscription Modal"
+          class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="rounded-2xl bg-tealx-50 border border-tealx-200 p-3.5 space-y-1">
+          <div id="sub-modal-status-title" class="text-sm font-bold text-tealx-900">7-Day Free Trial Active</div>
+          <div id="sub-modal-expiry-text" class="text-xs text-tealx-800">Valid until: --</div>
+          <div id="sub-modal-key-masked" class="hidden text-[11px] font-mono text-tealx-700"></div>
+        </div>
+        <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10.5px] font-bold uppercase text-slate-500">Install ID</div>
+            <div id="sub-modal-install-id" class="font-mono text-sm font-bold text-slate-900">MRX-0000-0000</div>
+          </div>
+          <button type="button" id="btn-sub-modal-copy-id"
+            class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700">Copy</button>
+        </div>
+        <div id="sub-modal-feedback" class="hidden rounded-xl px-3 py-2 text-xs font-semibold border"></div>
+        <form id="sub-modal-form" class="space-y-2.5" autocomplete="off">
+          <label for="sub-modal-key-input" class="block text-xs font-bold text-slate-700">Activate / Extend License Key</label>
+          <input type="text" id="sub-modal-key-input" required placeholder="MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX"
+            class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono uppercase text-slate-900" />
+          <button type="submit" id="btn-sub-modal-activate"
+            class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
+            Activate License Key
+          </button>
+        </form>
       </div>
     </div>
   </div>
@@ -6334,6 +6608,9 @@
       }
 
       function savePrescription(openPrintAfter) {
+        if (typeof ensureSubscriptionUnlockedOrLock === 'function' && !ensureSubscriptionUnlockedOrLock()) {
+          return;
+        }
         const nameInput = document.getElementById('patient-name');
         const patientName = nameInput.value.trim();
         if (!patientName) {
@@ -9751,6 +10028,11 @@
       }
 
       function openClinicWorkspace() {
+        const subStatus = getSubscriptionStatus();
+        if (!subStatus.unlocked) {
+          enforceSubscriptionGate();
+          return;
+        }
         isClinicUnlocked = true;
         failedAuthAttempts = 0;
         lockoutUntilMs = 0;
@@ -9759,14 +10041,17 @@
           lockoutTimerId = null;
         }
         const gate = document.getElementById('clinic-login-gate');
+        const subGate = document.getElementById('subscription-lock-gate');
         const shell = document.getElementById('app-shell');
         if (gate) gate.classList.add('hidden');
+        if (subGate) subGate.classList.add('hidden');
         if (shell) shell.classList.remove('hidden');
         ['login-pin', 'setup-pin', 'setup-pin-confirm', 'change-current-pin', 'change-new-pin', 'change-confirm-pin'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = '';
         });
         setAuthBanner('');
+        updateSubscriptionUiBadges();
         lucide.createIcons();
         if (restoredDraftOnLoad) {
           restoredDraftOnLoad = false;
@@ -9780,6 +10065,10 @@
         isSuperAdminUnlocked = false;
         closeSuperAdminPinModal();
         closeSuperAdminModal();
+        if (!getSubscriptionStatus().unlocked) {
+          enforceSubscriptionGate();
+          return;
+        }
         const gate = document.getElementById('clinic-login-gate');
         const shell = document.getElementById('app-shell');
         if (shell) shell.classList.add('hidden');
@@ -10544,8 +10833,11 @@
         }
       }
 
-      function openSuperAdminPinModal(panelOverride = null) {
-        if (!isClinicUnlocked) return;
+      let superAdminAllowLockedAccess = false;
+
+      function openSuperAdminPinModal(panelOverride = null, allowLocked = false) {
+        if (allowLocked) superAdminAllowLockedAccess = true;
+        if (!isClinicUnlocked && !superAdminAllowLockedAccess) return;
         const modal = document.getElementById('super-admin-pin-modal');
         if (!modal) return;
         setSuperAdminPinBanner('');
@@ -10560,6 +10852,7 @@
       function closeSuperAdminPinModal() {
         const modal = document.getElementById('super-admin-pin-modal');
         if (modal) modal.classList.add('hidden');
+        if (!isSuperAdminUnlocked) superAdminAllowLockedAccess = false;
         ['sa-setup-pin', 'sa-setup-pin-confirm', 'sa-login-pin', 'sa-change-current-pin', 'sa-change-new-pin', 'sa-change-confirm-pin'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = '';
@@ -10619,7 +10912,7 @@
           isSuperAdminUnlocked = true;
           closeSuperAdminPinModal();
           showToast('Super Admin 6-digit PIN created!');
-          openSuperAdminModal(pendingSuperAdminTab);
+          openSuperAdminModal(pendingSuperAdminTab, superAdminAllowLockedAccess);
         });
 
         document.getElementById('sa-pin-login-form')?.addEventListener('submit', async (e) => {
@@ -10635,7 +10928,7 @@
             saFailedAttempts = 0;
             isSuperAdminUnlocked = true;
             closeSuperAdminPinModal();
-            openSuperAdminModal(pendingSuperAdminTab);
+            openSuperAdminModal(pendingSuperAdminTab, superAdminAllowLockedAccess);
           } else {
             const inp = document.getElementById('sa-login-pin');
             if (inp) inp.value = '';
@@ -10671,11 +10964,12 @@
         });
       }
 
-      function openSuperAdminModal(initialTab = 'overview') {
-        if (!isClinicUnlocked) return;
+      function openSuperAdminModal(initialTab = 'overview', allowLocked = false) {
+        if (allowLocked) superAdminAllowLockedAccess = true;
+        if (!isClinicUnlocked && !superAdminAllowLockedAccess) return;
         if (!isSuperAdminUnlocked) {
           pendingSuperAdminTab = initialTab;
-          openSuperAdminPinModal();
+          openSuperAdminPinModal(null, superAdminAllowLockedAccess);
           return;
         }
         superAdminTab = initialTab;
@@ -10694,8 +10988,10 @@
 
       function closeSuperAdminModal() {
         isSuperAdminUnlocked = false;
+        superAdminAllowLockedAccess = false;
         const modal = document.getElementById('super-admin-modal');
         if (modal) modal.classList.add('hidden');
+        enforceSubscriptionGate();
       }
 
       function renderSuperAdminTabs() {
@@ -10703,6 +10999,7 @@
         if (!tabsEl) return;
         const tabs = [
           { id: 'overview', label: 'Overview' },
+          { id: 'subscription', label: 'Subscription' },
           { id: 'clinic', label: 'Branding & Clinic' },
           { id: 'patients', label: `Patients (${records.length})` },
           { id: 'medicines', label: `Medicines (${savedMeds.length})` },
@@ -11394,6 +11691,126 @@
             refreshLiveWorkspaceFromAdmin();
             renderSuperAdminPanel();
           }));
+        } else if (superAdminTab === 'subscription') {
+          const st = getSubscriptionStatus();
+          const plans = [
+            { code: 'TR', label: '+7d Trial' },
+            { code: '1M', label: '1 Month' },
+            { code: '3M', label: '3 Months' },
+            { code: '1Y', label: '1 Year' },
+            { code: 'LT', label: 'Lifetime' }
+          ];
+          body.innerHTML = `
+            ${confirmHtml}
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">7-Day Trial &amp; Subscription License Status</h3>
+                  <p class="text-[11.5px] text-slate-500">Automatic workspace lock triggers after 7 days unless a valid license key is activated.</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-xs font-bold ${st.unlocked ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${esc(st.badgeLabel)}
+                </span>
+              </div>
+              <div class="rounded-xl ${st.unlocked ? 'bg-tealx-50 border-tealx-200' : 'bg-rose-50 border-rose-200'} border p-3.5 space-y-1">
+                <div class="text-sm font-bold ${st.unlocked ? 'text-tealx-900' : 'text-rose-900'}">${esc(st.statusTitle)}</div>
+                <div class="text-xs text-slate-700 font-mono">Install ID: <strong>${esc(st.installId)}</strong> &middot; Valid until: ${esc(formatSubExpiry(st))}</div>
+              </div>
+              <button type="button" id="btn-adm-sub-copy-id"
+                class="px-3.5 py-2 rounded-xl bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold">
+                Copy Install ID
+              </button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-tealx-200 p-5 space-y-3.5">
+              <h3 class="text-sm font-bold text-slate-900">Owner Offline License Key Generator (Android &amp; Web Compatible)</h3>
+              <p class="text-[11.5px] text-slate-500">Generate signed <code class="font-mono">MRX1-...</code> license keys for any clinic Install ID or Universal use.</p>
+              <div class="flex flex-wrap gap-2" id="adm-sub-plan-chips">
+                ${plans.map(p => `
+                  <button type="button" data-sub-plan="${p.code}"
+                    class="adm-sub-plan-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
+                      subGenPlan === p.code ? 'bg-tealx-700 text-white border-tealx-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-tealx-50'
+                    }">${esc(p.label)}</button>
+                `).join('')}
+              </div>
+              <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input type="checkbox" id="adm-sub-universal" ${subGenUniversal ? 'checked' : ''} class="rounded border-slate-300 text-tealx-600" />
+                <span>Universal Key (Works on any clinic device / browser)</span>
+              </label>
+              <div class="${subGenUniversal ? 'hidden' : ''}">
+                <label for="adm-sub-target-id" class="block text-xs font-bold text-slate-700 mb-1">Target Clinic Install ID</label>
+                <input type="text" id="adm-sub-target-id" value="${esc(subGenTargetId || st.installId)}" placeholder="MRX-XXXX-XXXX"
+                  class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono uppercase" />
+              </div>
+              <button type="button" id="btn-adm-sub-generate"
+                class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
+                Generate Signed License Key
+              </button>
+              <div id="adm-sub-generated-box" class="${subGenKeyOutput ? '' : 'hidden'} rounded-xl bg-tealx-50 border border-tealx-300 p-3.5 space-y-2.5">
+                <div id="adm-sub-generated-text" class="font-mono text-xs sm:text-sm font-bold text-tealx-950 break-all">${esc(subGenKeyOutput)}</div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-adm-sub-copy-key" class="px-3.5 py-1.5 rounded-lg bg-white border border-tealx-300 text-tealx-800 text-xs font-bold">Copy Key</button>
+                  <button type="button" id="btn-adm-sub-activate-here" class="px-3.5 py-1.5 rounded-lg bg-tealx-700 hover:bg-tealx-800 text-white text-xs font-bold">Activate on This Browser</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">7-Day Auto-Lock Testing Tools</h3>
+              <p class="text-[11.5px] text-slate-500">Test the automatic 7-day lock screen immediately without waiting 7 days.</p>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-adm-sub-simulate-expire"
+                  class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">
+                  Simulate 7-Day Expiry (Test Auto-Lock)
+                </button>
+                <button type="button" id="btn-adm-sub-reset-trial"
+                  class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                  Reset Fresh 7-Day Trial
+                </button>
+              </div>
+            </div>
+          `;
+          document.getElementById('btn-adm-sub-copy-id')?.addEventListener('click', () => {
+            copySubTextToClipboard(st.installId, 'Copied Install ID: ' + st.installId);
+          });
+          body.querySelectorAll('.adm-sub-plan-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              subGenPlan = btn.dataset.subPlan;
+              renderSuperAdminPanel();
+            });
+          });
+          document.getElementById('adm-sub-universal')?.addEventListener('change', (e) => {
+            subGenUniversal = Boolean(e.target.checked);
+            renderSuperAdminPanel();
+          });
+          document.getElementById('adm-sub-target-id')?.addEventListener('input', (e) => {
+            subGenTargetId = String(e.target.value || '').toUpperCase();
+          });
+          document.getElementById('btn-adm-sub-generate')?.addEventListener('click', () => {
+            const targetVal = (document.getElementById('adm-sub-target-id')?.value || st.installId).trim();
+            subGenTargetId = targetVal;
+            subGenKeyOutput = generateSubscriptionKey(subGenPlan, targetVal, subGenUniversal);
+            renderSuperAdminPanel();
+            showToast('Signed license key generated!');
+          });
+          document.getElementById('btn-adm-sub-copy-key')?.addEventListener('click', () => {
+            if (subGenKeyOutput) copySubTextToClipboard(subGenKeyOutput, 'License key copied!');
+          });
+          document.getElementById('btn-adm-sub-activate-here')?.addEventListener('click', () => {
+            const res = activateSubscriptionKey(subGenKeyOutput);
+            showToast(res.message, res.success ? 'teal' : 'error');
+            renderSuperAdminPanel();
+          });
+          document.getElementById('btn-adm-sub-simulate-expire')?.addEventListener('click', () => {
+            simulateTrialExpiredForTest();
+            closeSuperAdminModal();
+            showToast('7-day expiry simulated — workspace auto-locked.', 'warn');
+          });
+          document.getElementById('btn-adm-sub-reset-trial')?.addEventListener('click', () => {
+            resetFresh7DayTrialForTest();
+            renderSuperAdminPanel();
+            showToast('Fresh 7-day trial restored!');
+          });
         } else if (superAdminTab === 'security') {
           const savedAuth = readSavedAuthRecord();
           body.innerHTML = `
@@ -11466,6 +11883,398 @@
         lucide.createIcons();
       }
 
+      // =========================================================================
+      // SUBSCRIPTION & 7-DAY TRIAL AUTO-LOCK MODULE (SHARED CRYPTO WITH ANDROID)
+      // =========================================================================
+      const SUBSCRIPTION_STORAGE_KEY = 'medirx_pro_subscription_v1';
+      const SUB_LICENSE_SECRET = 'MEDIRX_SUB_2026_SECRET_V1';
+      const SUB_UNIVERSAL_TARGET = 'ALL00000';
+      const SUB_TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
+      const SUB_DAY_MS = 24 * 60 * 60 * 1000;
+      const SUB_HOUR_MS = 60 * 60 * 1000;
+      const SUB_CLOCK_TOLERANCE_MS = 120000;
+      const SUB_PLAN_META = {
+        TR: { label: '7-Day Free Trial', days: 7 },
+        '1M': { label: '1 Month Pro', days: 30 },
+        '3M': { label: '3 Months Pro', days: 90 },
+        '1Y': { label: '1 Year Pro', days: 365 },
+        LT: { label: 'Lifetime Pro', days: 365000 }
+      };
+      const SUB_KEY_REGEX = /^MRX1-(1M|3M|1Y|LT|TR)-(ALL00000|[0-9A-F]{8})-([0-9A-F]{4})-([0-9A-F]{8})$/;
+
+      let subGenPlan = '1Y';
+      let subGenTargetId = '';
+      let subGenUniversal = false;
+      let subGenKeyOutput = '';
+
+      function sha256HexUpper(text) {
+        const bytes = new TextEncoder().encode(String(text || ''));
+        return bytesToHex(sha256FallbackBytes(bytes)).toUpperCase();
+      }
+
+      function createInstallId() {
+        const buf = new Uint8Array(4);
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          window.crypto.getRandomValues(buf);
+        } else {
+          for (let i = 0; i < 4; i++) buf[i] = Math.floor(Math.random() * 256);
+        }
+        const hex = bytesToHex(buf).toUpperCase();
+        return `MRX-${hex.slice(0, 4)}-${hex.slice(4, 8)}`;
+      }
+
+      function installIdTargetHex(installId) {
+        const clean = String(installId || '').toUpperCase().replace(/^MRX-/, '').replace(/[^0-9A-F]/g, '');
+        return clean.padEnd(8, '0').slice(0, 8);
+      }
+
+      function readSubscriptionState() {
+        try {
+          const raw = localStorage.getItem(SUBSCRIPTION_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object' && parsed.installId) return parsed;
+          }
+        } catch (_) {}
+        const now = Date.now();
+        const fresh = {
+          installId: createInstallId(),
+          trialStartedAtMs: now,
+          expiresAtMs: now + SUB_TRIAL_MS,
+          maxSeenTimeMs: now,
+          planCode: 'TR',
+          activatedKeyMasked: '',
+          redeemedKeys: []
+        };
+        writeSubscriptionState(fresh);
+        return fresh;
+      }
+
+      function writeSubscriptionState(state) {
+        try {
+          localStorage.setItem(SUBSCRIPTION_STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function getSubscriptionStatus() {
+        const state = readSubscriptionState();
+        const now = Date.now();
+        const planCode = SUB_PLAN_META[state.planCode] ? state.planCode : 'TR';
+        const isLifetime = planCode === 'LT';
+        const clockTampered = !isLifetime && (now + SUB_CLOCK_TOLERANCE_MS < (Number(state.maxSeenTimeMs) || 0));
+
+        if (!clockTampered && now > (Number(state.maxSeenTimeMs) || 0)) {
+          state.maxSeenTimeMs = now;
+          writeSubscriptionState(state);
+        }
+
+        const remainingMs = clockTampered
+          ? 0
+          : (isLifetime ? Number.MAX_SAFE_INTEGER : Math.max(0, (Number(state.expiresAtMs) || 0) - now));
+        const unlocked = !clockTampered && (isLifetime || remainingMs > 0);
+        const remainingDays = !unlocked ? 0 : (isLifetime ? 365000 : Math.max(1, Math.ceil(remainingMs / SUB_DAY_MS)));
+        const remainingHours = !unlocked ? 0 : (isLifetime ? 8760000 : Math.max(1, Math.ceil(remainingMs / SUB_HOUR_MS)));
+        const planLabel = (SUB_PLAN_META[planCode] && SUB_PLAN_META[planCode].label) || 'Trial';
+
+        const badgeLabel = clockTampered
+          ? 'Clock Locked'
+          : !unlocked
+            ? 'Trial Expired'
+            : isLifetime
+              ? 'Lifetime Pro'
+              : planCode === 'TR'
+                ? (remainingDays > 1 ? `Trial ${remainingDays}d` : `Trial ${remainingHours}h`)
+                : (remainingDays > 1 ? `Pro ${remainingDays}d` : `Pro ${remainingHours}h`);
+
+        const statusTitle = clockTampered
+          ? 'Device Clock Rollback Detected'
+          : !unlocked
+            ? '7-Day Free Trial Expired — Subscription Required'
+            : isLifetime
+              ? 'Lifetime Pro Subscription Active'
+              : planCode === 'TR'
+                ? `7-Day Free Trial Active (${remainingDays}d remaining)`
+                : `${planLabel} Active (${remainingDays}d remaining)`;
+
+        return {
+          installId: state.installId,
+          planCode: unlocked ? planCode : 'EX',
+          isLifetime,
+          clockTampered,
+          unlocked,
+          expiresAtMs: Number(state.expiresAtMs) || 0,
+          remainingMs,
+          remainingDays,
+          remainingHours,
+          activatedKeyMasked: state.activatedKeyMasked || '',
+          badgeLabel,
+          statusTitle
+        };
+      }
+
+      function formatSubExpiry(st) {
+        if (st.isLifetime) return 'Never (Lifetime License)';
+        if (!st.expiresAtMs || st.expiresAtMs <= 0) return '--';
+        try {
+          return new Date(st.expiresAtMs).toLocaleString();
+        } catch (_) {
+          return new Date(st.expiresAtMs).toISOString();
+        }
+      }
+
+      function computeSubSignatureHex8(planCode, targetHex, nonce) {
+        return sha256HexUpper(`${SUB_LICENSE_SECRET}|${planCode}|${targetHex}|${nonce}`).slice(0, 8);
+      }
+
+      function generateSubscriptionKey(planCode = '1Y', targetInstallId = '', universal = false) {
+        const cleanPlan = SUB_PLAN_META[planCode] ? planCode : '1M';
+        const targetHex = (universal || !String(targetInstallId || '').trim())
+          ? SUB_UNIVERSAL_TARGET
+          : installIdTargetHex(targetInstallId);
+        const nonceBytes = new Uint8Array(2);
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          window.crypto.getRandomValues(nonceBytes);
+        } else {
+          nonceBytes[0] = Math.floor(Math.random() * 256);
+          nonceBytes[1] = Math.floor(Math.random() * 256);
+        }
+        const nonce = bytesToHex(nonceBytes).toUpperCase();
+        const sig = computeSubSignatureHex8(cleanPlan, targetHex, nonce);
+        return `MRX1-${cleanPlan}-${targetHex}-${nonce}-${sig}`;
+      }
+
+      function activateSubscriptionKey(rawKey) {
+        const state = readSubscriptionState();
+        const normalized = String(rawKey || '').trim().toUpperCase().replace(/\s+/g, '');
+        const match = SUB_KEY_REGEX.exec(normalized);
+        if (!match) {
+          return { success: false, message: 'Invalid key format. Example: MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX', status: getSubscriptionStatus() };
+        }
+        const [, planCode, targetHex, nonce, sig] = match;
+        const expectedSig = computeSubSignatureHex8(planCode, targetHex, nonce);
+        if (!timingSafeEqualHex(sig, expectedSig)) {
+          return { success: false, message: 'Invalid or tampered license key signature.', status: getSubscriptionStatus() };
+        }
+        const myTargetHex = installIdTargetHex(state.installId);
+        if (targetHex !== SUB_UNIVERSAL_TARGET && targetHex !== myTargetHex) {
+          return {
+            success: false,
+            message: `This key is issued for Install ID MRX-${targetHex.slice(0, 4)}-${targetHex.slice(4, 8)}, not this browser.`,
+            status: getSubscriptionStatus()
+          };
+        }
+        const redeemed = Array.isArray(state.redeemedKeys) ? state.redeemedKeys : [];
+        const fingerprint = sha256HexUpper(normalized).slice(0, 16);
+        if (redeemed.includes(fingerprint)) {
+          return { success: false, message: 'This license key has already been redeemed here.', status: getSubscriptionStatus() };
+        }
+
+        const now = Date.now();
+        const curStatus = getSubscriptionStatus();
+        const days = (SUB_PLAN_META[planCode] && SUB_PLAN_META[planCode].days) || 30;
+        if (planCode === 'LT') {
+          state.expiresAtMs = now + 365000 * SUB_DAY_MS;
+        } else {
+          const base = (!curStatus.clockTampered && curStatus.expiresAtMs > now) ? curStatus.expiresAtMs : now;
+          state.expiresAtMs = base + days * SUB_DAY_MS;
+        }
+        state.planCode = planCode;
+        state.maxSeenTimeMs = now;
+        state.activatedKeyMasked = `MRX1-${planCode}-${targetHex.slice(0, 4)}••••-${sig.slice(0, 4)}`;
+        state.redeemedKeys = [...redeemed, fingerprint];
+        writeSubscriptionState(state);
+
+        const nextStatus = getSubscriptionStatus();
+        updateSubscriptionUiBadges();
+        enforceSubscriptionGate();
+        return {
+          success: true,
+          message: `${SUB_PLAN_META[planCode].label} activated successfully!`,
+          status: nextStatus
+        };
+      }
+
+      function simulateTrialExpiredForTest() {
+        const state = readSubscriptionState();
+        const now = Date.now();
+        state.planCode = 'TR';
+        state.trialStartedAtMs = now - SUB_TRIAL_MS - SUB_HOUR_MS;
+        state.expiresAtMs = now - 60000;
+        state.maxSeenTimeMs = now;
+        state.activatedKeyMasked = '';
+        writeSubscriptionState(state);
+        updateSubscriptionUiBadges();
+        enforceSubscriptionGate();
+        return getSubscriptionStatus();
+      }
+
+      function resetFresh7DayTrialForTest() {
+        const state = readSubscriptionState();
+        const now = Date.now();
+        state.planCode = 'TR';
+        state.trialStartedAtMs = now;
+        state.expiresAtMs = now + SUB_TRIAL_MS;
+        state.maxSeenTimeMs = now;
+        state.activatedKeyMasked = '';
+        state.redeemedKeys = [];
+        writeSubscriptionState(state);
+        updateSubscriptionUiBadges();
+        enforceSubscriptionGate();
+        return getSubscriptionStatus();
+      }
+
+      function copySubTextToClipboard(text, toastMsg) {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(() => showToast(toastMsg)).catch(() => showToast(toastMsg));
+        } else {
+          showToast(toastMsg);
+        }
+      }
+
+      function updateSubscriptionUiBadges() {
+        const st = getSubscriptionStatus();
+        const pill1 = document.getElementById('sub-pill-label');
+        const pill2 = document.getElementById('sub-pill-label-mini');
+        if (pill1) pill1.textContent = st.badgeLabel;
+        if (pill2) pill2.textContent = st.badgeLabel;
+        const lockIdEl = document.getElementById('sub-lock-install-id');
+        if (lockIdEl) lockIdEl.textContent = st.installId;
+        const lockClinicEl = document.getElementById('sub-lock-clinic-name');
+        if (lockClinicEl && clinic && clinic.clinicName) lockClinicEl.textContent = clinic.clinicName;
+        const lockHeadEl = document.getElementById('sub-lock-heading');
+        if (lockHeadEl) lockHeadEl.textContent = st.clockTampered ? 'Device Clock Rollback Detected' : '7-Day Free Trial Expired';
+      }
+
+      function enforceSubscriptionGate() {
+        const st = getSubscriptionStatus();
+        updateSubscriptionUiBadges();
+        const subGate = document.getElementById('subscription-lock-gate');
+        const loginGate = document.getElementById('clinic-login-gate');
+        const shell = document.getElementById('app-shell');
+
+        if (!st.unlocked) {
+          if (shell) shell.classList.add('hidden');
+          if (loginGate) loginGate.classList.add('hidden');
+          if (subGate) subGate.classList.remove('hidden');
+          const subModal = document.getElementById('subscription-status-modal');
+          if (subModal) subModal.classList.add('hidden');
+          return false;
+        }
+
+        if (subGate) subGate.classList.add('hidden');
+        if (isClinicUnlocked) {
+          if (loginGate) loginGate.classList.add('hidden');
+          if (shell) shell.classList.remove('hidden');
+        } else {
+          if (shell) shell.classList.add('hidden');
+          if (loginGate) loginGate.classList.remove('hidden');
+        }
+        return true;
+      }
+
+      function ensureSubscriptionUnlockedOrLock() {
+        if (!getSubscriptionStatus().unlocked) {
+          enforceSubscriptionGate();
+          showToast('7-day trial expired. Please activate a subscription key to continue.', 'error');
+          return false;
+        }
+        return true;
+      }
+
+      function setSubFeedback(elId, msg, isError) {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.classList.remove('hidden', 'bg-rose-50', 'border-rose-200', 'text-rose-800', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        if (isError) el.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+        else el.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+        el.textContent = msg;
+      }
+
+      function openSubscriptionStatusModal() {
+        const st = getSubscriptionStatus();
+        const modal = document.getElementById('subscription-status-modal');
+        if (!modal) return;
+        const titleEl = document.getElementById('sub-modal-status-title');
+        const expEl = document.getElementById('sub-modal-expiry-text');
+        const maskEl = document.getElementById('sub-modal-key-masked');
+        const idEl = document.getElementById('sub-modal-install-id');
+        if (titleEl) titleEl.textContent = st.statusTitle;
+        if (expEl) expEl.textContent = 'Valid until: ' + formatSubExpiry(st);
+        if (idEl) idEl.textContent = st.installId;
+        if (maskEl) {
+          if (st.activatedKeyMasked) {
+            maskEl.textContent = 'Key: ' + st.activatedKeyMasked;
+            maskEl.classList.remove('hidden');
+          } else {
+            maskEl.classList.add('hidden');
+          }
+        }
+        setSubFeedback('sub-modal-feedback', '', false);
+        const inp = document.getElementById('sub-modal-key-input');
+        if (inp) inp.value = '';
+        modal.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function initSubscriptionModule() {
+        readSubscriptionState();
+        updateSubscriptionUiBadges();
+
+        document.getElementById('btn-sub-status-pill')?.addEventListener('click', openSubscriptionStatusModal);
+        document.getElementById('btn-sub-status-pill-mini')?.addEventListener('click', openSubscriptionStatusModal);
+        document.getElementById('btn-close-sub-modal')?.addEventListener('click', () => {
+          document.getElementById('subscription-status-modal')?.classList.add('hidden');
+        });
+        document.getElementById('btn-sub-modal-copy-id')?.addEventListener('click', () => {
+          copySubTextToClipboard(getSubscriptionStatus().installId, 'Install ID copied!');
+        });
+        document.getElementById('btn-sub-lock-copy-id')?.addEventListener('click', () => {
+          const st = getSubscriptionStatus();
+          copySubTextToClipboard(st.installId, 'Install ID copied: ' + st.installId);
+          setSubFeedback('sub-lock-feedback', 'Install ID copied: ' + st.installId, false);
+        });
+        document.getElementById('btn-sub-lock-backup')?.addEventListener('click', () => {
+          document.getElementById('btn-export-backup')?.click();
+        });
+        document.getElementById('btn-sub-lock-owner-admin')?.addEventListener('click', () => {
+          openSuperAdminModal('subscription', true);
+        });
+
+        document.getElementById('sub-lock-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const key = document.getElementById('sub-lock-key-input')?.value || '';
+          const res = activateSubscriptionKey(key);
+          setSubFeedback('sub-lock-feedback', res.message, !res.success);
+          if (res.success) {
+            document.getElementById('sub-lock-key-input').value = '';
+            showToast(res.message);
+          }
+        });
+
+        document.getElementById('sub-modal-form')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const key = document.getElementById('sub-modal-key-input')?.value || '';
+          const res = activateSubscriptionKey(key);
+          setSubFeedback('sub-modal-feedback', res.message, !res.success);
+          if (res.success) {
+            document.getElementById('sub-modal-key-input').value = '';
+            showToast(res.message);
+            openSubscriptionStatusModal();
+          }
+        });
+
+        setInterval(enforceSubscriptionGate, 30000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) enforceSubscriptionGate();
+        });
+        enforceSubscriptionGate();
+      }
+
       initSuperAdminPinGate();
 
       document.getElementById('btn-open-super-admin')?.addEventListener('click', () => openSuperAdminModal('overview'));
@@ -11477,6 +12286,7 @@
       });
 
       init();
+      initSubscriptionModule();
       applyAppBranding();
     })();
   </script>
