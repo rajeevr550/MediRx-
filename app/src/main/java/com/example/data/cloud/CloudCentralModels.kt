@@ -78,3 +78,34 @@ sealed interface CloudSeatSessionState {
     data class UnregisteredCustomer(val email: String, val uid: String) : CloudSeatSessionState
     data class Error(val message: String, val email: String) : CloudSeatSessionState
 }
+
+@Keep
+@IgnoreExtraProperties
+data class CustomerSuperAdminConfig(
+    @DocumentId val id: String = "",
+    val seatId: String = "",
+    val customerEmail: String = "",
+    val superAdminEnabled: Boolean = true,
+    val appName: String = "",
+    val clinicName: String = "",
+    val doctorName: String = "",
+    val qualification: String = "",
+    val registrationNo: String = "",
+    val contactNumber: String = "",
+    val address: String = "",
+    val totalPatients: Int = 0,
+    val todayVisits: Int = 0,
+    val totalFees: Double = 0.0,
+    val medicinesCount: Int = 0,
+    val templatesCount: Int = 0,
+    val dietsCount: Int = 0,
+    val labsCount: Int = 0,
+    val complaintsCount: Int = 0,
+    val feesCount: Int = 0,
+    val mastersJson: String = "",
+    val updatedBy: String = "customer",
+    val updatedByUid: String = "",
+    val createdAt: Timestamp? = null,
+    val updatedAt: Timestamp? = null,
+)
+

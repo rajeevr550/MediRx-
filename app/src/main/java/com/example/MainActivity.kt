@@ -66,6 +66,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.cloud.CloudAuthHelper
 import com.example.data.cloud.CloudCentralRepository
 import com.example.data.cloud.CloudSeatSessionState
+import com.example.data.cloud.CustomerSuperAdminConfig
 import com.example.data.cloud.authStateFlow
 import com.example.ui.viewmodel.CloudCentralViewModel
 import com.example.util.ClinicBackupManager
@@ -100,7 +101,6 @@ import com.example.ui.screens.SavedRecordsScreen
 import com.example.ui.screens.SubscriptionLockScreen
 import com.example.ui.screens.SubscriptionStatusDialog
 import com.example.ui.screens.SuperAdminPanelScreen
-import com.example.ui.screens.SuperAdminSection
 import com.example.ui.theme.MediRxTheme
 import com.example.ui.viewmodel.MediRxTab
 import com.example.ui.viewmodel.MediRxViewModel
@@ -175,6 +175,10 @@ fun MediRxApp(
     val subStatus = subscriptionFlow ?: remember(context) { SubscriptionManager.ensureInitialized(context) }
 
     val appBranding by com.example.util.AdminMasterStore.appBranding.collectAsStateWithLifecycle()
+    val dietPresets by com.example.util.AdminMasterStore.dietPresets.collectAsStateWithLifecycle()
+    val labTests by com.example.util.AdminMasterStore.labTests.collectAsStateWithLifecycle()
+    val quickComplaints by com.example.util.AdminMasterStore.quickComplaints.collectAsStateWithLifecycle()
+    val feePresets by com.example.util.AdminMasterStore.feePresets.collectAsStateWithLifecycle()
     val brandLogoBitmap = remember(appBranding.logoBase64) {
         com.example.util.AdminMasterStore.decodeLogoBitmap(appBranding.logoBase64)
     }
@@ -213,6 +217,7 @@ fun MediRxApp(
 
     var cloudVm by remember { mutableStateOf<CloudCentralViewModel?>(null) }
     var cloudSession by remember { mutableStateOf<CloudSeatSessionState>(CloudSeatSessionState.SignedOut) }
+    var cloudSuperAdminConfig by remember { mutableStateOf<CustomerSuperAdminConfig?>(null) }
 
     val activeFirebaseUser = currentFirebaseUser
     if (activeFirebaseUser != null) {
@@ -232,23 +237,123 @@ fun MediRxApp(
                 },
             )
             val liveSession by vm.sessionState.collectAsStateWithLifecycle()
-            LaunchedEffect(vm, liveSession) {
+            val liveSuperAdmin by vm.customerSuperAdminConfig.collectAsStateWithLifecycle()
+            LaunchedEffect(vm, liveSession, liveSuperAdmin) {
                 cloudVm = vm
                 cloudSession = liveSession
+                cloudSuperAdminConfig = liveSuperAdmin
             }
         }
     } else {
         LaunchedEffect(Unit) {
             cloudVm = null
             cloudSession = CloudSeatSessionState.SignedOut
+            cloudSuperAdminConfig = null
         }
     }
 
     var isClinicUnlocked by remember { mutableStateOf(false) }
     var isSuperAdminUnlocked by remember { mutableStateOf(false) }
-    var superAdminInitialSection by remember { mutableStateOf(SuperAdminSection.OVERVIEW) }
     var isSubscriptionDialogOpen by remember { mutableStateOf(false) }
     var lastCloudAutoUnlockedUid by remember { mutableStateOf<String?>(null) }
+    var lastAppliedOwnerSig by remember { mutableStateOf("") }
+    var lastAppliedOwnerDataSig by remember { mutableStateOf("") }
+    var lastPushedCustomerSig by remember { mutableStateOf("") }
+
+    val isSuperAdminAllowed = (cloudSession !is CloudSeatSessionState.ActiveCustomer) ||
+        (cloudSuperAdminConfig?.superAdminEnabled != false)
+
+    LaunchedEffect(isSuperAdminAllowed) {
+        if (!isSuperAdminAllowed && (isSuperAdminOpen || isSuperAdminUnlocked)) {
+            isSuperAdminUnlocked = false
+            viewModel.closeSuperAdmin()
+        }
+    }
+
+    LaunchedEffect(cloudSuperAdminConfig) {
+        val cfg = cloudSuperAdminConfig ?: return@LaunchedEffect
+        if (cfg.updatedBy == "owner") {
+            val sig = "${cfg.updatedAt?.seconds ?: 0}:${cfg.updatedAt?.nanoseconds ?: 0}|${cfg.appName}|${cfg.clinicName}|${cfg.doctorName}|${cfg.qualification}|${cfg.registrationNo}|${cfg.contactNumber}|${cfg.address}|${cfg.mastersJson.hashCode()}"
+            if (sig != lastAppliedOwnerSig) {
+                lastAppliedOwnerSig = sig
+                lastAppliedOwnerDataSig = "${cfg.appName.trim()}|${cfg.clinicName.trim()}|${cfg.doctorName.trim()}|${cfg.qualification.trim()}|${cfg.registrationNo.trim()}|${cfg.contactNumber.trim()}|${cfg.address.trim()}|${cfg.mastersJson}"
+                viewModel.applyCloudSuperAdminConfig(context, cfg)
+                viewModel.showAdminSnackbar("Clinic settings & masters synced from MediRx Central!")
+            }
+        }
+    }
+
+    val todayIsoForSync = remember { RxPrintHelper.todayIso() }
+    LaunchedEffect(
+        cloudVm,
+        cloudSession,
+        allPrescriptions,
+        clinicProfile,
+        appBranding.appName,
+        savedMedicines,
+        protocolTemplates,
+        dietPresets,
+        labTests,
+        quickComplaints,
+        feePresets,
+    ) {
+        val activeCustomer = cloudSession as? CloudSeatSessionState.ActiveCustomer ?: return@LaunchedEffect
+        val vm = cloudVm ?: return@LaunchedEffect
+        delay(1200L)
+        val mastersJson = com.example.util.AdminMasterStore.exportMastersJson(
+            savedMedicines = savedMedicines,
+            protocolTemplates = protocolTemplates,
+        )
+        val cleanClinic = clinicProfile.clinicName.trim()
+        val cleanDoc = clinicProfile.doctorName.trim()
+        val cleanQual = clinicProfile.qualification.trim()
+        val cleanReg = clinicProfile.registrationNo.trim()
+        val cleanPhone = clinicProfile.contactNumber.trim()
+        val cleanAddr = clinicProfile.address.trim()
+        val cleanApp = appBranding.appName.trim()
+
+        val ownerComparableSig = "$cleanApp|$cleanClinic|$cleanDoc|$cleanQual|$cleanReg|$cleanPhone|$cleanAddr|$mastersJson"
+        if (ownerComparableSig == lastAppliedOwnerDataSig) {
+            return@LaunchedEffect
+        }
+
+        val todayVisits = allPrescriptions.count { it.dateIso == todayIsoForSync }
+        val totalFees = allPrescriptions.sumOf { it.consultationFee.toDouble().coerceAtLeast(0.0) }
+        val fullSig = "$ownerComparableSig|${allPrescriptions.size}|$todayVisits|$totalFees|${dietPresets.size}|${labTests.size}|${quickComplaints.size}|${feePresets.size}"
+        if (fullSig == lastPushedCustomerSig) {
+            return@LaunchedEffect
+        }
+        lastPushedCustomerSig = fullSig
+
+        vm.syncCustomerSuperAdmin(
+            seatId = activeCustomer.seat.id,
+            customerEmail = activeCustomer.email,
+            config = CustomerSuperAdminConfig(
+                seatId = activeCustomer.seat.id,
+                customerEmail = activeCustomer.email,
+                superAdminEnabled = cloudSuperAdminConfig?.superAdminEnabled ?: true,
+                appName = cleanApp,
+                clinicName = cleanClinic,
+                doctorName = cleanDoc,
+                qualification = cleanQual,
+                registrationNo = cleanReg,
+                contactNumber = cleanPhone,
+                address = cleanAddr,
+                totalPatients = allPrescriptions.size,
+                todayVisits = todayVisits,
+                totalFees = totalFees,
+                medicinesCount = savedMedicines.size,
+                templatesCount = protocolTemplates.size,
+                dietsCount = dietPresets.size,
+                labsCount = labTests.size,
+                complaintsCount = quickComplaints.size,
+                feesCount = feePresets.size,
+                mastersJson = mastersJson,
+                updatedBy = "customer",
+                updatedByUid = activeCustomer.uid,
+            ),
+        )
+    }
 
     LaunchedEffect(cloudSession) {
         when (val session = cloudSession) {
@@ -391,23 +496,18 @@ fun MediRxApp(
         }
     }
 
-    // Owner Super Admin Panel can be opened either from the active workspace OR from Subscription Lock Screen
-    if (isSuperAdminOpen && isSuperAdminUnlocked) {
+    if (isSuperAdminAllowed && isSuperAdminOpen && isSuperAdminUnlocked) {
         SuperAdminPanelScreen(
             clinicProfile = clinicProfile,
             allPrescriptions = allPrescriptions,
             savedMedicines = savedMedicines,
             protocolTemplates = protocolTemplates,
-            initialSection = superAdminInitialSection,
             onClose = {
                 isSuperAdminUnlocked = false
-                superAdminInitialSection = SuperAdminSection.OVERVIEW
                 viewModel.closeSuperAdmin()
-                SubscriptionManager.refresh(context)
             },
             onLockClinic = {
                 isSuperAdminUnlocked = false
-                superAdminInitialSection = SuperAdminSection.OVERVIEW
                 viewModel.closeSuperAdmin()
                 isClinicUnlocked = false
             },
@@ -435,9 +535,6 @@ fun MediRxApp(
                 viewModel.openJoinCodeDialog()
             },
             onNotify = viewModel::showAdminSnackbar,
-            onSubscriptionChanged = {
-                SubscriptionManager.refresh(context)
-            },
         )
         return
     }
@@ -453,26 +550,10 @@ fun MediRxApp(
             onExportBackupSnapshot = {
                 snapshotExportLauncher.launch(ClinicBackupManager.defaultSnapshotFileName())
             },
-            onOpenOwnerAdmin = {
-                superAdminInitialSection = SuperAdminSection.SUBSCRIPTION
-                viewModel.openSuperAdmin()
-            },
             cloudSession = cloudSession,
             signedInEmail = activeFirebaseUser?.email,
             onNotify = viewModel::showAdminSnackbar,
         )
-        if (isSuperAdminOpen && !isSuperAdminUnlocked) {
-            com.example.ui.components.SuperAdminPinGateDialog(
-                onDismiss = {
-                    isSuperAdminUnlocked = false
-                    superAdminInitialSection = SuperAdminSection.OVERVIEW
-                    viewModel.closeSuperAdmin()
-                },
-                onUnlocked = {
-                    isSuperAdminUnlocked = true
-                },
-            )
-        }
         return
     }
 
@@ -509,7 +590,7 @@ fun MediRxApp(
 
     // Super Admin Panel is already handled at the top level of MediRxApp (including when expired).
 
-    if (isSuperAdminOpen && !isSuperAdminUnlocked) {
+    if (isSuperAdminAllowed && isSuperAdminOpen && !isSuperAdminUnlocked) {
         com.example.ui.components.SuperAdminPinGateDialog(
             onDismiss = {
                 isSuperAdminUnlocked = false
@@ -612,14 +693,16 @@ fun MediRxApp(
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Cloud Sync", style = MaterialTheme.typography.labelSmall)
                         }
-                        IconButton(
-                            onClick = viewModel::openSuperAdmin,
-                            modifier = Modifier.testTag("top_bar_super_admin_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.AdminPanelSettings,
-                                contentDescription = stringResource(R.string.cd_super_admin),
-                            )
+                        if (isSuperAdminAllowed) {
+                            IconButton(
+                                onClick = viewModel::openSuperAdmin,
+                                modifier = Modifier.testTag("top_bar_super_admin_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.AdminPanelSettings,
+                                    contentDescription = stringResource(R.string.cd_super_admin),
+                                )
+                            }
                         }
                         IconButton(
                             onClick = viewModel::openClinicEditor,

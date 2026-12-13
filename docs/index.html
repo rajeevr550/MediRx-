@@ -17,13 +17,13 @@
     import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
     import {
       getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-      query, where, orderBy, limit, onSnapshot, serverTimestamp
+      query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction
     } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
     window.MediRxCloudFirebase = {
       initializeApp, getApps,
       getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
       getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-      query, where, orderBy, limit, onSnapshot, serverTimestamp
+      query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction
     };
     window.dispatchEvent(new CustomEvent('medirx-cloud-firebase-ready'));
   </script>
@@ -1911,8 +1911,8 @@
         <!-- License Key Form -->
         <form id="sub-lock-form" class="space-y-3" autocomplete="off">
           <div>
-            <label for="sub-lock-key-input" class="block text-xs font-bold text-slate-700 mb-1">Enter License Activation Key</label>
-            <input type="text" id="sub-lock-key-input" required placeholder="MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX"
+            <label for="sub-lock-key-input" class="block text-xs font-bold text-slate-700 mb-1">Enter Subscription Code / License Key</label>
+            <input type="text" id="sub-lock-key-input" required placeholder="MRX2-1Y-ALL00000-D003-XXXX-XXXXXXXX"
               class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono uppercase tracking-wider text-slate-900" />
           </div>
           <button type="submit" id="btn-sub-lock-activate"
@@ -1922,15 +1922,11 @@
           </button>
         </form>
 
-        <!-- Safe Data Backup + Owner Super Admin Unlock -->
+        <!-- Safe Data Backup -->
         <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row gap-2">
           <button type="button" id="btn-sub-lock-backup"
             class="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
             <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON Backup
-          </button>
-          <button type="button" id="btn-sub-lock-owner-admin"
-            class="flex-1 py-2.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition flex items-center justify-center gap-1.5">
-            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Owner Super Admin (6-Digit PIN)
           </button>
         </div>
       </div>
@@ -1970,8 +1966,8 @@
         </div>
         <div id="sub-modal-feedback" class="hidden rounded-xl px-3 py-2 text-xs font-semibold border"></div>
         <form id="sub-modal-form" class="space-y-2.5" autocomplete="off">
-          <label for="sub-modal-key-input" class="block text-xs font-bold text-slate-700">Activate / Extend License Key</label>
-          <input type="text" id="sub-modal-key-input" required placeholder="MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX"
+          <label for="sub-modal-key-input" class="block text-xs font-bold text-slate-700">Activate / Extend Subscription Code</label>
+          <input type="text" id="sub-modal-key-input" required placeholder="MRX2-1Y-ALL00000-D003-XXXX-XXXXXXXX"
             class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono uppercase text-slate-900" />
           <button type="submit" id="btn-sub-modal-activate"
             class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
@@ -4216,6 +4212,7 @@
       }
       function saveClinicStorage() {
         appStorageSet(STORAGE_CLINIC, JSON.stringify(clinic));
+        if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
       }
       function loadRecords() {
         try {
@@ -4228,6 +4225,7 @@
       }
       function saveRecordsStorage() {
         appStorageSet(STORAGE_RECORDS, JSON.stringify(records));
+        if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
       }
       function loadCustomTemplates() {
         try {
@@ -4244,6 +4242,7 @@
       }
       function saveCustomTemplatesStorage() {
         appStorageSet(STORAGE_CUSTOM_TEMPLATES, JSON.stringify(customTemplates));
+        if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
       }
       function stripDosagePrefix(name) {
         const trimmed = (name || '').trim();
@@ -4302,6 +4301,7 @@
       }
       function saveSavedMedsStorage() {
         appStorageSet(STORAGE_SAVED_MEDS, JSON.stringify(savedMeds));
+        if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
       }
       function learnMedicines(medsList) {
         let changed = false;
@@ -10456,10 +10456,12 @@
         localStorage.setItem(STORAGE_ADMIN_LABS, JSON.stringify(COMMON_LAB_TESTS));
         localStorage.setItem(STORAGE_ADMIN_FEES, JSON.stringify(FEE_PRESETS));
         localStorage.setItem(STORAGE_ADMIN_DIETS, JSON.stringify(DIET_PRESETS));
+        if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
       }
 
       function saveAppBrandingStorage() {
         localStorage.setItem(STORAGE_ADMIN_BRANDING, JSON.stringify(appBranding));
+        if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
       }
 
       function renderLogoIntoContainer(containerEl, fallbackHtml) {
@@ -10687,11 +10689,12 @@
         }
       }
 
-      let superAdminAllowLockedAccess = false;
-
-      function openSuperAdminPinModal(panelOverride = null, allowLocked = false) {
-        if (allowLocked) superAdminAllowLockedAccess = true;
-        if (!isClinicUnlocked && !superAdminAllowLockedAccess) return;
+      function openSuperAdminPinModal(panelOverride = null) {
+        if (!isClinicUnlocked) return;
+        if (!customerSuperAdminEnabled) {
+          showToast('Super Admin panel disabled by MediRx Cloud Central.', 'warn');
+          return;
+        }
         const modal = document.getElementById('super-admin-pin-modal');
         if (!modal) return;
         setSuperAdminPinBanner('');
@@ -10706,7 +10709,6 @@
       function closeSuperAdminPinModal() {
         const modal = document.getElementById('super-admin-pin-modal');
         if (modal) modal.classList.add('hidden');
-        if (!isSuperAdminUnlocked) superAdminAllowLockedAccess = false;
         ['sa-setup-pin', 'sa-setup-pin-confirm', 'sa-login-pin', 'sa-change-current-pin', 'sa-change-new-pin', 'sa-change-confirm-pin'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = '';
@@ -10766,7 +10768,7 @@
           isSuperAdminUnlocked = true;
           closeSuperAdminPinModal();
           showToast('Super Admin 6-digit PIN created!');
-          openSuperAdminModal(pendingSuperAdminTab, superAdminAllowLockedAccess);
+          openSuperAdminModal(pendingSuperAdminTab);
         });
 
         document.getElementById('sa-pin-login-form')?.addEventListener('submit', async (e) => {
@@ -10782,7 +10784,7 @@
             saFailedAttempts = 0;
             isSuperAdminUnlocked = true;
             closeSuperAdminPinModal();
-            openSuperAdminModal(pendingSuperAdminTab, superAdminAllowLockedAccess);
+            openSuperAdminModal(pendingSuperAdminTab);
           } else {
             const inp = document.getElementById('sa-login-pin');
             if (inp) inp.value = '';
@@ -10818,15 +10820,18 @@
         });
       }
 
-      function openSuperAdminModal(initialTab = 'overview', allowLocked = false) {
-        if (allowLocked) superAdminAllowLockedAccess = true;
-        if (!isClinicUnlocked && !superAdminAllowLockedAccess) return;
-        if (!isSuperAdminUnlocked) {
-          pendingSuperAdminTab = initialTab;
-          openSuperAdminPinModal(null, superAdminAllowLockedAccess);
+      function openSuperAdminModal(initialTab = 'overview') {
+        if (!isClinicUnlocked) return;
+        if (!customerSuperAdminEnabled) {
+          showToast('Super Admin panel disabled by MediRx Cloud Central.', 'warn');
           return;
         }
-        superAdminTab = initialTab;
+        if (!isSuperAdminUnlocked) {
+          pendingSuperAdminTab = initialTab;
+          openSuperAdminPinModal(null);
+          return;
+        }
+        superAdminTab = initialTab === 'subscription' ? 'overview' : initialTab;
         superAdminSearch = '';
         adminEditingMedKey = null;
         adminEditingTplId = null;
@@ -10842,7 +10847,6 @@
 
       function closeSuperAdminModal() {
         isSuperAdminUnlocked = false;
-        superAdminAllowLockedAccess = false;
         const modal = document.getElementById('super-admin-modal');
         if (modal) modal.classList.add('hidden');
         enforceSubscriptionGate();
@@ -10853,7 +10857,6 @@
         if (!tabsEl) return;
         const tabs = [
           { id: 'overview', label: 'Overview' },
-          { id: 'subscription', label: 'Subscription' },
           { id: 'clinic', label: 'Branding & Clinic' },
           { id: 'patients', label: `Patients (${records.length})` },
           { id: 'medicines', label: `Medicines (${savedMeds.length})` },
@@ -11541,126 +11544,6 @@
             refreshLiveWorkspaceFromAdmin();
             renderSuperAdminPanel();
           }));
-        } else if (superAdminTab === 'subscription') {
-          const st = getSubscriptionStatus();
-          const plans = [
-            { code: 'TR', label: '+7d Trial' },
-            { code: '1M', label: '1 Month' },
-            { code: '3M', label: '3 Months' },
-            { code: '1Y', label: '1 Year' },
-            { code: 'LT', label: 'Lifetime' }
-          ];
-          body.innerHTML = `
-            ${confirmHtml}
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900">7-Day Trial &amp; Subscription License Status</h3>
-                  <p class="text-[11.5px] text-slate-500">Automatic workspace lock triggers after 7 days unless a valid license key is activated.</p>
-                </div>
-                <span class="px-3 py-1 rounded-full text-xs font-bold ${st.unlocked ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                  ${esc(st.badgeLabel)}
-                </span>
-              </div>
-              <div class="rounded-xl ${st.unlocked ? 'bg-tealx-50 border-tealx-200' : 'bg-rose-50 border-rose-200'} border p-3.5 space-y-1">
-                <div class="text-sm font-bold ${st.unlocked ? 'text-tealx-900' : 'text-rose-900'}">${esc(st.statusTitle)}</div>
-                <div class="text-xs text-slate-700 font-mono">Install ID: <strong>${esc(st.installId)}</strong> &middot; Valid until: ${esc(formatSubExpiry(st))}</div>
-              </div>
-              <button type="button" id="btn-adm-sub-copy-id"
-                class="px-3.5 py-2 rounded-xl bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold">
-                Copy Install ID
-              </button>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-tealx-200 p-5 space-y-3.5">
-              <h3 class="text-sm font-bold text-slate-900">Owner Offline License Key Generator (Android &amp; Web Compatible)</h3>
-              <p class="text-[11.5px] text-slate-500">Generate signed <code class="font-mono">MRX1-...</code> license keys for any clinic Install ID or Universal use.</p>
-              <div class="flex flex-wrap gap-2" id="adm-sub-plan-chips">
-                ${plans.map(p => `
-                  <button type="button" data-sub-plan="${p.code}"
-                    class="adm-sub-plan-btn px-3 py-1.5 rounded-xl text-xs font-bold border transition ${
-                      subGenPlan === p.code ? 'bg-tealx-700 text-white border-tealx-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-tealx-50'
-                    }">${esc(p.label)}</button>
-                `).join('')}
-              </div>
-              <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                <input type="checkbox" id="adm-sub-universal" ${subGenUniversal ? 'checked' : ''} class="rounded border-slate-300 text-tealx-600" />
-                <span>Universal Key (Works on any clinic device / browser)</span>
-              </label>
-              <div class="${subGenUniversal ? 'hidden' : ''}">
-                <label for="adm-sub-target-id" class="block text-xs font-bold text-slate-700 mb-1">Target Clinic Install ID</label>
-                <input type="text" id="adm-sub-target-id" value="${esc(subGenTargetId || st.installId)}" placeholder="MRX-XXXX-XXXX"
-                  class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono uppercase" />
-              </div>
-              <button type="button" id="btn-adm-sub-generate"
-                class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
-                Generate Signed License Key
-              </button>
-              <div id="adm-sub-generated-box" class="${subGenKeyOutput ? '' : 'hidden'} rounded-xl bg-tealx-50 border border-tealx-300 p-3.5 space-y-2.5">
-                <div id="adm-sub-generated-text" class="font-mono text-xs sm:text-sm font-bold text-tealx-950 break-all">${esc(subGenKeyOutput)}</div>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" id="btn-adm-sub-copy-key" class="px-3.5 py-1.5 rounded-lg bg-white border border-tealx-300 text-tealx-800 text-xs font-bold">Copy Key</button>
-                  <button type="button" id="btn-adm-sub-activate-here" class="px-3.5 py-1.5 rounded-lg bg-tealx-700 hover:bg-tealx-800 text-white text-xs font-bold">Activate on This Browser</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
-              <h3 class="text-sm font-bold text-slate-900">7-Day Auto-Lock Testing Tools</h3>
-              <p class="text-[11.5px] text-slate-500">Test the automatic 7-day lock screen immediately without waiting 7 days.</p>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" id="btn-adm-sub-simulate-expire"
-                  class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">
-                  Simulate 7-Day Expiry (Test Auto-Lock)
-                </button>
-                <button type="button" id="btn-adm-sub-reset-trial"
-                  class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold">
-                  Reset Fresh 7-Day Trial
-                </button>
-              </div>
-            </div>
-          `;
-          document.getElementById('btn-adm-sub-copy-id')?.addEventListener('click', () => {
-            copySubTextToClipboard(st.installId, 'Copied Install ID: ' + st.installId);
-          });
-          body.querySelectorAll('.adm-sub-plan-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-              subGenPlan = btn.dataset.subPlan;
-              renderSuperAdminPanel();
-            });
-          });
-          document.getElementById('adm-sub-universal')?.addEventListener('change', (e) => {
-            subGenUniversal = Boolean(e.target.checked);
-            renderSuperAdminPanel();
-          });
-          document.getElementById('adm-sub-target-id')?.addEventListener('input', (e) => {
-            subGenTargetId = String(e.target.value || '').toUpperCase();
-          });
-          document.getElementById('btn-adm-sub-generate')?.addEventListener('click', () => {
-            const targetVal = (document.getElementById('adm-sub-target-id')?.value || st.installId).trim();
-            subGenTargetId = targetVal;
-            subGenKeyOutput = generateSubscriptionKey(subGenPlan, targetVal, subGenUniversal);
-            renderSuperAdminPanel();
-            showToast('Signed license key generated!');
-          });
-          document.getElementById('btn-adm-sub-copy-key')?.addEventListener('click', () => {
-            if (subGenKeyOutput) copySubTextToClipboard(subGenKeyOutput, 'License key copied!');
-          });
-          document.getElementById('btn-adm-sub-activate-here')?.addEventListener('click', () => {
-            const res = activateSubscriptionKey(subGenKeyOutput);
-            showToast(res.message, res.success ? 'teal' : 'error');
-            renderSuperAdminPanel();
-          });
-          document.getElementById('btn-adm-sub-simulate-expire')?.addEventListener('click', () => {
-            simulateTrialExpiredForTest();
-            closeSuperAdminModal();
-            showToast('7-day expiry simulated — workspace auto-locked.', 'warn');
-          });
-          document.getElementById('btn-adm-sub-reset-trial')?.addEventListener('click', () => {
-            resetFresh7DayTrialForTest();
-            renderSuperAdminPanel();
-            showToast('Fresh 7-day trial restored!');
-          });
         } else if (superAdminTab === 'security') {
           const savedAuth = readSavedAuthRecord();
           body.innerHTML = `
@@ -11749,9 +11632,253 @@
       let cloudCurrentUser = null;
       let cloudSession = { kind: 'signed_out', email: '', uid: '', reason: '', seat: null };
       let cloudSeatUnsub = null;
+      let cloudSuperAdminUnsub = null;
       let cloudHeartbeatSentSeatId = null;
       let cloudLastAutoUnlockedUid = null;
       let cloudLicenseOverride = null;
+      let customerSuperAdminEnabled = true;
+      let isApplyingCloudSuperAdminUpdate = false;
+      let lastAppliedOwnerSuperAdminSig = '';
+      let lastAppliedOwnerSuperAdminDataSig = '';
+      let lastPushedCustomerSuperAdminSig = '';
+      let customerSuperAdminSyncTimer = null;
+
+      function applyCustomerSuperAdminVisibility() {
+        const allow = customerSuperAdminEnabled !== false;
+        document.getElementById('btn-open-super-admin')?.classList.toggle('hidden', !allow);
+        document.getElementById('btn-open-super-admin-mini')?.classList.toggle('hidden', !allow);
+        if (!allow) {
+          const modal = document.getElementById('super-admin-modal');
+          if (modal && !modal.classList.contains('hidden')) {
+            isSuperAdminUnlocked = false;
+            modal.classList.add('hidden');
+            showToast('Super Admin access turned off by Cloud Central.', 'warn');
+          }
+          const pinModal = document.getElementById('super-admin-pin-modal');
+          if (pinModal && !pinModal.classList.contains('hidden')) {
+            pinModal.classList.add('hidden');
+          }
+        }
+      }
+
+      function buildCustomerMastersJson() {
+        return JSON.stringify({
+          labTests: Array.isArray(COMMON_LAB_TESTS) ? COMMON_LAB_TESTS.map(x => String(x || '').trim()).filter(Boolean) : [],
+          quickComplaints: Array.isArray(QUICK_COMPLAINTS) ? QUICK_COMPLAINTS.map(x => String(x || '').trim()).filter(Boolean) : [],
+          feePresets: Array.isArray(FEE_PRESETS) ? [...new Set(FEE_PRESETS.map(Number).filter(n => Number.isFinite(n) && n >= 0))].sort((a, b) => a - b) : [],
+          dietPresets: Array.isArray(DIET_PRESETS) ? DIET_PRESETS : [],
+          savedMedicines: (Array.isArray(savedMeds) ? savedMeds : []).slice(0, 200).map(m => ({
+            fullName: String(m.fullName || '').trim(),
+            dose: String(m.dose || '1-0-1 (BD)').trim() || '1-0-1 (BD)',
+            timing: String(m.timing || 'After Food').trim() || 'After Food',
+            dur: String(m.dur || '5 Days').trim() || '5 Days',
+            hindi: String(m.hindi || '').trim()
+          })).filter(m => m.fullName.length >= 2),
+          templates: (Array.isArray(customTemplates) ? customTemplates : []).slice(0, 60).map(t => ({
+            id: String(t.id || ''),
+            name: String(t.name || ''),
+            clinicalNotes: String(t.clinicalNotes || t.diagnosis || ''),
+            labTests: Array.isArray(t.labTests) ? t.labTests : [],
+            isStarter: Boolean(t.isStarter)
+          }))
+        });
+      }
+
+      function computeSuperAdminOwnerDataSig(appNameVal, clinicObj, mastersJsonStr) {
+        return [
+          String(appNameVal || '').trim().slice(0, 30),
+          String((clinicObj && clinicObj.clinicName) || '').trim(),
+          String((clinicObj && clinicObj.doctorName) || '').trim(),
+          String((clinicObj && clinicObj.qualification) || '').trim(),
+          String((clinicObj && clinicObj.registrationNo) || '').trim(),
+          String((clinicObj && clinicObj.contactNumber) || '').trim(),
+          String((clinicObj && clinicObj.address) || '').trim(),
+          String(mastersJsonStr || '')
+        ].join('|');
+      }
+
+      async function syncCustomerSuperAdminToCloud() {
+        if (isApplyingCloudSuperAdminUpdate) return;
+        const ctx = ensureCloudFirebaseReady();
+        if (!ctx || !ctx.auth.currentUser || cloudSession.kind !== 'active' || !cloudSession.seat) return;
+
+        const seat = cloudSession.seat;
+        const mastersJson = buildCustomerMastersJson().slice(0, 480000);
+        const appNameClean = String((appBranding && appBranding.appName) || DEFAULT_APP_BRANDING.appName).trim().slice(0, 60);
+        const ownerDataSig = computeSuperAdminOwnerDataSig(appNameClean, clinic, mastersJson);
+        if (lastAppliedOwnerSuperAdminDataSig && ownerDataSig === lastAppliedOwnerSuperAdminDataSig) {
+          return;
+        }
+
+        const today = todayIso();
+        const todayVisits = records.filter(r => r.dateIso === today).length;
+        const totalFees = records.reduce((sum, r) => sum + Math.max(0, Number(r.consultationFee) || 0), 0);
+        const fullSig = `${ownerDataSig}|${records.length}|${todayVisits}|${totalFees}|${DIET_PRESETS.length}|${COMMON_LAB_TESTS.length}|${QUICK_COMPLAINTS.length}|${FEE_PRESETS.length}|${savedMeds.length}|${customTemplates.length}`;
+        if (fullSig === lastPushedCustomerSuperAdminSig) return;
+        lastPushedCustomerSuperAdminSig = fullSig;
+
+        try {
+          const docRef = ctx.fb.doc(ctx.db, 'customerSuperAdmins', seat.id);
+          const snap = await ctx.fb.getDoc(docRef);
+          const commonFields = {
+            appName: appNameClean,
+            clinicName: String((clinic && clinic.clinicName) || seat.clinicName || 'MediRx Clinic').trim().slice(0, 160),
+            doctorName: String((clinic && clinic.doctorName) || '').trim().slice(0, 120),
+            qualification: String((clinic && clinic.qualification) || '').trim().slice(0, 160),
+            registrationNo: String((clinic && clinic.registrationNo) || '').trim().slice(0, 80),
+            contactNumber: String((clinic && clinic.contactNumber) || '').trim().slice(0, 40),
+            address: String((clinic && clinic.address) || '').trim().slice(0, 300),
+            totalPatients: Math.max(0, Math.floor(records.length)),
+            todayVisits: Math.max(0, Math.floor(todayVisits)),
+            totalFees: Math.max(0, Number(totalFees) || 0),
+            medicinesCount: Math.max(0, Math.floor(savedMeds.length)),
+            templatesCount: Math.max(0, Math.floor(customTemplates.length)),
+            dietsCount: Math.max(0, Math.floor(DIET_PRESETS.length)),
+            labsCount: Math.max(0, Math.floor(COMMON_LAB_TESTS.length)),
+            complaintsCount: Math.max(0, Math.floor(QUICK_COMPLAINTS.length)),
+            feesCount: Math.max(0, Math.floor(FEE_PRESETS.length)),
+            mastersJson: mastersJson,
+            updatedBy: 'customer',
+            updatedByUid: ctx.auth.currentUser.uid,
+            updatedAt: ctx.fb.serverTimestamp()
+          };
+          if (snap.exists()) {
+            await ctx.fb.updateDoc(docRef, commonFields);
+          } else {
+            await ctx.fb.setDoc(docRef, {
+              ...commonFields,
+              seatId: seat.id,
+              customerEmail: String(seat.customerEmail || ctx.auth.currentUser.email || '').trim().toLowerCase(),
+              superAdminEnabled: true,
+              createdAt: ctx.fb.serverTimestamp()
+            });
+          }
+        } catch (err) {
+          console.warn('Customer Super Admin cloud sync failed:', err);
+        }
+      }
+
+      function scheduleCustomerSuperAdminSync(delayMs = 1100) {
+        if (isApplyingCloudSuperAdminUpdate) return;
+        if (!cloudFbContext || cloudSession.kind !== 'active' || !cloudSession.seat) return;
+        if (customerSuperAdminSyncTimer) clearTimeout(customerSuperAdminSyncTimer);
+        customerSuperAdminSyncTimer = setTimeout(() => {
+          customerSuperAdminSyncTimer = null;
+          syncCustomerSuperAdminToCloud();
+        }, delayMs);
+      }
+
+      function applyIncomingOwnerSuperAdminData(data) {
+        if (!data || typeof data !== 'object') return;
+        const tsSeconds = data.updatedAt && data.updatedAt.seconds ? data.updatedAt.seconds : 0;
+        const tsNanos = data.updatedAt && data.updatedAt.nanoseconds ? data.updatedAt.nanoseconds : 0;
+        const sig = `${tsSeconds}:${tsNanos}|${data.appName || ''}|${data.clinicName || ''}|${data.doctorName || ''}|${data.qualification || ''}|${data.registrationNo || ''}|${data.contactNumber || ''}|${data.address || ''}|${(data.mastersJson || '').length}`;
+        if (sig === lastAppliedOwnerSuperAdminSig) return;
+        lastAppliedOwnerSuperAdminSig = sig;
+
+        isApplyingCloudSuperAdminUpdate = true;
+        try {
+          const cleanApp = String(data.appName || '').trim().slice(0, 30);
+          if (cleanApp) {
+            appBranding.appName = cleanApp;
+            localStorage.setItem(STORAGE_ADMIN_BRANDING, JSON.stringify(appBranding));
+          }
+          if (String(data.clinicName || '').trim()) clinic.clinicName = String(data.clinicName).trim();
+          if (String(data.doctorName || '').trim()) clinic.doctorName = String(data.doctorName).trim();
+          clinic.qualification = String(data.qualification || '').trim();
+          clinic.registrationNo = String(data.registrationNo || '').trim();
+          clinic.contactNumber = String(data.contactNumber || '').trim();
+          clinic.address = String(data.address || '').trim();
+          appStorageSet(STORAGE_CLINIC, JSON.stringify(clinic));
+
+          if (data.mastersJson) {
+            try {
+              const parsed = JSON.parse(data.mastersJson);
+              if (Array.isArray(parsed.labTests)) {
+                COMMON_LAB_TESTS = parsed.labTests.map(x => String(x || '').trim()).filter(Boolean);
+              }
+              if (Array.isArray(parsed.quickComplaints)) {
+                QUICK_COMPLAINTS = parsed.quickComplaints.map(x => String(x || '').trim()).filter(Boolean);
+              }
+              if (Array.isArray(parsed.feePresets)) {
+                FEE_PRESETS = [...new Set(parsed.feePresets.map(Number).filter(n => Number.isFinite(n) && n >= 0))].sort((a, b) => a - b);
+              }
+              if (Array.isArray(parsed.dietPresets)) {
+                DIET_PRESETS = parsed.dietPresets;
+              }
+              localStorage.setItem(STORAGE_ADMIN_COMPLAINTS, JSON.stringify(QUICK_COMPLAINTS));
+              localStorage.setItem(STORAGE_ADMIN_LABS, JSON.stringify(COMMON_LAB_TESTS));
+              localStorage.setItem(STORAGE_ADMIN_FEES, JSON.stringify(FEE_PRESETS));
+              localStorage.setItem(STORAGE_ADMIN_DIETS, JSON.stringify(DIET_PRESETS));
+
+              if (Array.isArray(parsed.savedMedicines)) {
+                const prevByKey = new Map((savedMeds || []).map(m => [String(m.key || '').toLowerCase(), m]));
+                const nextMeds = [];
+                const seenKeys = new Set();
+                for (const item of parsed.savedMedicines) {
+                  const fullName = String((item && item.fullName) || '').trim();
+                  if (fullName.length < 2) continue;
+                  const key = fullName.toLowerCase();
+                  if (seenKeys.has(key)) continue;
+                  seenKeys.add(key);
+                  const prev = prevByKey.get(key);
+                  nextMeds.push({
+                    key,
+                    fullName,
+                    shortName: buildShortMedName(fullName),
+                    dose: String((item && (item.dose || item.defaultDoseFrequency)) || (prev && prev.dose) || '1-0-1 (BD)').trim(),
+                    timing: String((item && (item.timing || item.defaultTiming)) || (prev && prev.timing) || 'After Food').trim(),
+                    dur: String((item && (item.dur || item.defaultDuration)) || (prev && prev.dur) || '5 Days').trim(),
+                    hindi: String((item && (item.hindi || item.defaultHindiInstruction)) || '').trim(),
+                    count: prev ? (prev.count || 1) : 1,
+                    lastUsed: prev ? (prev.lastUsed || Date.now()) : Date.now()
+                  });
+                }
+                savedMeds = nextMeds;
+                appStorageSet(STORAGE_SAVED_MEDS, JSON.stringify(savedMeds));
+              }
+            } catch (parseErr) {
+              console.warn('Invalid mastersJson from Cloud Central:', parseErr);
+            }
+          }
+
+          lastAppliedOwnerSuperAdminDataSig = computeSuperAdminOwnerDataSig(appBranding.appName, clinic, buildCustomerMastersJson().slice(0, 480000));
+          refreshLiveWorkspaceFromAdmin();
+          if (document.getElementById('super-admin-modal') && !document.getElementById('super-admin-modal').classList.contains('hidden')) {
+            renderSuperAdminPanel();
+          }
+          showToast('Clinic settings & masters updated from MediRx Central!');
+        } finally {
+          isApplyingCloudSuperAdminUpdate = false;
+        }
+      }
+
+      function attachCustomerSuperAdminListener(ctx, seat) {
+        if (!ctx || !seat || !seat.id) return;
+        if (cloudSuperAdminUnsub && cloudSuperAdminUnsub.__seatId === seat.id) return;
+        if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
+
+        const ref = ctx.fb.doc(ctx.db, 'customerSuperAdmins', seat.id);
+        const unsub = ctx.fb.onSnapshot(ref, (snap) => {
+          if (!snap.exists()) {
+            customerSuperAdminEnabled = true;
+            applyCustomerSuperAdminVisibility();
+            scheduleCustomerSuperAdminSync(300);
+            return;
+          }
+          const data = snap.data() || {};
+          customerSuperAdminEnabled = data.superAdminEnabled !== false;
+          applyCustomerSuperAdminVisibility();
+          if (data.updatedBy === 'owner') {
+            applyIncomingOwnerSuperAdminData(data);
+          }
+        }, (err) => {
+          console.warn('customerSuperAdmins listener error:', err);
+        });
+        unsub.__seatId = seat.id;
+        cloudSuperAdminUnsub = unsub;
+        scheduleCustomerSuperAdminSync(400);
+      }
 
       function seatIdForEmail(email) {
         const clean = String(email || '').trim().toLowerCase()
@@ -12040,12 +12167,16 @@
           if (!ctx) return;
           ctx.fb.onAuthStateChanged(ctx.auth, (user) => {
             if (cloudSeatUnsub) { try { cloudSeatUnsub(); } catch (_) {} cloudSeatUnsub = null; }
+            if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
+            if (customerSuperAdminSyncTimer) { clearTimeout(customerSuperAdminSyncTimer); customerSuperAdminSyncTimer = null; }
 
             cloudCurrentUser = user || null;
 
             if (!user) {
               cloudHeartbeatSentSeatId = null;
               cloudLicenseOverride = null;
+              customerSuperAdminEnabled = true;
+              applyCustomerSuperAdminVisibility();
               cloudSession = { kind: 'signed_out', email: '', uid: '', reason: '', seat: null };
               applyCloudStateToUiAndSubscription();
               return;
@@ -12053,6 +12184,8 @@
 
             const email = String(user.email || '').trim().toLowerCase();
             if (email === CLOUD_OWNER_MASTER_EMAIL && user.emailVerified) {
+              customerSuperAdminEnabled = true;
+              applyCustomerSuperAdminVisibility();
               cloudSession = { kind: 'owner_master', email: email, uid: user.uid, reason: '', seat: null };
               cloudLicenseOverride = {
                 email: email,
@@ -12077,6 +12210,9 @@
               );
               cloudSeatUnsub = ctx.fb.onSnapshot(qMySeat, (snap) => {
                 if (snap.empty) {
+                  if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
+                  customerSuperAdminEnabled = true;
+                  applyCustomerSuperAdminVisibility();
                   cloudLicenseOverride = null;
                   cloudSession = { kind: 'unregistered', email: email, uid: user.uid, reason: '', seat: null };
                   applyCloudStateToUiAndSubscription();
@@ -12086,6 +12222,7 @@
                 const seat = { id: docSnap.id, ...docSnap.data() };
                 const now = Date.now();
                 if (String(seat.status || '').toLowerCase() !== 'active') {
+                  if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
                   const reason = 'Account suspended by Provider. Contact MediRx Pro Support.';
                   cloudSession = { kind: 'locked', email: email, uid: user.uid, reason: reason, seat: seat };
                   cloudLicenseOverride = { email: email, planCode: seat.planCode || 'TR', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: reason };
@@ -12093,6 +12230,7 @@
                   return;
                 }
                 if (String(seat.planCode || '').toUpperCase() !== 'LT' && Number(seat.expiresAtMillis || 0) <= now) {
+                  if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
                   const reason = 'Cloud subscription expired. Please renew your plan.';
                   cloudSession = { kind: 'locked', email: email, uid: user.uid, reason: reason, seat: seat };
                   cloudLicenseOverride = { email: email, planCode: seat.planCode || 'EX', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: reason };
@@ -12119,6 +12257,7 @@
                   }
                   openClinicWorkspace();
                 }
+                attachCustomerSuperAdminListener(ctx, seat);
                 applyCloudStateToUiAndSubscription();
               }, (err) => {
                 cloudSession = { kind: 'error', email: email, uid: user.uid, reason: (err && err.message) || 'Failed to verify cloud license', seat: null };
@@ -12151,12 +12290,8 @@
         '1Y': { label: '1 Year Pro', days: 365 },
         LT: { label: 'Lifetime Pro', days: 365000 }
       };
-      const SUB_KEY_REGEX = /^MRX1-(1M|3M|1Y|LT|TR)-(ALL00000|[0-9A-F]{8})-([0-9A-F]{4})-([0-9A-F]{8})$/;
-
-      let subGenPlan = '1Y';
-      let subGenTargetId = '';
-      let subGenUniversal = false;
-      let subGenKeyOutput = '';
+      const SUB_KEY_REGEX_V1 = /^MRX1-(1M|3M|1Y|LT|TR)-(ALL00000|[0-9A-F]{8})-([0-9A-F]{4})-([0-9A-F]{8})$/;
+      const SUB_KEY_REGEX_V2 = /^MRX2-(1M|3M|1Y|LT|TR)-(ALL00000|[0-9A-F]{8})-D([0-9]{3})-([0-9A-F]{4})-([0-9A-F]{8})$/;
 
       function sha256HexUpper(text) {
         const bytes = new TextEncoder().encode(String(text || ''));
@@ -12321,51 +12456,150 @@
         }
       }
 
-      function computeSubSignatureHex8(planCode, targetHex, nonce) {
-        return sha256HexUpper(`${SUB_LICENSE_SECRET}|${planCode}|${targetHex}|${nonce}`).slice(0, 8);
+      function computeSubSignatureHex8(planCode, targetHex, nonce, devToken = '') {
+        const raw = devToken
+          ? `${SUB_LICENSE_SECRET}|${planCode}|${targetHex}|${devToken}|${nonce}`
+          : `${SUB_LICENSE_SECRET}|${planCode}|${targetHex}|${nonce}`;
+        return sha256HexUpper(raw).slice(0, 8);
       }
 
-      function generateSubscriptionKey(planCode = '1Y', targetInstallId = '', universal = false) {
-        const cleanPlan = SUB_PLAN_META[planCode] ? planCode : '1M';
-        const targetHex = (universal || !String(targetInstallId || '').trim())
-          ? SUB_UNIVERSAL_TARGET
-          : installIdTargetHex(targetInstallId);
-        const nonceBytes = new Uint8Array(2);
-        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
-          window.crypto.getRandomValues(nonceBytes);
-        } else {
-          nonceBytes[0] = Math.floor(Math.random() * 256);
-          nonceBytes[1] = Math.floor(Math.random() * 256);
+      async function claimSubscriptionCodeSlotInCloud(codeHash, installId, expectedMaxDevices) {
+        const ctx = ensureCloudFirebaseReady();
+        if (!ctx || !ctx.auth || !ctx.auth.currentUser) {
+          return { ok: false, notSignedIn: true, message: 'Sign in with Google first to verify device limit.' };
         }
-        const nonce = bytesToHex(nonceBytes).toUpperCase();
-        const sig = computeSubSignatureHex8(cleanPlan, targetHex, nonce);
-        return `MRX1-${cleanPlan}-${targetHex}-${nonce}-${sig}`;
+        const userEmail = String(ctx.auth.currentUser.email || '').trim().toLowerCase();
+        const codeRef = ctx.fb.doc(ctx.db, 'subscriptionCodes', codeHash);
+        return ctx.fb.runTransaction(ctx.db, async (tx) => {
+          const snap = await tx.get(codeRef);
+          if (!snap.exists()) {
+            return { ok: false, notFound: true, message: 'Subscription code not registered in Cloud Central. Ask Owner to check.' };
+          }
+          const data = snap.data() || {};
+          if (String(data.status || '').toLowerCase() === 'revoked') {
+            return { ok: false, revoked: true, message: 'This subscription code has been revoked by Owner.' };
+          }
+          const maxDev = Math.max(0, Number(data.maxDevices ?? expectedMaxDevices ?? 0));
+          const activeIds = Array.isArray(data.activeInstallIds) ? [...data.activeInstallIds] : [];
+          let logs = [];
+          try {
+            const parsedLogs = JSON.parse(data.devicesJson || '[]');
+            if (Array.isArray(parsedLogs)) logs = parsedLogs;
+          } catch (_) {}
+
+          const alreadyRegistered = activeIds.includes(installId);
+          if (!alreadyRegistered && maxDev > 0 && activeIds.length >= maxDev) {
+            return {
+              ok: false,
+              limitReached: true,
+              message: `Device limit reached (${activeIds.length}/${maxDev} devices already using this code). Ask Owner to increase limit or free a slot.`
+            };
+          }
+
+          if (!alreadyRegistered) {
+            activeIds.push(installId);
+          }
+          const filteredLogs = logs.filter(l => l && l.installId !== installId);
+          filteredLogs.push({
+            installId: installId,
+            platform: 'web',
+            email: userEmail,
+            activatedAtMillis: Date.now()
+          });
+
+          tx.update(codeRef, {
+            activeInstallIds: activeIds,
+            devicesJson: JSON.stringify(filteredLogs).slice(0, 48000),
+            updatedAt: ctx.fb.serverTimestamp()
+          });
+          return {
+            ok: true,
+            usedCount: activeIds.length,
+            maxDevices: maxDev
+          };
+        });
       }
 
-      function activateSubscriptionKey(rawKey) {
+      async function activateSubscriptionKey(rawKey) {
         const state = readSubscriptionState();
         const normalized = String(rawKey || '').trim().toUpperCase().replace(/\s+/g, '');
-        const match = SUB_KEY_REGEX.exec(normalized);
-        if (!match) {
-          return { success: false, message: 'Invalid key format. Example: MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX', status: getSubscriptionStatus() };
+
+        let version = '';
+        let planCode = '';
+        let targetHex = '';
+        let devToken = '';
+        let maxDevices = 0;
+        let nonce = '';
+        let sig = '';
+
+        const m2 = SUB_KEY_REGEX_V2.exec(normalized);
+        if (m2) {
+          version = 'MRX2';
+          [, planCode, targetHex] = m2;
+          maxDevices = Number(m2[3]);
+          devToken = 'D' + m2[3];
+          nonce = m2[4];
+          sig = m2[5];
+        } else {
+          const m1 = SUB_KEY_REGEX_V1.exec(normalized);
+          if (!m1) {
+            return { success: false, message: 'Invalid code format. Example: MRX2-1Y-ALL00000-D003-XXXX-XXXXXXXX', status: getSubscriptionStatus() };
+          }
+          version = 'MRX1';
+          [, planCode, targetHex, nonce, sig] = m1;
+          maxDevices = targetHex === SUB_UNIVERSAL_TARGET ? 0 : 1;
         }
-        const [, planCode, targetHex, nonce, sig] = match;
-        const expectedSig = computeSubSignatureHex8(planCode, targetHex, nonce);
+
+        const expectedSig = computeSubSignatureHex8(planCode, targetHex, nonce, devToken);
         if (!timingSafeEqualHex(sig, expectedSig)) {
-          return { success: false, message: 'Invalid or tampered license key signature.', status: getSubscriptionStatus() };
+          return { success: false, message: 'Invalid or tampered subscription code signature.', status: getSubscriptionStatus() };
         }
         const myTargetHex = installIdTargetHex(state.installId);
         if (targetHex !== SUB_UNIVERSAL_TARGET && targetHex !== myTargetHex) {
           return {
             success: false,
-            message: `This key is issued for Install ID MRX-${targetHex.slice(0, 4)}-${targetHex.slice(4, 8)}, not this browser.`,
+            message: `This code is locked to Install ID MRX-${targetHex.slice(0, 4)}-${targetHex.slice(4, 8)}, not this browser.`,
             status: getSubscriptionStatus()
           };
         }
         const redeemed = Array.isArray(state.redeemedKeys) ? state.redeemedKeys : [];
         const fingerprint = sha256HexUpper(normalized).slice(0, 16);
         if (redeemed.includes(fingerprint)) {
-          return { success: false, message: 'This license key has already been redeemed here.', status: getSubscriptionStatus() };
+          return { success: false, message: 'This subscription code has already been redeemed on this browser.', status: getSubscriptionStatus() };
+        }
+
+        const requiresCloudDeviceCheck = (version === 'MRX2' && maxDevices > 0 && targetHex === SUB_UNIVERSAL_TARGET);
+        let cloudSlotSummary = '';
+        if (version === 'MRX2') {
+          const codeHash = sha256HexUpper(normalized);
+          try {
+            const slotRes = await claimSubscriptionCodeSlotInCloud(codeHash, state.installId, maxDevices);
+            if (slotRes.notSignedIn) {
+              if (requiresCloudDeviceCheck) {
+                return {
+                  success: false,
+                  message: `Ye code max ${maxDevices} device(s) ke liye hai. Device slot verify karne ke liye upar "Sign in with Google" karein, phir Activate dabayein.`,
+                  status: getSubscriptionStatus()
+                };
+              }
+            } else if (!slotRes.ok) {
+              if (requiresCloudDeviceCheck || slotRes.revoked || slotRes.limitReached) {
+                return { success: false, message: slotRes.message, status: getSubscriptionStatus() };
+              }
+            } else {
+              cloudSlotSummary = slotRes.maxDevices > 0
+                ? ` (Device ${slotRes.usedCount} of ${slotRes.maxDevices})`
+                : ` (Device ${slotRes.usedCount} · Unlimited)`;
+            }
+          } catch (err) {
+            if (requiresCloudDeviceCheck) {
+              return {
+                success: false,
+                message: 'Device limit verify karne me error aaya: ' + ((err && err.message) || 'Check internet & Google Sign-In.'),
+                status: getSubscriptionStatus()
+              };
+            }
+          }
         }
 
         const now = Date.now();
@@ -12379,7 +12613,7 @@
         }
         state.planCode = planCode;
         state.maxSeenTimeMs = now;
-        state.activatedKeyMasked = `MRX1-${planCode}-${targetHex.slice(0, 4)}••••-${sig.slice(0, 4)}`;
+        state.activatedKeyMasked = `${version}-${planCode}-${devToken || targetHex.slice(0, 4)}-${sig.slice(0, 4)}`;
         state.redeemedKeys = [...redeemed, fingerprint];
         writeSubscriptionState(state);
 
@@ -12388,38 +12622,9 @@
         enforceSubscriptionGate();
         return {
           success: true,
-          message: `${SUB_PLAN_META[planCode].label} activated successfully!`,
+          message: `${SUB_PLAN_META[planCode].label} activated successfully!${cloudSlotSummary}`,
           status: nextStatus
         };
-      }
-
-      function simulateTrialExpiredForTest() {
-        const state = readSubscriptionState();
-        const now = Date.now();
-        state.planCode = 'TR';
-        state.trialStartedAtMs = now - SUB_TRIAL_MS - SUB_HOUR_MS;
-        state.expiresAtMs = now - 60000;
-        state.maxSeenTimeMs = now;
-        state.activatedKeyMasked = '';
-        writeSubscriptionState(state);
-        updateSubscriptionUiBadges();
-        enforceSubscriptionGate();
-        return getSubscriptionStatus();
-      }
-
-      function resetFresh7DayTrialForTest() {
-        const state = readSubscriptionState();
-        const now = Date.now();
-        state.planCode = 'TR';
-        state.trialStartedAtMs = now;
-        state.expiresAtMs = now + SUB_TRIAL_MS;
-        state.maxSeenTimeMs = now;
-        state.activatedKeyMasked = '';
-        state.redeemedKeys = [];
-        writeSubscriptionState(state);
-        updateSubscriptionUiBadges();
-        enforceSubscriptionGate();
-        return getSubscriptionStatus();
       }
 
       function copySubTextToClipboard(text, toastMsg) {
@@ -12549,30 +12754,39 @@
         document.getElementById('btn-sub-lock-backup')?.addEventListener('click', () => {
           document.getElementById('btn-export-backup')?.click();
         });
-        document.getElementById('btn-sub-lock-owner-admin')?.addEventListener('click', () => {
-          openSuperAdminModal('subscription', true);
-        });
 
-        document.getElementById('sub-lock-form')?.addEventListener('submit', (e) => {
+        document.getElementById('sub-lock-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const key = document.getElementById('sub-lock-key-input')?.value || '';
-          const res = activateSubscriptionKey(key);
-          setSubFeedback('sub-lock-feedback', res.message, !res.success);
-          if (res.success) {
-            document.getElementById('sub-lock-key-input').value = '';
-            showToast(res.message);
+          const btn = document.getElementById('btn-sub-lock-activate');
+          if (btn) btn.disabled = true;
+          try {
+            const key = document.getElementById('sub-lock-key-input')?.value || '';
+            const res = await activateSubscriptionKey(key);
+            setSubFeedback('sub-lock-feedback', res.message, !res.success);
+            if (res.success) {
+              document.getElementById('sub-lock-key-input').value = '';
+              showToast(res.message);
+            }
+          } finally {
+            if (btn) btn.disabled = false;
           }
         });
 
-        document.getElementById('sub-modal-form')?.addEventListener('submit', (e) => {
+        document.getElementById('sub-modal-form')?.addEventListener('submit', async (e) => {
           e.preventDefault();
-          const key = document.getElementById('sub-modal-key-input')?.value || '';
-          const res = activateSubscriptionKey(key);
-          setSubFeedback('sub-modal-feedback', res.message, !res.success);
-          if (res.success) {
-            document.getElementById('sub-modal-key-input').value = '';
-            showToast(res.message);
-            openSubscriptionStatusModal();
+          const btn = document.getElementById('btn-sub-modal-activate');
+          if (btn) btn.disabled = true;
+          try {
+            const key = document.getElementById('sub-modal-key-input')?.value || '';
+            const res = await activateSubscriptionKey(key);
+            setSubFeedback('sub-modal-feedback', res.message, !res.success);
+            if (res.success) {
+              document.getElementById('sub-modal-key-input').value = '';
+              showToast(res.message);
+              openSubscriptionStatusModal();
+            }
+          } finally {
+            if (btn) btn.disabled = false;
           }
         });
 

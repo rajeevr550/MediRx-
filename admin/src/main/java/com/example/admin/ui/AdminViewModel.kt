@@ -9,7 +9,10 @@ import com.example.admin.data.AdminNavTab
 import com.example.admin.data.AdminSeatFilter
 import com.example.admin.data.AdminSeatsUiState
 import com.example.admin.data.ClinicSeat
+import com.example.admin.data.CustomerSuperAdminConfig
 import com.example.admin.data.LicensePlan
+import com.example.admin.data.OfflineLicenseKeyGenerator
+import com.example.admin.data.SubscriptionCodeRecord
 import com.example.admin.data.WorkspaceInspectorState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,6 +60,9 @@ class AdminViewModel(
     private val _workspaceInspector = MutableStateFlow<WorkspaceInspectorState>(WorkspaceInspectorState.Closed)
     val workspaceInspector: StateFlow<WorkspaceInspectorState> = _workspaceInspector.asStateFlow()
 
+    private val _selectedSuperAdminSeat = MutableStateFlow<ClinicSeat?>(null)
+    val selectedSuperAdminSeat: StateFlow<ClinicSeat?> = _selectedSuperAdminSeat.asStateFlow()
+
     init {
         if (normalizedEmail.isNotBlank()) {
             viewModelScope.launch {
@@ -91,6 +97,42 @@ class AdminViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
             initialValue = AdminSeatsUiState.Loading,
+        )
+
+    val superAdminBySeatId: StateFlow<Map<String, CustomerSuperAdminConfig>> = _gateState
+        .flatMapLatest { gate ->
+            if (gate is AdminGateState.Authorized) {
+                repository.observeAllCustomerSuperAdmins()
+                    .catch { err ->
+                        Log.w(TAG, "Failed to observe customerSuperAdmins", err)
+                        emit(emptyMap())
+                    }
+            } else {
+                flowOf(emptyMap())
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = emptyMap(),
+        )
+
+    val subscriptionCodes: StateFlow<List<SubscriptionCodeRecord>> = _gateState
+        .flatMapLatest { gate ->
+            if (gate is AdminGateState.Authorized) {
+                repository.observeSubscriptionCodes()
+                    .catch { err ->
+                        Log.w(TAG, "Failed to observe subscriptionCodes", err)
+                        emit(emptyList())
+                    }
+            } else {
+                flowOf(emptyList())
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = emptyList(),
         )
 
     fun selectTab(tab: AdminNavTab) {
@@ -198,5 +240,121 @@ class AdminViewModel(
 
     fun closeWorkspaceInspector() {
         _workspaceInspector.value = WorkspaceInspectorState.Closed
+    }
+
+    fun openCustomerSuperAdmin(seat: ClinicSeat) {
+        _selectedSuperAdminSeat.value = seat
+    }
+
+    fun closeCustomerSuperAdmin() {
+        _selectedSuperAdminSeat.value = null
+    }
+
+    fun saveCustomerSuperAdmin(
+        seat: ClinicSeat,
+        config: CustomerSuperAdminConfig,
+        onResult: (Boolean, String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.saveCustomerSuperAdmin(seat, config)
+            if (res.isSuccess) {
+                _selectedSuperAdminSeat.value = null
+                onResult(true, "Saved & pushed Super Admin config to ${seat.clinicName.ifBlank { seat.customerEmail }}")
+            } else {
+                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "Failed to save Super Admin config")
+            }
+        }
+    }
+
+    fun createSubscriptionCode(
+        plan: LicensePlan,
+        targetInstallId: String,
+        universal: Boolean,
+        maxDevices: Int,
+        label: String,
+        onResult: (Boolean, String?, String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.createSubscriptionCode(
+                plan = plan,
+                targetInstallId = targetInstallId,
+                universal = universal,
+                maxDevices = maxDevices,
+                label = label,
+            )
+            if (res.isSuccess) {
+                val code = res.getOrThrow()
+                onResult(
+                    true,
+                    code,
+                    "Generated ${OfflineLicenseKeyGenerator.formatDeviceLimitLabel(maxDevices)} code!",
+                )
+            } else {
+                onResult(
+                    false,
+                    null,
+                    res.exceptionOrNull()?.localizedMessage ?: "Failed to create subscription code",
+                )
+            }
+        }
+    }
+
+    fun incrementSubscriptionCodeDevices(
+        record: SubscriptionCodeRecord,
+        onResult: (String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.incrementCodeMaxDevices(record)
+            if (res.isSuccess) {
+                val next = res.getOrThrow()
+                onResult(if (next == 0) "Already Unlimited Devices." else "Device limit increased to $next Devices.")
+            } else {
+                onResult(res.exceptionOrNull()?.localizedMessage ?: "Failed to update device limit")
+            }
+        }
+    }
+
+    fun toggleSubscriptionCodeStatus(
+        record: SubscriptionCodeRecord,
+        onResult: (String) -> Unit,
+    ) {
+        val nextActive = record.isRevoked
+        viewModelScope.launch {
+            val res = repository.setSubscriptionCodeStatus(record.id, nextActive)
+            if (res.isSuccess) {
+                onResult("Code is now ${if (nextActive) "ACTIVE" else "REVOKED"}")
+            } else {
+                onResult(res.exceptionOrNull()?.localizedMessage ?: "Failed to update code status")
+            }
+        }
+    }
+
+    fun freeSubscriptionCodeSlot(
+        record: SubscriptionCodeRecord,
+        installId: String,
+        onResult: (String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.freeCodeDeviceSlot(record, installId)
+            if (res.isSuccess) {
+                onResult("Freed device slot $installId")
+            } else {
+                onResult(res.exceptionOrNull()?.localizedMessage ?: "Failed to free slot")
+            }
+        }
+    }
+
+    fun deleteSubscriptionCode(
+        record: SubscriptionCodeRecord,
+        onResult: (String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.deleteSubscriptionCode(record.id)
+            if (res.isSuccess) {
+                onResult("Deleted subscription code")
+            } else {
+                onResult(res.exceptionOrNull()?.localizedMessage ?: "Failed to delete code")
+            }
+        }
     }
 }

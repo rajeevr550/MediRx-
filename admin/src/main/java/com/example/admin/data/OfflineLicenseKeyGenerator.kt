@@ -4,8 +4,9 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 /**
- * Generates offline signed license keys (MRX1-<PLAN>-<TARGET8>-<NONCE4>-<SIG8>)
- * cryptographically compatible with MediRx Pro Customer Android App & Web App.
+ * Generates signed multi-device subscription codes:
+ * MRX2-<PLAN>-<TARGET8>-D<MAX3>-<NONCE4>-<SIG8>
+ * where MAX3 is 000 (Unlimited) or 001..999 devices.
  */
 object OfflineLicenseKeyGenerator {
     private const val LICENSE_SECRET = "MEDIRX_SUB_2026_SECRET_V1"
@@ -22,18 +23,31 @@ object OfflineLicenseKeyGenerator {
     fun generateKey(
         plan: LicensePlan,
         targetInstallId: String = "",
-        universal: Boolean = false,
+        universal: Boolean = true,
+        maxDevices: Int = 1,
     ): String {
-        val targetHex = if (universal || targetInstallId.isBlank()) {
+        val cleanMax = maxDevices.coerceIn(0, 999)
+        val targetHex = if (universal || cleanMax != 1 || targetInstallId.isBlank()) {
             UNIVERSAL_TARGET
         } else {
             normalizeTargetHex(targetInstallId)
         }
+        val devToken = "D%03d".format(cleanMax)
         val nonceBytes = ByteArray(2).also { SecureRandom().nextBytes(it) }
         val nonce = nonceBytes.joinToString("") { "%02X".format(it) }
-        val payload = "$LICENSE_SECRET|${plan.code}|$targetHex|$nonce"
+        val payload = "$LICENSE_SECRET|${plan.code}|$targetHex|$devToken|$nonce"
         val sig = sha256Hex(payload).take(8)
-        return "MRX1-${plan.code}-$targetHex-$nonce-$sig"
+        return "MRX2-${plan.code}-$targetHex-$devToken-$nonce-$sig"
+    }
+
+    fun codeHash(fullCode: String): String {
+        return sha256Hex(fullCode.trim().uppercase().replace(" ", ""))
+    }
+
+    fun formatDeviceLimitLabel(maxDevices: Int): String = when {
+        maxDevices <= 0 -> "Unlimited Devices"
+        maxDevices == 1 -> "1 Device"
+        else -> "$maxDevices Devices"
     }
 
     private fun sha256Hex(input: String): String {

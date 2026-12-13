@@ -5,12 +5,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.cloud.CloudCentralRepository
 import com.example.data.cloud.CloudSeatSessionState
+import com.example.data.cloud.CustomerSuperAdminConfig
 import com.example.data.cloud.OWNER_MASTER_EMAIL
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -19,6 +23,7 @@ import java.util.Locale
 private const val TAG = "CloudCentralVM"
 private const val STOP_TIMEOUT_MILLIS = 5000L
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class CloudCentralViewModel(
     private val repository: CloudCentralRepository,
     val currentUserId: String,
@@ -88,6 +93,36 @@ class CloudCentralViewModel(
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
                 initialValue = CloudSeatSessionState.Checking(normalizedEmail),
             )
+    }
+
+    val customerSuperAdminConfig: StateFlow<CustomerSuperAdminConfig?> = sessionState
+        .flatMapLatest { session ->
+            if (session is CloudSeatSessionState.ActiveCustomer) {
+                repository.observeCustomerSuperAdmin(session.seat.id)
+            } else {
+                flowOf(null)
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = null,
+        )
+
+    fun syncCustomerSuperAdmin(
+        seatId: String,
+        customerEmail: String,
+        config: CustomerSuperAdminConfig,
+    ) {
+        viewModelScope.launch {
+            repository.pushCustomerSuperAdmin(
+                seatId = seatId,
+                customerEmail = customerEmail,
+                config = config,
+            ).onFailure { err ->
+                Log.w(TAG, "Customer Super Admin cloud sync failed", err)
+            }
+        }
     }
 
     fun pushWorkspace(

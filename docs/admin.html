@@ -236,34 +236,71 @@
             </button>
           </form>
 
-          <!-- OFFLINE LICENSE KEY GENERATOR -->
+          <!-- SUBSCRIPTION CODE GENERATOR (MULTI-DEVICE MRX2) -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                 <i data-lucide="key-round" class="w-4 h-4 text-tealx-700"></i>
-                <span>Offline Signed License Key Generator</span>
+                <span>Subscription Code Generator</span>
               </h3>
-              <span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold text-slate-600">MRX1</span>
+              <span class="px-2 py-0.5 rounded-md bg-tealx-50 border border-tealx-200 text-[10px] font-bold text-tealx-800">MRX2 · MULTI-DEVICE</span>
             </div>
-            <p class="text-[11px] text-slate-500">For offline clinics that activate via key instead of Google login (works on both Android &amp; medirxpro.in).</p>
-            <div id="keygen-plan-picker" class="flex flex-wrap gap-1.5"></div>
+            <p class="text-[11px] text-slate-500">Choose plan duration &amp; how many devices can run on 1 subscription code (enforced live on Web &amp; Android).</p>
+
+            <div class="space-y-1">
+              <div class="text-[11px] font-bold text-slate-700">1. Plan Duration</div>
+              <div id="keygen-plan-picker" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label for="keygen-max-devices" class="text-[11px] font-bold text-slate-700">2. Kitne Devices me chalega (Max Devices)</label>
+                <span id="keygen-devices-badge" class="text-[10.5px] font-bold text-tealx-700">1 Device</span>
+              </div>
+              <div id="keygen-devices-picker" class="flex flex-wrap gap-1.5"></div>
+              <div class="flex items-center gap-2 pt-0.5">
+                <input id="keygen-max-devices" type="number" min="0" max="999" value="1"
+                  class="input-clean w-24 px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900" />
+                <span class="text-[11px] text-slate-500">Custom device count (1–999, or 0 = Unlimited)</span>
+              </div>
+            </div>
+
+            <input id="keygen-label" type="text" maxlength="120" placeholder="Customer / Clinic Label (optional, e.g. Dr. Verma 3-PC)"
+              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+
             <label class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-              <span>Universal Key (Any Device)</span>
-              <input type="checkbox" id="keygen-universal" class="w-4 h-4 accent-tealx-600 rounded" />
+              <span>Any Device up to Max Limit (Multi-Device)</span>
+              <input type="checkbox" id="keygen-universal" checked class="w-4 h-4 accent-tealx-600 rounded" />
             </label>
-            <input id="keygen-install-id" type="text" placeholder="Clinic Install ID (MRX-XXXX-XXXX)"
-              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono uppercase" />
+            <input id="keygen-install-id" type="text" placeholder="Optional single Install ID (MRX-XXXX-XXXX)"
+              class="hidden input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono uppercase" />
             <button type="button" id="btn-generate-key"
               class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-              Generate Signed MRX1 Key
+              Generate Multi-Device Subscription Code
             </button>
             <div id="keygen-output-box" class="hidden rounded-xl bg-tealx-50 border border-tealx-200 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10.5px] font-bold text-tealx-800 uppercase">Generated Subscription Code</span>
+                <span id="keygen-output-limit-pill" class="px-2 py-0.5 rounded-md bg-white border border-tealx-200 text-[10px] font-bold text-tealx-900"></span>
+              </div>
               <div id="keygen-output-text" class="text-xs font-mono font-bold text-tealx-900 break-all"></div>
               <button type="button" id="btn-copy-gen-key"
                 class="w-full py-1.5 px-3 rounded-lg bg-white border border-tealx-300 text-tealx-800 text-xs font-bold hover:bg-tealx-100 transition">
-                Copy Key
+                Copy Code
               </button>
             </div>
+          </div>
+
+          <!-- ISSUED SUBSCRIPTION CODES & ACTIVE DEVICE SLOTS -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="smartphone" class="w-4 h-4 text-tealx-700"></i>
+                <span>Issued Codes &amp; Device Usage</span>
+              </h3>
+              <span id="codes-total-pill" class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-bold text-slate-600">0 codes</span>
+            </div>
+            <div id="subscription-codes-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-0.5"></div>
           </div>
         </div>
 
@@ -303,6 +340,32 @@
     </div>
   </div>
 
+  <!-- CUSTOMER-WISE SUPER ADMIN CONTROL MODAL -->
+  <div id="customer-superadmin-modal" class="hidden fixed inset-0 z-[75] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-3xl max-h-[92dvh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 text-amber-300 shrink-0"></i>
+            <h3 id="csa-modal-title" class="text-sm sm:text-base font-bold truncate">Customer Super Admin Control</h3>
+          </div>
+          <p id="csa-modal-subtitle" class="text-[11px] text-tealx-100 font-mono truncate"></p>
+        </div>
+        <button type="button" id="btn-close-csa-modal" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="csa-modal-body" class="p-4 sm:p-5 space-y-4 text-xs text-slate-700 overflow-y-auto flex-1 bg-slate-50/70"></div>
+      <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-slate-500">Changes push live to Customer Web &amp; Android App</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-cancel-csa-modal" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold">Close</button>
+          <button type="button" id="btn-save-csa-modal" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs">Save &amp; Push to Customer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       const OWNER_MASTER_EMAIL = 'rajeevr550@gmail.com';
@@ -326,15 +389,31 @@
 
       let fbCtx = null;
       let seatsUnsub = null;
+      let superAdminUnsub = null;
+      let codesUnsub = null;
       let allSeats = [];
+      let allCodes = [];
+      let superAdminBySeatId = {};
       let seatsLoading = false;
       let seatsError = '';
       let editingSeatId = null;
       let selectedPlan = '1Y';
       let keygenPlan = '1Y';
+      let keygenMaxDevices = 1;
       let filterMode = 'all';
       let searchQuery = '';
       let pendingDeleteSeat = null;
+      let csaSeatId = null;
+      let csaDraft = null;
+      let csaMasterTab = 'labs';
+      const DEVICE_PRESETS = [
+        { count: 1, label: '1 Device' },
+        { count: 2, label: '2 Devices' },
+        { count: 3, label: '3 Devices' },
+        { count: 5, label: '5 Devices' },
+        { count: 10, label: '10 Devices' },
+        { count: 0, label: 'Unlimited' }
+      ];
 
       function esc(str) {
         return String(str ?? '')
@@ -456,14 +535,27 @@
         return result.toUpperCase();
       }
 
-      function generateOfflineKey(planCode, installIdInput, universal) {
+      function formatDeviceLimitLabel(maxDevices) {
+        const n = Math.max(0, Math.min(999, Math.floor(Number(maxDevices) || 0)));
+        if (n === 0) return 'Unlimited Devices';
+        return n === 1 ? '1 Device' : `${n} Devices`;
+      }
+
+      function generateSubscriptionKey(planCode, installIdInput, universal, maxDevicesInput) {
         const cleanHex = String(installIdInput || '').toUpperCase().replace(/^MRX-/, '').replace(/[^0-9A-F]/g, '').padEnd(8, '0').slice(0, 8);
-        const target = (universal || !installIdInput.trim()) ? 'ALL00000' : cleanHex;
+        const maxDev = Math.max(0, Math.min(999, Math.floor(Number(maxDevicesInput) || 0)));
+        const target = (universal || maxDev !== 1 || !String(installIdInput || '').trim()) ? 'ALL00000' : cleanHex;
+        const devToken = 'D' + String(maxDev).padStart(3, '0');
         const nonceBytes = new Uint8Array(2);
         crypto.getRandomValues(nonceBytes);
         const nonce = Array.from(nonceBytes).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-        const sig = sha256Hex(`${LICENSE_SECRET}|${planCode}|${target}|${nonce}`).slice(0, 8);
-        return `MRX1-${planCode}-${target}-${nonce}-${sig}`;
+        const sig = sha256Hex(`${LICENSE_SECRET}|${planCode}|${target}|${devToken}|${nonce}`).slice(0, 8);
+        return {
+          code: `MRX2-${planCode}-${target}-${devToken}-${nonce}-${sig}`,
+          targetHex: target,
+          maxDevices: maxDev,
+          masked: `MRX2-${planCode}-${devToken}-${nonce}••••`
+        };
       }
 
       function ensureFirebase() {
@@ -475,6 +567,45 @@
         const db = fb.getFirestore(app, FIRESTORE_DB_ID);
         fbCtx = { fb, app, auth, db };
         return fbCtx;
+      }
+
+      function renderKeygenDevicePicker() {
+        const picker = document.getElementById('keygen-devices-picker');
+        const badge = document.getElementById('keygen-devices-badge');
+        const numInput = document.getElementById('keygen-max-devices');
+        const uniChk = document.getElementById('keygen-universal');
+        const idInput = document.getElementById('keygen-install-id');
+
+        if (badge) badge.textContent = formatDeviceLimitLabel(keygenMaxDevices);
+        if (numInput && document.activeElement !== numInput) {
+          numInput.value = String(keygenMaxDevices);
+        }
+        if (uniChk) {
+          if (keygenMaxDevices !== 1) {
+            uniChk.checked = true;
+            uniChk.disabled = true;
+          } else {
+            uniChk.disabled = false;
+          }
+        }
+        if (idInput && uniChk) {
+          if (uniChk.checked) idInput.classList.add('hidden');
+          else idInput.classList.remove('hidden');
+        }
+        if (picker) {
+          picker.innerHTML = DEVICE_PRESETS.map(d => `
+            <button type="button" data-kg-dev="${d.count}"
+              class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition ${
+                keygenMaxDevices === d.count ? 'bg-tealx-700 text-white border-tealx-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-tealx-50'
+              }">${esc(d.label)}</button>
+          `).join('');
+          picker.querySelectorAll('[data-kg-dev]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              keygenMaxDevices = Number(btn.dataset.kgDev);
+              renderKeygenDevicePicker();
+            });
+          });
+        }
       }
 
       function renderPlanPickers() {
@@ -508,6 +639,155 @@
             });
           });
         }
+        renderKeygenDevicePicker();
+      }
+
+      function parseDeviceLogs(devicesJson) {
+        try {
+          const arr = JSON.parse(devicesJson || '[]');
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function renderSubscriptionCodesList() {
+        const listEl = document.getElementById('subscription-codes-list');
+        const pillEl = document.getElementById('codes-total-pill');
+        if (pillEl) pillEl.textContent = `${allCodes.length} code${allCodes.length === 1 ? '' : 's'}`;
+        if (!listEl) return;
+        if (!allCodes.length) {
+          listEl.innerHTML = '<div class="text-[11px] text-slate-400 py-3 text-center">No subscription codes generated yet. Choose Plan &amp; Max Devices above to create one.</div>';
+          return;
+        }
+        listEl.innerHTML = allCodes.map(c => {
+          const activeIds = Array.isArray(c.activeInstallIds) ? c.activeInstallIds : [];
+          const maxDev = Math.max(0, Number(c.maxDevices || 0));
+          const isRevoked = String(c.status || '').toLowerCase() === 'revoked';
+          const isFull = maxDev > 0 && activeIds.length >= maxDev;
+          const limitStr = maxDev === 0 ? `${activeIds.length} / Unlimited` : `${activeIds.length} / ${maxDev} Devices`;
+          const logs = parseDeviceLogs(c.devicesJson);
+          const logByInstall = Object.fromEntries(logs.map(l => [l.installId, l]));
+          const planLabel = (PLAN_BY_CODE[c.planCode] && PLAN_BY_CODE[c.planCode].label) || c.planCode;
+
+          const devicesHtml = activeIds.length
+            ? activeIds.map(instId => {
+                const meta = logByInstall[instId] || {};
+                const metaText = [meta.platform || 'device', meta.email || ''].filter(Boolean).join(' · ');
+                return `
+                  <div class="flex items-center justify-between gap-2 rounded-lg bg-white border border-slate-200 px-2.5 py-1 text-[10.5px]">
+                    <div class="min-w-0">
+                      <span class="font-mono font-bold text-slate-800">${esc(instId)}</span>
+                      ${metaText ? `<span class="text-slate-500 ml-1 truncate">(${esc(metaText)})</span>` : ''}
+                    </div>
+                    <button type="button" data-code-free="${esc(c.id)}" data-inst-id="${esc(instId)}"
+                      class="text-rose-600 hover:text-rose-800 font-bold shrink-0">Free Slot</button>
+                  </div>
+                `;
+              }).join('')
+            : '<div class="text-[10.5px] text-slate-400">No devices activated yet.</div>';
+
+          return `
+            <div class="rounded-xl border ${isRevoked ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-slate-50/70'} p-3 space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-900 truncate">${esc(c.label || planLabel)}</div>
+                  <div class="text-[10.5px] font-mono text-tealx-800 break-all">${esc(c.fullCode)}</div>
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${isRevoked ? 'bg-rose-100 text-rose-800' : (isFull ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">
+                    ${isRevoked ? 'REVOKED' : limitStr}
+                  </span>
+                  <span class="text-[10px] font-semibold text-slate-500">${esc(planLabel)}</span>
+                </div>
+              </div>
+              <div class="space-y-1">${devicesHtml}</div>
+              <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                <button type="button" data-code-copy="${esc(c.id)}" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[10.5px] font-bold hover:bg-slate-100">Copy</button>
+                <button type="button" data-code-inc="${esc(c.id)}" class="px-2 py-1 rounded-lg bg-tealx-50 border border-tealx-200 text-tealx-800 text-[10.5px] font-bold hover:bg-tealx-100">+1 Device</button>
+                <button type="button" data-code-toggle="${esc(c.id)}" class="px-2 py-1 rounded-lg border ${isRevoked ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-rose-300 bg-rose-50 text-rose-700'} text-[10.5px] font-bold">
+                  ${isRevoked ? 'Activate' : 'Revoke'}
+                </button>
+                <button type="button" data-code-del="${esc(c.id)}" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 text-[10.5px] font-bold hover:bg-rose-100">Delete</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        listEl.querySelectorAll('[data-code-copy]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const c = allCodes.find(x => x.id === btn.dataset.codeCopy);
+            if (c) copyText(c.fullCode, 'Copied subscription code!');
+          });
+        });
+        listEl.querySelectorAll('[data-code-inc]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const ctx = ensureFirebase();
+            const c = allCodes.find(x => x.id === btn.dataset.codeInc);
+            if (!ctx || !c) return;
+            const currentMax = Math.max(0, Number(c.maxDevices || 0));
+            const nextMax = currentMax === 0 ? 0 : Math.min(999, currentMax + 1);
+            if (nextMax === 0) return showToast('Already Unlimited Devices.');
+            try {
+              await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', c.id), {
+                maxDevices: nextMax,
+                updatedAt: ctx.fb.serverTimestamp()
+              });
+              showToast(`Device limit increased to ${nextMax} Devices.`);
+            } catch (err) {
+              showToast('Update failed: ' + (err?.message || 'Error'), 'error');
+            }
+          });
+        });
+        listEl.querySelectorAll('[data-code-toggle]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const ctx = ensureFirebase();
+            const c = allCodes.find(x => x.id === btn.dataset.codeToggle);
+            if (!ctx || !c) return;
+            const nextStatus = String(c.status || '').toLowerCase() === 'revoked' ? 'active' : 'revoked';
+            try {
+              await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', c.id), {
+                status: nextStatus,
+                updatedAt: ctx.fb.serverTimestamp()
+              });
+              showToast(`Code is now ${nextStatus.toUpperCase()}`);
+            } catch (err) {
+              showToast('Status update failed: ' + (err?.message || 'Error'), 'error');
+            }
+          });
+        });
+        listEl.querySelectorAll('[data-code-free]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const ctx = ensureFirebase();
+            const c = allCodes.find(x => x.id === btn.dataset.codeFree);
+            const instId = btn.dataset.instId;
+            if (!ctx || !c || !instId) return;
+            const nextIds = (Array.isArray(c.activeInstallIds) ? c.activeInstallIds : []).filter(id => id !== instId);
+            const nextLogs = parseDeviceLogs(c.devicesJson).filter(l => l.installId !== instId);
+            try {
+              await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', c.id), {
+                activeInstallIds: nextIds,
+                devicesJson: JSON.stringify(nextLogs).slice(0, 48000),
+                updatedAt: ctx.fb.serverTimestamp()
+              });
+              showToast(`Freed device slot ${instId}`);
+            } catch (err) {
+              showToast('Failed to free slot: ' + (err?.message || 'Error'), 'error');
+            }
+          });
+        });
+        listEl.querySelectorAll('[data-code-del]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const ctx = ensureFirebase();
+            if (!ctx) return;
+            try {
+              await ctx.fb.deleteDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', btn.dataset.codeDel));
+              showToast('Subscription code record deleted.');
+            } catch (err) {
+              showToast('Delete failed: ' + (err?.message || 'Error'), 'error');
+            }
+          });
+        });
       }
 
       function renderFilterPills() {
@@ -601,6 +881,29 @@
             ? `Last login (${seat.lastDevicePlatform || 'cloud'}): ${new Date(Number(seat.lastLoginAtMillis)).toLocaleString()}`
             : 'Never logged in yet';
 
+          const sa = superAdminBySeatId[seat.id] || null;
+          const saEnabled = !sa || sa.superAdminEnabled !== false;
+          const saSummaryHtml = sa
+            ? `
+              <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-700">
+                  <span>Rx: <strong>${Number(sa.totalPatients || 0)}</strong></span>
+                  <span>Today: <strong>${Number(sa.todayVisits || 0)}</strong></span>
+                  <span>Fees: <strong>₹${Number(sa.totalFees || 0)}</strong></span>
+                  <span>Meds: <strong>${Number(sa.medicinesCount || 0)}</strong></span>
+                  <span>Labs: <strong>${Number(sa.labsCount || 0)}</strong></span>
+                </div>
+                <span class="px-2 py-0.5 rounded-md font-bold ${saEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  Super Admin: ${saEnabled ? 'ON' : 'OFF'}
+                </span>
+              </div>
+            `
+            : `
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span>Super Admin: Default ON (syncs live when customer opens app/web)</span>
+              </div>
+            `;
+
           return `
             <div class="bg-white rounded-2xl border ${valid ? 'border-slate-200' : 'border-rose-300'} p-4 sm:p-5 shadow-2xs space-y-3">
               <div class="flex flex-wrap items-start justify-between gap-2">
@@ -618,6 +921,7 @@
                 <span>Valid Until: <strong>${esc(expStr)}</strong></span>
                 <span>${esc(lastLogin)}</span>
               </div>
+              ${saSummaryHtml}
               ${seat.notes ? `<div class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2">${esc(seat.notes)}</div>` : ''}
               <div class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
                 <button type="button" data-extend="${esc(seat.id)}" data-plan="TR" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-xs font-bold">+7d</button>
@@ -626,6 +930,9 @@
                 <button type="button" data-extend="${esc(seat.id)}" data-plan="LT" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold">Lifetime</button>
                 <button type="button" data-toggle="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg border ${suspended ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-rose-300 bg-rose-50 text-rose-700'} text-xs font-bold">
                   ${suspended ? 'Activate' : 'Suspend'}
+                </button>
+                <button type="button" data-superadmin="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold">
+                  Super Admin
                 </button>
                 <button type="button" data-invite="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold">
                   Copy Invite
@@ -645,6 +952,9 @@
         });
         wrap.querySelectorAll('[data-toggle]').forEach(btn => {
           btn.addEventListener('click', () => handleToggleStatus(btn.dataset.toggle));
+        });
+        wrap.querySelectorAll('[data-superadmin]').forEach(btn => {
+          btn.addEventListener('click', () => openCustomerSuperAdminModal(btn.dataset.superadmin));
         });
         wrap.querySelectorAll('[data-invite]').forEach(btn => {
           btn.addEventListener('click', () => handleCopyInvite(btn.dataset.invite));
@@ -909,21 +1219,425 @@
           }
         });
 
-        document.getElementById('btn-generate-key')?.addEventListener('click', () => {
+        document.getElementById('keygen-max-devices')?.addEventListener('input', (e) => {
+          const parsed = Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0)));
+          keygenMaxDevices = parsed;
+          renderKeygenDevicePicker();
+        });
+        document.getElementById('keygen-universal')?.addEventListener('change', () => {
+          renderKeygenDevicePicker();
+        });
+        document.getElementById('btn-generate-key')?.addEventListener('click', async () => {
+          const ctx = ensureFirebase();
+          if (!ctx || !ctx.auth.currentUser) {
+            return showToast('Owner must be signed in to register subscription codes.', 'error');
+          }
           const universal = Boolean(document.getElementById('keygen-universal')?.checked);
           const installId = document.getElementById('keygen-install-id')?.value || '';
-          const key = generateOfflineKey(keygenPlan, installId, universal);
-          document.getElementById('keygen-output-text').textContent = key;
-          document.getElementById('keygen-output-box').classList.remove('hidden');
-          showToast('Generated signed offline license key!');
+          const label = (document.getElementById('keygen-label')?.value || '').trim().slice(0, 120);
+          const result = generateSubscriptionKey(keygenPlan, installId, universal, keygenMaxDevices);
+          const codeHash = sha256Hex(result.code);
+          try {
+            await ctx.fb.setDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', codeHash), {
+              codeHash: codeHash,
+              fullCode: result.code,
+              codeMasked: result.masked,
+              label: label,
+              planCode: keygenPlan,
+              targetHex: result.targetHex,
+              maxDevices: result.maxDevices,
+              activeInstallIds: [],
+              devicesJson: '[]',
+              status: 'active',
+              ownerUid: ctx.auth.currentUser.uid,
+              createdAt: ctx.fb.serverTimestamp(),
+              updatedAt: ctx.fb.serverTimestamp()
+            });
+            document.getElementById('keygen-output-text').textContent = result.code;
+            document.getElementById('keygen-output-limit-pill').textContent = formatDeviceLimitLabel(result.maxDevices);
+            document.getElementById('keygen-output-box').classList.remove('hidden');
+            showToast(`Generated ${formatDeviceLimitLabel(result.maxDevices)} subscription code!`);
+          } catch (err) {
+            showToast('Failed to save subscription code: ' + (err?.message || 'Error'), 'error');
+          }
         });
         document.getElementById('btn-copy-gen-key')?.addEventListener('click', () => {
           const key = document.getElementById('keygen-output-text')?.textContent || '';
-          if (key) copyText(key, 'Copied signed MRX1 license key!');
+          if (key) copyText(key, 'Copied subscription code!');
         });
         document.getElementById('btn-close-ws-modal')?.addEventListener('click', () => {
           document.getElementById('workspace-modal')?.classList.add('hidden');
         });
+        document.getElementById('btn-close-csa-modal')?.addEventListener('click', closeCustomerSuperAdminModal);
+        document.getElementById('btn-cancel-csa-modal')?.addEventListener('click', closeCustomerSuperAdminModal);
+        document.getElementById('btn-save-csa-modal')?.addEventListener('click', saveCustomerSuperAdminFromModal);
+      }
+
+      function parseMastersFromConfig(sa, seat) {
+        let parsed = {};
+        if (sa && sa.mastersJson) {
+          try { parsed = JSON.parse(sa.mastersJson) || {}; } catch (_) { parsed = {}; }
+        }
+        return {
+          seatId: seat.id,
+          customerEmail: seat.customerEmail || (sa && sa.customerEmail) || '',
+          superAdminEnabled: sa ? (sa.superAdminEnabled !== false) : true,
+          appName: (sa && sa.appName) || 'MediRx Pro',
+          clinicName: (sa && sa.clinicName) || seat.clinicName || '',
+          doctorName: (sa && sa.doctorName) || seat.customerName || '',
+          qualification: (sa && sa.qualification) || '',
+          registrationNo: (sa && sa.registrationNo) || '',
+          contactNumber: (sa && sa.contactNumber) || seat.phone || '',
+          address: (sa && sa.address) || '',
+          totalPatients: Number((sa && sa.totalPatients) || 0),
+          todayVisits: Number((sa && sa.todayVisits) || 0),
+          totalFees: Number((sa && sa.totalFees) || 0),
+          templatesCount: Number((sa && sa.templatesCount) || (Array.isArray(parsed.templates) ? parsed.templates.length : 0)),
+          dietsCount: Number((sa && sa.dietsCount) || (Array.isArray(parsed.dietPresets) ? parsed.dietPresets.length : 0)),
+          labTests: Array.isArray(parsed.labTests) ? parsed.labTests.map(x => String(x || '').trim()).filter(Boolean) : [],
+          quickComplaints: Array.isArray(parsed.quickComplaints) ? parsed.quickComplaints.map(x => String(x || '').trim()).filter(Boolean) : [],
+          feePresets: Array.isArray(parsed.feePresets) ? [...new Set(parsed.feePresets.map(Number).filter(n => Number.isFinite(n) && n >= 0))].sort((a, b) => a - b) : [],
+          savedMedicines: Array.isArray(parsed.savedMedicines) ? parsed.savedMedicines.map(m => ({
+            fullName: String((m && m.fullName) || '').trim(),
+            dose: String((m && (m.dose || m.defaultDoseFrequency)) || '1-0-1 (BD)').trim() || '1-0-1 (BD)',
+            timing: String((m && (m.timing || m.defaultTiming)) || 'After Food').trim() || 'After Food',
+            dur: String((m && (m.dur || m.defaultDuration)) || '5 Days').trim() || '5 Days',
+            hindi: String((m && (m.hindi || m.defaultHindiInstruction)) || '').trim()
+          })).filter(m => m.fullName.length >= 2) : [],
+          dietPresets: Array.isArray(parsed.dietPresets) ? parsed.dietPresets : [],
+          templates: Array.isArray(parsed.templates) ? parsed.templates : [],
+          updatedAt: sa && sa.updatedAt && sa.updatedAt.toDate ? sa.updatedAt.toDate().toLocaleString() : 'Not synced yet',
+          updatedBy: (sa && sa.updatedBy) || 'owner'
+        };
+      }
+
+      function syncDraftHeaderInputsFromDom() {
+        if (!csaDraft) return;
+        const val = id => document.getElementById(id)?.value;
+        const chk = document.getElementById('csa-enabled');
+        if (chk) csaDraft.superAdminEnabled = Boolean(chk.checked);
+        if (val('csa-app-name') !== undefined) csaDraft.appName = val('csa-app-name').trim().slice(0, 60);
+        if (val('csa-clinic-name') !== undefined) csaDraft.clinicName = val('csa-clinic-name').trim().slice(0, 160);
+        if (val('csa-doctor-name') !== undefined) csaDraft.doctorName = val('csa-doctor-name').trim().slice(0, 120);
+        if (val('csa-qualification') !== undefined) csaDraft.qualification = val('csa-qualification').trim().slice(0, 160);
+        if (val('csa-reg-no') !== undefined) csaDraft.registrationNo = val('csa-reg-no').trim().slice(0, 80);
+        if (val('csa-contact') !== undefined) csaDraft.contactNumber = val('csa-contact').trim().slice(0, 40);
+        if (val('csa-address') !== undefined) csaDraft.address = val('csa-address').trim().slice(0, 300);
+      }
+
+      function openCustomerSuperAdminModal(seatId) {
+        const seat = allSeats.find(s => s.id === seatId);
+        if (!seat) return;
+        csaSeatId = seat.id;
+        csaMasterTab = 'labs';
+        csaDraft = parseMastersFromConfig(superAdminBySeatId[seat.id] || null, seat);
+        document.getElementById('csa-modal-title').textContent = `${seat.clinicName || 'Clinic'} · Super Admin`;
+        document.getElementById('csa-modal-subtitle').textContent = `${seat.customerEmail} · Last synced (${csaDraft.updatedBy}): ${csaDraft.updatedAt}`;
+        document.getElementById('customer-superadmin-modal')?.classList.remove('hidden');
+        renderCustomerSuperAdminModal();
+      }
+
+      function closeCustomerSuperAdminModal() {
+        csaSeatId = null;
+        csaDraft = null;
+        document.getElementById('customer-superadmin-modal')?.classList.add('hidden');
+      }
+
+      function renderCustomerSuperAdminModal() {
+        const body = document.getElementById('csa-modal-body');
+        if (!body || !csaDraft) return;
+        const d = csaDraft;
+        const tabs = [
+          { id: 'labs', label: `Lab Tests (${d.labTests.length})` },
+          { id: 'complaints', label: `Complaints (${d.quickComplaints.length})` },
+          { id: 'fees', label: `Fees ₹ (${d.feePresets.length})` },
+          { id: 'medicines', label: `Medicines (${d.savedMedicines.length})` }
+        ];
+
+        let masterHtml = '';
+        if (csaMasterTab === 'labs') {
+          masterHtml = `
+            <div class="flex gap-2">
+              <input id="csa-add-lab-inp" type="text" placeholder="Add lab test (e.g. CBC, HbA1c)..." class="input-clean flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              <button type="button" id="btn-csa-add-lab" class="px-3.5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">+ Add</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${d.labTests.length ? d.labTests.map((t, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-semibold">
+                  ${esc(t)}
+                  <button type="button" data-csa-del-lab="${idx}" class="text-rose-600 hover:text-rose-800 font-bold">&times;</button>
+                </span>
+              `).join('') : '<span class="text-[11px] text-slate-400">No synced lab tests yet. Add any lab tests above to push to customer.</span>'}
+            </div>
+          `;
+        } else if (csaMasterTab === 'complaints') {
+          masterHtml = `
+            <div class="flex gap-2">
+              <input id="csa-add-comp-inp" type="text" placeholder="Add quick complaint (e.g. Fever, Cough)..." class="input-clean flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              <button type="button" id="btn-csa-add-comp" class="px-3.5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">+ Add</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${d.quickComplaints.length ? d.quickComplaints.map((c, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-50 border border-violet-200 text-violet-900 text-[11px] font-semibold">
+                  ${esc(c)}
+                  <button type="button" data-csa-del-comp="${idx}" class="text-rose-600 hover:text-rose-800 font-bold">&times;</button>
+                </span>
+              `).join('') : '<span class="text-[11px] text-slate-400">No synced complaints yet.</span>'}
+            </div>
+          `;
+        } else if (csaMasterTab === 'fees') {
+          masterHtml = `
+            <div class="flex gap-2">
+              <input id="csa-add-fee-inp" type="number" min="0" placeholder="Add fee preset ₹ (e.g. 300)..." class="input-clean flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              <button type="button" id="btn-csa-add-fee" class="px-3.5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">+ Add</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${d.feePresets.length ? d.feePresets.map((f, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-bold">
+                  ₹${Number(f)}
+                  <button type="button" data-csa-del-fee="${idx}" class="text-rose-600 hover:text-rose-800 font-bold">&times;</button>
+                </span>
+              `).join('') : '<span class="text-[11px] text-slate-400">No synced fee presets yet.</span>'}
+            </div>
+          `;
+        } else {
+          masterHtml = `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <input id="csa-med-name" type="text" placeholder="Medicine Full Name (e.g. Tab. Azithromycin 500mg)" class="input-clean sm:col-span-2 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <input id="csa-med-dose" type="text" value="1-0-1 (BD)" placeholder="Dose (e.g. 1-0-1 (BD))" class="input-clean px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <input id="csa-med-timing" type="text" value="After Food" placeholder="Timing (e.g. After Food)" class="input-clean px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <input id="csa-med-dur" type="text" value="5 Days" placeholder="Duration (e.g. 5 Days)" class="input-clean px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <input id="csa-med-hindi" type="text" placeholder="Hindi Instruction (optional)" class="input-clean px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+              <button type="button" id="btn-csa-add-med" class="sm:col-span-2 py-2 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">+ Add Medicine to Customer Catalog</button>
+            </div>
+            <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+              ${d.savedMedicines.length ? d.savedMedicines.map((m, idx) => `
+                <div class="rounded-xl bg-white border border-slate-200 px-3 py-2 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-bold text-slate-900 truncate">${esc(m.fullName)}</div>
+                    <div class="text-[11px] text-slate-500">${esc([m.dose, m.timing, m.dur, m.hindi].filter(Boolean).join(' · '))}</div>
+                  </div>
+                  <button type="button" data-csa-del-med="${idx}" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold shrink-0">Remove</button>
+                </div>
+              `).join('') : '<div class="text-[11px] text-slate-400 py-2">No saved medicines synced yet.</div>'}
+            </div>
+          `;
+        }
+
+        body.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="bg-white rounded-2xl border border-slate-200 p-3">
+              <div class="text-[10.5px] font-semibold text-slate-500">Patients / Rx</div>
+              <div class="text-lg font-extrabold text-tealx-700 mt-0.5">${d.totalPatients}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3">
+              <div class="text-[10.5px] font-semibold text-slate-500">Today Visits</div>
+              <div class="text-lg font-extrabold text-sky-700 mt-0.5">${d.todayVisits}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3">
+              <div class="text-[10.5px] font-semibold text-slate-500">Total Fees</div>
+              <div class="text-lg font-extrabold text-emerald-700 mt-0.5">₹${d.totalFees}</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-3">
+              <div class="text-[10.5px] font-semibold text-slate-500">Catalog Items</div>
+              <div class="text-xs font-bold text-slate-800 mt-1">${d.savedMedicines.length} Meds · ${d.templatesCount} Tpl · ${d.dietsCount} Diets</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-amber-200 p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-slate-900">Allow Customer Super Admin Access</div>
+              <div class="text-[11px] text-slate-500">If turned OFF, Super Admin button hides automatically on this customer's web &amp; Android app.</div>
+            </div>
+            <input type="checkbox" id="csa-enabled" ${d.superAdminEnabled ? 'checked' : ''} class="w-5 h-5 accent-tealx-600 rounded cursor-pointer shrink-0" />
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="text-xs font-bold text-slate-900">App Branding &amp; Clinic Header</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">App Name (Branding)</label>
+                <input id="csa-app-name" maxlength="60" value="${esc(d.appName)}" class="input-clean w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Clinic Name</label>
+                <input id="csa-clinic-name" maxlength="160" value="${esc(d.clinicName)}" class="input-clean w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Doctor Name</label>
+                <input id="csa-doctor-name" maxlength="120" value="${esc(d.doctorName)}" class="input-clean w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Qualification</label>
+                <input id="csa-qualification" maxlength="160" value="${esc(d.qualification)}" class="input-clean w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Registration No.</label>
+                <input id="csa-reg-no" maxlength="80" value="${esc(d.registrationNo)}" class="input-clean w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Contact Phone</label>
+                <input id="csa-contact" maxlength="40" value="${esc(d.contactNumber)}" class="input-clean w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Clinic Address</label>
+                <input id="csa-address" maxlength="300" value="${esc(d.address)}" class="input-clean w-full px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-slate-900">Customer Master Lists (Live Remote Control)</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${tabs.map(t => `
+                  <button type="button" data-csa-tab="${t.id}"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                      csaMasterTab === t.id ? 'bg-tealx-700 text-white border-tealx-700' : 'bg-white text-slate-700 border-slate-200 hover:bg-tealx-50'
+                    }">${esc(t.label)}</button>
+                `).join('')}
+              </div>
+            </div>
+            ${masterHtml}
+          </div>
+        `;
+
+        body.querySelectorAll('[data-csa-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            syncDraftHeaderInputsFromDom();
+            csaMasterTab = btn.dataset.csaTab;
+            renderCustomerSuperAdminModal();
+          });
+        });
+
+        document.getElementById('btn-csa-add-lab')?.addEventListener('click', () => {
+          syncDraftHeaderInputsFromDom();
+          const v = (document.getElementById('csa-add-lab-inp')?.value || '').trim();
+          if (v && !csaDraft.labTests.some(x => x.toLowerCase() === v.toLowerCase())) {
+            csaDraft.labTests.unshift(v);
+            renderCustomerSuperAdminModal();
+          }
+        });
+        body.querySelectorAll('[data-csa-del-lab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            syncDraftHeaderInputsFromDom();
+            csaDraft.labTests.splice(Number(btn.dataset.csaDelLab), 1);
+            renderCustomerSuperAdminModal();
+          });
+        });
+
+        document.getElementById('btn-csa-add-comp')?.addEventListener('click', () => {
+          syncDraftHeaderInputsFromDom();
+          const v = (document.getElementById('csa-add-comp-inp')?.value || '').trim();
+          if (v && !csaDraft.quickComplaints.some(x => x.toLowerCase() === v.toLowerCase())) {
+            csaDraft.quickComplaints.unshift(v);
+            renderCustomerSuperAdminModal();
+          }
+        });
+        body.querySelectorAll('[data-csa-del-comp]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            syncDraftHeaderInputsFromDom();
+            csaDraft.quickComplaints.splice(Number(btn.dataset.csaDelComp), 1);
+            renderCustomerSuperAdminModal();
+          });
+        });
+
+        document.getElementById('btn-csa-add-fee')?.addEventListener('click', () => {
+          syncDraftHeaderInputsFromDom();
+          const num = Math.floor(Number(document.getElementById('csa-add-fee-inp')?.value || -1));
+          if (Number.isFinite(num) && num >= 0 && !csaDraft.feePresets.includes(num)) {
+            csaDraft.feePresets = [...csaDraft.feePresets, num].sort((a, b) => a - b);
+            renderCustomerSuperAdminModal();
+          }
+        });
+        body.querySelectorAll('[data-csa-del-fee]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            syncDraftHeaderInputsFromDom();
+            csaDraft.feePresets.splice(Number(btn.dataset.csaDelFee), 1);
+            renderCustomerSuperAdminModal();
+          });
+        });
+
+        document.getElementById('btn-csa-add-med')?.addEventListener('click', () => {
+          syncDraftHeaderInputsFromDom();
+          const fullName = (document.getElementById('csa-med-name')?.value || '').trim();
+          if (fullName.length < 2) return showToast('Enter medicine full name (min 2 chars).', 'warn');
+          const dose = (document.getElementById('csa-med-dose')?.value || '1-0-1 (BD)').trim();
+          const timing = (document.getElementById('csa-med-timing')?.value || 'After Food').trim();
+          const dur = (document.getElementById('csa-med-dur')?.value || '5 Days').trim();
+          const hindi = (document.getElementById('csa-med-hindi')?.value || '').trim();
+          const existingIdx = csaDraft.savedMedicines.findIndex(m => m.fullName.toLowerCase() === fullName.toLowerCase());
+          const item = { fullName, dose, timing, dur, hindi };
+          if (existingIdx >= 0) csaDraft.savedMedicines[existingIdx] = item;
+          else csaDraft.savedMedicines.unshift(item);
+          renderCustomerSuperAdminModal();
+        });
+        body.querySelectorAll('[data-csa-del-med]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            syncDraftHeaderInputsFromDom();
+            csaDraft.savedMedicines.splice(Number(btn.dataset.csaDelMed), 1);
+            renderCustomerSuperAdminModal();
+          });
+        });
+      }
+
+      async function saveCustomerSuperAdminFromModal() {
+        const ctx = ensureFirebase();
+        const seat = allSeats.find(s => s.id === csaSeatId);
+        if (!ctx || !ctx.auth.currentUser || !seat || !csaDraft) return;
+        syncDraftHeaderInputsFromDom();
+
+        const mastersJson = JSON.stringify({
+          labTests: csaDraft.labTests,
+          quickComplaints: csaDraft.quickComplaints,
+          feePresets: csaDraft.feePresets,
+          dietPresets: csaDraft.dietPresets,
+          savedMedicines: csaDraft.savedMedicines,
+          templates: csaDraft.templates
+        }).slice(0, 480000);
+
+        const commonFields = {
+          superAdminEnabled: Boolean(csaDraft.superAdminEnabled),
+          appName: String(csaDraft.appName || 'MediRx Pro').trim().slice(0, 60),
+          clinicName: String(csaDraft.clinicName || seat.clinicName || '').trim().slice(0, 160),
+          doctorName: String(csaDraft.doctorName || '').trim().slice(0, 120),
+          qualification: String(csaDraft.qualification || '').trim().slice(0, 160),
+          registrationNo: String(csaDraft.registrationNo || '').trim().slice(0, 80),
+          contactNumber: String(csaDraft.contactNumber || '').trim().slice(0, 40),
+          address: String(csaDraft.address || '').trim().slice(0, 300),
+          totalPatients: Math.max(0, Math.floor(Number(csaDraft.totalPatients) || 0)),
+          todayVisits: Math.max(0, Math.floor(Number(csaDraft.todayVisits) || 0)),
+          totalFees: Math.max(0, Number(csaDraft.totalFees) || 0),
+          medicinesCount: Math.max(0, Math.floor(csaDraft.savedMedicines.length)),
+          templatesCount: Math.max(0, Math.floor(Number(csaDraft.templatesCount) || csaDraft.templates.length || 0)),
+          dietsCount: Math.max(0, Math.floor(Number(csaDraft.dietsCount) || csaDraft.dietPresets.length || 0)),
+          labsCount: Math.max(0, Math.floor(csaDraft.labTests.length)),
+          complaintsCount: Math.max(0, Math.floor(csaDraft.quickComplaints.length)),
+          feesCount: Math.max(0, Math.floor(csaDraft.feePresets.length)),
+          mastersJson: mastersJson,
+          updatedBy: 'owner',
+          updatedByUid: ctx.auth.currentUser.uid,
+          updatedAt: ctx.fb.serverTimestamp()
+        };
+
+        try {
+          const ref = ctx.fb.doc(ctx.db, 'customerSuperAdmins', seat.id);
+          const snap = await ctx.fb.getDoc(ref);
+          if (snap.exists()) {
+            await ctx.fb.updateDoc(ref, commonFields);
+          } else {
+            await ctx.fb.setDoc(ref, {
+              ...commonFields,
+              seatId: seat.id,
+              customerEmail: String(seat.customerEmail || '').trim().toLowerCase(),
+              createdAt: ctx.fb.serverTimestamp()
+            });
+          }
+          showToast(`Super Admin settings pushed live to ${seat.clinicName}!`);
+          closeCustomerSuperAdminModal();
+        } catch (err) {
+          showToast('Push failed: ' + (err?.message || 'Error'), 'error');
+        }
       }
 
       function initAuthObserver() {
@@ -931,7 +1645,11 @@
         if (!ctx) return;
         ctx.fb.onAuthStateChanged(ctx.auth, async (user) => {
           if (seatsUnsub) { try { seatsUnsub(); } catch (_) {} seatsUnsub = null; }
+          if (superAdminUnsub) { try { superAdminUnsub(); } catch (_) {} superAdminUnsub = null; }
+          if (codesUnsub) { try { codesUnsub(); } catch (_) {} codesUnsub = null; }
           allSeats = [];
+          allCodes = [];
+          superAdminBySeatId = {};
           seatsError = '';
 
           const authGate = document.getElementById('admin-auth-gate');
@@ -992,6 +1710,23 @@
             seatsLoading = false;
             seatsError = err?.message || 'Failed to sync cloud customer seats.';
             renderSeatsList();
+          });
+
+          superAdminUnsub = ctx.fb.onSnapshot(ctx.fb.collection(ctx.db, 'customerSuperAdmins'), (snap) => {
+            const map = {};
+            snap.docs.forEach(d => { map[d.id] = { id: d.id, ...d.data() }; });
+            superAdminBySeatId = map;
+            renderSeatsList();
+          }, (err) => {
+            console.warn('customerSuperAdmins listener error:', err);
+          });
+
+          const qCodes = ctx.fb.query(ctx.fb.collection(ctx.db, 'subscriptionCodes'), ctx.fb.orderBy('createdAt', 'desc'));
+          codesUnsub = ctx.fb.onSnapshot(qCodes, (snap) => {
+            allCodes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            renderSubscriptionCodesList();
+          }, (err) => {
+            console.warn('subscriptionCodes listener error:', err);
           });
 
           lucide.createIcons();

@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
@@ -63,6 +64,7 @@ import com.example.admin.data.AdminSeatFilter
 import com.example.admin.data.AdminSeatsUiState
 import com.example.admin.data.CUSTOMER_WEB_URL
 import com.example.admin.data.ClinicSeat
+import com.example.admin.data.CustomerSuperAdminConfig
 import com.example.admin.data.LicensePlan
 import com.example.admin.data.WorkspaceInspectorState
 import java.text.SimpleDateFormat
@@ -72,6 +74,7 @@ import java.util.Locale
 @Composable
 fun CustomerSeatsScreen(
     seatsState: AdminSeatsUiState,
+    superAdminBySeatId: Map<String, CustomerSuperAdminConfig>,
     searchQuery: String,
     selectedFilter: AdminSeatFilter,
     workspaceInspector: WorkspaceInspectorState,
@@ -93,6 +96,7 @@ fun CustomerSeatsScreen(
     onToggleSeatStatus: (ClinicSeat) -> Unit,
     onDeleteSeat: (ClinicSeat) -> Unit,
     onInspectWorkspace: (ClinicSeat) -> Unit,
+    onOpenCustomerSuperAdmin: (ClinicSeat) -> Unit,
     onCloseInspector: () -> Unit,
     onNotify: (String) -> Unit,
 ) {
@@ -273,6 +277,7 @@ fun CustomerSeatsScreen(
                         items(filteredSeats, key = { it.id }) { seat ->
                             ClinicSeatCard(
                                 seat = seat,
+                                superAdminConfig = superAdminBySeatId[seat.id],
                                 onEdit = {
                                     editingSeat = seat
                                     showEditor = true
@@ -280,6 +285,7 @@ fun CustomerSeatsScreen(
                                 onExtend = { plan -> onExtendSeat(seat, plan) },
                                 onToggleStatus = { onToggleSeatStatus(seat) },
                                 onInspectBackup = { onInspectWorkspace(seat) },
+                                onOpenSuperAdmin = { onOpenCustomerSuperAdmin(seat) },
                                 onCopyInvite = {
                                     val msg = buildString {
                                         append("Namaste ${seat.customerName.ifBlank { seat.clinicName }},\n")
@@ -387,10 +393,12 @@ private fun SeatKpiTile(label: String, value: String, modifier: Modifier = Modif
 @Composable
 private fun ClinicSeatCard(
     seat: ClinicSeat,
+    superAdminConfig: CustomerSuperAdminConfig?,
     onEdit: () -> Unit,
     onExtend: (LicensePlan) -> Unit,
     onToggleStatus: () -> Unit,
     onInspectBackup: () -> Unit,
+    onOpenSuperAdmin: () -> Unit,
     onCopyInvite: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -479,6 +487,56 @@ private fun ClinicSeatCard(
                 )
             }
 
+            // Customer-wise live Super Admin summary strip
+            val saEnabled = superAdminConfig?.superAdminEnabled ?: true
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = if (superAdminConfig != null) {
+                            "${superAdminConfig.totalPatients} Rx · Today ${superAdminConfig.todayVisits} · ₹${superAdminConfig.totalFees.toInt()} · ${superAdminConfig.medicinesCount} Meds · ${superAdminConfig.labsCount} Labs"
+                        } else {
+                            "Super Admin: Awaiting first customer sync"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (saEnabled) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.errorContainer
+                        },
+                    ) {
+                        Text(
+                            text = if (saEnabled) "Super Admin: ON" else "Super Admin: OFF",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (saEnabled) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            },
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -519,7 +577,13 @@ private fun ClinicSeatCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TextButton(
                         onClick = onCopyInvite,
                         modifier = Modifier.heightIn(min = 48.dp),
@@ -535,6 +599,17 @@ private fun ClinicSeatCard(
                         Icon(Icons.Filled.Cloud, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Backup")
+                    }
+                    FilledTonalButton(
+                        onClick = onOpenSuperAdmin,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("admin_seat_superadmin_${seat.id}"),
+                    ) {
+                        Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Super Admin")
                     }
                 }
                 Row {

@@ -1424,6 +1424,34 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         _snackbarEvents.tryEmit(message)
     }
 
+    fun applyCloudSuperAdminConfig(
+        context: android.content.Context,
+        config: com.example.data.cloud.CustomerSuperAdminConfig,
+    ) {
+        viewModelScope.launch {
+            val parsedMeds = com.example.util.AdminMasterStore.applyCloudUpdate(
+                context = context,
+                remoteAppName = config.appName,
+                mastersJson = config.mastersJson,
+            )
+            val current = clinicProfile.value
+            val updatedProfile = current.copy(
+                clinicName = config.clinicName.trim().ifBlank { current.clinicName },
+                doctorName = config.doctorName.trim().ifBlank { current.doctorName },
+                qualification = config.qualification.trim(),
+                registrationNo = config.registrationNo.trim(),
+                contactNumber = config.contactNumber.trim(),
+                address = config.address.trim(),
+            )
+            if (updatedProfile != current) {
+                repository.saveClinicProfile(updatedProfile)
+            }
+            if (parsedMeds != null) {
+                repository.replaceSavedMedicinesFromCloud(parsedMeds)
+            }
+        }
+    }
+
     fun deleteRecord(localId: Long) {
         viewModelScope.launch {
             repository.deletePrescription(localId)

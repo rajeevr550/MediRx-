@@ -25,7 +25,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.ContentCopy
@@ -38,7 +37,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -67,14 +65,68 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.rememberCoroutineScope
 import com.example.R
+import com.example.data.cloud.CloudCentralRepository
 import com.example.data.cloud.CloudSeatSessionState
 import com.example.ui.components.CloudSignInCard
+import com.example.util.ActivationResult
 import com.example.util.SubscriptionManager
 import com.example.util.SubscriptionStatus
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private suspend fun activateSubscriptionCodeAsync(
+    context: android.content.Context,
+    rawKey: String,
+    installId: String,
+): ActivationResult {
+    val preStatus = SubscriptionManager.ensureInitialized(context)
+    val parsedRes = SubscriptionManager.parseAndValidateKey(context, rawKey)
+    if (parsedRes.isFailure) {
+        return ActivationResult(
+            success = false,
+            message = parsedRes.exceptionOrNull()?.message ?: "Invalid license key.",
+            status = preStatus,
+        )
+    }
+    val parsed = parsedRes.getOrThrow()
+    var suffix = ""
+    if (parsed.version == "MRX2") {
+        val claim = CloudCentralRepository(context).claimSubscriptionCodeSlot(
+            codeHash = parsed.codeHash,
+            installId = installId,
+            expectedMaxDevices = parsed.maxDevices,
+        )
+        if (claim.notSignedIn) {
+            if (parsed.requiresCloudDeviceCheck) {
+                return ActivationResult(
+                    success = false,
+                    message = "Ye code max ${parsed.maxDevices} device(s) ke liye hai. Device slot verify karne ke liye neeche 'Sign in with Google' karein, phir Activate dabayein.",
+                    status = preStatus,
+                )
+            }
+        } else if (!claim.success) {
+            if (parsed.requiresCloudDeviceCheck || claim.hardReject) {
+                return ActivationResult(
+                    success = false,
+                    message = claim.message,
+                    status = preStatus,
+                )
+            }
+        } else {
+            suffix = if (claim.maxDevices > 0) {
+                " (Device ${claim.usedCount} of ${claim.maxDevices})"
+            } else {
+                " (Device ${claim.usedCount} · Unlimited)"
+            }
+        }
+    }
+    return SubscriptionManager.commitValidatedKeyActivation(context, parsed, suffix)
+}
 
 @Composable
 fun SubscriptionLockScreen(
@@ -82,24 +134,37 @@ fun SubscriptionLockScreen(
     status: SubscriptionStatus,
     onActivated: (SubscriptionStatus, String) -> Unit,
     onExportBackupSnapshot: () -> Unit,
-    onOpenOwnerAdmin: () -> Unit,
     cloudSession: CloudSeatSessionState = CloudSeatSessionState.SignedOut,
     signedInEmail: String? = null,
     onNotify: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
     var licenseInput by remember { mutableStateOf("") }
     var feedbackMessage by remember { mutableStateOf<String?>(null) }
     var isFeedbackError by remember { mutableStateOf(false) }
+    var isActivating by remember { mutableStateOf(false) }
 
     fun submitActivation() {
-        val result = SubscriptionManager.activateWithKey(context, licenseInput)
-        feedbackMessage = result.message
-        isFeedbackError = !result.success
-        if (result.success) {
-            licenseInput = ""
-            onActivated(result.status, result.message)
+        if (isActivating || licenseInput.isBlank()) return
+        isActivating = true
+        scope.launch {
+            try {
+                val result = activateSubscriptionCodeAsync(
+                    context = context,
+                    rawKey = licenseInput,
+                    installId = status.installId,
+                )
+                feedbackMessage = result.message
+                isFeedbackError = !result.success
+                if (result.success) {
+                    licenseInput = ""
+                    onActivated(result.status, result.message)
+                }
+            } finally {
+                isActivating = false
+            }
         }
     }
 
@@ -339,8 +404,8 @@ fun SubscriptionLockScreen(
                     OutlinedTextField(
                         value = licenseInput,
                         onValueChange = { licenseInput = it.uppercase() },
-                        label = { Text("License Key (MRX1-...)") },
-                        placeholder = { Text("MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX") },
+                        label = { Text("Subscription Code (MRX2-... / MRX1-...)") },
+                        placeholder = { Text("MRX2-1Y-ALL00000-D003-XXXX-XXXXXXXX") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Characters,
@@ -354,14 +419,24 @@ fun SubscriptionLockScreen(
 
                     Button(
                         onClick = ::submitActivation,
+                        enabled = !isActivating && licenseInput.isNotBlank(),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 50.dp)
                             .testTag("sub_lock_activate_button"),
                     ) {
-                        Icon(Icons.Filled.Verified, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
+                        if (isActivating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                        } else {
+                            Icon(Icons.Filled.Verified, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                        }
                         Text("Activate & Unlock MediRx Pro", fontWeight = FontWeight.Bold)
                     }
                 }
@@ -400,18 +475,6 @@ fun SubscriptionLockScreen(
                         Icon(Icons.Filled.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Export Backup Snapshot (JSON)")
-                    }
-                    HorizontalDivider()
-                    TextButton(
-                        onClick = onOpenOwnerAdmin,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .testTag("sub_lock_owner_admin_button"),
-                    ) {
-                        Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Owner / Super Admin Unlock (6-Digit PIN)")
                     }
                 }
             }
@@ -460,9 +523,11 @@ fun SubscriptionStatusDialog(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
     var keyInput by remember { mutableStateOf("") }
     var feedback by remember { mutableStateOf<String?>(null) }
     var isError by remember { mutableStateOf(false) }
+    var isActivating by remember { mutableStateOf(false) }
 
     val formattedExpiry = remember(status.expiresAtMs, status.isLifetime) {
         if (status.isLifetime) {
@@ -592,8 +657,8 @@ fun SubscriptionStatusDialog(
                 OutlinedTextField(
                     value = keyInput,
                     onValueChange = { keyInput = it.uppercase() },
-                    label = { Text("Activate / Extend License Key") },
-                    placeholder = { Text("MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX") },
+                    label = { Text("Activate / Extend Subscription Code") },
+                    placeholder = { Text("MRX2-1Y-ALL00000-D003-XXXX-XXXXXXXX") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -604,19 +669,39 @@ fun SubscriptionStatusDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val res = SubscriptionManager.activateWithKey(context, keyInput)
-                    feedback = res.message
-                    isError = !res.success
-                    if (res.success) {
-                        keyInput = ""
-                        onActivated(res.status, res.message)
+                    if (isActivating || keyInput.isBlank()) return@Button
+                    isActivating = true
+                    scope.launch {
+                        try {
+                            val res = activateSubscriptionCodeAsync(
+                                context = context,
+                                rawKey = keyInput,
+                                installId = status.installId,
+                            )
+                            feedback = res.message
+                            isError = !res.success
+                            if (res.success) {
+                                keyInput = ""
+                                onActivated(res.status, res.message)
+                            }
+                        } finally {
+                            isActivating = false
+                        }
                     }
                 },
-                enabled = keyInput.isNotBlank(),
+                enabled = !isActivating && keyInput.isNotBlank(),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
                     .testTag("sub_dialog_activate_button"),
             ) {
+                if (isActivating) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
                 Text("Activate Key")
             }
         },

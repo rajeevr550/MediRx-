@@ -92,6 +92,18 @@ data class ActivationResult(
     val status: SubscriptionStatus,
 )
 
+data class ParsedSubscriptionKey(
+    val normalizedCode: String,
+    val codeHash: String,
+    val fingerprint: String,
+    val version: String,
+    val plan: SubscriptionPlan,
+    val targetHex: String,
+    val maxDevices: Int,
+    val maskedKey: String,
+    val requiresCloudDeviceCheck: Boolean,
+)
+
 private data class CloudLicenseOverride(
     val email: String = "",
     val planCode: String = "",
@@ -127,7 +139,8 @@ object SubscriptionManager {
     private const val HOUR_MS = 60L * 60L * 1000L
     private const val CLOCK_BACKWARD_TOLERANCE_MS = 120_000L // 2 minutes
 
-    private val KEY_PATTERN = Regex("^MRX1-(1M|3M|1Y|LT|TR)-(ALL00000|[0-9A-F]{8})-([0-9A-F]{4})-([0-9A-F]{8})$")
+    private val KEY_PATTERN_V1 = Regex("^MRX1-(1M|3M|1Y|LT|TR)-(ALL00000|[0-9A-F]{8})-([0-9A-F]{4})-([0-9A-F]{8})$")
+    private val KEY_PATTERN_V2 = Regex("^MRX2-(1M|3M|1Y|LT|TR)-(ALL00000|[0-9A-F]{8})-D([0-9]{3})-([0-9A-F]{4})-([0-9A-F]{8})$")
 
     private val _status = MutableStateFlow<SubscriptionStatus?>(null)
     val status: StateFlow<SubscriptionStatus?> = _status.asStateFlow()
@@ -196,68 +209,110 @@ object SubscriptionManager {
         plan: SubscriptionPlan,
         targetInstallId: String = "",
         universal: Boolean = false,
+        maxDevices: Int = 1,
     ): String {
         val validPlan = if (plan == SubscriptionPlan.EXPIRED) SubscriptionPlan.MONTHLY_1M else plan
-        val targetHex = if (universal || targetInstallId.isBlank()) {
+        val cleanMax = maxDevices.coerceIn(0, 999)
+        val targetHex = if (universal || cleanMax != 1 || targetInstallId.isBlank()) {
             UNIVERSAL_TARGET
         } else {
             installIdTargetHex(targetInstallId)
         }
+        val devToken = "D%03d".format(cleanMax)
         val nonceBytes = ByteArray(2).also { SecureRandom().nextBytes(it) }
         val nonce = nonceBytes.joinToString("") { "%02X".format(it) }
-        val sig = computeSignatureHex8(validPlan.code, targetHex, nonce)
-        return "MRX1-${validPlan.code}-$targetHex-$nonce-$sig"
+        val sig = computeSignatureHex8(validPlan.code, targetHex, nonce, devToken)
+        return "MRX2-${validPlan.code}-$targetHex-$devToken-$nonce-$sig"
     }
 
-    fun activateWithKey(context: Context, rawKey: String): ActivationResult {
+    fun parseAndValidateKey(context: Context, rawKey: String): Result<ParsedSubscriptionKey> {
         val preStatus = ensureInitialized(context)
         val normalized = rawKey.trim().uppercase().replace(" ", "")
-        val match = KEY_PATTERN.matchEntire(normalized)
-            ?: return ActivationResult(
-                success = false,
-                message = "Invalid key format. Example: MRX1-1Y-XXXXXXXX-XXXX-XXXXXXXX",
-                status = preStatus,
-            )
 
-        val planCode = match.groupValues[1]
-        val targetHex = match.groupValues[2]
-        val nonce = match.groupValues[3]
-        val sig = match.groupValues[4]
+        val m2 = KEY_PATTERN_V2.matchEntire(normalized)
+        val version: String
+        val planCode: String
+        val targetHex: String
+        val maxDevices: Int
+        val devToken: String
+        val nonce: String
+        val sig: String
 
-        val expectedSig = computeSignatureHex8(planCode, targetHex, nonce)
+        if (m2 != null) {
+            version = "MRX2"
+            planCode = m2.groupValues[1]
+            targetHex = m2.groupValues[2]
+            maxDevices = m2.groupValues[3].toIntOrNull() ?: 1
+            devToken = "D${m2.groupValues[3]}"
+            nonce = m2.groupValues[4]
+            sig = m2.groupValues[5]
+        } else {
+            val m1 = KEY_PATTERN_V1.matchEntire(normalized)
+                ?: return Result.failure(IllegalArgumentException("Invalid key format. Example: MRX2-1Y-ALL00000-D003-XXXX-XXXXXXXX"))
+            version = "MRX1"
+            planCode = m1.groupValues[1]
+            targetHex = m1.groupValues[2]
+            maxDevices = if (targetHex == UNIVERSAL_TARGET) 0 else 1
+            devToken = ""
+            nonce = m1.groupValues[3]
+            sig = m1.groupValues[4]
+        }
+
+        val expectedSig = computeSignatureHex8(planCode, targetHex, nonce, devToken)
         if (!MessageDigest.isEqual(sig.toByteArray(), expectedSig.toByteArray())) {
-            return ActivationResult(
-                success = false,
-                message = "Invalid or tampered license key signature.",
-                status = preStatus,
-            )
+            return Result.failure(IllegalArgumentException("Invalid or tampered license key signature."))
         }
 
         val myTargetHex = installIdTargetHex(preStatus.installId)
         if (targetHex != UNIVERSAL_TARGET && targetHex != myTargetHex) {
-            return ActivationResult(
-                success = false,
-                message = "This key is issued for Install ID MRX-${targetHex.take(4)}-${targetHex.drop(4)}, not this device.",
-                status = preStatus,
+            return Result.failure(
+                IllegalArgumentException(
+                    "This key is issued for Install ID MRX-${targetHex.take(4)}-${targetHex.drop(4)}, not this device."
+                )
             )
         }
 
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val redeemed = readRedeemedKeys(prefs)
-        val keyFingerprint = sha256Hex(normalized).take(16)
-        if (redeemed.contains(keyFingerprint)) {
-            return ActivationResult(
-                success = false,
-                message = "This license key has already been redeemed on this device.",
-                status = preStatus,
-            )
+        val fullHash = sha256Hex(normalized)
+        val fingerprint = fullHash.take(16)
+        if (redeemed.contains(fingerprint)) {
+            return Result.failure(IllegalArgumentException("This license key has already been redeemed on this device."))
         }
 
         val plan = SubscriptionPlan.fromCode(planCode) ?: SubscriptionPlan.MONTHLY_1M
-        val now = System.currentTimeMillis()
-        val maskedKey = "MRX1-$planCode-${targetHex.take(4)}••••-${sig.take(4)}"
+        val masked = if (devToken.isNotEmpty()) {
+            "MRX2-$planCode-$devToken-${sig.take(4)}"
+        } else {
+            "MRX1-$planCode-${targetHex.take(4)}••••-${sig.take(4)}"
+        }
 
-        val updatedExpiresAt = if (plan == SubscriptionPlan.LIFETIME) {
+        return Result.success(
+            ParsedSubscriptionKey(
+                normalizedCode = normalized,
+                codeHash = fullHash,
+                fingerprint = fingerprint,
+                version = version,
+                plan = plan,
+                targetHex = targetHex,
+                maxDevices = maxDevices,
+                maskedKey = masked,
+                requiresCloudDeviceCheck = (version == "MRX2" && maxDevices > 0 && targetHex == UNIVERSAL_TARGET),
+            )
+        )
+    }
+
+    fun commitValidatedKeyActivation(
+        context: Context,
+        parsed: ParsedSubscriptionKey,
+        extraMessageSuffix: String = "",
+    ): ActivationResult {
+        val preStatus = ensureInitialized(context)
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val redeemed = readRedeemedKeys(prefs)
+        val now = System.currentTimeMillis()
+
+        val updatedExpiresAt = if (parsed.plan == SubscriptionPlan.LIFETIME) {
             Long.MAX_VALUE
         } else {
             val baseMs = if (!preStatus.clockTampered && preStatus.expiresAtMs > now && preStatus.expiresAtMs < Long.MAX_VALUE) {
@@ -265,24 +320,45 @@ object SubscriptionManager {
             } else {
                 now
             }
-            baseMs + plan.durationDays.toLong() * DAY_MS
+            baseMs + parsed.plan.durationDays.toLong() * DAY_MS
         }
 
-        redeemed.add(keyFingerprint)
+        redeemed.add(parsed.fingerprint)
         prefs.edit()
-            .putString(KEY_PLAN_CODE, plan.code)
+            .putString(KEY_PLAN_CODE, parsed.plan.code)
             .putLong(KEY_EXPIRES_AT, updatedExpiresAt)
             .putLong(KEY_MAX_SEEN_TIME, now)
-            .putString(KEY_ACTIVATED_KEY_MASKED, maskedKey)
+            .putString(KEY_ACTIVATED_KEY_MASKED, parsed.maskedKey)
             .putString(KEY_REDEEMED_KEYS, JSONArray(redeemed.toList()).toString())
             .apply()
 
         val newStatus = evaluateAndPublish(context, now)
         return ActivationResult(
             success = true,
-            message = "${plan.displayName} activated successfully!",
+            message = "${parsed.plan.displayName} activated successfully!$extraMessageSuffix",
             status = newStatus,
         )
+    }
+
+    fun activateWithKey(context: Context, rawKey: String): ActivationResult {
+        val preStatus = ensureInitialized(context)
+        val parsedRes = parseAndValidateKey(context, rawKey)
+        if (parsedRes.isFailure) {
+            return ActivationResult(
+                success = false,
+                message = parsedRes.exceptionOrNull()?.message ?: "Invalid license key.",
+                status = preStatus,
+            )
+        }
+        val parsed = parsedRes.getOrThrow()
+        if (parsed.requiresCloudDeviceCheck) {
+            return ActivationResult(
+                success = false,
+                message = "Ye code max ${parsed.maxDevices} device(s) ke liye hai. Device slot verify karne ke liye pehle Sign in with Google karein.",
+                status = preStatus,
+            )
+        }
+        return commitValidatedKeyActivation(context, parsed)
     }
 
     /**
@@ -447,8 +523,17 @@ object SubscriptionManager {
         return "MRX-${hex.substring(0, 4)}-${hex.substring(4, 8)}"
     }
 
-    private fun computeSignatureHex8(planCode: String, targetHex: String, nonce: String): String {
-        val payload = "$LICENSE_SECRET|$planCode|$targetHex|$nonce"
+    private fun computeSignatureHex8(
+        planCode: String,
+        targetHex: String,
+        nonce: String,
+        devToken: String = "",
+    ): String {
+        val payload = if (devToken.isNotEmpty()) {
+            "$LICENSE_SECRET|$planCode|$targetHex|$devToken|$nonce"
+        } else {
+            "$LICENSE_SECRET|$planCode|$targetHex|$nonce"
+        }
         return sha256Hex(payload).take(8)
     }
 

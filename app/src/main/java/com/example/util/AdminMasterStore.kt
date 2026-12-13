@@ -287,6 +287,113 @@ object AdminMasterStore {
         resetFeePresets(context)
     }
 
+    fun exportMastersJson(
+        savedMedicines: List<com.example.data.model.SavedMedicine>,
+        protocolTemplates: List<com.example.data.model.CustomProtocolTemplate>,
+    ): String {
+        val root = JSONObject()
+        root.put("labTests", JSONArray(_labTests.value))
+        root.put("quickComplaints", JSONArray(_quickComplaints.value))
+        root.put("feePresets", JSONArray(_feePresets.value))
+        root.put("dietPresets", JSONArray(encodeDietPresets(_dietPresets.value)))
+
+        val medsArr = JSONArray()
+        savedMedicines.take(200).forEach { m ->
+            val obj = JSONObject()
+            obj.put("fullName", m.fullName)
+            obj.put("dose", m.defaultDoseFrequency)
+            obj.put("timing", m.defaultTiming)
+            obj.put("dur", m.defaultDuration)
+            obj.put("hindi", m.defaultHindiInstruction)
+            medsArr.put(obj)
+        }
+        root.put("savedMedicines", medsArr)
+
+        val tplArr = JSONArray()
+        protocolTemplates.take(60).forEach { t ->
+            val obj = JSONObject()
+            obj.put("id", t.id)
+            obj.put("name", t.name)
+            obj.put("clinicalNotes", t.clinicalNotes)
+            obj.put("labTests", JSONArray(t.labTests))
+            obj.put("isStarter", t.isStarter)
+            tplArr.put(obj)
+        }
+        root.put("templates", tplArr)
+        return root.toString()
+    }
+
+    fun applyCloudUpdate(
+        context: Context,
+        remoteAppName: String,
+        mastersJson: String,
+    ): List<com.example.data.model.SavedMedicine>? {
+        ensureInitialized(context)
+        val cleanAppName = remoteAppName.trim().take(30)
+        if (cleanAppName.isNotBlank() && cleanAppName != _appBranding.value.appName) {
+            saveAppBranding(context, cleanAppName, _appBranding.value.logoBase64)
+        }
+        if (mastersJson.isBlank()) return null
+        return try {
+            val root = JSONObject(mastersJson)
+            root.optJSONArray("labTests")?.let { arr ->
+                val list = (0 until arr.length()).mapNotNull { i ->
+                    arr.optString(i, "").trim().takeIf { it.isNotEmpty() }
+                }
+                _labTests.value = list
+                saveString(context, KEY_LAB_TESTS, encodeStringList(list))
+            }
+            root.optJSONArray("quickComplaints")?.let { arr ->
+                val list = (0 until arr.length()).mapNotNull { i ->
+                    arr.optString(i, "").trim().takeIf { it.isNotEmpty() }
+                }
+                _quickComplaints.value = list
+                saveString(context, KEY_QUICK_COMPLAINTS, encodeStringList(list))
+            }
+            root.optJSONArray("feePresets")?.let { arr ->
+                val list = (0 until arr.length()).mapNotNull { i ->
+                    arr.optInt(i, -1).takeIf { it >= 0 }
+                }.distinct().sorted()
+                _feePresets.value = list
+                saveString(context, KEY_FEE_PRESETS, encodeIntList(list))
+            }
+            root.optJSONArray("dietPresets")?.let { arr ->
+                decodeDietPresets(arr.toString())?.let { decoded ->
+                    _dietPresets.value = decoded
+                    saveString(context, KEY_DIET_PRESETS, encodeDietPresets(decoded))
+                }
+            }
+            val medsArr = root.optJSONArray("savedMedicines")
+            if (medsArr != null) {
+                buildList {
+                    for (i in 0 until medsArr.length()) {
+                        val obj = medsArr.optJSONObject(i) ?: continue
+                        val full = obj.optString("fullName", "").trim()
+                        if (full.length < 2) continue
+                        add(
+                            com.example.data.model.SavedMedicine(
+                                normalizedKey = full.lowercase(java.util.Locale.US),
+                                fullName = full,
+                                shortName = com.example.data.model.RxCatalog.buildShortName(full),
+                                defaultDoseFrequency = obj.optString("dose", obj.optString("defaultDoseFrequency", "1-0-1 (BD)"))
+                                    .trim().ifBlank { "1-0-1 (BD)" },
+                                defaultTiming = obj.optString("timing", obj.optString("defaultTiming", "After Food"))
+                                    .trim().ifBlank { "After Food" },
+                                defaultDuration = obj.optString("dur", obj.optString("defaultDuration", "5 Days"))
+                                    .trim().ifBlank { "5 Days" },
+                                defaultHindiInstruction = obj.optString("hindi", obj.optString("defaultHindiInstruction", "")).trim(),
+                            )
+                        )
+                    }
+                }
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     // ---- SERIALIZATION HELPERS ----
     private fun saveString(context: Context, key: String, value: String) {
         context.applicationContext

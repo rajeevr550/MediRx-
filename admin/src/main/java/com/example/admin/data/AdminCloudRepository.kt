@@ -209,6 +209,221 @@ class AdminCloudRepository(
         Result.failure(e)
     }
 
+    fun observeAllCustomerSuperAdmins(): Flow<Map<String, CustomerSuperAdminConfig>> =
+        db.collection("customerSuperAdmins")
+            .snapshots()
+            .map { snapshot ->
+                buildMap {
+                    snapshot.documents.forEach { doc ->
+                        val item = doc.toObject(
+                            CustomerSuperAdminConfig::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+                        )
+                        if (item != null) {
+                            put(doc.id, item)
+                        }
+                    }
+                }
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                logFirestoreError(firestoreError ?: error, "list", "customerSuperAdmins")
+                throw (firestoreError ?: error)
+            }
+
+    suspend fun saveCustomerSuperAdmin(
+        seat: ClinicSeat,
+        config: CustomerSuperAdminConfig,
+    ): Result<Unit> = try {
+        val currentUser = auth.currentUser
+            ?: error("Sign in with Owner Google account ($OWNER_MASTER_EMAIL) first.")
+        val seatId = seat.id.takeIf { it.isNotBlank() } ?: seatIdForEmail(seat.customerEmail)
+        val docRef = db.collection("customerSuperAdmins").document(seatId)
+        val existingSnap = docRef.get().await()
+
+        val commonFields = hashMapOf<String, Any>(
+            "superAdminEnabled" to config.superAdminEnabled,
+            "appName" to config.appName.trim().ifBlank { "MediRx Pro" }.take(60),
+            "clinicName" to config.clinicName.trim().take(160),
+            "doctorName" to config.doctorName.trim().take(120),
+            "qualification" to config.qualification.trim().take(160),
+            "registrationNo" to config.registrationNo.trim().take(80),
+            "contactNumber" to config.contactNumber.trim().take(40),
+            "address" to config.address.trim().take(300),
+            "totalPatients" to config.totalPatients.coerceAtLeast(0),
+            "todayVisits" to config.todayVisits.coerceAtLeast(0),
+            "totalFees" to config.totalFees.coerceAtLeast(0.0),
+            "medicinesCount" to config.medicinesCount.coerceAtLeast(0),
+            "templatesCount" to config.templatesCount.coerceAtLeast(0),
+            "dietsCount" to config.dietsCount.coerceAtLeast(0),
+            "labsCount" to config.labsCount.coerceAtLeast(0),
+            "complaintsCount" to config.complaintsCount.coerceAtLeast(0),
+            "feesCount" to config.feesCount.coerceAtLeast(0),
+            "mastersJson" to config.mastersJson.take(500_000),
+            "updatedBy" to "owner",
+            "updatedByUid" to currentUser.uid,
+            "updatedAt" to FieldValue.serverTimestamp(),
+        )
+
+        if (existingSnap.exists()) {
+            docRef.update(commonFields).await()
+        } else {
+            val createFields = commonFields.toMutableMap().apply {
+                put("seatId", seatId)
+                put("customerEmail", seat.customerEmail.trim().lowercase(Locale.US).take(160))
+                put("createdAt", FieldValue.serverTimestamp())
+            }
+            docRef.set(createFields).await()
+        }
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "write", "customerSuperAdmins/${seat.id}")
+        Result.failure(e)
+    }
+
+    fun observeSubscriptionCodes(): Flow<List<SubscriptionCodeRecord>> =
+        db.collection("subscriptionCodes")
+            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .snapshots()
+            .map { snapshot ->
+                snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(
+                        SubscriptionCodeRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+                    )
+                }
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                logFirestoreError(firestoreError ?: error, "list", "subscriptionCodes")
+                throw (firestoreError ?: error)
+            }
+
+    suspend fun createSubscriptionCode(
+        plan: LicensePlan,
+        targetInstallId: String,
+        universal: Boolean,
+        maxDevices: Int,
+        label: String,
+    ): Result<String> = try {
+        val currentUser = auth.currentUser
+            ?: error("Sign in with Owner Google account ($OWNER_MASTER_EMAIL) first.")
+        val cleanMax = maxDevices.coerceIn(0, 999)
+        val fullCode = OfflineLicenseKeyGenerator.generateKey(
+            plan = plan,
+            targetInstallId = targetInstallId,
+            universal = universal,
+            maxDevices = cleanMax,
+        )
+        val codeHash = OfflineLicenseKeyGenerator.codeHash(fullCode)
+        val targetHex = if (universal || cleanMax != 1 || targetInstallId.isBlank()) {
+            OfflineLicenseKeyGenerator.UNIVERSAL_TARGET
+        } else {
+            OfflineLicenseKeyGenerator.normalizeTargetHex(targetInstallId)
+        }
+        val parts = fullCode.split("-")
+        val masked = if (parts.size >= 5) {
+            "MRX2-${parts[1]}-${parts[3]}-${parts[4]}••••"
+        } else {
+            fullCode.take(24)
+        }
+        db.collection("subscriptionCodes").document(codeHash).set(
+            mapOf(
+                "codeHash" to codeHash,
+                "fullCode" to fullCode,
+                "codeMasked" to masked,
+                "label" to label.trim().take(120),
+                "planCode" to plan.code,
+                "targetHex" to targetHex,
+                "maxDevices" to cleanMax,
+                "activeInstallIds" to emptyList<String>(),
+                "devicesJson" to "[]",
+                "status" to "active",
+                "ownerUid" to currentUser.uid,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(fullCode)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "create", "subscriptionCodes")
+        Result.failure(e)
+    }
+
+    suspend fun incrementCodeMaxDevices(record: SubscriptionCodeRecord): Result<Int> = try {
+        requireNotNull(auth.currentUser) { "Owner must be signed in." }
+        if (record.maxDevices <= 0) return Result.success(0)
+        val nextMax = (record.maxDevices + 1).coerceAtMost(999)
+        db.collection("subscriptionCodes").document(record.id).update(
+            mapOf(
+                "maxDevices" to nextMax,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(nextMax)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "update", "subscriptionCodes/${record.id}")
+        Result.failure(e)
+    }
+
+    suspend fun setSubscriptionCodeStatus(codeId: String, active: Boolean): Result<Unit> = try {
+        requireNotNull(auth.currentUser) { "Owner must be signed in." }
+        db.collection("subscriptionCodes").document(codeId).update(
+            mapOf(
+                "status" to if (active) "active" else "revoked",
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "update", "subscriptionCodes/$codeId")
+        Result.failure(e)
+    }
+
+    suspend fun freeCodeDeviceSlot(record: SubscriptionCodeRecord, installId: String): Result<Unit> = try {
+        requireNotNull(auth.currentUser) { "Owner must be signed in." }
+        val nextIds = record.activeInstallIds.filterNot { it == installId }
+        val nextLogs = parseSubscriptionDeviceLogs(record.devicesJson).filterNot { it.installId == installId }
+        db.collection("subscriptionCodes").document(record.id).update(
+            mapOf(
+                "activeInstallIds" to nextIds,
+                "devicesJson" to encodeSubscriptionDeviceLogs(nextLogs),
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "update", "subscriptionCodes/${record.id}")
+        Result.failure(e)
+    }
+
+    suspend fun deleteSubscriptionCode(codeId: String): Result<Unit> = try {
+        requireNotNull(auth.currentUser) { "Owner must be signed in." }
+        db.collection("subscriptionCodes").document(codeId).delete().await()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "delete", "subscriptionCodes/$codeId")
+        Result.failure(e)
+    }
+
     private fun logFirestoreError(exception: Throwable, operation: String, path: String) {
         val root = generateSequence(exception) { it.cause }
             .firstOrNull { it is FirebaseFirestoreException }

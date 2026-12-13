@@ -146,6 +146,41 @@ class ClinicRepository(private val clinicDao: ClinicDao) {
         clinicDao.deleteSavedMedicineByKey(normalizedKey)
     }
 
+    suspend fun replaceSavedMedicinesFromCloud(meds: List<SavedMedicine>) {
+        val existingByKey = clinicDao.getAllSavedMedicinesOnce().associateBy { it.normalizedKey }
+        val incomingByKey = meds.mapNotNull { m ->
+            val clean = m.fullName.trim()
+            if (clean.length < 2) null else clean.lowercase(Locale.US) to m.copy(
+                normalizedKey = clean.lowercase(Locale.US),
+                fullName = clean,
+                shortName = RxCatalog.buildShortName(clean),
+            )
+        }.toMap()
+
+        existingByKey.keys.forEach { oldKey ->
+            if (oldKey !in incomingByKey) {
+                clinicDao.deleteSavedMedicineByKey(oldKey)
+            }
+        }
+        val now = System.currentTimeMillis()
+        incomingByKey.forEach { (key, item) ->
+            val prev = existingByKey[key]
+            clinicDao.upsertSavedMedicine(
+                SavedMedicineEntity(
+                    normalizedKey = key,
+                    fullName = item.fullName,
+                    shortName = item.shortName,
+                    defaultDoseFrequency = item.defaultDoseFrequency.ifBlank { prev?.defaultDoseFrequency ?: "1-0-1 (BD)" },
+                    defaultTiming = item.defaultTiming.ifBlank { prev?.defaultTiming ?: "After Food" },
+                    defaultDuration = item.defaultDuration.ifBlank { prev?.defaultDuration ?: "5 Days" },
+                    defaultHindiInstruction = item.defaultHindiInstruction,
+                    usageCount = prev?.usageCount ?: 1,
+                    lastUsedMillis = prev?.lastUsedMillis ?: now,
+                )
+            )
+        }
+    }
+
     suspend fun seedStarterProtocolsIfNeeded() {
         if (clinicDao.getProtocolTemplatesCount() == 0) {
             ProtocolTemplateDefaults.starterTemplates.forEach { template ->

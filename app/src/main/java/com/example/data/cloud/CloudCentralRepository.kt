@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import org.json.JSONArray
+import org.json.JSONObject
 import java.util.Locale
 
 private const val TAG = "CloudCentralRepo"
@@ -270,6 +272,188 @@ class CloudCentralRepository(
     } catch (e: Exception) {
         handleFirestoreError(e, OperationType.GET, "clinicWorkspaces/$seatId")
         Result.failure(e)
+    }
+
+    fun observeCustomerSuperAdmin(seatId: String): Flow<CustomerSuperAdminConfig?> {
+        val cleanSeatId = seatId.trim()
+        if (cleanSeatId.isBlank()) return flow { emit(null) }
+        return db.collection("customerSuperAdmins").document(cleanSeatId)
+            .snapshots()
+            .map { snapshot ->
+                if (!snapshot.exists()) null
+                else snapshot.toObject(
+                    CustomerSuperAdminConfig::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+                )
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                handleFirestoreError(firestoreError ?: error, OperationType.GET, "customerSuperAdmins/$cleanSeatId")
+                emit(null)
+            }
+    }
+
+    suspend fun pushCustomerSuperAdmin(
+        seatId: String,
+        customerEmail: String,
+        config: CustomerSuperAdminConfig,
+    ): Result<Unit> = try {
+        val currentUser = auth.currentUser ?: error("Sign in with Google first.")
+        val cleanSeatId = seatId.trim()
+        require(cleanSeatId.isNotBlank()) { "Valid seatId is required." }
+        val cleanEmail = customerEmail.trim().lowercase(Locale.US)
+        val docRef = db.collection("customerSuperAdmins").document(cleanSeatId)
+        val existingSnap = docRef.get().await()
+
+        val commonFields = mapOf(
+            "appName" to config.appName.trim().take(60),
+            "clinicName" to config.clinicName.trim().take(160),
+            "doctorName" to config.doctorName.trim().take(120),
+            "qualification" to config.qualification.trim().take(160),
+            "registrationNo" to config.registrationNo.trim().take(80),
+            "contactNumber" to config.contactNumber.trim().take(40),
+            "address" to config.address.trim().take(300),
+            "totalPatients" to config.totalPatients.coerceAtLeast(0),
+            "todayVisits" to config.todayVisits.coerceAtLeast(0),
+            "totalFees" to config.totalFees.coerceAtLeast(0.0),
+            "medicinesCount" to config.medicinesCount.coerceAtLeast(0),
+            "templatesCount" to config.templatesCount.coerceAtLeast(0),
+            "dietsCount" to config.dietsCount.coerceAtLeast(0),
+            "labsCount" to config.labsCount.coerceAtLeast(0),
+            "complaintsCount" to config.complaintsCount.coerceAtLeast(0),
+            "feesCount" to config.feesCount.coerceAtLeast(0),
+            "mastersJson" to config.mastersJson.take(480_000),
+            "updatedBy" to "customer",
+            "updatedByUid" to currentUser.uid,
+            "updatedAt" to FieldValue.serverTimestamp(),
+        )
+
+        if (existingSnap.exists()) {
+            docRef.update(commonFields).await()
+        } else {
+            val fullPayload = HashMap<String, Any>(commonFields)
+            fullPayload["seatId"] = cleanSeatId
+            fullPayload["customerEmail"] = cleanEmail
+            fullPayload["superAdminEnabled"] = true
+            fullPayload["createdAt"] = FieldValue.serverTimestamp()
+            docRef.set(fullPayload).await()
+        }
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        handleFirestoreError(e, OperationType.WRITE, "customerSuperAdmins/$seatId")
+        Result.failure(e)
+    }
+
+    data class SubscriptionCodeClaimResult(
+        val success: Boolean,
+        val notSignedIn: Boolean = false,
+        val hardReject: Boolean = false,
+        val usedCount: Int = 0,
+        val maxDevices: Int = 0,
+        val message: String = "",
+    )
+
+    suspend fun claimSubscriptionCodeSlot(
+        codeHash: String,
+        installId: String,
+        expectedMaxDevices: Int,
+    ): SubscriptionCodeClaimResult {
+        val currentUser = auth.currentUser
+            ?: return SubscriptionCodeClaimResult(
+                success = false,
+                notSignedIn = true,
+                message = "Sign in with Google first to verify device limit.",
+            )
+        val userEmail = currentUser.email.orEmpty().trim().lowercase(Locale.US)
+        val docRef = db.collection("subscriptionCodes").document(codeHash)
+
+        return try {
+            db.runTransaction { tx ->
+                val snap = tx.get(docRef)
+                if (!snap.exists()) {
+                    return@runTransaction SubscriptionCodeClaimResult(
+                        success = false,
+                        hardReject = true,
+                        message = "Subscription code not registered in Cloud Central. Contact Provider.",
+                    )
+                }
+                val status = snap.getString("status").orEmpty()
+                if (status.equals("revoked", ignoreCase = true)) {
+                    return@runTransaction SubscriptionCodeClaimResult(
+                        success = false,
+                        hardReject = true,
+                        message = "This subscription code has been revoked by Owner.",
+                    )
+                }
+                val maxDev = (snap.getLong("maxDevices")?.toInt() ?: expectedMaxDevices).coerceAtLeast(0)
+                @Suppress("UNCHECKED_CAST")
+                val currentIds = (snap.get("activeInstallIds") as? List<*>)
+                    ?.mapNotNull { it as? String }
+                    ?.toMutableList()
+                    ?: mutableListOf()
+
+                val alreadyPresent = currentIds.contains(installId)
+                if (!alreadyPresent && maxDev > 0 && currentIds.size >= maxDev) {
+                    return@runTransaction SubscriptionCodeClaimResult(
+                        success = false,
+                        hardReject = true,
+                        usedCount = currentIds.size,
+                        maxDevices = maxDev,
+                        message = "Device limit reached (${currentIds.size}/$maxDev devices already using this code). Ask Owner to increase limit or free a slot.",
+                    )
+                }
+
+                if (!alreadyPresent) {
+                    currentIds.add(installId)
+                }
+
+                val existingLogs = runCatching {
+                    JSONArray(snap.getString("devicesJson") ?: "[]")
+                }.getOrDefault(JSONArray())
+                val filteredLogs = JSONArray()
+                for (i in 0 until existingLogs.length()) {
+                    val obj = existingLogs.optJSONObject(i) ?: continue
+                    if (obj.optString("installId", "") != installId) {
+                        filteredLogs.put(obj)
+                    }
+                }
+                filteredLogs.put(
+                    JSONObject()
+                        .put("installId", installId)
+                        .put("platform", "android")
+                        .put("email", userEmail)
+                        .put("activatedAtMillis", System.currentTimeMillis())
+                )
+
+                tx.update(
+                    docRef,
+                    mapOf(
+                        "activeInstallIds" to currentIds,
+                        "devicesJson" to filteredLogs.toString().take(48_000),
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    ),
+                )
+                SubscriptionCodeClaimResult(
+                    success = true,
+                    usedCount = currentIds.size,
+                    maxDevices = maxDev,
+                )
+            }.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "subscriptionCodes/$codeHash")
+            SubscriptionCodeClaimResult(
+                success = false,
+                hardReject = false,
+                message = e.localizedMessage ?: "Unable to verify device slot online.",
+            )
+        }
     }
 
     companion object {

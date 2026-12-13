@@ -60,6 +60,7 @@ import com.example.admin.theme.MediRxAdminTheme
 import com.example.admin.ui.AdminGateScreen
 import com.example.admin.ui.AdminViewModel
 import com.example.admin.ui.CustomerSeatsScreen
+import com.example.admin.ui.CustomerSuperAdminDialog
 import com.example.admin.ui.OfflineKeyGeneratorScreen
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
@@ -142,6 +143,9 @@ fun MediRxCentralApp() {
             val authorizedGate = gateState as AdminGateState.Authorized
             val activeTab by vm.activeTab.collectAsStateWithLifecycle()
             val seatsState by vm.seatsState.collectAsStateWithLifecycle()
+            val superAdminBySeatId by vm.superAdminBySeatId.collectAsStateWithLifecycle()
+            val selectedSuperAdminSeat by vm.selectedSuperAdminSeat.collectAsStateWithLifecycle()
+            val subscriptionCodes by vm.subscriptionCodes.collectAsStateWithLifecycle()
             val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
             val selectedFilter by vm.seatFilter.collectAsStateWithLifecycle()
             val workspaceInspector by vm.workspaceInspector.collectAsStateWithLifecycle()
@@ -261,6 +265,7 @@ fun MediRxCentralApp() {
                             when (activeTab) {
                                 AdminNavTab.CUSTOMERS -> CustomerSeatsScreen(
                                     seatsState = seatsState,
+                                    superAdminBySeatId = superAdminBySeatId,
                                     searchQuery = searchQuery,
                                     selectedFilter = selectedFilter,
                                     workspaceInspector = workspaceInspector,
@@ -292,13 +297,56 @@ fun MediRxCentralApp() {
                                         vm.deleteCustomerSeat(seat) { _, msg -> notify(msg) }
                                     },
                                     onInspectWorkspace = vm::openWorkspaceInspector,
+                                    onOpenCustomerSuperAdmin = vm::openCustomerSuperAdmin,
                                     onCloseInspector = vm::closeWorkspaceInspector,
                                     onNotify = notify,
                                 )
 
-                                AdminNavTab.KEYS -> OfflineKeyGeneratorScreen(onNotify = notify)
+                                AdminNavTab.KEYS -> OfflineKeyGeneratorScreen(
+                                    subscriptionCodes = subscriptionCodes,
+                                    onCreateSubscriptionCode = { plan, targetId, universal, maxDevices, label, onComplete ->
+                                        vm.createSubscriptionCode(
+                                            plan = plan,
+                                            targetInstallId = targetId,
+                                            universal = universal,
+                                            maxDevices = maxDevices,
+                                            label = label,
+                                        ) { ok, code, msg ->
+                                            notify(msg)
+                                            onComplete(ok, code)
+                                        }
+                                    },
+                                    onIncrementMaxDevices = { code ->
+                                        vm.incrementSubscriptionCodeDevices(code) { msg -> notify(msg) }
+                                    },
+                                    onToggleCodeStatus = { code ->
+                                        vm.toggleSubscriptionCodeStatus(code) { msg -> notify(msg) }
+                                    },
+                                    onFreeDeviceSlot = { code, installId ->
+                                        vm.freeSubscriptionCodeSlot(code, installId) { msg -> notify(msg) }
+                                    },
+                                    onDeleteCode = { code ->
+                                        vm.deleteSubscriptionCode(code) { msg -> notify(msg) }
+                                    },
+                                    onNotify = notify,
+                                )
                             }
                         }
+                    }
+
+                    val activeSuperAdminSeat = selectedSuperAdminSeat
+                    if (activeSuperAdminSeat != null) {
+                        CustomerSuperAdminDialog(
+                            seat = activeSuperAdminSeat,
+                            initialConfig = superAdminBySeatId[activeSuperAdminSeat.id],
+                            onDismiss = vm::closeCustomerSuperAdmin,
+                            onSave = { config, onComplete ->
+                                vm.saveCustomerSuperAdmin(activeSuperAdminSeat, config) { _, msg ->
+                                    onComplete()
+                                    notify(msg)
+                                }
+                            },
+                        )
                     }
                 }
             }

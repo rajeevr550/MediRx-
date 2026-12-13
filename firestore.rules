@@ -142,6 +142,149 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    function isValidCustomerSuperAdmin(data) {
+      return data.keys().hasOnly([
+          'seatId', 'customerEmail', 'superAdminEnabled', 'appName',
+          'clinicName', 'doctorName', 'qualification', 'registrationNo',
+          'contactNumber', 'address', 'totalPatients', 'todayVisits',
+          'totalFees', 'medicinesCount', 'templatesCount', 'dietsCount',
+          'labsCount', 'complaintsCount', 'feesCount', 'mastersJson',
+          'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'seatId', 'customerEmail', 'superAdminEnabled', 'appName',
+          'clinicName', 'doctorName', 'qualification', 'registrationNo',
+          'contactNumber', 'address', 'totalPatients', 'todayVisits',
+          'totalFees', 'medicinesCount', 'templatesCount', 'dietsCount',
+          'labsCount', 'complaintsCount', 'feesCount', 'mastersJson',
+          'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.seatId is string && data.seatId.size() >= 1 && data.seatId.size() <= 160 &&
+        data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 160 &&
+        data.superAdminEnabled is bool &&
+        data.appName is string && data.appName.size() <= 60 &&
+        data.clinicName is string && data.clinicName.size() <= 160 &&
+        data.doctorName is string && data.doctorName.size() <= 120 &&
+        data.qualification is string && data.qualification.size() <= 160 &&
+        data.registrationNo is string && data.registrationNo.size() <= 80 &&
+        data.contactNumber is string && data.contactNumber.size() <= 40 &&
+        data.address is string && data.address.size() <= 300 &&
+        data.totalPatients is int && data.totalPatients >= 0 &&
+        data.todayVisits is int && data.todayVisits >= 0 &&
+        data.totalFees is number && data.totalFees >= 0 &&
+        data.medicinesCount is int && data.medicinesCount >= 0 &&
+        data.templatesCount is int && data.templatesCount >= 0 &&
+        data.dietsCount is int && data.dietsCount >= 0 &&
+        data.labsCount is int && data.labsCount >= 0 &&
+        data.complaintsCount is int && data.complaintsCount >= 0 &&
+        data.feesCount is int && data.feesCount >= 0 &&
+        data.mastersJson is string && data.mastersJson.size() <= 500000 &&
+        data.updatedBy in ['owner', 'customer'] &&
+        data.updatedByUid is string &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /customerSuperAdmins/{seatId} {
+      allow get: if isAdmin() || isSeatCustomer(seatId);
+      allow list: if isAdmin();
+
+      allow create: if (
+        isAdmin() || (
+          isSeatCustomer(seatId) &&
+          isSeatActiveAndValid(seatId) &&
+          request.resource.data.superAdminEnabled == true &&
+          request.resource.data.updatedBy == 'customer'
+        )
+      ) &&
+        isValidCustomerSuperAdmin(request.resource.data) &&
+        request.resource.data.seatId == seatId &&
+        request.resource.data.updatedByUid == request.auth.uid &&
+        request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt <= request.time;
+
+      allow update: if (
+        isAdmin() || (
+          isSeatCustomer(seatId) &&
+          isSeatActiveAndValid(seatId) &&
+          request.resource.data.superAdminEnabled == resource.data.superAdminEnabled &&
+          request.resource.data.updatedBy == 'customer'
+        )
+      ) &&
+        isValidCustomerSuperAdmin(request.resource.data) &&
+        request.resource.data.seatId == resource.data.seatId &&
+        request.resource.data.customerEmail == resource.data.customerEmail &&
+        request.resource.data.updatedByUid == request.auth.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt <= request.time;
+
+      allow delete: if isAdmin();
+    }
+
+    function isValidSubscriptionCode(data) {
+      return data.keys().hasOnly([
+          'codeHash', 'fullCode', 'codeMasked', 'label', 'planCode',
+          'targetHex', 'maxDevices', 'activeInstallIds', 'devicesJson',
+          'status', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'codeHash', 'fullCode', 'codeMasked', 'label', 'planCode',
+          'targetHex', 'maxDevices', 'activeInstallIds', 'devicesJson',
+          'status', 'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.codeHash is string && data.codeHash.size() >= 16 && data.codeHash.size() <= 128 &&
+        data.fullCode is string && data.fullCode.size() >= 10 && data.fullCode.size() <= 80 &&
+        data.codeMasked is string && data.codeMasked.size() >= 8 && data.codeMasked.size() <= 40 &&
+        data.label is string && data.label.size() <= 120 &&
+        data.planCode in ['TR', '1M', '3M', '1Y', 'LT'] &&
+        data.targetHex is string && data.targetHex.size() >= 8 && data.targetHex.size() <= 12 &&
+        data.maxDevices is int && data.maxDevices >= 0 && data.maxDevices <= 999 &&
+        data.activeInstallIds is list && data.activeInstallIds.size() <= 999 &&
+        data.devicesJson is string && data.devicesJson.size() <= 50000 &&
+        data.status in ['active', 'revoked'] &&
+        data.ownerUid is string &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /subscriptionCodes/{codeId} {
+      allow get: if isAdmin() || hasVerifiedEmail();
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidSubscriptionCode(request.resource.data) &&
+        request.resource.data.codeHash == codeId &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt <= request.time;
+
+      allow update: if (
+        isAdmin() &&
+        isValidSubscriptionCode(request.resource.data) &&
+        request.resource.data.codeHash == resource.data.codeHash &&
+        request.resource.data.fullCode == resource.data.fullCode &&
+        request.resource.data.planCode == resource.data.planCode &&
+        request.resource.data.targetHex == resource.data.targetHex &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt <= request.time
+      ) || (
+        hasVerifiedEmail() &&
+        resource.data.status == 'active' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activeInstallIds', 'devicesJson', 'updatedAt']) &&
+        request.resource.data.activeInstallIds is list &&
+        request.resource.data.activeInstallIds.hasAll(resource.data.activeInstallIds) &&
+        request.resource.data.activeInstallIds.size() >= resource.data.activeInstallIds.size() &&
+        request.resource.data.activeInstallIds.size() <= resource.data.activeInstallIds.size() + 1 &&
+        (resource.data.maxDevices == 0 || request.resource.data.activeInstallIds.size() <= resource.data.maxDevices) &&
+        request.resource.data.devicesJson is string &&
+        request.resource.data.devicesJson.size() <= 50000 &&
+        request.resource.data.updatedAt <= request.time
+      );
+
+      allow delete: if isAdmin();
+    }
+
     match /clinic_shares/{joinCode} {
       allow get: if isAuthenticated();
       allow list: if isAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
