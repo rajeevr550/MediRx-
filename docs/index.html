@@ -160,7 +160,7 @@
     #print-sheet-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #clinic-login-gate, #landing-whatsapp-fab, #legal-info-modal, #upi-qr-modal, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #xray-studio-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
+      #clinic-login-gate, #landing-whatsapp-fab, #legal-info-modal, #upi-qr-modal, #dental-chart-modal, #body-map-modal, #backup-export-modal, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #xray-studio-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -470,6 +470,14 @@
 
                 <!-- Customer Login (Google) dynamically rendered here -->
                 <div id="cloud-login-gate-card" class="rounded-2xl border border-tealx-200 bg-tealx-50/50 p-4 space-y-2.5"></div>
+
+                <div class="flex items-center justify-center pt-0.5">
+                  <button type="button" id="btn-landing-open-license-gate"
+                    class="inline-flex items-center gap-1.5 text-xs font-bold text-tealx-700 hover:text-tealx-900 hover:underline transition">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    <span>Have a License Key? Activate Pro / Verify Trial &rarr;</span>
+                  </button>
+                </div>
 
                 <p class="text-[11px] text-center text-slate-500 pt-0.5">
                   PIN is stored locally as a salted cryptographic hash &mdash; never in plain text.
@@ -1081,12 +1089,12 @@
             <i data-lucide="cloud-sync" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Join Code Sync</span>
           </button>
-          <button type="button" id="btn-export-backup" title="Export JSON Backup"
-            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition">
-            <i data-lucide="download" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">Backup</span>
+          <button type="button" id="btn-export-backup" title="Full Clinic Backup, Restore &amp; Excel/CSV Export Hub"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold transition">
+            <i data-lucide="database-backup" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Backup / Excel</span>
           </button>
-          <label title="Import JSON Backup"
+          <label title="Quick Import JSON Backup"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition cursor-pointer">
             <i data-lucide="upload" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Restore</span>
@@ -1138,6 +1146,10 @@
           <button type="button" id="btn-open-opd-register-mini"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
             <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> OPD Register
+          </button>
+          <button type="button" id="btn-open-backup-hub-mini"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Backup / Excel
           </button>
           <button type="button" id="btn-show-header"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
@@ -1292,6 +1304,16 @@
                   <i data-lucide="scan-eye" class="w-4 h-4"></i>
                   <span>X-Ray Analysis</span>
                 </button>
+                <button type="button" id="btn-open-dental-chart"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-xs transition">
+                  <span>🦷 Dental Chart</span>
+                  <span id="dental-chart-count-badge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-sky-800 text-[10px] font-extrabold leading-none">0</span>
+                </button>
+                <button type="button" id="btn-open-body-map"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold shadow-xs transition">
+                  <span>🧍 Body / Skin Map</span>
+                  <span id="body-map-count-badge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-rose-800 text-[10px] font-extrabold leading-none">0</span>
+                </button>
                 <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
                   <i data-lucide="camera" class="w-4 h-4"></i>
                   <span>+ Disease Photo</span>
@@ -1303,6 +1325,12 @@
                 </button>
               </div>
             </div>
+
+            <!-- Inline Attached Dental Chart Summary Strip -->
+            <div id="inline-dental-summary" class="hidden mt-3 pt-3 border-t border-sky-200/80"></div>
+
+            <!-- Inline Attached Body Pain / Dermatology Map Strip -->
+            <div id="inline-body-map-summary" class="hidden mt-3 pt-3 border-t border-rose-200/80"></div>
 
             <!-- Attached Files Queue -->
             <div id="attached-files-wrap" class="hidden mt-3 pt-3 border-t border-tealx-200/70 space-y-2">
@@ -2883,6 +2911,12 @@
   <div id="subscription-lock-gate" class="hidden min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-[#052b29] via-[#074341] to-[#127a75]">
     <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-tealx-200/30 overflow-hidden">
       <div class="glass-header px-6 py-6 text-white">
+        <div class="mb-3">
+          <button type="button" id="btn-sub-lock-back-home"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold text-white transition">
+            <span>&larr; Back to Website Home</span>
+          </button>
+        </div>
         <div class="flex items-center gap-3">
           <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
             <i data-lucide="lock" class="w-6 h-6 text-amber-200"></i>
@@ -3122,6 +3156,299 @@
           <i data-lucide="printer" class="w-4 h-4"></i>
           <span>Print Fee Receipt with UPI QR</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE DENTAL TOOTH CHART (ODONTOGRAM) MODAL -->
+  <div id="dental-chart-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh]">
+      <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-gradient-to-r from-sky-900 to-tealx-800 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-serif text-base sm:text-lg font-bold tracking-tight">🦷 Interactive Dental Tooth Chart (Odontogram)</h3>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 border border-white/25">FDI Two-Digit Notation</span>
+          </div>
+          <p class="text-[11.5px] text-sky-100 mt-0.5">Select a clinical condition brush below, then tap any tooth to mark findings &amp; attach directly to your A4 Rx.</p>
+        </div>
+        <button type="button" id="btn-close-dental-modal" aria-label="Close Dental Chart"
+          class="p-2 rounded-xl hover:bg-white/15 text-white transition shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+        <!-- Mode Toggle & Brush Palette -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="inline-flex rounded-xl bg-white border border-slate-200 p-1 shrink-0 self-start">
+            <button type="button" id="btn-dental-mode-adult"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-sky-700 text-white shadow-xs">
+              Adult · 32 Teeth (11–48)
+            </button>
+            <button type="button" id="btn-dental-mode-child"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-700 hover:bg-slate-100">
+              Pediatric · 20 Teeth (51–85)
+            </button>
+          </div>
+          <div id="dental-condition-palette" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
+
+        <!-- Interactive 4-Quadrant Odontogram SVG Board -->
+        <div class="rounded-2xl border border-slate-200 bg-gradient-to-b from-slate-50/70 via-white to-slate-50/70 p-3 sm:p-4">
+          <div id="dental-odontogram-grid" class="space-y-3"></div>
+        </div>
+
+        <!-- Marked Teeth Summary & Dental Procedure Notes -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-6 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Marked Teeth Findings</h4>
+              <span id="dental-marked-summary-count" class="text-[11px] font-bold text-sky-700 bg-sky-100 px-2 py-0.5 rounded-full">0 marked</span>
+            </div>
+            <div id="dental-marked-list" class="space-y-1.5 max-h-48 overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+
+          <div class="lg:col-span-6 rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <label for="dental-chart-notes" class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Dental Treatment Plan &amp; Notes</label>
+              <span class="text-[10.5px] text-slate-400">Prints below odontogram</span>
+            </div>
+            <div id="dental-preset-chips" class="flex flex-wrap gap-1.5"></div>
+            <textarea id="dental-chart-notes" rows="4"
+              placeholder="e.g. Advised IOPA X-ray #46, single-sitting RCT + PFM Crown, warm saline gargle 3x/day..."
+              class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-sky-600 focus:ring-2 focus:ring-sky-500/20 px-3 py-2 text-xs text-slate-800 outline-none transition"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-4 sm:px-6 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" id="btn-dental-clear-all"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Clear All</span>
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-dental-add-diagnosis"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-tealx-300 bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-xs font-bold transition">
+            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+            <span>Add Findings to Diagnosis</span>
+          </button>
+          <button type="button" id="btn-dental-print-sheet"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print Standalone Dental Sheet</span>
+          </button>
+          <button type="button" id="btn-dental-attach-rx"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-extrabold shadow-xs transition">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Attach to Current Rx</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE BODY PAIN, DERMATOLOGY & WOUND MAP MODAL -->
+  <div id="body-map-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white w-full max-w-5xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh]">
+      <div class="px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-gradient-to-r from-rose-900 to-amber-800 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-serif text-base sm:text-lg font-bold tracking-tight">🧍 Interactive Body Pain &amp; Dermatology Map</h3>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 border border-white/25">Ortho · Skin · Physio · Surgery</span>
+          </div>
+          <p class="text-[11.5px] text-rose-100 mt-0.5">Select finding type &amp; severity, then tap anywhere on the Front or Back body diagram to drop numbered clinical markers.</p>
+        </div>
+        <button type="button" id="btn-close-body-map-modal" aria-label="Close Body Map"
+          class="p-2 rounded-xl hover:bg-white/15 text-white transition shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+        <!-- Finding Type & Severity Toolbar -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div id="body-map-type-palette" class="flex flex-wrap items-center gap-1.5"></div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">Severity:</span>
+            <div id="body-map-severity-palette" class="inline-flex rounded-xl bg-white border border-slate-200 p-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Interactive Front & Back Body Diagrams + Pin List -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 grid grid-cols-2 gap-3">
+            <div class="rounded-2xl border border-slate-200 bg-gradient-to-b from-slate-50 via-white to-slate-50 p-2.5 flex flex-col items-center">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Anterior (Front View)</div>
+              <div id="body-map-front-canvas" class="relative w-full max-w-[230px] aspect-[200/380] select-none cursor-crosshair"></div>
+              <div class="text-[10px] text-slate-400 mt-1">Tap body to mark · Tap pin to remove</div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-gradient-to-b from-slate-50 via-white to-slate-50 p-2.5 flex flex-col items-center">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Posterior (Back View)</div>
+              <div id="body-map-back-canvas" class="relative w-full max-w-[230px] aspect-[200/380] select-none cursor-crosshair"></div>
+              <div class="text-[10px] text-slate-400 mt-1">Tap body to mark · Tap pin to remove</div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col gap-3">
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Marked Sites &amp; Findings</h4>
+                <span id="body-map-pin-count" class="text-[11px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">0 marked</span>
+              </div>
+              <div id="body-map-pin-list" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll pr-1"></div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2">
+              <label for="body-map-notes" class="text-xs font-extrabold uppercase tracking-wider text-slate-700 block">Examination &amp; Local Care Notes</label>
+              <div id="body-map-preset-chips" class="flex flex-wrap gap-1.5"></div>
+              <textarea id="body-map-notes" rows="3"
+                placeholder="e.g. Right knee medial joint-line tenderness, mild effusion, advised ice pack + knee cap + X-ray AP/Lat..."
+                class="w-full rounded-xl border border-slate-200 bg-slate-50/50 focus:bg-white focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 px-3 py-2 text-xs text-slate-800 outline-none transition"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-4 sm:px-6 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button type="button" id="btn-body-map-clear-all"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-xs font-bold transition">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Clear All</span>
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-body-map-add-diagnosis"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-tealx-300 bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-xs font-bold transition">
+            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+            <span>Add Findings to Diagnosis</span>
+          </button>
+          <button type="button" id="btn-body-map-print-sheet"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print Body Map Sheet</span>
+          </button>
+          <button type="button" id="btn-body-map-attach-rx"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold shadow-xs transition">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+            <span>Attach to Current Rx</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL CLINIC BACKUP & EXCEL/CSV EXPORT HUB MODAL -->
+  <div id="backup-export-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-4 border-b border-slate-200 bg-gradient-to-r from-tealx-900 to-emerald-800 text-white flex items-center justify-between gap-3 shrink-0">
+        <div>
+          <h3 class="font-serif text-base sm:text-lg font-bold tracking-tight">💾 Clinic Data Backup, Restore &amp; Excel/CSV Export</h3>
+          <p class="text-[11.5px] text-tealx-100 mt-0.5">Export Hindi-safe Excel/CSV spreadsheets for records &amp; CA accounting, or download/restore full clinic backups.</p>
+        </div>
+        <button type="button" id="btn-close-backup-hub" aria-label="Close Backup Hub"
+          class="p-2 rounded-xl hover:bg-white/15 text-white transition shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
+        <!-- Live Database Snapshot Stats -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+            <div id="backup-stat-records" class="text-xl font-extrabold text-tealx-800 font-mono">0</div>
+            <div class="text-[11px] font-semibold text-slate-500">Saved Prescriptions</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+            <div id="backup-stat-patients" class="text-xl font-extrabold text-sky-800 font-mono">0</div>
+            <div class="text-[11px] font-semibold text-slate-500">Unique Patients</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+            <div id="backup-stat-templates" class="text-xl font-extrabold text-amber-700 font-mono">0</div>
+            <div class="text-[11px] font-semibold text-slate-500">Custom Templates</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-center">
+            <div id="backup-stat-last" class="text-xs font-extrabold text-emerald-700 mt-1">Never</div>
+            <div class="text-[11px] font-semibold text-slate-500 mt-0.5">Last JSON Backup</div>
+          </div>
+        </div>
+
+        <!-- Excel / CSV Export Section -->
+        <div class="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">📊 1-Click Excel / CSV Spreadsheets (UTF-8 Hindi Safe)</h4>
+              <p id="backup-range-count-label" class="text-[11px] text-emerald-700 mt-0.5">All records selected</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="backup-date-range" class="rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 outline-none">
+                <option value="all">All Time</option>
+                <option value="month">This Month</option>
+                <option value="30d">Last 30 Days</option>
+                <option value="today">Today Only</option>
+                <option value="custom">Custom Dates</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="backup-custom-dates-wrap" class="hidden grid grid-cols-2 gap-2.5 pt-1">
+            <div>
+              <label for="backup-from-date" class="text-[10.5px] font-bold text-slate-600 block mb-0.5">From Date</label>
+              <input type="date" id="backup-from-date" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold" />
+            </div>
+            <div>
+              <label for="backup-to-date" class="text-[10.5px] font-bold text-slate-600 block mb-0.5">To Date</label>
+              <input type="date" id="backup-to-date" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" id="btn-hub-export-rx-csv"
+              class="flex flex-col items-start gap-1 p-3 rounded-xl bg-white hover:bg-emerald-100/70 border border-emerald-200 text-left transition shadow-2xs">
+              <span class="text-xs font-extrabold text-emerald-900">📋 Full OPD &amp; Rx Register (.csv)</span>
+              <span class="text-[10.5px] text-slate-600">Date, Rx ID, Patient, Vitals, Diagnosis, Medicines, Dental/Body Map &amp; Fees</span>
+            </button>
+            <button type="button" id="btn-hub-export-patients-csv"
+              class="flex flex-col items-start gap-1 p-3 rounded-xl bg-white hover:bg-sky-50 border border-sky-200 text-left transition shadow-2xs">
+              <span class="text-xs font-extrabold text-sky-900">👥 Patient Directory (.csv)</span>
+              <span class="text-[10.5px] text-slate-600">Unique patients, phone numbers, allergies, visit count &amp; last visit date</span>
+            </button>
+            <button type="button" id="btn-hub-export-revenue-csv"
+              class="flex flex-col items-start gap-1 p-3 rounded-xl bg-white hover:bg-amber-50 border border-amber-200 text-left transition shadow-2xs">
+              <span class="text-xs font-extrabold text-amber-900">💰 Monthly Revenue Report (.csv)</span>
+              <span class="text-[10.5px] text-slate-600">Month-wise Cash, UPI, Card totals &amp; patient count for accounting</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Full JSON Snapshot Backup & Smart Restore -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="rounded-2xl border border-tealx-200 bg-tealx-50/50 p-4 flex flex-col justify-between gap-3">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-tealx-900">⬇️ Full Clinic Snapshot (.json)</h4>
+              <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">Downloads complete clinic profile, logo, doctor signature, all prescriptions (including Dental &amp; Body maps), saved medicines, and custom templates in one portable file.</p>
+            </div>
+            <button type="button" id="btn-hub-export-json"
+              class="w-full py-2.5 px-4 rounded-xl bg-tealx-700 hover:bg-tealx-800 text-white text-xs font-extrabold shadow-xs transition flex items-center justify-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Download Full JSON Backup</span>
+            </button>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 flex flex-col justify-between gap-3">
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">⬆️ Smart Restore on Any Device</h4>
+              <p class="text-[11px] text-slate-600 mt-1 leading-relaxed">Select a MediRx <span class="font-mono">.json</span> backup to preview contents, then choose <strong>Merge</strong> (keeps current data + adds missing) or <strong>Replace All</strong>.</p>
+            </div>
+            <label class="w-full py-2.5 px-4 rounded-xl border-2 border-dashed border-slate-300 hover:border-tealx-500 bg-white text-slate-800 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
+              <i data-lucide="upload" class="w-4 h-4 text-tealx-700"></i>
+              <span>Choose Backup File (.json)</span>
+              <input type="file" id="hub-restore-file-input" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Smart Restore Preview Box (shown after selecting JSON file) -->
+        <div id="hub-restore-preview-box" class="hidden rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 space-y-3"></div>
       </div>
     </div>
   </div>
@@ -6872,6 +7199,8 @@
           medicines: cleanedMeds,
           consultationFee: Math.max(0, parseInt(document.getElementById('consultation-fee-input').value, 10) || 0),
           paymentMode: selectedPaymentMode,
+          dentalChart: cloneActiveDentalChartForRecord(),
+          bodyMap: cloneActiveBodyMapForRecord(),
         };
       }
 
@@ -7165,6 +7494,9 @@
               </table>
             </div>
 
+            ${buildDentalChartPrintHtml(rec.dentalChart, isA5)}
+            ${buildBodyMapPrintHtml(rec.bodyMap, isA5)}
+
             ${(() => {
               const matchedDiet = findMatchingDietPreset(rec.diagnosis || '', '');
               if (!matchedDiet) return '';
@@ -7389,6 +7721,8 @@
             : [],
           consultationFee: el('consultation-fee-input') ? el('consultation-fee-input').value : '',
           paymentMode: selectedPaymentMode || 'Cash',
+          dentalChart: cloneActiveDentalChartForRecord(),
+          bodyMap: cloneActiveBodyMapForRecord(),
           savedAt: Date.now(),
         };
       }
@@ -7429,6 +7763,12 @@
               (m.hindiInstruction || '').trim() !== ''
           )
         ) {
+          return true;
+        }
+        if (draft.dentalChart && (Object.keys(draft.dentalChart.teeth || {}).length > 0 || String(draft.dentalChart.notes || '').trim() !== '')) {
+          return true;
+        }
+        if (draft.bodyMap && ((Array.isArray(draft.bodyMap.pins) && draft.bodyMap.pins.length > 0) || String(draft.bodyMap.notes || '').trim() !== '')) {
           return true;
         }
         return false;
@@ -7549,6 +7889,8 @@
           document.getElementById('consultation-fee-input').value = draft.consultationFee || '';
           selectedPaymentMode = draft.paymentMode || 'Cash';
           renderPaymentControls();
+          restoreDentalChartFromRecord(draft.dentalChart);
+          restoreBodyMapFromRecord(draft.bodyMap);
 
           renderRecords();
           updateReturningPatientBanner();
@@ -7602,6 +7944,8 @@
         document.getElementById('consultation-fee-input').value = '';
         selectedPaymentMode = 'Cash';
         renderPaymentControls();
+        resetActiveDentalChart();
+        resetActiveBodyMap();
         renderRecords();
         updateReturningPatientBanner();
         renderEmergencyRedFlagAlerts();
@@ -7669,6 +8013,8 @@
           isEditMode && Number(record.consultationFee) > 0 ? String(record.consultationFee) : '';
         selectedPaymentMode = isEditMode && record.paymentMode ? record.paymentMode : 'Cash';
         renderPaymentControls();
+        restoreDentalChartFromRecord(record.dentalChart);
+        restoreBodyMapFromRecord(record.bodyMap);
 
         renderRecords();
         updateReturningPatientBanner();
@@ -7742,6 +8088,8 @@
           medicines: cleanedMeds,
           consultationFee: parsedFee,
           paymentMode: selectedPaymentMode,
+          dentalChart: cloneActiveDentalChartForRecord(),
+          bodyMap: cloneActiveBodyMapForRecord(),
           updatedAt: now,
         };
 
@@ -10080,6 +10428,1389 @@
         window.print();
       }
 
+      // =========================================================
+      // INTERACTIVE 32-TEETH DENTAL ODONTOGRAM (FDI CHART)
+      // =========================================================
+      const DENTAL_CONDITIONS = [
+        { id: 'caries', label: 'Caries / Decay', short: 'CAR', color: '#e11d48', bg: '#fff1f2', border: '#fda4af' },
+        { id: 'rct', label: 'RCT (Root Canal)', short: 'RCT', color: '#7c3aed', bg: '#f5f3ff', border: '#c4b5fd' },
+        { id: 'filling', label: 'Filling / Restoration', short: 'FIL', color: '#0284c7', bg: '#f0f9ff', border: '#7dd3fc' },
+        { id: 'crown', label: 'Crown / Cap', short: 'CRN', color: '#d97706', bg: '#fffbeb', border: '#fcd34d' },
+        { id: 'extraction', label: 'Extraction Advised', short: 'EXT', color: '#991b1b', bg: '#fef2f2', border: '#f87171', isCross: true },
+        { id: 'missing', label: 'Missing Tooth', short: 'MIS', color: '#64748b', bg: '#f1f5f9', border: '#94a3b8', isDashed: true },
+        { id: 'scaling', label: 'Scaling / Mobility', short: 'SCL', color: '#0d9488', bg: '#f0fdfa', border: '#5eead4' },
+        { id: 'clear', label: 'Clear / Healthy', short: 'CLR', color: '#475569', bg: '#ffffff', border: '#cbd5e1', isEraser: true },
+      ];
+
+      const DENTAL_PROCEDURE_PRESETS = [
+        { label: 'Scaling & Polishing', text: 'Full mouth ultrasonic scaling & polishing advised. Chlorhexidine mouthwash 10ml BD x 7 days.' },
+        { label: 'RCT + Crown', text: 'Single/multi-sitting Root Canal Treatment (RCT) followed by PFM / Zirconia Crown restoration.' },
+        { label: 'Extraction + Suturing', text: 'Atraumatic extraction under local anesthesia with sterile gauze compression & suturing if needed.' },
+        { label: 'Post-Extraction Care', text: 'Bite firmly on cotton gauze for 45 min. No spitting/rinsing/straw for 24 hrs. Soft cold diet today; warm saline gargle from tomorrow.' },
+        { label: 'Composite Filling', text: 'Caries excavation & light-cure composite restoration advised.' },
+        { label: 'IOPA / OPG X-Ray', text: 'Advised IOPA / OPG dental radiograph prior to definitive procedure.' },
+      ];
+
+      const DENTAL_QUADRANTS = {
+        adult: {
+          ur: { title: 'Upper Right (Q1)', teeth: ['18', '17', '16', '15', '14', '13', '12', '11'] },
+          ul: { title: 'Upper Left (Q2)', teeth: ['21', '22', '23', '24', '25', '26', '27', '28'] },
+          lr: { title: 'Lower Right (Q4)', teeth: ['48', '47', '46', '45', '44', '43', '42', '41'] },
+          ll: { title: 'Lower Left (Q3)', teeth: ['31', '32', '33', '34', '35', '36', '37', '38'] },
+        },
+        child: {
+          ur: { title: 'Upper Right (Q5)', teeth: ['55', '54', '53', '52', '51'] },
+          ul: { title: 'Upper Left (Q6)', teeth: ['61', '62', '63', '64', '65'] },
+          lr: { title: 'Lower Right (Q8)', teeth: ['85', '84', '83', '82', '81'] },
+          ll: { title: 'Lower Left (Q7)', teeth: ['71', '72', '73', '74', '75'] },
+        },
+      };
+
+      let activeDentalChart = { mode: 'adult', teeth: {}, notes: '' };
+      let dentalModalDraft = { mode: 'adult', teeth: {}, notes: '' };
+      let dentalActiveCondition = 'caries';
+
+      function getDentalConditionMeta(condId) {
+        return DENTAL_CONDITIONS.find((c) => c.id === condId) || null;
+      }
+
+      function getDentalToothDescription(fdi) {
+        const s = String(fdi || '');
+        if (s.length !== 2) return `Tooth #${s}`;
+        const q = s[0];
+        const pos = Number(s[1]);
+        const quadNames = {
+          '1': 'Upper Right',
+          '2': 'Upper Left',
+          '3': 'Lower Left',
+          '4': 'Lower Right',
+          '5': 'Upper Right (Deciduous)',
+          '6': 'Upper Left (Deciduous)',
+          '7': 'Lower Left (Deciduous)',
+          '8': 'Lower Right (Deciduous)',
+        };
+        const adultPos = {
+          1: 'Central Incisor',
+          2: 'Lateral Incisor',
+          3: 'Canine',
+          4: '1st Premolar',
+          5: '2nd Premolar',
+          6: '1st Molar',
+          7: '2nd Molar',
+          8: '3rd Molar (Wisdom)',
+        };
+        const childPos = {
+          1: 'Central Incisor',
+          2: 'Lateral Incisor',
+          3: 'Canine',
+          4: '1st Molar',
+          5: '2nd Molar',
+        };
+        const isChild = ['5', '6', '7', '8'].includes(q);
+        return `${quadNames[q] || 'Arch'} ${(isChild ? childPos[pos] : adultPos[pos]) || 'Tooth'}`;
+      }
+
+      function cloneDentalChartObj(chart) {
+        if (!chart || typeof chart !== 'object') {
+          return { mode: 'adult', teeth: {}, notes: '' };
+        }
+        const teethOut = {};
+        if (chart.teeth && typeof chart.teeth === 'object') {
+          Object.entries(chart.teeth).forEach(([k, v]) => {
+            if (getDentalConditionMeta(v) && v !== 'clear') {
+              teethOut[String(k)] = String(v);
+            }
+          });
+        }
+        return {
+          mode: chart.mode === 'child' ? 'child' : 'adult',
+          teeth: teethOut,
+          notes: String(chart.notes || '').trim(),
+        };
+      }
+
+      function hasDentalChartContent(chart) {
+        if (!chart || typeof chart !== 'object') return false;
+        const count = Object.keys(chart.teeth || {}).length;
+        return count > 0 || String(chart.notes || '').trim().length > 0;
+      }
+
+      function cloneActiveDentalChartForRecord() {
+        const clean = cloneDentalChartObj(activeDentalChart);
+        return hasDentalChartContent(clean) ? clean : null;
+      }
+
+      function resetActiveDentalChart() {
+        activeDentalChart = { mode: 'adult', teeth: {}, notes: '' };
+        dentalModalDraft = { mode: 'adult', teeth: {}, notes: '' };
+        renderInlineDentalSummary();
+      }
+
+      function restoreDentalChartFromRecord(chart) {
+        activeDentalChart = cloneDentalChartObj(chart);
+        dentalModalDraft = cloneDentalChartObj(activeDentalChart);
+        renderInlineDentalSummary();
+      }
+
+      function getToothSvgHtml(fdi, condMeta, isUpper, compact = false) {
+        const pos = Number(String(fdi)[1]) || 1;
+        const isMolar = (['5', '6', '7', '8'].includes(String(fdi)[0]) ? pos >= 4 : pos >= 6);
+        const isPremolar = !['5', '6', '7', '8'].includes(String(fdi)[0]) && (pos === 4 || pos === 5);
+        const fill = condMeta ? (condMeta.isDashed ? '#f1f5f9' : condMeta.bg) : '#ffffff';
+        const stroke = condMeta ? condMeta.color : '#64748b';
+        const dash = condMeta && condMeta.isDashed ? 'stroke-dasharray="3 2"' : '';
+        const w = compact ? 22 : 34;
+        const h = compact ? 26 : 40;
+        let pathD = '';
+        if (isMolar) {
+          pathD = isUpper
+            ? 'M6,22 C6,10 10,4 13,4 C15,4 16,9 18,9 C20,9 21,4 23,4 C26,4 30,10 30,22 C30,30 27,36 22,36 C19,36 19,33 18,33 C17,33 17,36 14,36 C9,36 6,30 6,22 Z'
+            : 'M6,18 C6,10 9,4 14,4 C17,4 17,7 18,7 C19,7 19,4 22,4 C27,4 30,10 30,18 C30,30 26,36 23,36 C21,36 20,31 18,31 C16,31 15,36 13,36 C10,36 6,30 6,18 Z';
+        } else if (isPremolar) {
+          pathD = isUpper
+            ? 'M9,22 C9,10 13,4 18,4 C23,4 27,10 27,22 C27,30 24,36 18,36 C12,36 9,30 9,22 Z'
+            : 'M9,18 C9,10 12,4 18,4 C24,4 27,10 27,18 C27,30 23,36 18,36 C13,36 9,30 9,18 Z';
+        } else {
+          pathD = isUpper
+            ? 'M11,22 C11,11 14,4 18,4 C22,4 25,11 25,22 C25,31 23,36 18,36 C13,36 11,31 11,22 Z'
+            : 'M11,18 C11,9 13,4 18,4 C23,4 25,9 25,18 C25,29 22,36 18,36 C14,36 11,29 11,18 Z';
+        }
+        const extraOverlay = condMeta
+          ? (condMeta.isCross
+              ? `<line x1="8" y1="8" x2="28" y2="32" stroke="#991b1b" stroke-width="3" stroke-linecap="round"/><line x1="28" y1="8" x2="8" y2="32" stroke="#991b1b" stroke-width="3" stroke-linecap="round"/>`
+              : condMeta.id === 'rct'
+                ? `<line x1="18" y1="7" x2="18" y2="31" stroke="#7c3aed" stroke-width="2.6" stroke-linecap="round"/><circle cx="18" cy="20" r="3" fill="#7c3aed"/>`
+                : condMeta.id === 'crown'
+                  ? `<path d="M10,16 L13,10 L18,14 L23,10 L26,16 Z" fill="#d97706" opacity="0.85"/>`
+                  : condMeta.id === 'caries'
+                    ? `<circle cx="18" cy="20" r="4.5" fill="#e11d48" opacity="0.85"/>`
+                    : condMeta.id === 'filling'
+                      ? `<rect x="13" y="15" width="10" height="10" rx="2.5" fill="#0284c7" opacity="0.82"/>`
+                      : condMeta.id === 'scaling'
+                        ? `<path d="M10,27 Q14,24 18,27 T26,27" fill="none" stroke="#0d9488" stroke-width="2.4" stroke-linecap="round"/>`
+                        : '')
+          : '';
+        return `<svg viewBox="0 0 36 40" width="${w}" height="${h}" aria-hidden="true">
+          <path d="${pathD}" fill="${fill}" stroke="${stroke}" stroke-width="${condMeta ? '2.2' : '1.6'}" ${dash}/>
+          ${extraOverlay}
+        </svg>`;
+      }
+
+      function renderDentalConditionPalette() {
+        const wrap = document.getElementById('dental-condition-palette');
+        if (!wrap) return;
+        wrap.innerHTML = DENTAL_CONDITIONS.map((c) => {
+          const active = dentalActiveCondition === c.id;
+          return `<button type="button" data-dental-brush="${esc(c.id)}"
+            style="border-color:${active ? c.color : c.border};background:${active ? c.color : c.bg};color:${active ? '#ffffff' : c.color};"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition shadow-2xs">
+            <span style="background:${active ? '#ffffff' : c.color};" class="w-2 h-2 rounded-full shrink-0"></span>
+            <span>${esc(c.label)}</span>
+          </button>`;
+        }).join('');
+
+        wrap.querySelectorAll('[data-dental-brush]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            dentalActiveCondition = btn.getAttribute('data-dental-brush') || 'caries';
+            renderDentalConditionPalette();
+          });
+        });
+      }
+
+      function renderDentalPresetChips() {
+        const wrap = document.getElementById('dental-preset-chips');
+        if (!wrap) return;
+        wrap.innerHTML = DENTAL_PROCEDURE_PRESETS.map((p, idx) => `
+          <button type="button" data-dental-preset="${idx}"
+            class="px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[10.5px] font-bold transition">
+            + ${esc(p.label)}
+          </button>
+        `).join('');
+        wrap.querySelectorAll('[data-dental-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = DENTAL_PROCEDURE_PRESETS[Number(btn.getAttribute('data-dental-preset'))];
+            const notesEl = document.getElementById('dental-chart-notes');
+            if (!preset || !notesEl) return;
+            const cur = notesEl.value.trim();
+            if (!cur.includes(preset.text)) {
+              notesEl.value = cur ? `${cur}\n• ${preset.text}` : `• ${preset.text}`;
+              dentalModalDraft.notes = notesEl.value;
+            }
+          });
+        });
+      }
+
+      function renderDentalMarkedList() {
+        const listEl = document.getElementById('dental-marked-list');
+        const countEl = document.getElementById('dental-marked-summary-count');
+        if (!listEl) return;
+        const entries = Object.entries(dentalModalDraft.teeth || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+        if (countEl) countEl.textContent = `${entries.length} marked`;
+        if (!entries.length) {
+          listEl.innerHTML = `<div class="text-xs text-slate-400 italic py-4 text-center">Tap any tooth on the odontogram above to record Caries, RCT, Filling, Crown, Extraction, or Mobility.</div>`;
+          return;
+        }
+        listEl.innerHTML = entries.map(([fdi, condId]) => {
+          const meta = getDentalConditionMeta(condId);
+          if (!meta) return '';
+          return `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200">
+              <div class="min-w-0 flex items-center gap-2">
+                <span style="background:${meta.color};" class="px-1.5 py-0.5 rounded-md text-white font-mono text-[11px] font-extrabold shrink-0">#${esc(fdi)}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-800 truncate">${esc(meta.label)}</div>
+                  <div class="text-[10.5px] text-slate-500 truncate">${esc(getDentalToothDescription(fdi))}</div>
+                </div>
+              </div>
+              <button type="button" data-remove-tooth="${esc(fdi)}" aria-label="Clear tooth ${esc(fdi)}"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-remove-tooth]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const fdi = btn.getAttribute('data-remove-tooth');
+            if (fdi && dentalModalDraft.teeth[fdi]) {
+              delete dentalModalDraft.teeth[fdi];
+              renderDentalOdontogram();
+            }
+          });
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderDentalOdontogram() {
+        const grid = document.getElementById('dental-odontogram-grid');
+        if (!grid) return;
+        const mode = dentalModalDraft.mode === 'child' ? 'child' : 'adult';
+        const q = DENTAL_QUADRANTS[mode];
+
+        const btnAdult = document.getElementById('btn-dental-mode-adult');
+        const btnChild = document.getElementById('btn-dental-mode-child');
+        if (btnAdult && btnChild) {
+          btnAdult.className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${mode === 'adult' ? 'bg-sky-700 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-100'}`;
+          btnChild.className = `px-3 py-1.5 rounded-lg text-xs font-bold transition ${mode === 'child' ? 'bg-sky-700 text-white shadow-xs' : 'text-slate-700 hover:bg-slate-100'}`;
+        }
+
+        const renderQuad = (quadObj, isUpper) => `
+          <div class="space-y-1.5">
+            <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500 text-center">${esc(quadObj.title)}</div>
+            <div class="grid ${mode === 'adult' ? 'grid-cols-8' : 'grid-cols-5'} gap-1 sm:gap-1.5">
+              ${quadObj.teeth.map((fdi) => {
+                const condId = dentalModalDraft.teeth[fdi] || null;
+                const meta = condId ? getDentalConditionMeta(condId) : null;
+                return `
+                  <button type="button" data-fdi-tooth="${esc(fdi)}" title="#${esc(fdi)} ${esc(getDentalToothDescription(fdi))}${meta ? ' — ' + esc(meta.label) : ''}"
+                    style="border-color:${meta ? meta.color : '#e2e8f0'};background:${meta ? meta.bg : '#ffffff'};"
+                    class="group flex flex-col items-center justify-between py-1.5 px-0.5 rounded-xl border-2 hover:border-sky-500 hover:shadow-xs transition min-h-[72px]">
+                    ${isUpper ? `<span class="font-mono text-[10px] font-extrabold ${meta ? '' : 'text-slate-600'}" style="${meta ? `color:${meta.color};` : ''}">${esc(fdi)}</span>` : ''}
+                    <div class="flex items-center justify-center my-0.5">${getToothSvgHtml(fdi, meta, isUpper, false)}</div>
+                    ${meta
+                      ? `<span style="background:${meta.color};" class="px-1 py-0.2 rounded text-[8.5px] font-extrabold text-white tracking-tight leading-tight">${esc(meta.short)}</span>`
+                      : `<span class="text-[8.5px] font-semibold text-slate-300 leading-tight">&bull;</span>`}
+                    ${!isUpper ? `<span class="font-mono text-[10px] font-extrabold ${meta ? '' : 'text-slate-600'}" style="${meta ? `color:${meta.color};` : ''}">${esc(fdi)}</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        grid.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+            <div class="md:pr-3 md:border-r-2 md:border-dashed md:border-sky-300">${renderQuad(q.ur, true)}</div>
+            <div class="md:pl-1">${renderQuad(q.ul, true)}</div>
+          </div>
+          <div class="flex items-center gap-2 py-0.5">
+            <div class="flex-1 border-t-2 border-dashed border-sky-300"></div>
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-sky-700 bg-sky-50 border border-sky-200 px-2.5 py-0.5 rounded-full">Patient Right &larr; Occlusal Midline &rarr; Patient Left</span>
+            <div class="flex-1 border-t-2 border-dashed border-sky-300"></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+            <div class="md:pr-3 md:border-r-2 md:border-dashed md:border-sky-300">${renderQuad(q.lr, false)}</div>
+            <div class="md:pl-1">${renderQuad(q.ll, false)}</div>
+          </div>
+        `;
+
+        grid.querySelectorAll('[data-fdi-tooth]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const fdi = btn.getAttribute('data-fdi-tooth');
+            if (!fdi) return;
+            if (dentalActiveCondition === 'clear' || dentalModalDraft.teeth[fdi] === dentalActiveCondition) {
+              delete dentalModalDraft.teeth[fdi];
+            } else {
+              dentalModalDraft.teeth[fdi] = dentalActiveCondition;
+            }
+            renderDentalOdontogram();
+          });
+        });
+
+        renderDentalMarkedList();
+      }
+
+      function renderInlineDentalSummary() {
+        const badge = document.getElementById('dental-chart-count-badge');
+        const strip = document.getElementById('inline-dental-summary');
+        const entries = Object.entries(activeDentalChart.teeth || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+        const notes = String(activeDentalChart.notes || '').trim();
+        const hasAny = entries.length > 0 || notes.length > 0;
+
+        if (badge) {
+          if (entries.length > 0) {
+            badge.textContent = String(entries.length);
+            badge.classList.remove('hidden');
+          } else if (notes.length > 0) {
+            badge.textContent = '1';
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+        if (!strip) return;
+        if (!hasAny) {
+          strip.classList.add('hidden');
+          strip.innerHTML = '';
+          return;
+        }
+        strip.classList.remove('hidden');
+        const chipsHtml = entries.map(([fdi, condId]) => {
+          const meta = getDentalConditionMeta(condId);
+          if (!meta) return '';
+          return `<span style="background:${meta.bg};border-color:${meta.border};color:${meta.color};"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold">
+            <span class="font-mono">#${esc(fdi)}</span>
+            <span>${esc(meta.label)}</span>
+          </span>`;
+        }).join('');
+
+        strip.innerHTML = `
+          <div class="rounded-xl bg-sky-50/90 border border-sky-200 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-sky-900">🦷 Attached Dental Chart (${activeDentalChart.mode === 'child' ? 'Pediatric 20' : 'Adult 32'})</span>
+                <span class="text-[10.5px] text-sky-700 font-semibold">Will print automatically on A4/A5 Rx</span>
+              </div>
+              ${chipsHtml ? `<div class="flex flex-wrap gap-1.5">${chipsHtml}</div>` : ''}
+              ${notes ? `<div class="text-[11px] text-slate-700 line-clamp-2"><strong>Notes:</strong> ${esc(notes)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="btn-inline-dental-edit"
+                class="px-2.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-bold transition">Edit Chart</button>
+              <button type="button" id="btn-inline-dental-clear"
+                class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-bold transition">Clear</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-inline-dental-edit')?.addEventListener('click', openDentalChartModal);
+        document.getElementById('btn-inline-dental-clear')?.addEventListener('click', () => {
+          resetActiveDentalChart();
+          saveRxDraftNow();
+          showToast('Dental chart removed from current Rx');
+        });
+      }
+
+      function buildDentalFindingsText(chart) {
+        const entries = Object.entries(chart?.teeth || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+        const parts = entries.map(([fdi, condId]) => {
+          const meta = getDentalConditionMeta(condId);
+          return meta ? `#${fdi} ${meta.label}` : '';
+        }).filter(Boolean);
+        const notes = String(chart?.notes || '').trim();
+        const lines = [];
+        if (parts.length) lines.push(`Dental Chart (FDI): ${parts.join(', ')}`);
+        if (notes) lines.push(`Dental Plan: ${notes.replace(/\n+/g, '; ')}`);
+        return lines.join('\n');
+      }
+
+      function buildDentalChartPrintHtml(dentalChart, isA5 = false) {
+        const clean = cloneDentalChartObj(dentalChart);
+        if (!hasDentalChartContent(clean)) return '';
+        const mode = clean.mode === 'child' ? 'child' : 'adult';
+        const q = DENTAL_QUADRANTS[mode];
+        const entries = Object.entries(clean.teeth).sort((a, b) => Number(a[0]) - Number(b[0]));
+
+        const renderMiniArch = (leftTeeth, rightTeeth, isUpper) => {
+          const cell = (fdi) => {
+            const condId = clean.teeth[fdi];
+            const meta = condId ? getDentalConditionMeta(condId) : null;
+            return `<td style="text-align:center;padding:2px 1px;vertical-align:middle;">
+              <div style="border:1px solid ${meta ? meta.color : '#cbd5e1'};background:${meta ? meta.bg : '#ffffff'};border-radius:4px;padding:1.5px 1px;min-width:${isA5 ? '18px' : '24px'};">
+                <div style="font-family:'JetBrains Mono',monospace;font-size:${isA5 ? '7.5px' : '8.5px'};font-weight:800;color:${meta ? meta.color : '#475569'};line-height:1.1;">${esc(fdi)}</div>
+                <div style="font-size:${isA5 ? '6.5px' : '7.5px'};font-weight:800;color:${meta ? meta.color : '#cbd5e1'};line-height:1.1;">${meta ? (meta.isCross ? '✕' : esc(meta.short)) : '·'}</div>
+              </div>
+            </td>`;
+          };
+          return `
+            <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+              <tr>
+                ${leftTeeth.map(cell).join('')}
+                <td style="width:6px;border-left:1.5px dashed #0284c7;"></td>
+                ${rightTeeth.map(cell).join('')}
+              </tr>
+            </table>
+          `;
+        };
+
+        const findingsBadges = entries.map(([fdi, condId]) => {
+          const meta = getDentalConditionMeta(condId);
+          if (!meta) return '';
+          return `<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:999px;border:1px solid ${meta.border};background:${meta.bg};color:${meta.color};font-size:${isA5 ? '9.5px' : '10.5px'};font-weight:700;">#${esc(fdi)} ${esc(meta.label)}</span>`;
+        }).join('');
+
+        return `
+          <div style="margin-top:${isA5 ? '10px' : '14px'};padding:${isA5 ? '8px 10px' : '10px 12px'};border:1px solid #bae6fd;border-left:4px solid #0369a1;border-radius:8px;background:#f8fafc;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <div style="font-size:${isA5 ? '10px' : '11px'};font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#0c4a6e;">
+                🦷 Dental Odontogram &amp; Findings (${mode === 'child' ? 'Pediatric FDI 51–85' : 'Adult FDI 11–48'})
+              </div>
+              <div style="font-size:9.5px;color:#64748b;font-weight:600;">Right &larr; Midline &rarr; Left</div>
+            </div>
+            <div style="margin-bottom:4px;">${renderMiniArch(q.ur.teeth, q.ul.teeth, true)}</div>
+            <div style="border-top:1px dashed #7dd3fc;margin:3px 0;"></div>
+            <div style="margin-bottom:6px;">${renderMiniArch(q.lr.teeth, q.ll.teeth, false)}</div>
+            ${findingsBadges ? `<div style="margin-top:4px;">${findingsBadges}</div>` : ''}
+            ${clean.notes ? `<div style="margin-top:5px;font-size:${isA5 ? '10px' : '11px'};color:#1e293b;white-space:pre-line;"><strong>Dental Plan / Notes:</strong> ${esc(clean.notes)}</div>` : ''}
+          </div>
+        `;
+      }
+
+      function printStandaloneDentalSheet() {
+        dentalModalDraft.notes = (document.getElementById('dental-chart-notes')?.value || '').trim();
+        const clean = cloneDentalChartObj(dentalModalDraft);
+        const rec = buildDraftRecordFromForm();
+        const mode = clean.mode === 'child' ? 'child' : 'adult';
+        const q = DENTAL_QUADRANTS[mode];
+        const entries = Object.entries(clean.teeth).sort((a, b) => Number(a[0]) - Number(b[0]));
+
+        const renderPrintQuad = (quadObj, isUpper) => `
+          <div>
+            <div style="font-size:10px;font-weight:800;text-transform:uppercase;color:#475569;text-align:center;margin-bottom:4px;">${esc(quadObj.title)}</div>
+            <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+              <tr>
+                ${quadObj.teeth.map((fdi) => {
+                  const meta = clean.teeth[fdi] ? getDentalConditionMeta(clean.teeth[fdi]) : null;
+                  return `<td style="padding:2px;text-align:center;vertical-align:top;">
+                    <div style="border:1.5px solid ${meta ? meta.color : '#cbd5e1'};background:${meta ? meta.bg : '#ffffff'};border-radius:6px;padding:3px 1px;">
+                      <div style="font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:800;color:${meta ? meta.color : '#334155'};">${esc(fdi)}</div>
+                      <div style="display:flex;justify-content:center;margin:2px 0;">${getToothSvgHtml(fdi, meta, isUpper, true)}</div>
+                      <div style="font-size:8px;font-weight:800;color:${meta ? meta.color : '#94a3b8'};">${meta ? esc(meta.short) : '—'}</div>
+                    </div>
+                  </td>`;
+                }).join('')}
+              </tr>
+            </table>
+          </div>
+        `;
+
+        const legendHtml = DENTAL_CONDITIONS.filter((c) => !c.isEraser).map((c) => `
+          <span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:10px;font-weight:700;color:${c.color};">
+            <span style="width:8px;height:8px;border-radius:999px;background:${c.color};display:inline-block;"></span>
+            ${esc(c.short)}: ${esc(c.label)}
+          </span>
+        `).join('');
+
+        const sigHtml = clinic.doctorSignatureBase64
+          ? `<img src="${clinic.doctorSignatureBase64}" alt="Signature" style="max-height:42px;object-fit:contain;margin-left:auto;margin-bottom:4px;" />`
+          : '';
+
+        const sheetHtml = `
+          <div style="font-family:'Plus Jakarta Sans',sans-serif;color:#0f172a;padding:6px 4px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #0369a1;padding-bottom:10px;margin-bottom:12px;">
+              <div>
+                <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:800;color:#0c4a6e;">${esc(clinic.clinicName || 'Dental Clinic')}</div>
+                <div style="font-size:12px;font-weight:700;color:#0369a1;">${esc(clinic.doctorName || '')}${clinic.qualification ? ' · ' + esc(clinic.qualification) : ''}</div>
+                <div style="font-size:10.5px;color:#475569;margin-top:2px;">${esc(clinic.address || '')}${clinic.phone ? ' · Ph: ' + esc(clinic.phone) : ''}${clinic.registrationNo ? ' · Reg: ' + esc(clinic.registrationNo) : ''}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="display:inline-block;background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:800;text-transform:uppercase;">Dental Examination &amp; Odontogram</div>
+                <div style="font-size:10.5px;color:#475569;margin-top:4px;font-family:'JetBrains Mono',monospace;">Rx: ${esc(rec.rxId)} · ${esc(formatDate(rec.dateIso))}</div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:11px;margin-bottom:14px;">
+              <div><span style="color:#64748b;font-weight:600;">Patient:</span> <strong>${esc(rec.patientName)}</strong></div>
+              <div><span style="color:#64748b;font-weight:600;">Age/Sex:</span> <strong>${esc(rec.ageValue ? rec.ageValue + ' ' + rec.ageUnit : '—')} / ${esc(rec.gender || '—')}</strong></div>
+              <div><span style="color:#64748b;font-weight:600;">Phone:</span> <strong>${esc(rec.phone || '—')}</strong></div>
+              <div><span style="color:#64748b;font-weight:600;">Dentition:</span> <strong>${mode === 'child' ? 'Pediatric (20)' : 'Adult (32)'}</strong></div>
+            </div>
+
+            <div style="border:1.5px solid #bae6fd;border-radius:10px;padding:12px;background:#ffffff;margin-bottom:12px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px;">
+                <div style="border-right:1.5px dashed #0284c7;padding-right:10px;">${renderPrintQuad(q.ur, true)}</div>
+                <div>${renderPrintQuad(q.ul, true)}</div>
+              </div>
+              <div style="border-top:1.5px dashed #0284c7;text-align:center;margin:8px 0;position:relative;">
+                <span style="position:relative;top:-8px;background:#ffffff;padding:0 8px;font-size:9.5px;font-weight:800;color:#0369a1;text-transform:uppercase;">Patient Right &larr; Occlusal Plane &rarr; Patient Left</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div style="border-right:1.5px dashed #0284c7;padding-right:10px;">${renderPrintQuad(q.lr, false)}</div>
+                <div>${renderPrintQuad(q.ll, false)}</div>
+              </div>
+              <div style="margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;">${legendHtml}</div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#0c4a6e;margin-bottom:6px;">Itemized Tooth Findings (${entries.length})</div>
+              ${entries.length ? `
+                <table style="width:100%;border-collapse:collapse;font-size:11px;border:1px solid #cbd5e1;">
+                  <thead>
+                    <tr style="background:#0c4a6e;color:#ffffff;">
+                      <th style="padding:6px 8px;text-align:left;width:70px;">Tooth (FDI)</th>
+                      <th style="padding:6px 8px;text-align:left;">Anatomical Position</th>
+                      <th style="padding:6px 8px;text-align:left;">Clinical Finding / Procedure</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${entries.map(([fdi, condId], idx) => {
+                      const meta = getDentalConditionMeta(condId);
+                      return `<tr style="border-bottom:1px solid #e2e8f0;${idx % 2 === 1 ? 'background:#f8fafc;' : ''}">
+                        <td style="padding:6px 8px;font-family:'JetBrains Mono',monospace;font-weight:800;color:${meta ? meta.color : '#0f172a'};">#${esc(fdi)}</td>
+                        <td style="padding:6px 8px;">${esc(getDentalToothDescription(fdi))}</td>
+                        <td style="padding:6px 8px;font-weight:700;color:${meta ? meta.color : '#0f172a'};">${meta ? esc(meta.label) : ''}</td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              ` : `<div style="font-size:11px;color:#64748b;padding:8px;border:1px dashed #cbd5e1;border-radius:6px;">No specific tooth abnormalities marked on odontogram.</div>`}
+            </div>
+
+            ${clean.notes ? `
+              <div style="background:#f0f9ff;border:1px solid #bae6fd;border-left:4px solid #0369a1;border-radius:8px;padding:10px 12px;margin-bottom:14px;">
+                <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#0c4a6e;margin-bottom:4px;">Dental Treatment Plan &amp; Clinical Notes</div>
+                <div style="font-size:11.5px;color:#0f172a;white-space:pre-line;line-height:1.5;">${esc(clean.notes)}</div>
+              </div>
+            ` : ''}
+
+            <div style="margin-top:26px;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #e2e8f0;padding-top:10px;">
+              <div style="font-size:10px;color:#64748b;">Generated digitally via MediRx Pro Dental Charting Module</div>
+              <div style="text-align:right;min-width:190px;">
+                ${sigHtml}
+                <div style="border-top:1px solid #0f172a;padding-top:4px;font-size:12px;font-weight:800;">${esc(clinic.doctorName || '')}</div>
+                ${clinic.qualification ? `<div style="font-size:10.5px;color:#475569;">${esc(clinic.qualification)}</div>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('print-sheet-container').innerHTML = sheetHtml;
+        window.print();
+      }
+
+      function openDentalChartModal() {
+        dentalModalDraft = cloneDentalChartObj(activeDentalChart);
+        const notesEl = document.getElementById('dental-chart-notes');
+        if (notesEl) notesEl.value = dentalModalDraft.notes || '';
+        renderDentalConditionPalette();
+        renderDentalPresetChips();
+        renderDentalOdontogram();
+        document.getElementById('dental-chart-modal')?.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // =========================================================
+      // INTERACTIVE BODY PAIN, DERMATOLOGY & WOUND MAP (#28)
+      // =========================================================
+      const BODY_MAP_TYPES = [
+        { id: 'pain', label: 'Pain / Ache', short: 'Pain', color: '#e11d48', bg: '#fff1f2', border: '#fda4af' },
+        { id: 'rash', label: 'Rash / Lesion', short: 'Rash', color: '#d97706', bg: '#fffbeb', border: '#fcd34d' },
+        { id: 'wound', label: 'Wound / Ulcer', short: 'Wound', color: '#991b1b', bg: '#fef2f2', border: '#f87171' },
+        { id: 'swelling', label: 'Swelling / Edema', short: 'Swell', color: '#7c3aed', bg: '#f5f3ff', border: '#c4b5fd' },
+        { id: 'fracture', label: 'Trauma / Fracture', short: 'Trauma', color: '#0284c7', bg: '#f0f9ff', border: '#7dd3fc' },
+        { id: 'numbness', label: 'Numbness / Nerve', short: 'Numb', color: '#0d9488', bg: '#f0fdfa', border: '#5eead4' },
+        { id: 'burn', label: 'Burn / Scar', short: 'Burn', color: '#ea580c', bg: '#fff7ed', border: '#fdba74' },
+      ];
+
+      const BODY_MAP_SEVERITIES = ['Mild', 'Moderate', 'Severe'];
+
+      const BODY_MAP_PRESETS = [
+        { label: 'Local Tenderness', text: 'Localized tenderness present on palpation; no open skin breach.' },
+        { label: 'Erythematous Rash', text: 'Well-demarcated erythematous pruritic rash; avoid scratching & apply topical cream BD.' },
+        { label: 'Clean Wound + Dressing', text: 'Cleaned with Betadine/NS & sterile dressing applied. Keep dry; review in 48 hrs.' },
+        { label: 'Joint Effusion / ROM', text: 'Mild joint swelling with painful terminal range of motion. Advised R.I.C.E. therapy.' },
+        { label: 'Radiating Pain', text: 'Neuropathic radiating pain along dermatomal distribution; advised posture & physio.' },
+      ];
+
+      let activeBodyMap = { pins: [], notes: '' };
+      let bodyMapModalDraft = { pins: [], notes: '' };
+      let bodyMapActiveType = 'pain';
+      let bodyMapActiveSeverity = 'Moderate';
+
+      function getBodyMapTypeMeta(typeId) {
+        return BODY_MAP_TYPES.find((t) => t.id === typeId) || BODY_MAP_TYPES[0];
+      }
+
+      function cloneBodyMapObj(mapObj) {
+        if (!mapObj || typeof mapObj !== 'object') {
+          return { pins: [], notes: '' };
+        }
+        const pins = Array.isArray(mapObj.pins)
+          ? mapObj.pins
+              .filter((p) => p && typeof p.x === 'number' && typeof p.y === 'number')
+              .map((p) => ({
+                id: String(p.id || uid()),
+                view: p.view === 'back' ? 'back' : 'front',
+                x: Math.max(4, Math.min(96, Number(p.x))),
+                y: Math.max(4, Math.min(96, Number(p.y))),
+                type: getBodyMapTypeMeta(p.type).id,
+                severity: BODY_MAP_SEVERITIES.includes(p.severity) ? p.severity : 'Moderate',
+                region: String(p.region || detectBodyRegion(p.view === 'back' ? 'back' : 'front', Number(p.x), Number(p.y))),
+              }))
+          : [];
+        return {
+          pins,
+          notes: String(mapObj.notes || '').trim(),
+        };
+      }
+
+      function hasBodyMapContent(mapObj) {
+        if (!mapObj || typeof mapObj !== 'object') return false;
+        return (Array.isArray(mapObj.pins) && mapObj.pins.length > 0) || String(mapObj.notes || '').trim().length > 0;
+      }
+
+      function cloneActiveBodyMapForRecord() {
+        const clean = cloneBodyMapObj(activeBodyMap);
+        return hasBodyMapContent(clean) ? clean : null;
+      }
+
+      function resetActiveBodyMap() {
+        activeBodyMap = { pins: [], notes: '' };
+        bodyMapModalDraft = { pins: [], notes: '' };
+        renderInlineBodyMapSummary();
+      }
+
+      function restoreBodyMapFromRecord(mapObj) {
+        activeBodyMap = cloneBodyMapObj(mapObj);
+        bodyMapModalDraft = cloneBodyMapObj(activeBodyMap);
+        renderInlineBodyMapSummary();
+      }
+
+      function detectBodyRegion(view, xPct, yPct) {
+        const isFront = view !== 'back';
+        // On anterior view, viewer's left (x < 46) is Patient's Right; on posterior view, viewer's left is Patient's Left
+        const side = Math.abs(xPct - 50) < 6
+          ? 'Central'
+          : ((isFront ? xPct < 50 : xPct > 50) ? 'Right' : 'Left');
+
+        if (yPct < 13) return isFront ? 'Head / Face' : 'Head / Occiput';
+        if (yPct < 18) return isFront ? 'Neck / Throat' : 'Cervical Spine / Nape';
+        if (yPct < 25) {
+          if (Math.abs(xPct - 50) > 18) return `${side} Shoulder`;
+          return isFront ? 'Upper Chest / Clavicle' : 'Upper Back / Scapula';
+        }
+        if (yPct < 36) {
+          if (Math.abs(xPct - 50) > 22) return `${side} Upper Arm`;
+          return isFront ? `${side === 'Central' ? 'Central' : side} Chest` : `${side === 'Central' ? 'Mid' : side} Upper Back`;
+        }
+        if (yPct < 48) {
+          if (Math.abs(xPct - 50) > 24) return `${side} Elbow / Forearm`;
+          return isFront ? `${side === 'Central' ? 'Central' : side} Abdomen` : `${side === 'Central' ? 'Lumbar' : side} Lower Back`;
+        }
+        if (yPct < 57) {
+          if (Math.abs(xPct - 50) > 26) return `${side} Wrist / Hand`;
+          return isFront ? `${side === 'Central' ? 'Lower' : side} Pelvis / Groin` : `${side === 'Central' ? 'Sacral' : side} Gluteal / Hip`;
+        }
+        if (yPct < 73) return `${side === 'Central' ? 'Medial' : side} Thigh`;
+        if (yPct < 80) return `${side === 'Central' ? 'Bilateral' : side} Knee`;
+        if (yPct < 92) return `${side === 'Central' ? 'Bilateral' : side} ${isFront ? 'Shin / Leg' : 'Calf / Leg'}`;
+        return `${side === 'Central' ? 'Bilateral' : side} Ankle / Foot`;
+      }
+
+      function buildBodySilhouetteSvgHtml(view, pins, interactive = true) {
+        const isFront = view !== 'back';
+        const viewPins = (pins || []).map((p, globalIdx) => ({ ...p, num: globalIdx + 1 })).filter((p) => p.view === view);
+        const outlineStroke = '#64748b';
+        const bodyFill = '#f8fafc';
+        const guideStroke = '#cbd5e1';
+
+        const internalLines = isFront
+          ? `<line x1="100" y1="74" x2="100" y2="178" stroke="${guideStroke}" stroke-width="0.9" stroke-dasharray="3 3"/>
+             <path d="M74,98 Q100,108 126,98" fill="none" stroke="${guideStroke}" stroke-width="1"/>
+             <circle cx="100" cy="166" r="2.2" fill="${guideStroke}"/>
+             <line x1="74" y1="286" x2="94" y2="286" stroke="${guideStroke}" stroke-width="1"/>
+             <line x1="106" y1="286" x2="126" y2="286" stroke="${guideStroke}" stroke-width="1"/>`
+          : `<line x1="100" y1="62" x2="100" y2="195" stroke="${guideStroke}" stroke-width="1.3" stroke-dasharray="4 3"/>
+             <path d="M75,92 Q86,114 95,112 M125,92 Q114,114 105,112" fill="none" stroke="${guideStroke}" stroke-width="1"/>
+             <path d="M72,188 Q86,204 100,196 Q114,204 128,188" fill="none" stroke="${guideStroke}" stroke-width="1"/>
+             <line x1="74" y1="288" x2="94" y2="288" stroke="${guideStroke}" stroke-width="1"/>
+             <line x1="106" y1="288" x2="126" y2="288" stroke="${guideStroke}" stroke-width="1"/>`;
+
+        const pinsSvg = viewPins.map((p) => {
+          const meta = getBodyMapTypeMeta(p.type);
+          const cx = (p.x / 100) * 200;
+          const cy = (p.y / 100) * 380;
+          const r = interactive ? 10 : 8.5;
+          return `<g class="${interactive ? 'body-map-pin-node cursor-pointer' : ''}" data-pin-id="${esc(p.id)}">
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r + 3.5}" fill="${meta.color}" opacity="0.22"/>
+            <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${meta.color}" stroke="#ffffff" stroke-width="2"/>
+            <text x="${cx.toFixed(1)}" y="${(cy + 3.5).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="${interactive ? '9.5' : '8.5'}" font-weight="800" font-family="Plus Jakarta Sans, sans-serif">${p.num}</text>
+          </g>`;
+        }).join('');
+
+        return `<svg viewBox="0 0 200 380" class="w-full h-full block" data-body-view="${esc(view)}">
+          <text x="16" y="20" font-size="10" font-weight="700" fill="#94a3b8">${isFront ? 'R' : 'L'}</text>
+          <text x="184" y="20" text-anchor="end" font-size="10" font-weight="700" fill="#94a3b8">${isFront ? 'L' : 'R'}</text>
+          <!-- Anatomical Human Silhouette -->
+          <ellipse cx="100" cy="30" rx="18" ry="22" fill="${bodyFill}" stroke="${outlineStroke}" stroke-width="2"/>
+          <path d="M90,50 L90,64 L64,74 C53,79 48,90 44,112 L34,158 L24,196 C22,204 27,209 32,208 C36,207 40,201 43,191 L54,148 L63,112 L68,108 L70,152 L66,184 C65,198 67,226 70,264 L74,316 L71,354 C70,362 75,367 84,367 C91,367 94,362 94,354 L94,312 L96,262 L98,214 L102,214 L104,262 L106,312 L106,354 C106,362 109,367 116,367 C125,367 130,362 129,354 L126,316 L130,264 C133,226 135,198 134,184 L130,152 L132,108 L137,112 L146,148 L157,191 C160,201 164,207 168,208 C173,209 178,204 176,196 L166,158 L156,112 C152,90 147,79 136,74 L110,64 L110,50 Z"
+            fill="${bodyFill}" stroke="${outlineStroke}" stroke-width="2" stroke-linejoin="round"/>
+          ${internalLines}
+          ${pinsSvg}
+        </svg>`;
+      }
+
+      function renderBodyMapToolbars() {
+        const typeWrap = document.getElementById('body-map-type-palette');
+        if (typeWrap) {
+          typeWrap.innerHTML = BODY_MAP_TYPES.map((t) => {
+            const active = bodyMapActiveType === t.id;
+            return `<button type="button" data-bm-type="${esc(t.id)}"
+              style="border-color:${active ? t.color : t.border};background:${active ? t.color : t.bg};color:${active ? '#ffffff' : t.color};"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition shadow-2xs">
+              <span style="background:${active ? '#ffffff' : t.color};" class="w-2 h-2 rounded-full shrink-0"></span>
+              <span>${esc(t.label)}</span>
+            </button>`;
+          }).join('');
+          typeWrap.querySelectorAll('[data-bm-type]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              bodyMapActiveType = btn.getAttribute('data-bm-type') || 'pain';
+              renderBodyMapToolbars();
+            });
+          });
+        }
+
+        const sevWrap = document.getElementById('body-map-severity-palette');
+        if (sevWrap) {
+          sevWrap.innerHTML = BODY_MAP_SEVERITIES.map((sev) => {
+            const active = bodyMapActiveSeverity === sev;
+            return `<button type="button" data-bm-sev="${esc(sev)}"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${active ? 'bg-rose-700 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'}">
+              ${esc(sev)}
+            </button>`;
+          }).join('');
+          sevWrap.querySelectorAll('[data-bm-sev]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              bodyMapActiveSeverity = btn.getAttribute('data-bm-sev') || 'Moderate';
+              renderBodyMapToolbars();
+            });
+          });
+        }
+      }
+
+      function renderBodyMapPresets() {
+        const wrap = document.getElementById('body-map-preset-chips');
+        if (!wrap) return;
+        wrap.innerHTML = BODY_MAP_PRESETS.map((p, idx) => `
+          <button type="button" data-bm-preset="${idx}"
+            class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-900 text-[10.5px] font-bold transition">
+            + ${esc(p.label)}
+          </button>
+        `).join('');
+        wrap.querySelectorAll('[data-bm-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const preset = BODY_MAP_PRESETS[Number(btn.getAttribute('data-bm-preset'))];
+            const notesEl = document.getElementById('body-map-notes');
+            if (!preset || !notesEl) return;
+            const cur = notesEl.value.trim();
+            if (!cur.includes(preset.text)) {
+              notesEl.value = cur ? `${cur}\n• ${preset.text}` : `• ${preset.text}`;
+              bodyMapModalDraft.notes = notesEl.value;
+            }
+          });
+        });
+      }
+
+      function renderBodyMapCanvasesAndList() {
+        const frontEl = document.getElementById('body-map-front-canvas');
+        const backEl = document.getElementById('body-map-back-canvas');
+        if (frontEl) frontEl.innerHTML = buildBodySilhouetteSvgHtml('front', bodyMapModalDraft.pins, true);
+        if (backEl) backEl.innerHTML = buildBodySilhouetteSvgHtml('back', bodyMapModalDraft.pins, true);
+
+        const wireSvg = (containerEl, view) => {
+          const svg = containerEl?.querySelector('svg');
+          if (!svg) return;
+          svg.addEventListener('click', (e) => {
+            const pinNode = e.target.closest?.('.body-map-pin-node');
+            if (pinNode) {
+              const pinId = pinNode.getAttribute('data-pin-id');
+              bodyMapModalDraft.pins = bodyMapModalDraft.pins.filter((p) => p.id !== pinId);
+              renderBodyMapCanvasesAndList();
+              return;
+            }
+            const rect = svg.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const xPct = Math.max(5, Math.min(95, ((e.clientX - rect.left) / rect.width) * 100));
+            const yPct = Math.max(5, Math.min(95, ((e.clientY - rect.top) / rect.height) * 100));
+            bodyMapModalDraft.pins.push({
+              id: uid(),
+              view,
+              x: Number(xPct.toFixed(1)),
+              y: Number(yPct.toFixed(1)),
+              type: bodyMapActiveType,
+              severity: bodyMapActiveSeverity,
+              region: detectBodyRegion(view, xPct, yPct),
+            });
+            renderBodyMapCanvasesAndList();
+          });
+        };
+        wireSvg(frontEl, 'front');
+        wireSvg(backEl, 'back');
+
+        const listEl = document.getElementById('body-map-pin-list');
+        const countEl = document.getElementById('body-map-pin-count');
+        const pins = bodyMapModalDraft.pins || [];
+        if (countEl) countEl.textContent = `${pins.length} marked`;
+        if (!listEl) return;
+        if (!pins.length) {
+          listEl.innerHTML = `<div class="text-xs text-slate-400 italic py-5 text-center">Tap anywhere on the Front or Back body diagram to drop numbered markers for pain, rashes, wounds, or swelling.</div>`;
+          return;
+        }
+        listEl.innerHTML = pins.map((p, idx) => {
+          const meta = getBodyMapTypeMeta(p.type);
+          return `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-slate-200">
+              <div class="min-w-0 flex items-center gap-2">
+                <span style="background:${meta.color};" class="w-5 h-5 rounded-full text-white text-[10.5px] font-extrabold flex items-center justify-center shrink-0">${idx + 1}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-slate-800 truncate">${esc(p.region)} <span class="text-[10px] font-semibold text-slate-400">(${p.view === 'back' ? 'Back' : 'Front'})</span></div>
+                  <div class="text-[10.5px] font-semibold" style="color:${meta.color};">${esc(meta.label)} · ${esc(p.severity)}</div>
+                </div>
+              </div>
+              <button type="button" data-remove-bm-pin="${esc(p.id)}" aria-label="Remove marker ${idx + 1}"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-remove-bm-pin]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-remove-bm-pin');
+            bodyMapModalDraft.pins = bodyMapModalDraft.pins.filter((p) => p.id !== id);
+            renderBodyMapCanvasesAndList();
+          });
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderInlineBodyMapSummary() {
+        const badge = document.getElementById('body-map-count-badge');
+        const strip = document.getElementById('inline-body-map-summary');
+        const pins = activeBodyMap.pins || [];
+        const notes = String(activeBodyMap.notes || '').trim();
+        const hasAny = pins.length > 0 || notes.length > 0;
+
+        if (badge) {
+          if (pins.length > 0) {
+            badge.textContent = String(pins.length);
+            badge.classList.remove('hidden');
+          } else if (notes.length > 0) {
+            badge.textContent = '1';
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+        if (!strip) return;
+        if (!hasAny) {
+          strip.classList.add('hidden');
+          strip.innerHTML = '';
+          return;
+        }
+        strip.classList.remove('hidden');
+        const chipsHtml = pins.map((p, idx) => {
+          const meta = getBodyMapTypeMeta(p.type);
+          return `<span style="background:${meta.bg};border-color:${meta.border};color:${meta.color};"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-bold">
+            <span>#${idx + 1} ${esc(p.region)}</span>
+            <span class="opacity-80">(${esc(meta.short)} · ${esc(p.severity)})</span>
+          </span>`;
+        }).join('');
+
+        strip.innerHTML = `
+          <div class="rounded-xl bg-rose-50/90 border border-rose-200 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-rose-900">🧍 Attached Body / Skin Map (${pins.length} site${pins.length === 1 ? '' : 's'})</span>
+                <span class="text-[10.5px] text-rose-700 font-semibold">Will print automatically on A4/A5 Rx</span>
+              </div>
+              ${chipsHtml ? `<div class="flex flex-wrap gap-1.5">${chipsHtml}</div>` : ''}
+              ${notes ? `<div class="text-[11px] text-slate-700 line-clamp-2"><strong>Notes:</strong> ${esc(notes)}</div>` : ''}
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" id="btn-inline-bm-edit"
+                class="px-2.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-bold transition">Edit Map</button>
+              <button type="button" id="btn-inline-bm-clear"
+                class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-bold transition">Clear</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('btn-inline-bm-edit')?.addEventListener('click', openBodyMapModal);
+        document.getElementById('btn-inline-bm-clear')?.addEventListener('click', () => {
+          resetActiveBodyMap();
+          saveRxDraftNow();
+          showToast('Body / Skin map removed from current Rx');
+        });
+      }
+
+      function buildBodyMapFindingsText(mapObj) {
+        const pins = mapObj?.pins || [];
+        const parts = pins.map((p, idx) => {
+          const meta = getBodyMapTypeMeta(p.type);
+          return `#${idx + 1} ${p.region} (${p.view === 'back' ? 'Back' : 'Front'}) - ${meta.label} [${p.severity}]`;
+        });
+        const notes = String(mapObj?.notes || '').trim();
+        const lines = [];
+        if (parts.length) lines.push(`Body/Skin Map: ${parts.join('; ')}`);
+        if (notes) lines.push(`Local Findings: ${notes.replace(/\n+/g, '; ')}`);
+        return lines.join('\n');
+      }
+
+      function buildBodyMapPrintHtml(bodyMap, isA5 = false) {
+        const clean = cloneBodyMapObj(bodyMap);
+        if (!hasBodyMapContent(clean)) return '';
+        const svgH = isA5 ? 115 : 145;
+        const svgW = Math.round(svgH * (200 / 380));
+        const listHtml = clean.pins.map((p, idx) => {
+          const meta = getBodyMapTypeMeta(p.type);
+          return `<div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;font-size:${isA5 ? '9.5px' : '10.5px'};">
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:999px;background:${meta.color};color:#fff;font-size:9px;font-weight:800;flex-shrink:0;">${idx + 1}</span>
+            <span><strong>${esc(p.region)}</strong> (${p.view === 'back' ? 'Back' : 'Front'}) &mdash; <span style="color:${meta.color};font-weight:700;">${esc(meta.label)}</span> [${esc(p.severity)}]</span>
+          </div>`;
+        }).join('');
+
+        return `
+          <div style="margin-top:${isA5 ? '10px' : '14px'};padding:${isA5 ? '8px 10px' : '10px 12px'};border:1px solid #fecdd3;border-left:4px solid #be123c;border-radius:8px;background:#fffafa;">
+            <div style="font-size:${isA5 ? '10px' : '11px'};font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:#881337;margin-bottom:6px;">
+              🧍 Body Pain &amp; Dermatology Examination Map
+            </div>
+            <div style="display:flex;gap:12px;align-items:flex-start;">
+              <div style="display:flex;gap:8px;flex-shrink:0;">
+                <div style="text-align:center;">
+                  <div style="font-size:8.5px;font-weight:800;color:#64748b;text-transform:uppercase;">Front</div>
+                  <div style="width:${svgW}px;height:${svgH}px;">${buildBodySilhouetteSvgHtml('front', clean.pins, false)}</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:8.5px;font-weight:800;color:#64748b;text-transform:uppercase;">Back</div>
+                  <div style="width:${svgW}px;height:${svgH}px;">${buildBodySilhouetteSvgHtml('back', clean.pins, false)}</div>
+                </div>
+              </div>
+              <div style="flex:1;min-width:0;">
+                ${listHtml || '<div style="font-size:10px;color:#64748b;">No specific body pins marked.</div>'}
+                ${clean.notes ? `<div style="margin-top:6px;padding-top:5px;border-top:1px dashed #fda4af;font-size:${isA5 ? '9.5px' : '10.5px'};color:#1e293b;white-space:pre-line;"><strong>Notes:</strong> ${esc(clean.notes)}</div>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function printStandaloneBodyMapSheet() {
+        bodyMapModalDraft.notes = (document.getElementById('body-map-notes')?.value || '').trim();
+        const clean = cloneBodyMapObj(bodyMapModalDraft);
+        const rec = buildDraftRecordFromForm();
+        const sigHtml = clinic.doctorSignatureBase64
+          ? `<img src="${clinic.doctorSignatureBase64}" alt="Signature" style="max-height:42px;object-fit:contain;margin-left:auto;margin-bottom:4px;" />`
+          : '';
+        const legendHtml = BODY_MAP_TYPES.map((t) => `
+          <span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:10px;font-weight:700;color:${t.color};">
+            <span style="width:8px;height:8px;border-radius:999px;background:${t.color};display:inline-block;"></span>
+            ${esc(t.label)}
+          </span>
+        `).join('');
+
+        const sheetHtml = `
+          <div style="font-family:'Plus Jakarta Sans',sans-serif;color:#0f172a;padding:6px 4px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #be123c;padding-bottom:10px;margin-bottom:12px;">
+              <div>
+                <div style="font-family:'Fraunces',serif;font-size:20px;font-weight:800;color:#881337;">${esc(clinic.clinicName || 'MediRx Care Clinic')}</div>
+                <div style="font-size:12px;font-weight:700;color:#be123c;">${esc(clinic.doctorName || '')}${clinic.qualification ? ' · ' + esc(clinic.qualification) : ''}</div>
+                <div style="font-size:10.5px;color:#475569;margin-top:2px;">${esc(clinic.address || '')}${clinic.phone ? ' · Ph: ' + esc(clinic.phone) : ''}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="display:inline-block;background:#ffe4e6;color:#9f1239;border:1px solid #fda4af;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:800;text-transform:uppercase;">Body Pain &amp; Dermatology Map</div>
+                <div style="font-size:10.5px;color:#475569;margin-top:4px;font-family:'JetBrains Mono',monospace;">Rx: ${esc(rec.rxId)} · ${esc(formatDate(rec.dateIso))}</div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:11px;margin-bottom:14px;">
+              <div><span style="color:#64748b;font-weight:600;">Patient:</span> <strong>${esc(rec.patientName)}</strong></div>
+              <div><span style="color:#64748b;font-weight:600;">Age/Sex:</span> <strong>${esc(rec.ageValue ? rec.ageValue + ' ' + rec.ageUnit : '—')} / ${esc(rec.gender || '—')}</strong></div>
+              <div><span style="color:#64748b;font-weight:600;">Phone:</span> <strong>${esc(rec.phone || '—')}</strong></div>
+            </div>
+
+            <div style="border:1.5px solid #fecdd3;border-radius:10px;padding:12px;background:#ffffff;margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-around;align-items:center;gap:16px;">
+                <div style="text-align:center;">
+                  <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:4px;">Anterior (Front)</div>
+                  <div style="width:165px;height:312px;margin:0 auto;">${buildBodySilhouetteSvgHtml('front', clean.pins, false)}</div>
+                </div>
+                <div style="text-align:center;">
+                  <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:4px;">Posterior (Back)</div>
+                  <div style="width:165px;height:312px;margin:0 auto;">${buildBodySilhouetteSvgHtml('back', clean.pins, false)}</div>
+                </div>
+              </div>
+              <div style="margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;text-align:center;">${legendHtml}</div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#881337;margin-bottom:6px;">Itemized Anatomical Findings (${clean.pins.length})</div>
+              ${clean.pins.length ? `
+                <table style="width:100%;border-collapse:collapse;font-size:11px;border:1px solid #cbd5e1;">
+                  <thead>
+                    <tr style="background:#881337;color:#ffffff;">
+                      <th style="padding:6px 8px;text-align:left;width:45px;">#</th>
+                      <th style="padding:6px 8px;text-align:left;">Anatomical Site</th>
+                      <th style="padding:6px 8px;text-align:left;">View</th>
+                      <th style="padding:6px 8px;text-align:left;">Finding</th>
+                      <th style="padding:6px 8px;text-align:left;">Severity</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${clean.pins.map((p, idx) => {
+                      const meta = getBodyMapTypeMeta(p.type);
+                      return `<tr style="border-bottom:1px solid #e2e8f0;${idx % 2 === 1 ? 'background:#f8fafc;' : ''}">
+                        <td style="padding:6px 8px;font-weight:800;color:${meta.color};">#${idx + 1}</td>
+                        <td style="padding:6px 8px;font-weight:700;">${esc(p.region)}</td>
+                        <td style="padding:6px 8px;">${p.view === 'back' ? 'Posterior (Back)' : 'Anterior (Front)'}</td>
+                        <td style="padding:6px 8px;font-weight:700;color:${meta.color};">${esc(meta.label)}</td>
+                        <td style="padding:6px 8px;">${esc(p.severity)}</td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                </table>
+              ` : `<div style="font-size:11px;color:#64748b;padding:8px;border:1px dashed #cbd5e1;border-radius:6px;">No anatomical sites marked on body diagram.</div>`}
+            </div>
+
+            ${clean.notes ? `
+              <div style="background:#fff1f2;border:1px solid #fecdd3;border-left:4px solid #be123c;border-radius:8px;padding:10px 12px;margin-bottom:14px;">
+                <div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#881337;margin-bottom:4px;">Clinical &amp; Local Care Notes</div>
+                <div style="font-size:11.5px;color:#0f172a;white-space:pre-line;line-height:1.5;">${esc(clean.notes)}</div>
+              </div>
+            ` : ''}
+
+            <div style="margin-top:24px;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #e2e8f0;padding-top:10px;">
+              <div style="font-size:10px;color:#64748b;">Generated digitally via MediRx Pro Clinical Diagram Module</div>
+              <div style="text-align:right;min-width:190px;">
+                ${sigHtml}
+                <div style="border-top:1px solid #0f172a;padding-top:4px;font-size:12px;font-weight:800;">${esc(clinic.doctorName || '')}</div>
+                ${clinic.qualification ? `<div style="font-size:10.5px;color:#475569;">${esc(clinic.qualification)}</div>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('print-sheet-container').innerHTML = sheetHtml;
+        window.print();
+      }
+
+      function openBodyMapModal() {
+        bodyMapModalDraft = cloneBodyMapObj(activeBodyMap);
+        const notesEl = document.getElementById('body-map-notes');
+        if (notesEl) notesEl.value = bodyMapModalDraft.notes || '';
+        renderBodyMapToolbars();
+        renderBodyMapPresets();
+        renderBodyMapCanvasesAndList();
+        document.getElementById('body-map-modal')?.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // =========================================================
+      // FULL CLINIC BACKUP, SMART RESTORE & EXCEL/CSV EXPORT (#34)
+      // =========================================================
+      let pendingHubRestoreData = null;
+
+      function csvCell(val) {
+        const s = String(val ?? '').replace(/\r?\n/g, ' | ');
+        if (/[",]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+        return s;
+      }
+
+      function downloadUtf8BomCsv(filename, headers, rows) {
+        const csvLines = [
+          headers.map(csvCell).join(','),
+          ...rows.map((row) => row.map(csvCell).join(',')),
+        ];
+        const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }
+
+      function getFilteredRecordsForBackupExport() {
+        const range = document.getElementById('backup-date-range')?.value || 'all';
+        const today = todayIso();
+        const list = Array.isArray(records) ? records : [];
+        if (range === 'all') return list;
+        if (range === 'today') return list.filter((r) => (r.dateIso || '') === today);
+        if (range === 'month') {
+          const ym = today.slice(0, 7);
+          return list.filter((r) => String(r.dateIso || '').startsWith(ym));
+        }
+        if (range === '30d') {
+          const d = new Date();
+          d.setDate(d.getDate() - 30);
+          const cutoff = d.toISOString().slice(0, 10);
+          return list.filter((r) => (r.dateIso || '') >= cutoff);
+        }
+        if (range === 'custom') {
+          const from = document.getElementById('backup-from-date')?.value || '';
+          const to = document.getElementById('backup-to-date')?.value || '';
+          return list.filter((r) => {
+            const dt = r.dateIso || '';
+            if (from && dt < from) return false;
+            if (to && dt > to) return false;
+            return true;
+          });
+        }
+        return list;
+      }
+
+      function getUniquePatientsKeyCount(list) {
+        const set = new Set();
+        (list || []).forEach((r) => {
+          const phone = String(r.phone || '').replace(/\D/g, '');
+          const name = String(r.patientName || '').trim().toLowerCase();
+          if (phone || name) set.add(phone || name);
+        });
+        return set.size;
+      }
+
+      function refreshBackupHubStats() {
+        const all = Array.isArray(records) ? records : [];
+        const filtered = getFilteredRecordsForBackupExport();
+        const range = document.getElementById('backup-date-range')?.value || 'all';
+
+        const recEl = document.getElementById('backup-stat-records');
+        const patEl = document.getElementById('backup-stat-patients');
+        const tplEl = document.getElementById('backup-stat-templates');
+        const lastEl = document.getElementById('backup-stat-last');
+        const countLabel = document.getElementById('backup-range-count-label');
+        const customWrap = document.getElementById('backup-custom-dates-wrap');
+
+        if (recEl) recEl.textContent = String(all.length);
+        if (patEl) patEl.textContent = String(getUniquePatientsKeyCount(all));
+        if (tplEl) tplEl.textContent = String(Array.isArray(customTemplates) ? customTemplates.length : 0);
+        if (lastEl) {
+          const lastMs = Number(localStorage.getItem('medirx_pro_last_backup_ms_v1') || '0');
+          lastEl.textContent = lastMs ? new Date(lastMs).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) : 'Never';
+        }
+        if (customWrap) customWrap.classList.toggle('hidden', range !== 'custom');
+        if (countLabel) {
+          const totalRev = filtered.reduce((acc, r) => acc + Math.max(0, Number(r.consultationFee) || 0), 0);
+          countLabel.textContent = `${filtered.length} prescription${filtered.length === 1 ? '' : 's'} matched · ₹${totalRev} total fees`;
+        }
+      }
+
+      function exportPrescriptionsCsv() {
+        const list = getFilteredRecordsForBackupExport();
+        if (!list.length) {
+          showToast('No prescriptions found in selected date range', 'error');
+          return;
+        }
+        const headers = [
+          'Date', 'Rx ID', 'Patient Name', 'Age', 'Gender', 'Phone', 'Address',
+          'Allergies', 'BP', 'Weight', 'Pulse', 'SpO2',
+          'Diagnosis / Complaints', 'Lab Tests', 'Medicines Prescribed',
+          'Dental Findings', 'Body/Skin Map Findings',
+          'Consultation Fee (INR)', 'Payment Mode', 'Follow-up Date'
+        ];
+        const rows = list.map((r) => [
+          r.dateIso || '',
+          r.rxId || '',
+          r.patientName || '',
+          r.ageValue ? `${r.ageValue} ${r.ageUnit || 'Years'}` : '',
+          r.gender || '',
+          r.phone || '',
+          r.address || '',
+          Array.isArray(r.knownAllergies) ? r.knownAllergies.join('; ') : '',
+          r.bp || '',
+          r.weight || '',
+          r.pulse || '',
+          r.spo2 || '',
+          r.diagnosis || '',
+          Array.isArray(r.labTests) ? r.labTests.join('; ') : '',
+          Array.isArray(r.medicines)
+            ? r.medicines.map((m) => [m.name, m.dose, m.timing, m.duration].filter(Boolean).join(' ')).join(' | ')
+            : '',
+          r.dentalChart ? buildDentalFindingsText(r.dentalChart) : '',
+          r.bodyMap ? buildBodyMapFindingsText(r.bodyMap) : '',
+          Math.max(0, Number(r.consultationFee) || 0),
+          r.paymentMode || 'Cash',
+          r.followUpDateIso || '',
+        ]);
+        downloadUtf8BomCsv(`MediRx_OPD_Register_${todayIso()}.csv`, headers, rows);
+        showToast(`Exported ${list.length} prescriptions to Excel/CSV`);
+      }
+
+      function exportPatientDirectoryCsv() {
+        const list = getFilteredRecordsForBackupExport();
+        if (!list.length) {
+          showToast('No patients found in selected date range', 'error');
+          return;
+        }
+        const map = new Map();
+        list.forEach((r) => {
+          const phoneDigits = String(r.phone || '').replace(/\D/g, '');
+          const key = phoneDigits || String(r.patientName || '').trim().toLowerCase();
+          if (!key) return;
+          const prev = map.get(key);
+          const fee = Math.max(0, Number(r.consultationFee) || 0);
+          if (!prev) {
+            map.set(key, {
+              name: r.patientName || '',
+              phone: r.phone || '',
+              age: r.ageValue ? `${r.ageValue} ${r.ageUnit || 'Years'}` : '',
+              gender: r.gender || '',
+              address: r.address || '',
+              allergies: new Set(Array.isArray(r.knownAllergies) ? r.knownAllergies : []),
+              visits: 1,
+              firstVisit: r.dateIso || '',
+              lastVisit: r.dateIso || '',
+              totalFees: fee,
+            });
+          } else {
+            prev.visits += 1;
+            prev.totalFees += fee;
+            if (r.dateIso && (!prev.lastVisit || r.dateIso > prev.lastVisit)) {
+              prev.lastVisit = r.dateIso;
+              if (r.ageValue) prev.age = `${r.ageValue} ${r.ageUnit || 'Years'}`;
+              if (r.address) prev.address = r.address;
+            }
+            if (r.dateIso && (!prev.firstVisit || r.dateIso < prev.firstVisit)) prev.firstVisit = r.dateIso;
+            if (Array.isArray(r.knownAllergies)) r.knownAllergies.forEach((a) => prev.allergies.add(a));
+          }
+        });
+        const headers = ['Patient Name', 'Phone', 'Age', 'Gender', 'Address', 'Known Allergies', 'Total Visits', 'First Visit', 'Last Visit', 'Total Fees Paid (INR)'];
+        const rows = Array.from(map.values())
+          .sort((a, b) => String(b.lastVisit).localeCompare(String(a.lastVisit)))
+          .map((p) => [
+            p.name, p.phone, p.age, p.gender, p.address,
+            Array.from(p.allergies).join('; '),
+            p.visits, p.firstVisit, p.lastVisit, p.totalFees
+          ]);
+        downloadUtf8BomCsv(`MediRx_Patient_Directory_${todayIso()}.csv`, headers, rows);
+        showToast(`Exported ${rows.length} unique patients to Excel/CSV`);
+      }
+
+      function exportMonthlyRevenueCsv() {
+        const list = getFilteredRecordsForBackupExport();
+        if (!list.length) {
+          showToast('No records available for revenue summary', 'error');
+          return;
+        }
+        const months = new Map();
+        list.forEach((r) => {
+          const ym = String(r.dateIso || '').slice(0, 7) || 'Unknown';
+          if (!months.has(ym)) {
+            months.set(ym, { ym, patients: 0, cash: 0, upi: 0, card: 0, other: 0, total: 0 });
+          }
+          const bucket = months.get(ym);
+          const fee = Math.max(0, Number(r.consultationFee) || 0);
+          const mode = String(r.paymentMode || 'Cash').toLowerCase();
+          bucket.patients += 1;
+          bucket.total += fee;
+          if (mode.includes('upi')) bucket.upi += fee;
+          else if (mode.includes('card')) bucket.card += fee;
+          else if (mode.includes('cash')) bucket.cash += fee;
+          else bucket.other += fee;
+        });
+        const headers = ['Month (YYYY-MM)', 'Total OPD Visits', 'Cash (INR)', 'UPI (INR)', 'Card (INR)', 'Other (INR)', 'Total Revenue (INR)'];
+        const rows = Array.from(months.values())
+          .sort((a, b) => b.ym.localeCompare(a.ym))
+          .map((m) => [m.ym, m.patients, m.cash, m.upi, m.card, m.other, m.total]);
+        downloadUtf8BomCsv(`MediRx_Monthly_Revenue_${todayIso()}.csv`, headers, rows);
+        showToast(`Exported monthly revenue summary (${rows.length} month${rows.length === 1 ? '' : 's'})`);
+      }
+
+      function applySmartBackupRestore(data, mode) {
+        if (!data || typeof data !== 'object') {
+          showToast('Invalid backup file', 'error');
+          return;
+        }
+        const isMerge = mode === 'merge';
+        if (data.clinic && (!isMerge || !clinic.clinicName || clinic.clinicName === DEFAULT_CLINIC.clinicName)) {
+          clinic = { ...DEFAULT_CLINIC, ...data.clinic };
+          saveClinicStorage();
+          renderClinicHeader();
+          renderPrintModeControls();
+        } else if (data.clinic && !isMerge) {
+          clinic = { ...DEFAULT_CLINIC, ...data.clinic };
+          saveClinicStorage();
+          renderClinicHeader();
+          renderPrintModeControls();
+        }
+        let addedCount = 0;
+        if (Array.isArray(data.records)) {
+          if (isMerge) {
+            const existingKeys = new Set(records.map((r) => r.id || r.rxId));
+            const toAdd = data.records.filter((r) => r && !existingKeys.has(r.id || r.rxId));
+            addedCount = toAdd.length;
+            records = [...toAdd, ...records].sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+          } else {
+            records = data.records;
+            addedCount = data.records.length;
+          }
+          saveRecordsStorage();
+          renderRecords();
+        }
+        if (Array.isArray(data.savedMeds)) {
+          if (isMerge) {
+            const seen = new Set(savedMeds.map((m) => String(m.name || m).toLowerCase()));
+            data.savedMeds.forEach((m) => {
+              const k = String(m?.name || m || '').toLowerCase();
+              if (k && !seen.has(k)) {
+                savedMeds.push(m);
+                seen.add(k);
+              }
+            });
+          } else {
+            savedMeds = data.savedMeds;
+          }
+          saveSavedMedsStorage();
+        }
+        if (Array.isArray(data.customTemplates)) {
+          if (isMerge) {
+            const seenTpl = new Set(customTemplates.map((t) => String(t.name || '').toLowerCase()));
+            data.customTemplates.forEach((t) => {
+              const k = String(t?.name || '').toLowerCase();
+              if (k && !seenTpl.has(k)) {
+                customTemplates.push(t);
+                seenTpl.add(k);
+              }
+            });
+          } else {
+            customTemplates = data.customTemplates;
+          }
+          saveCustomTemplatesStorage();
+          renderProtocolTemplates();
+        }
+        backfillSavedMedsFromRecords();
+        renderSavedMedsChips();
+        updateReturningPatientBanner();
+        document.getElementById('rx-id').value = generateNextRxId();
+        pendingHubRestoreData = null;
+        const previewBox = document.getElementById('hub-restore-preview-box');
+        if (previewBox) {
+          previewBox.classList.add('hidden');
+          previewBox.innerHTML = '';
+        }
+        refreshBackupHubStats();
+        showToast(isMerge ? `Merged ${addedCount} new prescriptions into clinic data` : `Full clinic backup restored (${addedCount} prescriptions)`);
+      }
+
+      function openBackupExportModal() {
+        pendingHubRestoreData = null;
+        const previewBox = document.getElementById('hub-restore-preview-box');
+        if (previewBox) {
+          previewBox.classList.add('hidden');
+          previewBox.innerHTML = '';
+        }
+        refreshBackupHubStats();
+        document.getElementById('backup-export-modal')?.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
       let landingSampleRxLang = 'en';
       let landingSampleRxMode = 'full';
 
@@ -10397,6 +12128,197 @@
         });
         document.getElementById('btn-print-opd-collection')?.addEventListener('click', () => {
           printOpdCollectionReport();
+        });
+
+        // Interactive Dental Tooth Chart (Odontogram) wiring
+        renderInlineDentalSummary();
+        document.getElementById('btn-open-dental-chart')?.addEventListener('click', openDentalChartModal);
+        document.getElementById('btn-close-dental-modal')?.addEventListener('click', () => {
+          document.getElementById('dental-chart-modal')?.classList.add('hidden');
+        });
+        document.getElementById('dental-chart-modal')?.addEventListener('click', (e) => {
+          if (e.target && e.target.id === 'dental-chart-modal') {
+            document.getElementById('dental-chart-modal').classList.add('hidden');
+          }
+        });
+        document.getElementById('btn-dental-mode-adult')?.addEventListener('click', () => {
+          dentalModalDraft.mode = 'adult';
+          renderDentalOdontogram();
+        });
+        document.getElementById('btn-dental-mode-child')?.addEventListener('click', () => {
+          dentalModalDraft.mode = 'child';
+          renderDentalOdontogram();
+        });
+        document.getElementById('dental-chart-notes')?.addEventListener('input', (e) => {
+          dentalModalDraft.notes = e.target.value || '';
+        });
+        document.getElementById('btn-dental-clear-all')?.addEventListener('click', () => {
+          dentalModalDraft.teeth = {};
+          dentalModalDraft.notes = '';
+          const notesEl = document.getElementById('dental-chart-notes');
+          if (notesEl) notesEl.value = '';
+          renderDentalOdontogram();
+          showToast('Dental odontogram cleared');
+        });
+        document.getElementById('btn-dental-add-diagnosis')?.addEventListener('click', () => {
+          dentalModalDraft.notes = (document.getElementById('dental-chart-notes')?.value || '').trim();
+          const summary = buildDentalFindingsText(dentalModalDraft);
+          if (!summary) {
+            showToast('Mark at least one tooth or add dental notes first', 'error');
+            return;
+          }
+          const diagEl = document.getElementById('rx-diagnosis');
+          if (diagEl) {
+            const existing = diagEl.value.trim();
+            if (!existing.includes(summary)) {
+              diagEl.value = existing ? `${existing}\n${summary}` : summary;
+            }
+          }
+          activeDentalChart = cloneDentalChartObj(dentalModalDraft);
+          renderInlineDentalSummary();
+          saveRxDraftNow();
+          showToast('Dental findings added to Diagnosis & Notes');
+        });
+        document.getElementById('btn-dental-print-sheet')?.addEventListener('click', () => {
+          printStandaloneDentalSheet();
+        });
+        document.getElementById('btn-dental-attach-rx')?.addEventListener('click', () => {
+          dentalModalDraft.notes = (document.getElementById('dental-chart-notes')?.value || '').trim();
+          activeDentalChart = cloneDentalChartObj(dentalModalDraft);
+          renderInlineDentalSummary();
+          saveRxDraftNow();
+          document.getElementById('dental-chart-modal')?.classList.add('hidden');
+          const count = Object.keys(activeDentalChart.teeth).length;
+          showToast(
+            count > 0 || activeDentalChart.notes
+              ? `Dental Chart attached to Rx (${count} teeth marked)`
+              : 'Dental Chart cleared from current Rx'
+          );
+        });
+
+        // Interactive Body Pain & Dermatology Map wiring (#28)
+        renderInlineBodyMapSummary();
+        document.getElementById('btn-open-body-map')?.addEventListener('click', openBodyMapModal);
+        document.getElementById('btn-close-body-map-modal')?.addEventListener('click', () => {
+          document.getElementById('body-map-modal')?.classList.add('hidden');
+        });
+        document.getElementById('body-map-modal')?.addEventListener('click', (e) => {
+          if (e.target && e.target.id === 'body-map-modal') {
+            document.getElementById('body-map-modal').classList.add('hidden');
+          }
+        });
+        document.getElementById('body-map-notes')?.addEventListener('input', (e) => {
+          bodyMapModalDraft.notes = e.target.value || '';
+        });
+        document.getElementById('btn-body-map-clear-all')?.addEventListener('click', () => {
+          bodyMapModalDraft = { pins: [], notes: '' };
+          const notesEl = document.getElementById('body-map-notes');
+          if (notesEl) notesEl.value = '';
+          renderBodyMapCanvasesAndList();
+          showToast('Body / Skin map cleared');
+        });
+        document.getElementById('btn-body-map-add-diagnosis')?.addEventListener('click', () => {
+          bodyMapModalDraft.notes = (document.getElementById('body-map-notes')?.value || '').trim();
+          const summary = buildBodyMapFindingsText(bodyMapModalDraft);
+          if (!summary) {
+            showToast('Tap body diagram or add clinical notes first', 'error');
+            return;
+          }
+          const diagEl = document.getElementById('rx-diagnosis');
+          if (diagEl) {
+            const existing = diagEl.value.trim();
+            if (!existing.includes(summary)) {
+              diagEl.value = existing ? `${existing}\n${summary}` : summary;
+            }
+          }
+          activeBodyMap = cloneBodyMapObj(bodyMapModalDraft);
+          renderInlineBodyMapSummary();
+          saveRxDraftNow();
+          showToast('Body / Skin map findings added to Diagnosis');
+        });
+        document.getElementById('btn-body-map-print-sheet')?.addEventListener('click', () => {
+          printStandaloneBodyMapSheet();
+        });
+        document.getElementById('btn-body-map-attach-rx')?.addEventListener('click', () => {
+          bodyMapModalDraft.notes = (document.getElementById('body-map-notes')?.value || '').trim();
+          activeBodyMap = cloneBodyMapObj(bodyMapModalDraft);
+          renderInlineBodyMapSummary();
+          saveRxDraftNow();
+          document.getElementById('body-map-modal')?.classList.add('hidden');
+          const count = activeBodyMap.pins.length;
+          showToast(
+            count > 0 || activeBodyMap.notes
+              ? `Body / Skin Map attached to Rx (${count} site${count === 1 ? '' : 's'})`
+              : 'Body / Skin Map cleared from current Rx'
+          );
+        });
+
+        // Full Clinic Backup & Excel/CSV Export Hub wiring (#34)
+        document.getElementById('btn-open-backup-hub-mini')?.addEventListener('click', openBackupExportModal);
+        document.getElementById('btn-close-backup-hub')?.addEventListener('click', () => {
+          document.getElementById('backup-export-modal')?.classList.add('hidden');
+        });
+        document.getElementById('backup-export-modal')?.addEventListener('click', (e) => {
+          if (e.target && e.target.id === 'backup-export-modal') {
+            document.getElementById('backup-export-modal').classList.add('hidden');
+          }
+        });
+        document.getElementById('backup-date-range')?.addEventListener('change', refreshBackupHubStats);
+        document.getElementById('backup-from-date')?.addEventListener('change', refreshBackupHubStats);
+        document.getElementById('backup-to-date')?.addEventListener('change', refreshBackupHubStats);
+        document.getElementById('btn-hub-export-rx-csv')?.addEventListener('click', exportPrescriptionsCsv);
+        document.getElementById('btn-hub-export-patients-csv')?.addEventListener('click', exportPatientDirectoryCsv);
+        document.getElementById('btn-hub-export-revenue-csv')?.addEventListener('click', exportMonthlyRevenueCsv);
+        document.getElementById('hub-restore-file-input')?.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result));
+              if (!parsed || typeof parsed !== 'object' || (!parsed.clinic && !Array.isArray(parsed.records))) {
+                showToast('This file is not a valid MediRx backup snapshot', 'error');
+                return;
+              }
+              pendingHubRestoreData = parsed;
+              const recCount = Array.isArray(parsed.records) ? parsed.records.length : 0;
+              const tplCount = Array.isArray(parsed.customTemplates) ? parsed.customTemplates.length : 0;
+              const clinicTitle = parsed.clinic?.clinicName || 'Clinic Profile';
+              const exportedDt = parsed.exportedAtIso ? new Date(parsed.exportedAtIso).toLocaleString('en-IN') : 'Unknown date';
+              const box = document.getElementById('hub-restore-preview-box');
+              if (box) {
+                box.classList.remove('hidden');
+                box.innerHTML = `
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-extrabold text-amber-950">Backup Preview Ready: ${esc(clinicTitle)}</div>
+                      <div class="text-[11px] text-amber-800 mt-0.5">${recCount} prescriptions · ${tplCount} custom templates · Exported ${esc(exportedDt)}</div>
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="btn-hub-restore-merge"
+                      class="px-3.5 py-2 rounded-xl bg-tealx-700 hover:bg-tealx-800 text-white text-xs font-extrabold transition">
+                      Merge (Keep Current + Add New)
+                    </button>
+                    <button type="button" id="btn-hub-restore-replace"
+                      class="px-3.5 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold transition">
+                      Replace All Clinic Data
+                    </button>
+                  </div>
+                `;
+                document.getElementById('btn-hub-restore-merge')?.addEventListener('click', () => {
+                  applySmartBackupRestore(pendingHubRestoreData, 'merge');
+                });
+                document.getElementById('btn-hub-restore-replace')?.addEventListener('click', () => {
+                  applySmartBackupRestore(pendingHubRestoreData, 'replace');
+                });
+              }
+            } catch {
+              showToast('Invalid JSON backup file', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
         });
 
         updateReportEngineBadge();
@@ -11003,7 +12925,11 @@
           showToast('Full clinic backup snapshot saved!');
         }
 
-        document.getElementById('btn-export-backup').addEventListener('click', exportClinicSnapshot);
+        document.getElementById('btn-export-backup').addEventListener('click', openBackupExportModal);
+        document.getElementById('btn-hub-export-json')?.addEventListener('click', () => {
+          exportClinicSnapshot();
+          refreshBackupHubStats();
+        });
         document.getElementById('btn-backup-now-banner')?.addEventListener('click', exportClinicSnapshot);
         document.getElementById('btn-snooze-backup-banner')?.addEventListener('click', () => {
           localStorage.setItem(BACKUP_SNOOZE_KEY, String(Date.now() + 24 * 60 * 60 * 1000));
@@ -11741,7 +13667,8 @@
       function openClinicWorkspace() {
         const subStatus = getSubscriptionStatus();
         if (!subStatus.unlocked) {
-          enforceSubscriptionGate();
+          enforceSubscriptionGate(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
         isClinicUnlocked = true;
@@ -14834,7 +16761,9 @@
         if (pill2) pill2.textContent = st.badgeLabel;
         const landingTrialPill = document.getElementById('landing-trial-status-pill');
         if (landingTrialPill) {
-          landingTrialPill.textContent = st.badgeLabel ? `${st.badgeLabel} · Web + Android` : '7-Day Free Trial Included';
+          landingTrialPill.textContent = st.trialClaimRequired
+            ? '7-Day Free Trial · Web + Android'
+            : (st.badgeLabel ? `${st.badgeLabel} · Web + Android` : '7-Day Free Trial Included');
         }
         const lockIdEl = document.getElementById('sub-lock-install-id');
         if (lockIdEl) lockIdEl.textContent = st.installId;
@@ -14862,7 +16791,7 @@
         }
       }
 
-      function enforceSubscriptionGate() {
+      function enforceSubscriptionGate(forceShowLockScreen = false) {
         const st = getSubscriptionStatus();
         updateSubscriptionUiBadges();
         const subGate = document.getElementById('subscription-lock-gate');
@@ -14870,11 +16799,19 @@
         const shell = document.getElementById('app-shell');
 
         if (!st.unlocked) {
+          const wasInWorkspace = isClinicUnlocked;
+          isClinicUnlocked = false;
           if (shell) shell.classList.add('hidden');
-          if (loginGate) loginGate.classList.add('hidden');
-          if (subGate) subGate.classList.remove('hidden');
           const subModal = document.getElementById('subscription-status-modal');
           if (subModal) subModal.classList.add('hidden');
+          const alreadyOnLockGate = subGate && !subGate.classList.contains('hidden');
+          if (forceShowLockScreen || wasInWorkspace || alreadyOnLockGate) {
+            if (loginGate) loginGate.classList.add('hidden');
+            if (subGate) subGate.classList.remove('hidden');
+          } else {
+            if (subGate) subGate.classList.add('hidden');
+            if (loginGate) loginGate.classList.remove('hidden');
+          }
           return false;
         }
 
@@ -14891,7 +16828,7 @@
 
       function ensureSubscriptionUnlockedOrLock() {
         if (!getSubscriptionStatus().unlocked) {
-          enforceSubscriptionGate();
+          enforceSubscriptionGate(true);
           showToast('7-day trial expired. Please activate a subscription key or sign in with an active Cloud account.', 'error');
           return false;
         }
@@ -14959,6 +16896,19 @@
         });
         document.getElementById('btn-sub-lock-backup')?.addEventListener('click', () => {
           document.getElementById('btn-export-backup')?.click();
+        });
+        document.getElementById('btn-landing-open-license-gate')?.addEventListener('click', () => {
+          enforceSubscriptionGate(true);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+        document.getElementById('btn-sub-lock-back-home')?.addEventListener('click', () => {
+          const subGate = document.getElementById('subscription-lock-gate');
+          const loginGate = document.getElementById('clinic-login-gate');
+          const shell = document.getElementById('app-shell');
+          if (shell) shell.classList.add('hidden');
+          if (subGate) subGate.classList.add('hidden');
+          if (loginGate) loginGate.classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
         document.getElementById('sub-lock-form')?.addEventListener('submit', async (e) => {
