@@ -1381,14 +1381,21 @@
         <!-- RIGHT: ANALYSIS RESULTS & ACTIONS -->
         <div class="lg:col-span-6 space-y-3">
           <div id="xray-status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></div>
-          <div id="xray-quick-key-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
-            <div class="text-xs font-bold text-amber-950">Optional Backup: Use Your Own Gemini API Key</div>
-            <p class="text-[11px] text-amber-900/90">If built-in cloud AI is blocked on this browser/network, paste a Gemini API key below (saved only in this browser) and tap Retry.</p>
+          <div id="xray-quick-key-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-amber-950">Web AI Vision Setup (Free 1-Time Gemini API Key)</div>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 text-[11px] font-bold transition">
+                <span>Get Free Key</span>
+                <i data-lucide="external-link" class="w-3 h-3"></i>
+              </a>
+            </div>
+            <p class="text-[11px] text-amber-900/90">Web browser me automatic AI X-Ray reading ke liye apna free Google AI Studio key ek baar save karein (sirf is browser me local save hota hai), ya neeche <strong>Offline X-Ray Report Builder</strong> bina key ke use karein.</p>
             <div class="flex gap-2">
               <input type="password" id="xray-inline-api-key" placeholder="Paste Gemini API key (AIza...)"
                 class="input-clean flex-1 px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-mono" />
               <button type="button" id="btn-xray-save-key-retry"
-                class="px-3 py-1.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shrink-0">Save &amp; Retry</button>
+                class="px-3 py-1.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shrink-0">Save &amp; Analyze</button>
             </div>
           </div>
           <div id="xray-results-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
@@ -1435,12 +1442,32 @@
             <p id="xray-res-disclaimer" class="text-[10.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2"></p>
           </div>
 
-          <div id="xray-placeholder-panel" class="bg-white rounded-2xl border border-slate-200 p-5 text-center space-y-2">
-            <div class="w-10 h-10 rounded-full bg-tealx-50 text-tealx-700 flex items-center justify-center mx-auto">
-              <i data-lucide="stethoscope" class="w-5 h-5"></i>
+          <div id="xray-offline-builder" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">Instant Offline X-Ray Report Builder</div>
+                <div class="text-[11px] text-slate-500">Film ko lightbox me dekhein &mdash; bina API key ke preset select karein ya apna observation likhein</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold shrink-0">No Key Needed</span>
             </div>
-            <div class="text-xs font-bold text-slate-800">Structured Radiology Report Appears Here</div>
-            <p class="text-[11px] text-slate-500">Upload an X-ray image on the left and click <strong>Analyze X-Ray with AI</strong> &mdash; powered by built-in Cloud Vision AI with no manual API key required.</p>
+            <div id="xray-offline-preset-list" class="flex flex-wrap gap-1.5"></div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <label for="xray-manual-impression" class="block text-[10.5px] font-bold uppercase tracking-wider text-slate-600">Or Enter Doctor's Custom X-Ray Impression</label>
+              <div class="flex gap-2">
+                <input type="text" id="xray-manual-impression" placeholder="e.g., Hairline fracture distal radius right / Clear lung fields"
+                  class="input-clean flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+                <button type="button" id="btn-xray-build-manual"
+                  class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shrink-0">Build Report</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="xray-placeholder-panel" class="bg-white rounded-2xl border border-slate-200 p-4 text-center space-y-1.5">
+            <div class="w-9 h-9 rounded-full bg-tealx-50 text-tealx-700 flex items-center justify-center mx-auto">
+              <i data-lucide="stethoscope" class="w-4 h-4"></i>
+            </div>
+            <div class="text-xs font-bold text-slate-800">AI Vision ya Offline Presets dono available hain</div>
+            <p class="text-[11px] text-slate-500">Left me X-ray upload karein: automatic reading ke liye <strong>Analyze X-Ray with AI</strong> (free Gemini API key) ya instant report &amp; Rx ke liye upar ke <strong>Offline Presets</strong> tap karein.</p>
           </div>
         </div>
       </div>
@@ -13390,12 +13417,330 @@
           statusBanner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium ' + (
             type === 'error'
               ? 'bg-rose-50 border border-rose-200 text-rose-800'
-              : type === 'loading'
-                ? 'bg-tealx-50 border border-tealx-200 text-tealx-900'
-                : 'bg-emerald-50 border border-emerald-200 text-emerald-900'
+              : type === 'info'
+                ? 'bg-amber-50 border border-amber-200 text-amber-950'
+                : type === 'loading'
+                  ? 'bg-tealx-50 border border-tealx-200 text-tealx-900'
+                  : 'bg-emerald-50 border border-emerald-200 text-emerald-900'
           );
           statusBanner.textContent = msg;
           statusBanner.classList.remove('hidden');
+        }
+
+        const XRAY_OFFLINE_PRESETS = [
+          {
+            id: 'chest-normal',
+            region: 'Chest (PA/AP)',
+            label: 'Normal Chest X-Ray',
+            studyType: 'Chest X-Ray (PA View)',
+            urgencyLevel: 'Normal',
+            impression: 'No active cardiopulmonary abnormality detected. Both lung fields are clear.',
+            differentialDiagnoses: ['Normal study', 'Early viral URTI (normal radiograph)'],
+            findings: [
+              { region: 'Lung Fields', status: 'Normal', observation: 'Both lung fields are well aerated and clear with no focal consolidation, cavity, or mass.' },
+              { region: 'Heart & Mediastinum', status: 'Normal', observation: 'Cardiothoracic ratio is within normal limits (<0.5). Mediastinal contour is normal.' },
+              { region: 'CP Angles & Diaphragm', status: 'Normal', observation: 'Both costophrenic angles are sharp and clear. Domes of diaphragm are normal.' },
+              { region: 'Bony Cage', status: 'Normal', observation: 'Visualized ribs, clavicles, and soft tissues appear unremarkable.' },
+            ],
+            recommendedNextSteps: ['Correlate clinically with patient symptoms'],
+            suggestedComplaints: [{ text: 'Chest X-Ray PA: Normal study, clear lung fields', duration: 'On X-Ray' }],
+            suggestedMedicines: [],
+            hindiSummary: 'X-ray me dono fefde (lungs) aur heart normal dikh rahe hain, koi infection ya paani bharne ka sanket nahi hai.',
+          },
+          {
+            id: 'chest-pneumonia',
+            region: 'Chest (PA/AP)',
+            label: 'Pneumonia / Consolidation',
+            studyType: 'Chest X-Ray (PA View)',
+            urgencyLevel: 'Urgent',
+            impression: 'Patchy air-space consolidation / opacity suggestive of Lower Respiratory Tract Infection (Pneumonia).',
+            differentialDiagnoses: ['Community-acquired pneumonia', 'Bronchopneumonia', 'Atypical LRTI'],
+            findings: [
+              { region: 'Lung Fields', status: 'Abnormal', observation: 'Heterogeneous patchy consolidation / air-space opacity noted in lung zone.' },
+              { region: 'Heart & Mediastinum', status: 'Normal', observation: 'Cardiac silhouette and tracheal position appear midline.' },
+              { region: 'CP Angles & Pleura', status: 'Equivocal', observation: 'Check for mild reactive blunting of adjacent costophrenic angle.' },
+            ],
+            recommendedNextSteps: ['CBC', 'ESR', 'SpO2 monitoring', 'Repeat Chest X-Ray after 2 weeks if symptoms persist'],
+            suggestedComplaints: [{ text: 'Chest X-Ray: Patchy lung consolidation (Pneumonia)', duration: 'On X-Ray' }],
+            suggestedMedicines: [
+              { name: 'Tab. Amoxycillin + Clavulanic Acid 625mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+              { name: 'Tab. Paracetamol 650mg (SOS Fever)', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
+            ],
+            hindiSummary: 'X-ray me fefde (lung) ke ek hisse me infection / pneumonia ke dhabe (consolidation) dikh rahe hain. Samay par dawai aur doctor ki dekhrekh zaroori hai.',
+          },
+          {
+            id: 'chest-effusion',
+            region: 'Chest (PA/AP)',
+            label: 'Pleural Effusion',
+            studyType: 'Chest X-Ray (PA View)',
+            urgencyLevel: 'Urgent',
+            impression: 'Blunting of costophrenic angle with homogeneous lower zone opacity suggestive of Pleural Effusion.',
+            differentialDiagnoses: ['Parapneumonic pleural effusion', 'Tubercular pleural effusion', 'CHF transudative effusion'],
+            findings: [
+              { region: 'CP Angles & Pleura', status: 'Abnormal', observation: 'Blunting of costophrenic angle with meniscus-shaped homogeneous opacity.' },
+              { region: 'Lung Fields', status: 'Equivocal', observation: 'Underlying lower zone parenchyma partially obscured by fluid.' },
+              { region: 'Heart & Mediastinum', status: 'Normal', observation: 'Evaluate for contralateral mediastinal shift if effusion is moderate/large.' },
+            ],
+            recommendedNextSteps: ['USG Chest (for fluid quantification)', 'CBC', 'ESR', 'Physician / Pulmonologist evaluation'],
+            suggestedComplaints: [{ text: 'Chest X-Ray: Blunted CP angle suggestive of Pleural Effusion', duration: 'On X-Ray' }],
+            suggestedMedicines: [],
+            hindiSummary: 'Fefde ke bahari hisse me thoda paani (pleural effusion) jama hone ka sanket hai. Sahi kaaran jaanne ke liye USG Chest aur khoon ki jaanch zaroori hai.',
+          },
+          {
+            id: 'chest-tb',
+            region: 'Chest (PA/AP)',
+            label: 'Upper Zone Opacity / Kochs',
+            studyType: 'Chest X-Ray (PA View)',
+            urgencyLevel: 'Urgent',
+            impression: 'Upper zone fibro-infiltrative opacity — rule out Pulmonary Tuberculosis (Kochs).',
+            differentialDiagnoses: ['Pulmonary Tuberculosis', 'Old healed Kochs sequelae', 'Atypical pneumonia'],
+            findings: [
+              { region: 'Upper Lung Zones', status: 'Abnormal', observation: 'Patchy nodular / fibrotic infiltrates noted in upper zone.' },
+              { region: 'Hila & Mediastinum', status: 'Equivocal', observation: 'Mild hilar prominence; correlate clinically.' },
+            ],
+            recommendedNextSteps: ['Sputum AFB & CBNAAT (GeneXpert)', 'CBC', 'ESR'],
+            suggestedComplaints: [{ text: 'Chest X-Ray: Upper zone infiltrates (Rule out Pulmonary TB)', duration: 'On X-Ray' }],
+            suggestedMedicines: [],
+            hindiSummary: 'Fefde ke upari hisse me dhabe dikh rahe hain. TB ya infection confirm karne ke liye balgam (Sputum AFB / CBNAAT) ki jaanch karwana zaroori hai.',
+          },
+          {
+            id: 'chest-cardiomegaly',
+            region: 'Chest (PA/AP)',
+            label: 'Cardiomegaly',
+            studyType: 'Chest X-Ray (PA View)',
+            urgencyLevel: 'Routine',
+            impression: 'Enlarged cardiac silhouette (Cardiothoracic ratio > 0.5) suggestive of Cardiomegaly.',
+            differentialDiagnoses: ['Hypertensive heart disease', 'Left ventricular hypertrophy', 'Dilated cardiomyopathy'],
+            findings: [
+              { region: 'Heart & Mediastinum', status: 'Abnormal', observation: 'Cardiothoracic ratio exceeds 0.5 on PA projection.' },
+              { region: 'Lung Fields', status: 'Normal', observation: 'No frank pulmonary edema; correlate with breathlessness/BP.' },
+            ],
+            recommendedNextSteps: ['ECG (12-Lead)', '2D Echocardiography', 'Total Lipid Profile', 'Blood Pressure monitoring'],
+            suggestedComplaints: [{ text: 'Chest X-Ray: Cardiomegaly (CTR > 0.5)', duration: 'On X-Ray' }],
+            suggestedMedicines: [],
+            hindiSummary: 'X-ray me heart ka aakar thoda badha hua (cardiomegaly) dikh raha hai. Confirmation ke liye ECG aur 2D Echo ki salah di jati hai.',
+          },
+          {
+            id: 'bone-normal',
+            region: 'Bone / Joint',
+            label: 'No Fracture Seen',
+            studyType: 'Orthopedic X-Ray (AP & Lateral)',
+            urgencyLevel: 'Normal',
+            impression: 'No obvious acute cortical fracture or joint dislocation seen. Soft tissue injury / sprain possible.',
+            differentialDiagnoses: ['Soft tissue sprain / contusion', 'Occult hairline fracture (if persistent tenderness)'],
+            findings: [
+              { region: 'Cortical Integrity', status: 'Normal', observation: 'Visualized bony cortices appear intact without displaced fracture line.' },
+              { region: 'Joint Alignment', status: 'Normal', observation: 'Joint spaces and articular alignment are well maintained.' },
+            ],
+            recommendedNextSteps: ['Ice pack, rest & limb elevation', 'Repeat X-ray in 7-10 days if focal bony tenderness persists'],
+            suggestedComplaints: [{ text: 'Bone X-Ray: No displaced fracture seen (Soft tissue injury)', duration: 'On X-Ray' }],
+            suggestedMedicines: [
+              { name: 'Tab. Aceclofenac 100mg + Paracetamol 325mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+              { name: 'Diclofenac Diethylamine Gel', dose: 'Local Apply (BD)', timing: 'Apply Gently', duration: '5 Days' },
+            ],
+            hindiSummary: 'X-ray me haddi me koi bada fracture ya jodo ka khisakna nahi dikha hai. Sujan aur dard kam karne ke liye aaram, barf ki sikai aur dawai lein.',
+          },
+          {
+            id: 'bone-fracture',
+            region: 'Bone / Joint',
+            label: 'Hairline / Displaced Fracture',
+            studyType: 'Orthopedic X-Ray (AP & Lateral)',
+            urgencyLevel: 'Urgent',
+            impression: 'Cortical breach / fracture line visualized — requires immobilization and Orthopedic review.',
+            differentialDiagnoses: ['Acute traumatic fracture', 'Hairline / undisplaced fracture'],
+            findings: [
+              { region: 'Bone Cortex', status: 'Abnormal', observation: 'Radiolucent fracture line / cortical disruption identified with surrounding soft tissue swelling.' },
+              { region: 'Joint Alignment', status: 'Equivocal', observation: 'Assess neurovascular status distally and check adjacent joint involvement.' },
+            ],
+            recommendedNextSteps: ['Immobilize with splint / POP cast', 'Urgent Orthopedic Surgeon consultation', 'Check distal pulses & sensation'],
+            suggestedComplaints: [{ text: 'Bone X-Ray: Cortical fracture visualized', duration: 'On X-Ray' }],
+            suggestedMedicines: [
+              { name: 'Tab. Aceclofenac 100mg + Paracetamol 325mg + Serratiopeptidase', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+              { name: 'Tab. Calcium + Vitamin D3', dose: '0-1-0 (OD)', timing: 'After Lunch', duration: '30 Days' },
+            ],
+            hindiSummary: 'X-ray me haddi me fracture (crack/toot) dikh raha hai. Haddi ko hilne se rokne ke liye splint/plaster aur Orthopedic doctor ki salah zaroori hai.',
+          },
+          {
+            id: 'bone-oa',
+            region: 'Bone / Joint',
+            label: 'Osteoarthritis (Knee/Joint)',
+            studyType: 'Joint X-Ray (Standing AP & Lateral)',
+            urgencyLevel: 'Routine',
+            impression: 'Medial joint space narrowing with marginal osteophytes suggestive of Osteoarthritis.',
+            differentialDiagnoses: ['Primary Osteoarthritis', 'Degenerative joint disease'],
+            findings: [
+              { region: 'Joint Space', status: 'Abnormal', observation: 'Reduced joint space with subchondral sclerosis.' },
+              { region: 'Articular Margins', status: 'Abnormal', observation: 'Marginal osteophytic lipping noted; no acute fracture.' },
+            ],
+            recommendedNextSteps: ['Quadriceps strengthening physiotherapy', 'Weight management', 'S. Uric Acid / Vitamin D3 if indicated'],
+            suggestedComplaints: [{ text: 'Joint X-Ray: Joint space narrowing & osteophytes (Osteoarthritis)', duration: 'On X-Ray' }],
+            suggestedMedicines: [
+              { name: 'Tab. Calcium + Vitamin D3', dose: '0-1-0 (OD)', timing: 'After Food', duration: '30 Days' },
+              { name: 'Diclofenac + Menthol Gel', dose: 'Local Apply (BD)', timing: 'Apply Gently', duration: '10 Days' },
+            ],
+            hindiSummary: 'Jodo ke beech ka gap kam ho gaya hai aur ghisavat (osteoarthritis) ke lakshan hain. Physiotherapy, halka vyayam aur dawai se aaram milega.',
+          },
+          {
+            id: 'spine-spondylosis',
+            region: 'Spine',
+            label: 'Lumbar / Cervical Spondylosis',
+            studyType: 'Spine X-Ray (AP & Lateral)',
+            urgencyLevel: 'Routine',
+            impression: 'Loss of normal spinal lordosis with reduced disc space and anterior osteophytes (Spondylosis).',
+            differentialDiagnoses: ['Degenerative Spondylosis', 'Paraspinal muscle spasm', 'Intervertebral disc bulge (correlate clinically)'],
+            findings: [
+              { region: 'Alignment & Curvature', status: 'Abnormal', observation: 'Straightening of spinal curvature suggesting paraspinal muscle spasm.' },
+              { region: 'Disc Spaces & Vertebrae', status: 'Abnormal', observation: 'Reduced intervertebral disc space with marginal osteophytes; vertebral body heights preserved.' },
+            ],
+            recommendedNextSteps: ['Posture care & spinal physiotherapy', 'MRI Spine if radiating limb numbness or weakness is present'],
+            suggestedComplaints: [{ text: 'Spine X-Ray: Disc space narrowing & osteophytes (Spondylosis)', duration: 'On X-Ray' }],
+            suggestedMedicines: [
+              { name: 'Tab. Thiocolchicoside 4mg + Aceclofenac 100mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+              { name: 'Tab. Methylcobalamin 1500mcg', dose: '0-0-1 (OD)', timing: 'After Dinner', duration: '15 Days' },
+            ],
+            hindiSummary: 'Reedh ki haddi (spine) me umar ya posture ke kaaran ghisavat aur disc space kam hua hai (spondylosis). Sahi posture, physiotherapy aur dawai se rahat milegi.',
+          },
+          {
+            id: 'dental-caries',
+            region: 'Dental / OPG',
+            label: 'Dental Caries / Periapical Lesion',
+            studyType: 'Dental X-Ray (IOPA / OPG)',
+            urgencyLevel: 'Routine',
+            impression: 'Radiolucent carious lesion approaching pulp chamber / periapical radiolucency suggestive of abscess.',
+            differentialDiagnoses: ['Deep dental caries with pulpitis', 'Periapical abscess / granuloma'],
+            findings: [
+              { region: 'Crown & Pulp', status: 'Abnormal', observation: 'Deep coronal radiolucency extending toward pulp horn.' },
+              { region: 'Periapical Bone', status: 'Equivocal', observation: 'Periapical PDL space widening / localized radiolucency.' },
+            ],
+            recommendedNextSteps: ['Dental consultation for RCT / restoration', 'Warm saline rinses'],
+            suggestedComplaints: [{ text: 'Dental X-Ray: Deep dental caries / periapical lesion', duration: 'On X-Ray' }],
+            suggestedMedicines: [
+              { name: 'Tab. Amoxycillin 500mg + Clavulanic Acid 125mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
+              { name: 'Tab. Ketorolac 10mg / Ibuprofen 400mg (SOS Pain)', dose: '1-0-1 (BD)', timing: 'After Food', duration: '3 Days' },
+            ],
+            hindiSummary: 'Daant me gehri sadan (caries) aur jad ke paas infection ke sanket dikh rahe hain. Dentist se RCT ya treatment karwana zaroori hai.',
+          },
+          {
+            id: 'kub-calculus',
+            region: 'Abdomen / KUB',
+            label: 'Renal / Ureteric Calculus',
+            studyType: 'X-Ray KUB (Plain)',
+            urgencyLevel: 'Routine',
+            impression: 'Radio-opaque calculus shadow seen along the renal / ureteric tract.',
+            differentialDiagnoses: ['Renal / Ureteric stone', 'Calcified phlebolith (rule out on USG)'],
+            findings: [
+              { region: 'Urinary Tract (KUB)', status: 'Abnormal', observation: 'Well-defined radio-opaque calcific density projected along renal/ureteric course.' },
+              { region: 'Bowel Gas Pattern', status: 'Normal', observation: 'No dilated bowel loops or free air under diaphragm.' },
+            ],
+            recommendedNextSteps: ['USG Whole Abdomen & KUB (for exact size & hydronephrosis)', 'R/E of Urine', 'S. Creat.', 'Adequate oral hydration'],
+            suggestedComplaints: [{ text: 'X-Ray KUB: Radio-opaque urinary tract calculus shadow', duration: 'On X-Ray' }],
+            suggestedMedicines: [
+              { name: 'Syp. Potassium Magnesium Citrate (Alkalizer)', dose: '2 TSF in 1 glass water (BD)', timing: 'After Food', duration: '15 Days' },
+              { name: 'Tab. Drotaverine 80mg + Mefenamic Acid (SOS Colic)', dose: '1-0-1 (SOS)', timing: 'After Food', duration: '3 Days' },
+            ],
+            hindiSummary: 'KUB X-ray me gurde ya peshab ki nali me pathri (stone) jaisa nishan dikh raha hai. Sahi size jaanne ke liye USG KUB aur urine test karwayein aur khoob paani piyein.',
+          },
+          {
+            id: 'pns-sinusitis',
+            region: 'Skull / PNS',
+            label: 'Maxillary Sinusitis (PNS)',
+            studyType: 'X-Ray PNS (Waters View)',
+            urgencyLevel: 'Routine',
+            impression: 'Mucosal thickening / haziness in maxillary sinus suggestive of Sinusitis.',
+            differentialDiagnoses: ['Acute / Chronic Maxillary Sinusitis', 'Allergic rhinosinusitis'],
+            findings: [
+              { region: 'Maxillary Sinuses', status: 'Abnormal', observation: 'Unilateral/bilateral haziness and mucosal thickening noted.' },
+              { region: 'Nasal Septum', status: 'Equivocal', observation: 'Evaluate for nasal septum deviation or turbinate hypertrophy.' },
+            ],
+            recommendedNextSteps: ['Steam inhalation twice daily', 'Saline nasal spray', 'ENT review if recurrent'],
+            suggestedComplaints: [{ text: 'X-Ray PNS: Maxillary sinus haziness (Sinusitis)', duration: 'On X-Ray' }],
+            suggestedMedicines: [
+              { name: 'Tab. Montelukast 10mg + Levocetirizine 5mg', dose: '0-0-1 (HS)', timing: 'After Dinner', duration: '10 Days' },
+              { name: 'Xylometazoline 0.1% Nasal Drops', dose: '2 drops each nostril (BD)', timing: 'Max 5 Days', duration: '5 Days' },
+            ],
+            hindiSummary: 'X-ray PNS me sinus me sujan aur kaf/haziness (sinusitis) dikh rahi hai. Bhaap (steam) lein aur doctor dwara batayi gayi dawai lein.',
+          },
+        ];
+
+        function renderOfflinePresets() {
+          const listEl = document.getElementById('xray-offline-preset-list');
+          if (!listEl) return;
+          const selectedRegion = regionSelect?.value || 'Auto-Detect';
+          const filtered = selectedRegion === 'Auto-Detect'
+            ? XRAY_OFFLINE_PRESETS
+            : XRAY_OFFLINE_PRESETS.filter((p) => p.region === selectedRegion);
+          const items = filtered.length ? filtered : XRAY_OFFLINE_PRESETS;
+          listEl.innerHTML = items.map((p) =>
+            `<button type="button" data-xray-preset="${esc(p.id)}" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-tealx-50 hover:border-tealx-300 hover:text-tealx-900 text-slate-700 text-[11px] font-bold transition text-left">${esc(p.label)}</button>`
+          ).join('');
+          listEl.querySelectorAll('[data-xray-preset]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const id = btn.getAttribute('data-xray-preset');
+              const preset = XRAY_OFFLINE_PRESETS.find((x) => x.id === id);
+              if (!preset) return;
+              const notes = (notesInput?.value || '').trim();
+              const built = {
+                ...preset,
+                imageQuality: currentFile ? `Doctor Lightbox Review (${currentFile.name})` : 'Doctor Clinical Lightbox Assessment',
+                impression: notes ? `${preset.impression} (Clinical correlation: ${notes})` : preset.impression,
+                clinicalDisclaimer: 'Doctor-selected structured radiology summary prepared via MediRx Pro Lightbox. Confirm clinically as appropriate.',
+              };
+              renderXRayResult(built);
+              setXRayStatus('success', `Offline report ready: ${preset.label} — tap Add Findings to Rx or Print Report.`);
+            });
+          });
+        }
+
+        function buildManualXRayReport() {
+          const inp = document.getElementById('xray-manual-impression');
+          const text = (inp?.value || '').trim();
+          if (!text) {
+            showToast('Please type an X-ray impression first', 'error');
+            return;
+          }
+          const region = regionSelect?.value || 'Auto-Detect';
+          const notes = (notesInput?.value || '').trim();
+          const study = region === 'Auto-Detect' ? 'X-Ray Study (Doctor Review)' : `${region} X-Ray`;
+          const isUrgent = /fracture|effusion|pneumothorax|dislocat|obstruction|perforation|abscess/i.test(text);
+          const isNormal = /\b(normal|clear|unremarkable|no fracture|nad)\b/i.test(text);
+          const built = {
+            studyType: study,
+            imageQuality: currentFile ? `Doctor Lightbox Review (${currentFile.name})` : 'Doctor Clinical Assessment',
+            urgencyLevel: isUrgent ? 'Urgent' : (isNormal ? 'Normal' : 'Routine'),
+            impression: text,
+            differentialDiagnoses: notes ? [`Clinical note: ${notes}`] : [],
+            findings: [
+              {
+                region: region === 'Auto-Detect' ? 'Primary Region' : region,
+                status: isNormal ? 'Normal' : 'Abnormal',
+                observation: text,
+              },
+            ],
+            recommendedNextSteps: ['Clinical correlation and follow-up as advised by treating physician'],
+            suggestedComplaints: [{ text: `${study}: ${text.slice(0, 90)}`, duration: 'On X-Ray' }],
+            suggestedMedicines: [],
+            hindiSummary: `Doctor dwara X-ray ki jaanch ka nishkarsh: ${text}`,
+            clinicalDisclaimer: 'Structured X-ray summary entered by treating clinician in MediRx Pro.',
+          };
+          renderXRayResult(built);
+          setXRayStatus('success', 'Custom X-ray report ready — tap Add Findings to Rx or Print Report.');
+        }
+
+        function formatFriendlyGeminiError(status, rawBody) {
+          let detail = '';
+          try {
+            const j = JSON.parse(rawBody);
+            detail = j?.error?.message || '';
+          } catch {}
+          if (status === 400 || status === 401 || status === 403) {
+            return 'Gemini API key valid nahi hai ya is key par Gemini API enabled nahi hai. Google AI Studio (aistudio.google.com/apikey) se naya free key bana kar paste karein, ya neeche Offline Report Builder use karein.';
+          }
+          if (status === 429) {
+            return 'Gemini free API key ka minute limit poora ho gaya hai. 1 minute baad retry karein ya neeche Offline Report Builder use karein.';
+          }
+          return detail
+            ? `Gemini Vision AI error (${status}): ${detail.slice(0, 140)}`
+            : `Gemini Vision AI temporary error (${status}). Please retry or use Offline Report Builder below.`;
         }
 
         function renderXRayResult(res) {
@@ -13509,41 +13854,8 @@
           return JSON.parse(cleaned);
         }
 
-        async function callFirebaseAiLogicWeb(mimeType, base64Data, promptText) {
-          const ctx = ensureCloudFirebase();
-          if (!ctx || !ctx.fb || !ctx.fb.getAI || !ctx.fb.getGenerativeModel) {
-            throw new Error('Firebase AI Logic web SDK is still loading.');
-          }
-          const ai = ctx.fb.GoogleAIBackend
-            ? ctx.fb.getAI(ctx.app, { backend: new ctx.fb.GoogleAIBackend() })
-            : ctx.fb.getAI(ctx.app);
-          const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
-          let lastErr = null;
-          for (const modelId of models) {
-            try {
-              const model = ctx.fb.getGenerativeModel(ai, {
-                model: modelId,
-                generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
-              });
-              const res = await model.generateContent([
-                { inlineData: { mimeType, data: base64Data } },
-                promptText,
-              ]);
-              const text = res?.response?.text?.() || '';
-              if (text.trim()) return parseStrictJsonResponse(text);
-            } catch (err) {
-              lastErr = err;
-              const msg = String(err?.message || '').toLowerCase();
-              if (msg.includes('app check') || msg.includes('403') || msg.includes('api key')) {
-                throw err;
-              }
-            }
-          }
-          throw (lastErr || new Error('Firebase AI Logic request failed.'));
-        }
-
         async function callGeminiRestWeb(apiKey, mimeType, base64Data, promptText) {
-          const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+          const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
           let lastErr = null;
           for (const modelId of models) {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -13566,12 +13878,12 @@
               return parseStrictJsonResponse(rawJson);
             }
             const errText = await resp.text();
-            lastErr = new Error(`Gemini API ${resp.status}: ${errText.slice(0, 140)}`);
-            if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429 && resp.status !== 503 && resp.status !== 504) {
+            lastErr = new Error(formatFriendlyGeminiError(resp.status, errText));
+            if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
               throw lastErr;
             }
           }
-          throw (lastErr || new Error('Gemini X-Ray API request failed.'));
+          throw (lastErr || new Error('Unable to reach Gemini Vision AI. Please retry or use Offline Report Builder below.'));
         }
 
         async function runWebXRayAnalysis() {
@@ -13580,9 +13892,18 @@
             return;
           }
           const quickKeyBox = document.getElementById('xray-quick-key-box');
+          const customWebKey = (localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim();
+
+          if (!customWebKey) {
+            quickKeyBox?.classList.remove('hidden');
+            setXRayStatus('info', 'Web browser par automatic AI Vision ke liye free Gemini API Key save karein (Get Free Key button par click karein) — ya bina key ke neeche Offline X-Ray Report Builder turant use karein.');
+            document.getElementById('xray-inline-api-key')?.focus();
+            return;
+          }
+
           quickKeyBox?.classList.add('hidden');
           btnAnalyze.disabled = true;
-          setXRayStatus('loading', 'Analyzing X-ray film with Built-in Cloud Radiology AI...');
+          setXRayStatus('loading', 'Analyzing X-ray film with Gemini Vision AI...');
           try {
             const { mimeType, base64Data } = await prepareCompressedXRayPayload(currentFile, rotDeg);
             const region = regionSelect?.value || 'Auto-Detect';
@@ -13602,49 +13923,12 @@
   "clinicalDisclaimer": "AI radiology observation is for clinical decision support only; confirm clinically and with a radiologist."
 }`;
 
-            const customWebKey = (localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim();
-            let parsed = null;
-            let lastError = null;
-
-            // 1. If user saved a custom Gemini API key, use it directly
-            if (customWebKey) {
-              try {
-                parsed = await callGeminiRestWeb(customWebKey, mimeType, base64Data, promptText);
-              } catch (err) {
-                lastError = err;
-                console.warn('Custom Web Gemini key failed, trying built-in Cloud AI:', err);
-              }
-            }
-
-            // 2. Built-in Firebase AI Logic (zero user API key required)
-            if (!parsed) {
-              try {
-                parsed = await callFirebaseAiLogicWeb(mimeType, base64Data, promptText);
-              } catch (err) {
-                lastError = err;
-                console.warn('Firebase AI Logic web call failed, trying project AI endpoint:', err);
-              }
-            }
-
-            // 3. Built-in project Gemini endpoint fallback
-            if (!parsed && CLOUD_FIREBASE_CONFIG?.apiKey) {
-              try {
-                parsed = await callGeminiRestWeb(CLOUD_FIREBASE_CONFIG.apiKey, mimeType, base64Data, promptText);
-              } catch (err) {
-                lastError = err;
-                console.warn('Project Gemini endpoint fallback failed:', err);
-              }
-            }
-
-            if (!parsed) {
-              quickKeyBox?.classList.remove('hidden');
-              throw (lastError || new Error('Unable to connect to Cloud Radiology AI.'));
-            }
-
+            const parsed = await callGeminiRestWeb(customWebKey, mimeType, base64Data, promptText);
             renderXRayResult(parsed);
             setXRayStatus('success', `X-Ray analyzed: ${parsed.studyType || 'Study'} (${parsed.urgencyLevel || 'Routine'})`);
           } catch (err) {
-            setXRayStatus('error', err?.message || 'Unable to analyze X-ray image.');
+            quickKeyBox?.classList.remove('hidden');
+            setXRayStatus('error', err?.message || 'Unable to analyze X-ray image. You can still use the Offline X-Ray Report Builder below.');
           } finally {
             btnAnalyze.disabled = false;
           }
@@ -13659,12 +13943,23 @@
           }
           localStorage.setItem(STORAGE_WEB_GEMINI_KEY, key);
           if (typeof updateReportEngineBadge === 'function') updateReportEngineBadge();
-          showToast('Gemini API key saved in browser — retrying X-Ray analysis...');
+          showToast('Gemini API key saved in browser — analyzing X-Ray...');
           runWebXRayAnalysis();
         });
 
+        document.getElementById('btn-xray-build-manual')?.addEventListener('click', buildManualXRayReport);
+        document.getElementById('xray-manual-impression')?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            buildManualXRayReport();
+          }
+        });
+        regionSelect?.addEventListener('change', renderOfflinePresets);
+        renderOfflinePresets();
+
         btnOpen.addEventListener('click', () => {
           modal.classList.remove('hidden');
+          renderOfflinePresets();
           if (window.lucide) lucide.createIcons();
         });
         btnClose?.addEventListener('click', () => modal.classList.add('hidden'));
