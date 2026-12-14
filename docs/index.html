@@ -160,7 +160,7 @@
     #print-sheet-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #clinic-login-gate, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #xray-studio-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
+      #clinic-login-gate, #landing-whatsapp-fab, #legal-info-modal, #upi-qr-modal, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #xray-studio-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -191,12 +191,18 @@
 
         <div class="hidden md:flex items-center gap-6 text-xs font-semibold text-tealx-100/90">
           <a href="#landing-features" class="hover:text-white transition">Features</a>
+          <a href="#landing-rx-preview" class="hover:text-white transition">Sample Rx</a>
           <a href="#landing-xray" class="hover:text-white transition">AI X-Ray Studio</a>
           <a href="#landing-plans" class="hover:text-white transition">Trial &amp; Plans</a>
           <a href="#landing-faq" class="hover:text-white transition">FAQ</a>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <button type="button" id="btn-landing-lang-toggle" title="Switch Landing Page Language (English / Hindi)"
+            class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-[11.5px] font-bold text-white transition">
+            <i data-lucide="languages" class="w-3.5 h-3.5 text-emerald-300"></i>
+            <span id="landing-lang-toggle-label">हिंदी</span>
+          </button>
           <a href="tel:+917903545432"
             class="hidden lg:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/15 bg-white/5 hover:bg-white/15 text-xs font-semibold text-tealx-100 hover:text-white transition">
             <i data-lucide="phone-call" class="w-3.5 h-3.5 text-emerald-300"></i>
@@ -227,17 +233,17 @@
           <div class="lg:col-span-7 space-y-6 lg:pt-2">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-[11.5px] font-semibold text-tealx-100">
               <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span>Built for Indian Doctors &amp; Clinics &middot; Web + Android</span>
+              <span id="landing-hero-badge">Built for Indian Doctors &amp; Clinics &middot; Web + Android</span>
             </div>
 
             <div class="space-y-3.5">
-              <h1 class="font-serif text-3xl sm:text-4xl lg:text-[46px] font-bold leading-[1.12] tracking-tight text-white">
+              <h1 id="landing-hero-title" class="font-serif text-3xl sm:text-4xl lg:text-[46px] font-bold leading-[1.12] tracking-tight text-white">
                 Smart Digital Prescriptions, OPD Manager &amp; AI X-Ray Studio
               </h1>
-              <p class="text-sm sm:text-base text-tealx-100/90 leading-relaxed max-w-2xl">
+              <p id="landing-hero-desc" class="text-sm sm:text-base text-tealx-100/90 leading-relaxed max-w-2xl">
                 Write clean A4 &amp; A5 prescriptions in English and Hindi in under 30 seconds, analyze X-Rays with 5x zoom and red-circle fracture marking, scan pathology lab reports, and manage daily OPD records &mdash; all from <strong class="text-white font-semibold">medirxpro.in</strong>.
               </p>
-              <p class="text-xs sm:text-[13.5px] text-emerald-200/95 font-medium leading-relaxed max-w-2xl">
+              <p id="landing-hero-sub" class="text-xs sm:text-[13.5px] text-emerald-200/95 font-medium leading-relaxed max-w-2xl">
                 7-Day Free Trial turant shuru karein &mdash; apna Clinic User ID &amp; PIN banayein ya Customer Google Login karein aur apne clinic ka digital OPD portal chalayein.
               </p>
             </div>
@@ -247,12 +253,12 @@
               <button type="button" data-landing-scroll-login
                 class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-tealx-50 text-[#052b29] text-sm font-extrabold shadow-lg shadow-black/15 transition">
                 <i data-lucide="sparkles" class="w-4 h-4 text-tealx-600"></i>
-                <span>Start 7-Day Free Trial</span>
+                <span id="landing-hero-cta-trial">Start 7-Day Free Trial</span>
               </button>
               <a href="https://medirxpro.in/demo.html"
                 class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/25 text-white text-sm font-bold transition">
                 <i data-lucide="monitor-play" class="w-4 h-4 text-emerald-300"></i>
-                <span>Try Interactive Demo</span>
+                <span id="landing-hero-cta-demo">Try Interactive Demo</span>
               </a>
             </div>
 
@@ -583,6 +589,58 @@
       </div>
     </section>
 
+    <!-- SAMPLE PRINTED RX PREVIEW SECTION (ENGLISH / HINDI & LETTERHEAD TOGGLE) -->
+    <section id="landing-rx-preview" class="py-12 sm:py-16 bg-gradient-to-b from-[#eef6f6] to-white border-t border-slate-200/80 scroll-mt-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-5 space-y-4">
+            <span class="inline-block px-3 py-1 rounded-full bg-tealx-100 text-tealx-700 text-[11px] font-extrabold uppercase tracking-wider">Print Quality Preview</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+              Clean A4/A5 English &amp; Hindi Prescription Printout
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              See how crisp and readable your clinic prescriptions look to patients &mdash; complete with vitals, structured morning-afternoon-night dosages, lab referrals, follow-up date, QR verification, and doctor signature.
+            </p>
+
+            <!-- Interactive Toggle Controls -->
+            <div class="space-y-3 pt-1">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Preview Language</div>
+                <div class="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                  <button type="button" data-sample-rx-lang="en" class="sample-rx-lang-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-tealx-600 text-white shadow-xs transition">English Rx</button>
+                  <button type="button" data-sample-rx-lang="hi" class="sample-rx-lang-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">&#2361;&#2367;&#2306;&#2342;&#2368; Rx (Hindi)</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Paper Mode</div>
+                <div class="inline-flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                  <button type="button" data-sample-rx-mode="full" class="sample-rx-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-tealx-600 text-white shadow-xs transition">Full Digital Header</button>
+                  <button type="button" data-sample-rx-mode="letterhead" class="sample-rx-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Pre-Printed Letterhead</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-wrap items-center gap-3">
+              <button type="button" data-landing-scroll-login
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>Create Your Own Clinic Rx</span>
+              </button>
+              <span class="text-[11.5px] font-semibold text-slate-500">Supports A4 &amp; A5 printers</span>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Interactive Miniature A4 Prescription Sheet -->
+          <div class="lg:col-span-7">
+            <div class="rounded-2xl bg-slate-100 border border-slate-200 p-3 sm:p-5 shadow-inner">
+              <div id="landing-sample-rx-sheet" class="bg-white rounded-xl border border-slate-300 shadow-lg p-4 sm:p-6 text-slate-900 space-y-3.5 text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- AI X-RAY STUDIO HIGHLIGHT BANNER -->
     <section id="landing-xray" class="py-12 sm:py-16 bg-white border-y border-slate-200/80 scroll-mt-16">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -789,12 +847,64 @@
       </div>
     </section>
 
+    <!-- ANDROID COMPANION APP & MOBILE QR SHOWCASE -->
+    <section id="landing-mobile-app" class="py-12 sm:py-14 bg-gradient-to-r from-[#eef8f7] via-white to-[#edf7f7] border-t border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="rounded-3xl bg-white border border-tealx-200/80 shadow-md p-6 sm:p-8 lg:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          <div class="lg:col-span-8 space-y-3.5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tealx-100 text-tealx-800 text-[11px] font-extrabold uppercase tracking-wider">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+              <span>Web + Android Clinic Sync</span>
+            </span>
+            <h2 id="landing-app-title" class="font-serif text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+              Run MediRx Pro on Desktop, Tablet &amp; Android Phone
+            </h2>
+            <p id="landing-app-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-2xl">
+              Write prescriptions on your clinic laptop and capture X-Ray or Lab Report photos straight from your Android phone. Sign in with Customer Google Login to keep your clinic synced seamlessly across devices.
+            </p>
+            <div class="flex flex-wrap items-center gap-2.5 pt-1 text-xs font-semibold text-slate-700">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                <i data-lucide="camera" class="w-3.5 h-3.5 text-tealx-700"></i> Instant Camera X-Ray &amp; Lab Scan
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                <i data-lucide="qr-code" class="w-3.5 h-3.5 text-tealx-700"></i> UPI Fee QR Receipts
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-tealx-700"></i> Customer Google Backup
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <a href="https://wa.me/917903545432?text=Hello%20MediRx%20Pro%2C%20please%20share%20the%20Android%20App%20APK%20download%20link."
+                target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Get Android App (WhatsApp)</span>
+              </a>
+              <button type="button" data-landing-scroll-login
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-tealx-200 bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-xs sm:text-sm font-bold transition">
+                <i data-lucide="globe" class="w-4 h-4"></i>
+                <span>Use Web Portal Now</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 flex flex-col items-center justify-center">
+            <div class="rounded-2xl bg-[#f5fafa] border-2 border-tealx-200 p-4 text-center space-y-2.5 w-full max-w-[230px] shadow-xs">
+              <div id="landing-app-qr-box" class="w-36 h-36 mx-auto bg-white rounded-xl border border-slate-200 p-2 flex items-center justify-center overflow-hidden"></div>
+              <div class="text-xs font-extrabold text-tealx-900">Scan to Open on Phone</div>
+              <div class="text-[11px] font-mono text-slate-500">https://medirxpro.in/</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- FAQ SECTION -->
     <section id="landing-faq" class="py-14 sm:py-16 bg-white border-t border-slate-200/80 scroll-mt-16">
       <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="text-center space-y-2 mb-8">
           <span class="inline-block px-3 py-1 rounded-full bg-tealx-100 text-tealx-700 text-[11px] font-extrabold uppercase tracking-wider">FAQ</span>
-          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900">Frequently Asked Questions</h2>
+          <h2 id="landing-faq-title" class="font-serif text-2xl sm:text-3xl font-bold text-slate-900">Frequently Asked Questions</h2>
         </div>
 
         <div class="space-y-3">
@@ -900,7 +1010,13 @@
         </div>
 
         <div class="pt-5 flex flex-col md:flex-row items-center justify-between gap-3 text-[11px] text-tealx-100/70">
-          <div>&copy; 2026 MediRx Pro &middot; All rights reserved.</div>
+          <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <span>&copy; 2026 MediRx Pro &middot; All rights reserved.</span>
+            <span class="opacity-40">&bull;</span>
+            <button type="button" data-open-legal="privacy" class="underline decoration-tealx-200/50 hover:text-white transition">Privacy Policy</button>
+            <span class="opacity-40">&bull;</span>
+            <button type="button" data-open-legal="terms" class="underline decoration-tealx-200/50 hover:text-white transition">Terms of Use</button>
+          </div>
           <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-emerald-300/35 text-xs font-semibold text-white shadow-sm">
             <i data-lucide="award" class="w-3.5 h-3.5 text-emerald-300 shrink-0"></i>
             <span>Website Designed by <strong class="text-emerald-300 font-extrabold">Er. Rajeev Ranjan</strong></span>
@@ -909,6 +1025,16 @@
         </div>
       </div>
     </footer>
+
+    <!-- FLOATING WHATSAPP INQUIRY BUTTON (FIRST PAGE ONLY) -->
+    <a id="landing-whatsapp-fab"
+      href="https://wa.me/917903545432?text=Hello%20MediRx%20Pro%2C%20I%20would%20like%20details%20about%20MediRx%20Pro%20demo%20and%20Pro%20plans."
+      target="_blank" rel="noopener noreferrer"
+      aria-label="WhatsApp MediRx Pro Support on 7903545432"
+      class="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white shadow-xl shadow-emerald-950/25 border border-emerald-300/40 transition transform hover:-translate-y-0.5">
+      <i data-lucide="message-circle" class="w-5 h-5 shrink-0"></i>
+      <span class="hidden sm:inline text-xs font-extrabold tracking-wide">WhatsApp Support</span>
+    </a>
   </div>
 
   <!-- MAIN DESKTOP SHELL (hidden until unlocked via Login) -->
@@ -1671,9 +1797,22 @@
                 </div>
                 <div id="fee-presets-container" class="flex flex-wrap items-center gap-1"></div>
               </div>
-              <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
-                <button type="button" data-pay-mode="Cash" class="pay-mode-btn px-3 py-1 rounded-lg text-xs font-bold transition">Cash</button>
-                <button type="button" data-pay-mode="UPI" class="pay-mode-btn px-3 py-1 rounded-lg text-xs font-bold transition">UPI</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                  <button type="button" data-pay-mode="Cash" class="pay-mode-btn px-3 py-1 rounded-lg text-xs font-bold transition">Cash</button>
+                  <button type="button" data-pay-mode="UPI" class="pay-mode-btn px-3 py-1 rounded-lg text-xs font-bold transition">UPI</button>
+                  <button type="button" data-pay-mode="Card" class="pay-mode-btn px-3 py-1 rounded-lg text-xs font-bold transition">Card</button>
+                </div>
+                <button type="button" id="btn-show-upi-qr" title="Show Scannable UPI Payment QR Code"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
+                  <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                  <span>UPI QR</span>
+                </button>
+                <button type="button" id="btn-print-fee-receipt-form" title="Print OPD Consultation Fee Receipt"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition">
+                  <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                  <span>Fee Receipt</span>
+                </button>
               </div>
             </div>
 
@@ -1819,6 +1958,10 @@
         <i data-lucide="phone" class="w-3 h-3"></i>
         <span>Contact: +91 7903545432</span>
       </a>
+      <span class="opacity-40">&middot;</span>
+      <button type="button" data-open-legal="privacy" class="hover:text-tealx-700 underline transition">Privacy Policy</button>
+      <span class="opacity-40">&middot;</span>
+      <button type="button" data-open-legal="terms" class="hover:text-tealx-700 underline transition">Terms</button>
     </footer>
   </div>
 
@@ -1862,6 +2005,11 @@
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Clinic Address</label>
           <input type="text" id="cf-address" class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Clinic UPI ID <span class="text-slate-400 font-normal">(for scannable Fee Receipt QR, e.g. 7903545432@ybl)</span></label>
+          <input type="text" id="cf-upi-id" placeholder="yourclinic@upi / 9876543210@ybl"
+            class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-mono" />
         </div>
         <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
           <label class="flex items-start justify-between gap-3 cursor-pointer">
@@ -2280,7 +2428,12 @@
           <h3 id="history-modal-title" class="text-base sm:text-lg font-bold truncate">Patient Visit History &amp; Vital Trends</h3>
           <p id="history-modal-subtitle" class="text-xs text-tealx-100 truncate"></p>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" id="btn-print-patient-vitals"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white text-tealx-800 hover:bg-tealx-50 text-xs font-bold shadow-xs transition">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Print Vitals Chart</span>
+          </button>
           <button type="button" id="btn-history-repeat-last"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition">
             <span>🔄 Repeat Last Rx</span>
@@ -2345,7 +2498,12 @@
             <p class="text-xs text-tealx-100/90">Collection summary (Cash vs UPI), pathology referrals &amp; CSV/Excel export</p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-print-opd-collection"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-tealx-800 hover:bg-tealx-50 text-xs sm:text-sm font-bold shadow-xs transition">
+            <i data-lucide="printer" class="w-4 h-4"></i>
+            <span>Print Collection Report</span>
+          </button>
           <button type="button" id="btn-export-opd-csv"
             class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold shadow-xs transition">
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -2855,6 +3013,115 @@
             Activate License Key
           </button>
         </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRIVACY POLICY & TERMS OF USE MODAL -->
+  <div id="legal-info-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88dvh] flex flex-col">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="shield-check" class="w-5 h-5 text-emerald-300"></i>
+          <div>
+            <h3 id="legal-modal-title" class="text-base font-bold">Privacy Policy &amp; Terms of Use</h3>
+            <p class="text-[11px] text-tealx-100/85">MediRx Pro &middot; medirxpro.in</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-legal-modal" aria-label="Close Legal Dialog" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2 shrink-0">
+        <button type="button" data-legal-tab="privacy" class="legal-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-tealx-600 text-white transition">Privacy Policy</button>
+        <button type="button" data-legal-tab="terms" class="legal-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/70 transition">Terms of Use</button>
+      </div>
+
+      <div class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-4 text-xs sm:text-[13px] text-slate-700 leading-relaxed flex-1">
+        <div id="legal-tab-privacy" class="space-y-3.5">
+          <p class="text-[11px] font-semibold text-slate-500">Last Updated: December 2026 &middot; Applicable to https://medirxpro.in/ &amp; MediRx Pro App</p>
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">1. Local-First Clinic Data Storage</h4>
+            <p>Patient prescriptions, vitals, OPD registers, clinic letterhead settings, and custom templates created in MediRx Pro are stored directly on your device/browser first so your clinic stays fast and private.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">2. PIN Security &amp; Customer Google Login</h4>
+            <p>Your Doctor Portal PIN is stored locally as a salted cryptographic hash and is never saved in plain text. When you voluntarily use Customer Login (Google), your verified email is used solely to authenticate your Pro subscription and sync your own clinic backups across Web &amp; Android.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">3. Zero Data Selling or Third-Party Advertising</h4>
+            <p>MediRx Pro never sells, rents, or shares patient records, phone numbers, or prescription history with marketers, pharmaceutical agencies, or third-party advertisers.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">4. Support &amp; Data Requests</h4>
+            <p>For account assistance, clinic backup help, or privacy inquiries, contact MediRx Pro Support at <a href="tel:+917903545432" class="font-bold text-tealx-700 hover:underline">+91 7903545432</a> (Call / WhatsApp).</p>
+          </div>
+        </div>
+
+        <div id="legal-tab-terms" class="hidden space-y-3.5">
+          <p class="text-[11px] font-semibold text-slate-500">Effective: December 2026 &middot; MediRx Pro (medirxpro.in)</p>
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">1. Intended Clinical Users</h4>
+            <p>MediRx Pro is a digital prescription, OPD documentation, and workflow tool designed for registered medical practitioners and authorized clinic staff.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">2. Clinical Decision-Support Disclaimer</h4>
+            <p>AI X-Ray fracture circle highlights, lab report summaries, auto-Rx suggestions, pediatric dose helpers, and diet charts are strictly informational aids. The treating doctor holds sole clinical responsibility to review and verify every diagnosis, dosage, and radiograph before issuing any prescription.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">3. 7-Day Free Trial &amp; Pro Licensing</h4>
+            <p>New clinics receive a one-time 7-day free trial with full feature access. Continued usage after trial completion requires an active Pro subscription plan (1 Month, 3 Months, 1 Year, or Lifetime). Even when locked, your local JSON backup export remains available so your clinic records stay safe.</p>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-900 mb-1">4. Contact &amp; Credits</h4>
+            <p>Website Designed by <strong>Er. Rajeev Ranjan</strong>. For Pro activation keys or clinic onboarding support, call or WhatsApp <a href="tel:+917903545432" class="font-bold text-tealx-700 hover:underline">+91 7903545432</a>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE UPI PAYMENT QR MODAL -->
+  <div id="upi-qr-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-tealx-200 overflow-hidden">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="qr-code" class="w-5 h-5 text-emerald-300"></i>
+          <div>
+            <h3 class="text-sm font-bold">Scan &amp; Pay via UPI</h3>
+            <p id="upi-modal-clinic" class="text-[11px] text-tealx-100/85">MediRx Pro Clinic</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-upi-modal" class="p-1.5 rounded-lg hover:bg-white/15 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-center">
+        <div id="upi-modal-qr-area" class="space-y-2.5">
+          <div id="upi-modal-qr-box" class="w-48 h-48 mx-auto rounded-2xl border-2 border-tealx-200 bg-white p-2.5 flex items-center justify-center"></div>
+          <div id="upi-modal-amount" class="font-mono text-2xl font-extrabold text-emerald-700">₹0</div>
+          <div id="upi-modal-vpa" class="text-xs font-mono font-semibold text-slate-600"></div>
+          <p class="text-[11px] text-slate-500">Scan with Google Pay, PhonePe, Paytm or any BHIM UPI app</p>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 text-left space-y-2">
+          <label for="upi-quick-id-input" class="block text-[11px] font-bold text-slate-600">Clinic UPI ID (Update anytime)</label>
+          <div class="flex gap-2">
+            <input type="text" id="upi-quick-id-input" placeholder="e.g. 7903545432@ybl"
+              class="input-clean flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono" />
+            <button type="button" id="btn-save-quick-upi"
+              class="px-3.5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
+              Save
+            </button>
+          </div>
+        </div>
+
+        <button type="button" id="btn-upi-modal-print-receipt"
+          class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          <span>Print Fee Receipt with UPI QR</span>
+        </button>
       </div>
     </div>
   </div>
@@ -3960,6 +4227,50 @@
             critical: false,
             title: 'Reduced Absorption (Quinolone + Antacid/Mineral)',
             detail: `Space #${quinolones[0].rowNum} ${quinolones[0].cleanName} and #${minerals[0].rowNum} ${minerals[0].cleanName} by at least 2 hours.`
+          });
+        }
+
+        // Expanded Indian OPD Drug-Drug Interaction & Duplicate Class Checks
+        const ppis = hasMatch(/\b(?:pantoprazole|pan-40|pan 40|pan-d|pan d|pantocid|rabeprazole|razo|rabekind|omeprazole|omez|esomeprazole|nexpro|lansoprazole)\b/i);
+        const antihistamines = hasMatch(/\b(?:cetirizine|cetzine|okacet|levocetirizine|levocet|montair-lc|montair lc|fexofenadine|allegra|bilastine|hydroxyzine|atarax|chlorpheniramine)\b/i);
+        const betaBlockers = hasMatch(/\b(?:propranolol|inderal|atenolol|metoprolol|betaloc|bisoprolol|carvedilol|nebivolol)\b/i);
+        const bronchodilators = hasMatch(/\b(?:salbutamol|asthalin|levosalbutamol|levolin|deriphyllin|theophylline|doxofylline|foracort|budecort)\b/i);
+        const sulfonylureas = hasMatch(/\b(?:glimepiride|amaryl|glimisave|gliclazide|glizid|glibenclamide|daonil|glipizide)\b/i);
+        const kSparing = hasMatch(/\b(?:spironolactone|aldactone|eplerenone|amiloride|potassium chloride|potklor)\b/i);
+
+        if (ppis.length >= 2) {
+          interactionWarnings.push({
+            critical: false,
+            title: 'Duplicate Acidity / PPI Medicine',
+            detail: `${ppis.map((m) => `#${m.rowNum} ${m.cleanName}`).join(' + ')} — Two PPIs prescribed together; keep only one.`
+          });
+        }
+        if (antihistamines.length >= 2) {
+          interactionWarnings.push({
+            critical: false,
+            title: 'Duplicate Antihistamine / Anti-Allergic',
+            detail: `${antihistamines.map((m) => `#${m.rowNum} ${m.cleanName}`).join(' + ')} — Additive drowsiness/sedation; verify if both are needed.`
+          });
+        }
+        if (betaBlockers.length && bronchodilators.length) {
+          interactionWarnings.push({
+            critical: true,
+            title: 'Asthma / Bronchospasm Conflict (Beta-Blocker + Bronchodilator)',
+            detail: `#${betaBlockers[0].rowNum} ${betaBlockers[0].cleanName} may oppose #${bronchodilators[0].rowNum} ${bronchodilators[0].cleanName} and trigger bronchospasm.`
+          });
+        }
+        if (sulfonylureas.length && quinolones.length) {
+          interactionWarnings.push({
+            critical: true,
+            title: 'Severe Hypoglycemia Risk (Sulfonylurea + Fluoroquinolone)',
+            detail: `#${sulfonylureas[0].rowNum} ${sulfonylureas[0].cleanName} + #${quinolones[0].rowNum} ${quinolones[0].cleanName} — Monitor blood sugar closely.`
+          });
+        }
+        if (aceArbs.length && kSparing.length) {
+          interactionWarnings.push({
+            critical: false,
+            title: 'Hyperkalemia Caution (ACEi/ARB + Potassium-Sparing)',
+            detail: `#${aceArbs[0].rowNum} ${aceArbs[0].cleanName} + #${kSparing[0].rowNum} ${kSparing[0].cleanName} — Monitor serum K+ & renal function.`
           });
         }
 
@@ -9113,6 +9424,28 @@
           </div>
         `).join('');
 
+        currentHistoryVisits = list;
+
+        const buildDeltaBadge = (pts, label, unit, lowerIsBetter = false) => {
+          if (!pts || pts.length < 2) return '';
+          const first = pts[0].val;
+          const last = pts[pts.length - 1].val;
+          const diff = Math.round((last - first) * 10) / 10;
+          const sign = diff > 0 ? '+' : '';
+          const tone = diff === 0
+            ? 'bg-slate-100 text-slate-700 border-slate-200'
+            : ((lowerIsBetter ? diff < 0 : diff > 0)
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : 'bg-amber-50 text-amber-900 border-amber-200');
+          return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${tone}">${esc(label)}: ${first} → ${last}${unit ? ' ' + unit : ''} (${sign}${diff})</span>`;
+        };
+        const trendDeltaHtml = [
+          buildDeltaBadge(bpSysPts, 'Sys BP', 'mmHg', true),
+          buildDeltaBadge(wtPts, 'Weight', 'kg', false),
+          buildDeltaBadge(pulsePts, 'Pulse', 'bpm', false),
+          buildDeltaBadge(spo2Pts, 'SpO2', '%', false)
+        ].filter(Boolean).join('');
+
         document.getElementById('patient-history-body').innerHTML = `
           ${allKnownAllergies.length ? `
             <div class="rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-bold text-rose-800">
@@ -9120,10 +9453,11 @@
             </div>` : ''}
 
           <section class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <h4 class="text-xs font-bold uppercase tracking-wider text-tealx-800">📈 Vital Trends (Chronological)</h4>
               <span class="text-[11px] text-slate-400">Hover points for visit dates</span>
             </div>
+            ${trendDeltaHtml ? `<div class="flex flex-wrap items-center gap-1.5">${trendDeltaHtml}</div>` : ''}
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div class="rounded-xl border border-slate-200 p-2.5 bg-white">
                 <div class="text-[11px] font-bold text-rose-700 mb-1">Blood Pressure (Sys / Dia)</div>
@@ -9249,16 +9583,22 @@
         const rows = getOpdFilteredRecords();
         let cashTotal = 0;
         let upiTotal = 0;
+        let cardTotal = 0;
         let cashCount = 0;
         let upiCount = 0;
+        let cardCount = 0;
         let labPatients = 0;
         let totalLabOrders = 0;
 
         for (const r of rows) {
           const fee = Math.max(0, Number(r.consultationFee) || 0);
-          if ((r.paymentMode || 'Cash') === 'UPI') {
+          const mode = r.paymentMode || 'Cash';
+          if (mode === 'UPI') {
             upiTotal += fee;
             if (fee > 0) upiCount++;
+          } else if (mode === 'Card') {
+            cardTotal += fee;
+            if (fee > 0) cardCount++;
           } else {
             cashTotal += fee;
             if (fee > 0) cashCount++;
@@ -9268,7 +9608,7 @@
             totalLabOrders += r.labTests.length;
           }
         }
-        const grandTotal = cashTotal + upiTotal;
+        const grandTotal = cashTotal + upiTotal + cardTotal;
 
         document.getElementById('opd-register-summary').innerHTML = `
           <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5">
@@ -9280,9 +9620,9 @@
             <div class="text-2xl font-bold text-emerald-800 mt-0.5">₹${grandTotal}</div>
           </div>
           <div class="bg-white rounded-xl border border-tealx-200 px-3.5 py-2.5">
-            <div class="text-[10.5px] font-bold uppercase tracking-wider text-tealx-700">Cash vs UPI Breakdown</div>
-            <div class="text-xs font-bold text-slate-800 mt-1">Cash: ₹${cashTotal} <span class="text-slate-400 font-medium">(${cashCount})</span></div>
-            <div class="text-xs font-bold text-tealx-700">UPI: ₹${upiTotal} <span class="text-slate-400 font-medium">(${upiCount})</span></div>
+            <div class="text-[10.5px] font-bold uppercase tracking-wider text-tealx-700">Collection Breakdown</div>
+            <div class="text-[11.5px] font-bold text-slate-800 mt-1">Cash: ₹${cashTotal} <span class="text-slate-400 font-medium">(${cashCount})</span></div>
+            <div class="text-[11.5px] font-bold text-tealx-700">UPI: ₹${upiTotal} <span class="text-slate-400 font-medium">(${upiCount})</span>${cardTotal > 0 ? ` · <span class="text-indigo-700">Card: ₹${cardTotal} (${cardCount})</span>` : ''}</div>
           </div>
           <div class="bg-white rounded-xl border border-sky-200 px-3.5 py-2.5">
             <div class="text-[10.5px] font-bold uppercase tracking-wider text-sky-700">Lab Referrals</div>
@@ -9304,7 +9644,7 @@
         }
 
         tableWrap.innerHTML = `
-          <table class="w-full text-xs border-collapse min-w-[780px]">
+          <table class="w-full text-xs border-collapse min-w-[820px]">
             <thead>
               <tr class="bg-tealx-700 text-white text-[10.5px] uppercase tracking-wider">
                 <th class="py-2.5 px-3 text-left">Date / Rx ID</th>
@@ -9312,12 +9652,17 @@
                 <th class="py-2.5 px-3 text-left">Diagnosis / Complaints</th>
                 <th class="py-2.5 px-3 text-left">Lab Referrals</th>
                 <th class="py-2.5 px-3 text-right">Fee &amp; Mode</th>
+                <th class="py-2.5 px-3 text-center">Receipt</th>
               </tr>
             </thead>
             <tbody>
               ${rows.map((r, i) => {
                 const ageLbl = r.ageValue ? `${r.ageValue} ${r.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
                 const fee = Math.max(0, Number(r.consultationFee) || 0);
+                const mode = r.paymentMode || 'Cash';
+                const modeBadgeCls = mode === 'UPI'
+                  ? 'bg-tealx-100 text-tealx-900'
+                  : (mode === 'Card' ? 'bg-indigo-100 text-indigo-900' : 'bg-slate-100 text-slate-700');
                 return `
                   <tr class="${i % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'} border-b border-slate-200 hover:bg-tealx-50/40 transition">
                     <td class="py-2.5 px-3 align-top whitespace-nowrap">
@@ -9328,10 +9673,10 @@
                       <div class="font-bold text-slate-900">${esc(r.patientName)}</div>
                       <div class="text-[11px] text-slate-500">${esc(ageLbl)} · ${esc(r.gender || 'Male')}${r.phone ? ` · ${esc(r.phone)}` : ''}</div>
                     </td>
-                    <td class="py-2.5 px-3 align-top max-w-[240px]">
+                    <td class="py-2.5 px-3 align-top max-w-[230px]">
                       <div class="text-slate-700 line-clamp-2 whitespace-pre-line">${esc(r.diagnosis || '—')}</div>
                     </td>
-                    <td class="py-2.5 px-3 align-top max-w-[240px]">
+                    <td class="py-2.5 px-3 align-top max-w-[220px]">
                       ${(r.labTests && r.labTests.length)
                         ? `<div class="flex flex-wrap gap-1">${r.labTests.map((t) => `<span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 text-[10.5px] font-semibold">${esc(t)}</span>`).join('')}</div>`
                         : '<span class="text-slate-400">—</span>'}
@@ -9339,8 +9684,15 @@
                     <td class="py-2.5 px-3 align-top text-right whitespace-nowrap">
                       ${fee > 0
                         ? `<div class="font-bold text-emerald-800">₹${fee}</div>
-                           <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded ${r.paymentMode === 'UPI' ? 'bg-tealx-100 text-tealx-900' : 'bg-slate-100 text-slate-700'}">${esc(r.paymentMode || 'Cash')}</span>`
+                           <span class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded ${modeBadgeCls}">${esc(mode)}</span>`
                         : '<span class="text-slate-400">₹0</span>'}
+                    </td>
+                    <td class="py-2.5 px-3 align-top text-center whitespace-nowrap">
+                      <button type="button" data-print-receipt-rxid="${esc(r.rxId)}"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-bold transition">
+                        <i data-lucide="receipt" class="w-3 h-3"></i>
+                        <span>Receipt</span>
+                      </button>
                     </td>
                   </tr>
                 `;
@@ -9348,6 +9700,528 @@
             </tbody>
           </table>
         `;
+        tableWrap.querySelectorAll('[data-print-receipt-rxid]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = rows.find((item) => item.rxId === btn.dataset.printReceiptRxid);
+            if (target) printOpdFeeReceipt(target);
+          });
+        });
+        lucide.createIcons();
+      }
+
+      function numberToIndianRupeesWords(num) {
+        const n = Math.floor(Math.max(0, Number(num) || 0));
+        if (n === 0) return 'Rupees Zero Only';
+        const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+          'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+        const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+        const twoDigits = (x) => x < 20 ? ones[x] : `${tens[Math.floor(x / 10)]}${x % 10 ? ' ' + ones[x % 10] : ''}`;
+        const parts = [];
+        const crore = Math.floor(n / 10000000);
+        const lakh = Math.floor((n % 10000000) / 100000);
+        const thousand = Math.floor((n % 100000) / 1000);
+        const hundred = Math.floor((n % 1000) / 100);
+        const rem = n % 100;
+        if (crore) parts.push(`${twoDigits(crore)} Crore`);
+        if (lakh) parts.push(`${twoDigits(lakh)} Lakh`);
+        if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
+        if (hundred) parts.push(`${ones[hundred]} Hundred`);
+        if (rem) parts.push(twoDigits(rem));
+        return `Rupees ${parts.join(' ')} Only`;
+      }
+
+      let currentHistoryVisits = [];
+
+      function buildQrSvgFromText(text, cellSize = 3) {
+        try {
+          if (typeof window.qrcode === 'function') {
+            const qr = window.qrcode(0, 'M');
+            qr.addData(String(text || 'https://medirxpro.in/'));
+            qr.make();
+            return qr.createSvgTag({ cellSize, margin: 2, scalable: true });
+          }
+        } catch (err) {
+          console.warn('QR SVG build error:', err);
+        }
+        return '';
+      }
+
+      function buildUpiPaymentUri(upiId, amount, note) {
+        const cleanVpa = String(upiId || '').trim();
+        if (!cleanVpa || !cleanVpa.includes('@')) return '';
+        const params = new URLSearchParams();
+        params.set('pa', cleanVpa);
+        params.set('pn', (clinic.clinicName || 'MediRx Pro Clinic').slice(0, 40));
+        if (Number(amount) > 0) params.set('am', Number(amount).toFixed(2));
+        params.set('cu', 'INR');
+        if (note) params.set('tn', String(note).slice(0, 50));
+        return `upi://pay?${params.toString()}`;
+      }
+
+      function openUpiQrModal(record) {
+        const fee = Math.max(0, Number(record?.consultationFee) || 0);
+        const upiId = (clinic.upiId || '').trim();
+        const modal = document.getElementById('upi-qr-modal');
+        if (!modal) return;
+        document.getElementById('upi-modal-clinic').textContent = clinic.clinicName || 'MediRx Pro Clinic';
+        document.getElementById('upi-modal-amount').textContent = fee > 0 ? `₹${fee.toFixed(2)}` : 'Any Amount (Enter Fee in Form)';
+        document.getElementById('upi-quick-id-input').value = upiId;
+        const qrBox = document.getElementById('upi-modal-qr-box');
+        const vpaEl = document.getElementById('upi-modal-vpa');
+        if (upiId && upiId.includes('@')) {
+          const uri = buildUpiPaymentUri(upiId, fee, `OPD Fee ${record?.rxId || ''}`);
+          qrBox.innerHTML = buildQrSvgFromText(uri, 4) || '<span class="text-xs text-slate-400">QR unavailable</span>';
+          vpaEl.textContent = `UPI ID: ${upiId}`;
+        } else {
+          qrBox.innerHTML = '<div class="text-xs text-slate-500 px-3">Enter your Clinic UPI ID below (e.g. <strong>7903545432@ybl</strong>) and click Save to generate your live UPI QR.</div>';
+          vpaEl.textContent = 'UPI ID not configured yet';
+        }
+        modal.classList.remove('hidden');
+        lucide.createIcons();
+      }
+
+      function printPatientVitalsChart() {
+        const list = Array.isArray(currentHistoryVisits) ? currentHistoryVisits : [];
+        if (!list.length) {
+          showToast('No patient visits loaded to print', 'error');
+          return;
+        }
+        const latest = list[0];
+        const chronological = [...list].reverse();
+        const bpSysPts = [], bpDiaPts = [], wtPts = [], pulsePts = [], spo2Pts = [];
+        chronological.forEach((v) => {
+          const lbl = formatDate(v.dateIso);
+          const bp = parseBpReading(v.bp);
+          if (bp) {
+            bpSysPts.push({ label: lbl, val: bp.sys, display: v.bp });
+            bpDiaPts.push({ label: lbl, val: bp.dia, display: v.bp });
+          }
+          const wt = parseNumericVital(v.weight);
+          if (wt !== null) wtPts.push({ label: lbl, val: wt, display: v.weight });
+          const pl = parseNumericVital(v.pulse);
+          if (pl !== null) pulsePts.push({ label: lbl, val: pl, display: v.pulse });
+          const sp = parseNumericVital(v.spo2);
+          if (sp !== null) spo2Pts.push({ label: lbl, val: sp, display: v.spo2 });
+        });
+        const ageLbl = latest.ageValue ? `${latest.ageValue} ${latest.ageUnit === 'Months' ? 'Mos' : 'Yrs'}` : '—';
+        const vitalsPrintHtml = `
+          <div style="max-width:760px;margin:0 auto;font-family:'Plus Jakarta Sans',sans-serif;color:#0f2020;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #074341;padding-bottom:10px;margin-bottom:14px;">
+              <div>
+                <div style="font-family:'Source Serif 4',Georgia,serif;font-size:20px;font-weight:700;color:#074341;">${esc(clinic.clinicName || 'MediRx Care Clinic')}</div>
+                <div style="font-size:12px;color:#475569;">${esc(clinic.doctorName || '')}${clinic.qualification ? ` · ${esc(clinic.qualification)}` : ''}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:13px;font-weight:800;color:#074341;">PATIENT VITALS TREND CHART</div>
+                <div style="font-size:11px;color:#475569;">${esc(latest.patientName)} (${esc(ageLbl)} / ${esc(latest.gender || 'Male')})</div>
+                <div style="font-size:10.5px;color:#64748b;">Total Visits: ${list.length}</div>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+              <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+                <div style="font-size:11px;font-weight:700;color:#be123c;margin-bottom:4px;">Blood Pressure (Sys / Dia)</div>
+                ${buildVitalSparklineSvg(bpSysPts, '#e11d48', 'mmHg', bpDiaPts, '#f59e0b')}
+              </div>
+              <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+                <div style="font-size:11px;font-weight:700;color:#0f766e;margin-bottom:4px;">Body Weight (kg)</div>
+                ${buildVitalSparklineSvg(wtPts, '#0f766e', 'kg')}
+              </div>
+              <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+                <div style="font-size:11px;font-weight:700;color:#4338ca;margin-bottom:4px;">Pulse Rate (bpm)</div>
+                ${buildVitalSparklineSvg(pulsePts, '#4f46e5', 'bpm')}
+              </div>
+              <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+                <div style="font-size:11px;font-weight:700;color:#0369a1;margin-bottom:4px;">SpO2 Oxygen (%)</div>
+                ${buildVitalSparklineSvg(spo2Pts, '#0284c7', '%')}
+              </div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+              <thead>
+                <tr style="background:#074341;color:#fff;">
+                  <th style="padding:7px 8px;text-align:left;">Date</th>
+                  <th style="padding:7px 8px;text-align:left;">Rx ID</th>
+                  <th style="padding:7px 8px;text-align:left;">BP</th>
+                  <th style="padding:7px 8px;text-align:left;">Weight</th>
+                  <th style="padding:7px 8px;text-align:left;">Pulse</th>
+                  <th style="padding:7px 8px;text-align:left;">SpO2</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map((v, i) => `
+                  <tr style="border-bottom:1px solid #e2e8f0;${i % 2 === 1 ? 'background:#f8fafc;' : ''}">
+                    <td style="padding:6px 8px;font-weight:600;">${esc(formatDate(v.dateIso))}</td>
+                    <td style="padding:6px 8px;font-family:'JetBrains Mono',monospace;">${esc(v.rxId)}</td>
+                    <td style="padding:6px 8px;">${esc(v.bp || '—')}</td>
+                    <td style="padding:6px 8px;">${esc(v.weight || '—')}</td>
+                    <td style="padding:6px 8px;">${esc(v.pulse || '—')}</td>
+                    <td style="padding:6px 8px;">${esc(v.spo2 || '—')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        document.getElementById('print-sheet-container').innerHTML = vitalsPrintHtml;
+        window.print();
+      }
+
+      function renderLandingAppQr() {
+        const box = document.getElementById('landing-app-qr-box');
+        if (!box) return;
+        const svg = buildQrSvgFromText('https://medirxpro.in/', 3);
+        box.innerHTML = svg || '<span class="text-[11px] font-mono text-tealx-800">medirxpro.in</span>';
+      }
+
+      let currentLandingLang = localStorage.getItem('medirx_landing_lang') === 'hi' ? 'hi' : 'en';
+
+      function applyLandingLanguage(lang) {
+        currentLandingLang = lang === 'hi' ? 'hi' : 'en';
+        try { localStorage.setItem('medirx_landing_lang', currentLandingLang); } catch (_) {}
+        const isHi = currentLandingLang === 'hi';
+        const dict = {
+          'landing-lang-toggle-label': isHi ? 'English' : 'हिंदी',
+          'landing-hero-badge': isHi
+            ? 'भारतीय डॉक्टरों और क्लिनिक के लिए · Web + Android'
+            : 'Built for Indian Doctors & Clinics · Web + Android',
+          'landing-hero-title': isHi
+            ? 'स्मार्ट डिजिटल प्रिस्क्रिप्शन, OPD मैनेजर और AI X-Ray स्टूडियो'
+            : 'Smart Digital Prescriptions, OPD Manager & AI X-Ray Studio',
+          'landing-hero-desc': isHi
+            ? 'सिर्फ 30 सेकंड में इंग्लिश और हिंदी में साफ़ A4/A5 पर्ची प्रिंट करें, 5x ज़ूम और रेड फ्रैक्चर सर्कल के साथ X-Ray जांचें, लैब रिपोर्ट स्कैन करें और रोज़ाना OPD कलेक्शन संभालें — medirxpro.in पर।'
+            : 'Write clean A4 & A5 prescriptions in English and Hindi in under 30 seconds, analyze X-Rays with 5x zoom and red-circle fracture marking, scan pathology lab reports, and manage daily OPD records — all from medirxpro.in.',
+          'landing-hero-sub': isHi
+            ? '7-दिन का फ्री ट्रायल तुरंत शुरू करें — अपना क्लिनिक User ID और PIN बनाएं या Customer Google Login करें।'
+            : '7-Day Free Trial turant shuru karein — apna Clinic User ID & PIN banayein ya Customer Google Login karein aur apne clinic ka digital OPD portal chalayein.',
+          'landing-hero-cta-trial': isHi ? '7-दिन का फ्री ट्रायल शुरू करें' : 'Start 7-Day Free Trial',
+          'landing-hero-cta-demo': isHi ? 'लाइव डेमो देखें' : 'Try Interactive Demo',
+          'landing-app-title': isHi
+            ? 'लैपटॉप, टैबलेट और एंड्रॉइड फोन — हर जगह MediRx Pro चलाएं'
+            : 'Run MediRx Pro on Desktop, Tablet & Android Phone',
+          'landing-app-desc': isHi
+            ? 'क्लिनिक कंप्यूटर पर पर्ची प्रिंट करें और एंड्रॉइड फोन के कैमरे से X-Ray या लैब रिपोर्ट स्कैन करें। Customer Google Login से आपका डेटा सुरक्षित और सिंक रहता है।'
+            : 'Write prescriptions on your clinic laptop and capture X-Ray or Lab Report photos straight from your Android phone. Sign in with Customer Google Login to keep your clinic synced seamlessly across devices.',
+          'landing-faq-title': isHi ? 'अक्सर पूछे जाने वाले सवाल (FAQ)' : 'Frequently Asked Questions',
+        };
+        Object.entries(dict).forEach(([id, txt]) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = txt;
+        });
+        landingSampleRxLang = isHi ? 'hi' : 'en';
+        renderLandingSampleRx();
+      }
+
+      function printOpdFeeReceipt(record) {
+        const fee = Math.max(0, Number(record?.consultationFee) || 0);
+        const mode = record?.paymentMode || 'Cash';
+        const ageLbl = record?.ageValue ? `${record.ageValue} ${record.ageUnit === 'Months' ? 'Months' : 'Yrs'}` : '—';
+        const receiptNo = `RCP-${String(record?.rxId || generateNextRxId()).replace(/[^A-Z0-9-]/gi, '')}`;
+        const upiId = (clinic.upiId || '').trim();
+        const upiUri = (upiId && upiId.includes('@')) ? buildUpiPaymentUri(upiId, fee, `OPD Fee ${record?.rxId || ''}`) : '';
+        const upiQrSvg = upiUri ? buildQrSvgFromText(upiUri, 2) : '';
+        const receiptHtml = `
+          <div style="max-width:720px;margin:0 auto;font-family:'Plus Jakarta Sans',sans-serif;color:#0f2020;border:1.5px solid #0b5e5b;border-radius:14px;overflow:hidden;">
+            <div style="background:#074341;color:#ffffff;padding:16px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <div style="font-family:'Source Serif 4',Georgia,serif;font-size:20px;font-weight:700;line-height:1.15;">${esc(clinic.clinicName || 'MediRx Care Clinic')}</div>
+                <div style="font-size:12px;opacity:0.9;margin-top:2px;">${esc(clinic.doctorName || '')}${clinic.qualification ? ` · ${esc(clinic.qualification)}` : ''}</div>
+                ${clinic.address ? `<div style="font-size:11px;opacity:0.8;margin-top:2px;">${esc(clinic.address)}${clinic.contactNumber ? ` · Ph: ${esc(clinic.contactNumber)}` : ''}</div>` : ''}
+              </div>
+              <div style="text-align:right;">
+                <div style="display:inline-block;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.3);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.06em;">OPD FEE RECEIPT</div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:11px;margin-top:6px;opacity:0.95;">No: ${esc(receiptNo)}</div>
+                <div style="font-size:11px;opacity:0.85;">Date: ${esc(formatDate(record?.dateIso || todayIso()))}</div>
+              </div>
+            </div>
+            <div style="padding:18px 22px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#f4f9f9;border:1px solid #d5e2e2;border-radius:10px;padding:12px 14px;font-size:12.5px;margin-bottom:16px;">
+                <div><span style="color:#64748b;font-weight:600;">Patient Name:</span> <strong>${esc(record?.patientName || 'Patient')}</strong></div>
+                <div><span style="color:#64748b;font-weight:600;">Age / Gender:</span> <strong>${esc(ageLbl)} / ${esc(record?.gender || 'Male')}</strong></div>
+                <div><span style="color:#64748b;font-weight:600;">Rx Reference:</span> <strong style="font-family:'JetBrains Mono',monospace;">${esc(record?.rxId || '—')}</strong></div>
+                <div><span style="color:#64748b;font-weight:600;">Phone:</span> <strong>${esc(record?.phone || '—')}</strong></div>
+              </div>
+
+              <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px;">
+                <thead>
+                  <tr style="background:#eef8f7;color:#074341;border-bottom:1.5px solid #0b5e5b;">
+                    <th style="text-align:left;padding:9px 10px;">Particulars</th>
+                    <th style="text-align:center;padding:9px 10px;">Payment Mode</th>
+                    <th style="text-align:right;padding:9px 10px;">Amount (INR)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:11px 10px;font-weight:600;">OPD Medical Consultation Charges</td>
+                    <td style="padding:11px 10px;text-align:center;"><span style="background:#d4f1ec;color:#074341;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;">${esc(mode)}</span></td>
+                    <td style="padding:11px 10px;text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;">₹${fee.toFixed(2)}</td>
+                  </tr>
+                  <tr style="background:#f8fafc;">
+                    <td colspan="2" style="padding:10px;font-weight:700;text-align:right;">Total Received</td>
+                    <td style="padding:10px;text-align:right;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:15px;color:#065f46;">₹${fee.toFixed(2)}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div style="font-size:12px;color:#334155;background:#f8fafc;border-left:3px solid #0b5e5b;padding:8px 12px;margin-bottom:18px;">
+                <strong>Amount in Words:</strong> ${esc(numberToIndianRupeesWords(fee))}
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;padding-top:10px;border-top:1px dashed #cbd5e1;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  ${upiQrSvg ? `
+                    <div style="width:78px;height:78px;border:1px solid #cbd5e1;border-radius:8px;padding:4px;background:#fff;flex-shrink:0;">
+                      ${upiQrSvg}
+                    </div>
+                    <div style="font-size:10.5px;color:#334155;">
+                      <div style="font-weight:800;color:#074341;">Scan &amp; Pay via UPI</div>
+                      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;">${esc(upiId)}</div>
+                      <div style="color:#64748b;margin-top:2px;">GPay · PhonePe · Paytm</div>
+                    </div>` : `
+                    <div style="font-size:11px;color:#64748b;">
+                      <div>Thank you for visiting ${esc(clinic.clinicName || 'our clinic')}.</div>
+                      <div>Computer-generated OPD Fee Receipt &middot; MediRx Pro</div>
+                    </div>`}
+                </div>
+                <div style="text-align:right;">
+                  ${clinic.doctorSignatureBase64 ? `<img src="${clinic.doctorSignatureBase64}" alt="Signature" style="max-height:40px;margin-left:auto;margin-bottom:4px;display:block;" />` : '<div style="height:28px;"></div>'}
+                  <div style="font-size:12px;font-weight:700;color:#0f2020;">${esc(clinic.doctorName || 'Authorized Signatory')}</div>
+                  <div style="font-size:10.5px;color:#64748b;">Authorized Signature</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('print-sheet-container').innerHTML = receiptHtml;
+        window.print();
+      }
+
+      function printOpdCollectionReport() {
+        const rows = getOpdFilteredRecords();
+        if (!rows.length) {
+          showToast('No OPD entries in selected date range to print', 'error');
+          return;
+        }
+        let cashTotal = 0, upiTotal = 0, cardTotal = 0;
+        let cashCount = 0, upiCount = 0, cardCount = 0;
+        for (const r of rows) {
+          const fee = Math.max(0, Number(r.consultationFee) || 0);
+          const mode = r.paymentMode || 'Cash';
+          if (mode === 'UPI') { upiTotal += fee; if (fee > 0) upiCount++; }
+          else if (mode === 'Card') { cardTotal += fee; if (fee > 0) cardCount++; }
+          else { cashTotal += fee; if (fee > 0) cashCount++; }
+        }
+        const grandTotal = cashTotal + upiTotal + cardTotal;
+        const fromVal = document.getElementById('opd-date-from').value || 'All';
+        const toVal = document.getElementById('opd-date-to').value || todayIso();
+
+        const reportHtml = `
+          <div style="max-width:780px;margin:0 auto;font-family:'Plus Jakarta Sans',sans-serif;color:#0f2020;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #074341;padding-bottom:12px;margin-bottom:14px;">
+              <div>
+                <div style="font-family:'Source Serif 4',Georgia,serif;font-size:21px;font-weight:700;color:#074341;">${esc(clinic.clinicName || 'MediRx Care Clinic')}</div>
+                <div style="font-size:12px;color:#475569;">${esc(clinic.doctorName || '')}${clinic.qualification ? ` · ${esc(clinic.qualification)}` : ''}</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:14px;font-weight:800;color:#074341;">OPD COLLECTION REPORT</div>
+                <div style="font-size:11.5px;color:#475569;">Period: ${esc(fromVal === 'All' ? 'All Dates' : formatDate(fromVal))} to ${esc(formatDate(toVal))}</div>
+                <div style="font-size:10.5px;color:#64748b;">Printed: ${esc(new Date().toLocaleString('en-IN'))}</div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
+              <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+                <div style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;">Patients Seen</div>
+                <div style="font-size:20px;font-weight:800;margin-top:2px;">${rows.length}</div>
+              </div>
+              <div style="border:1px solid #a7f3d0;background:#ecfdf5;border-radius:10px;padding:10px;">
+                <div style="font-size:10px;font-weight:700;color:#047857;text-transform:uppercase;">Total Collection</div>
+                <div style="font-size:20px;font-weight:800;color:#065f46;margin-top:2px;">₹${grandTotal}</div>
+              </div>
+              <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+                <div style="font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;">Cash (${cashCount})</div>
+                <div style="font-size:18px;font-weight:800;margin-top:2px;">₹${cashTotal}</div>
+              </div>
+              <div style="border:1px solid #99f6e4;border-radius:10px;padding:10px;">
+                <div style="font-size:10px;font-weight:700;color:#0f766e;text-transform:uppercase;">UPI / Card (${upiCount + cardCount})</div>
+                <div style="font-size:18px;font-weight:800;color:#0f766e;margin-top:2px;">₹${upiTotal + cardTotal}</div>
+              </div>
+            </div>
+
+            <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+              <thead>
+                <tr style="background:#074341;color:#ffffff;">
+                  <th style="padding:7px 8px;text-align:left;">#</th>
+                  <th style="padding:7px 8px;text-align:left;">Date / Rx ID</th>
+                  <th style="padding:7px 8px;text-align:left;">Patient</th>
+                  <th style="padding:7px 8px;text-align:center;">Mode</th>
+                  <th style="padding:7px 8px;text-align:right;">Fee (₹)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map((r, idx) => `
+                  <tr style="border-bottom:1px solid #e2e8f0;${idx % 2 === 1 ? 'background:#f8fafc;' : ''}">
+                    <td style="padding:6px 8px;">${idx + 1}</td>
+                    <td style="padding:6px 8px;"><strong>${esc(formatDate(r.dateIso))}</strong><br/><span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#0b5e5b;">${esc(r.rxId)}</span></td>
+                    <td style="padding:6px 8px;"><strong>${esc(r.patientName)}</strong>${r.phone ? ` <span style="color:#64748b;">(${esc(r.phone)})</span>` : ''}</td>
+                    <td style="padding:6px 8px;text-align:center;">${esc(r.paymentMode || 'Cash')}</td>
+                    <td style="padding:6px 8px;text-align:right;font-family:'JetBrains Mono',monospace;font-weight:700;">₹${Math.max(0, Number(r.consultationFee) || 0)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+              <tfoot>
+                <tr style="background:#eef8f7;border-top:2px solid #074341;">
+                  <td colspan="4" style="padding:9px 8px;text-align:right;font-weight:800;">Grand Total (${esc(numberToIndianRupeesWords(grandTotal))})</td>
+                  <td style="padding:9px 8px;text-align:right;font-family:'JetBrains Mono',monospace;font-weight:800;font-size:13px;color:#065f46;">₹${grandTotal}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        `;
+        document.getElementById('print-sheet-container').innerHTML = reportHtml;
+        window.print();
+      }
+
+      let landingSampleRxLang = 'en';
+      let landingSampleRxMode = 'full';
+
+      function renderLandingSampleRx() {
+        const sheet = document.getElementById('landing-sample-rx-sheet');
+        if (!sheet) return;
+        const isHi = landingSampleRxLang === 'hi';
+        const isLetterhead = landingSampleRxMode === 'letterhead';
+
+        document.querySelectorAll('.sample-rx-lang-btn').forEach((btn) => {
+          const active = btn.dataset.sampleRxLang === landingSampleRxLang;
+          btn.className = `sample-rx-lang-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+            active ? 'bg-tealx-600 text-white shadow-xs' : 'text-slate-700 hover:bg-white'
+          }`;
+        });
+        document.querySelectorAll('.sample-rx-mode-btn').forEach((btn) => {
+          const active = btn.dataset.sampleRxMode === landingSampleRxMode;
+          btn.className = `sample-rx-mode-btn px-3.5 py-1.5 rounded-lg text-xs font-bold transition ${
+            active ? 'bg-tealx-600 text-white shadow-xs' : 'text-slate-700 hover:bg-white'
+          }`;
+        });
+
+        const headerHtml = isLetterhead
+          ? `<div class="rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/70 py-6 px-4 text-center">
+               <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Pre-Printed Clinic Letterhead Margin (2.5 in)</div>
+               <div class="text-[11px] text-amber-700 mt-0.5">Exact blank space reserved automatically for your printed clinic pad</div>
+             </div>`
+          : `<div class="flex items-start justify-between gap-3 pb-3 border-b-2 border-tealx-700">
+               <div class="flex items-center gap-2.5">
+                 <span class="w-10 h-10 rounded-xl bg-tealx-700 text-white flex items-center justify-center font-serif text-xl font-bold shrink-0">℞</span>
+                 <div>
+                   <div class="font-serif text-base sm:text-lg font-bold text-tealx-900 leading-tight">Arogya Care Clinic</div>
+                   <div class="text-[11px] font-semibold text-tealx-700">Dr. A. K. Verma &middot; MBBS, MD (General Medicine)</div>
+                   <div class="text-[10.5px] text-slate-500">Reg. No: MCI-48291 &middot; Boring Road, Patna &middot; Ph: +91 7903545432</div>
+                 </div>
+               </div>
+               <div class="text-right text-[10.5px] text-slate-500 font-mono shrink-0">
+                 <div class="font-bold text-tealx-800">RX-2026-0418</div>
+                 <div>14 Dec 2026</div>
+               </div>
+             </div>`;
+
+        const medsHtml = isHi
+          ? `<tr>
+               <td class="py-2 pr-2 font-bold text-slate-900">1. Tab. Paracetamol 650mg</td>
+               <td class="py-2 px-2 font-mono font-bold text-tealx-800">1 - 0 - 1</td>
+               <td class="py-2 px-2 text-slate-700" style="font-family:'Noto Sans Devanagari',sans-serif;">सुबह-शाम खाना खाने के बाद</td>
+               <td class="py-2 pl-2 text-right font-semibold">5 दिन</td>
+             </tr>
+             <tr>
+               <td class="py-2 pr-2 font-bold text-slate-900">2. Cap. Pantoprazole 40mg</td>
+               <td class="py-2 px-2 font-mono font-bold text-tealx-800">1 - 0 - 0</td>
+               <td class="py-2 px-2 text-slate-700" style="font-family:'Noto Sans Devanagari',sans-serif;">सुबह खाली पेट</td>
+               <td class="py-2 pl-2 text-right font-semibold">5 दिन</td>
+             </tr>
+             <tr>
+               <td class="py-2 pr-2 font-bold text-slate-900">3. Tab. Azithromycin 500mg</td>
+               <td class="py-2 px-2 font-mono font-bold text-tealx-800">1 - 0 - 0</td>
+               <td class="py-2 px-2 text-slate-700" style="font-family:'Noto Sans Devanagari',sans-serif;">दिन में 1 बार खाने के बाद</td>
+               <td class="py-2 pl-2 text-right font-semibold">3 दिन</td>
+             </tr>`
+          : `<tr>
+               <td class="py-2 pr-2 font-bold text-slate-900">1. Tab. Paracetamol 650mg</td>
+               <td class="py-2 px-2 font-mono font-bold text-tealx-800">1 - 0 - 1</td>
+               <td class="py-2 px-2 text-slate-700">Morning &amp; Night · After Food</td>
+               <td class="py-2 pl-2 text-right font-semibold">5 Days</td>
+             </tr>
+             <tr>
+               <td class="py-2 pr-2 font-bold text-slate-900">2. Cap. Pantoprazole 40mg</td>
+               <td class="py-2 px-2 font-mono font-bold text-tealx-800">1 - 0 - 0</td>
+               <td class="py-2 px-2 text-slate-700">Morning · Empty Stomach</td>
+               <td class="py-2 pl-2 text-right font-semibold">5 Days</td>
+             </tr>
+             <tr>
+               <td class="py-2 pr-2 font-bold text-slate-900">3. Tab. Azithromycin 500mg</td>
+               <td class="py-2 px-2 font-mono font-bold text-tealx-800">1 - 0 - 0</td>
+               <td class="py-2 px-2 text-slate-700">Once Daily · After Food</td>
+               <td class="py-2 pl-2 text-right font-semibold">3 Days</td>
+             </tr>`;
+
+        sheet.innerHTML = `
+          ${headerHtml}
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-xl bg-tealx-50/70 border border-tealx-100 p-2.5 text-[11px]">
+            <div><span class="text-slate-500">Patient:</span> <strong class="text-slate-900">Rohan Kumar</strong></div>
+            <div><span class="text-slate-500">Age/Sex:</span> <strong>32 Yrs / Male</strong></div>
+            <div><span class="text-slate-500">BP / Pulse:</span> <strong>122/78 · 78 bpm</strong></div>
+            <div><span class="text-slate-500">SpO2 / Wt:</span> <strong>98% · 68 kg</strong></div>
+          </div>
+
+          <div class="text-[11.5px]">
+            <span class="font-bold text-tealx-800">${isHi ? 'समस्या / निदान (Diagnosis):' : 'Complaints &amp; Diagnosis:'}</span>
+            <span class="text-slate-700" ${isHi ? 'style="font-family:\'Noto Sans Devanagari\',sans-serif;"' : ''}>
+              ${isHi ? 'हल्का बुखार और गले में खराश (2 दिन से) · Viral Upper Respiratory Infection' : 'Low-grade fever with sore throat (2 days) · Viral Upper Respiratory Infection'}
+            </span>
+          </div>
+
+          <div>
+            <div class="flex items-center gap-1.5 text-sm font-serif font-bold text-tealx-800 mb-1">
+              <span>℞</span>
+              <span class="font-sans text-[11px] uppercase tracking-wider">${isHi ? 'निर्धारित दवाइयाँ (Medicines)' : 'Prescribed Medicines'}</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-[11px] border-t border-b border-slate-200 divide-y divide-slate-100">
+                <thead>
+                  <tr class="text-[10px] uppercase tracking-wider text-slate-500 bg-slate-50">
+                    <th class="py-1.5 pr-2 text-left">Medicine</th>
+                    <th class="py-1.5 px-2 text-left">Dose</th>
+                    <th class="py-1.5 px-2 text-left">${isHi ? 'लेने का तरीका' : 'Instructions'}</th>
+                    <th class="py-1.5 pl-2 text-right">${isHi ? 'अवधि' : 'Duration'}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">${medsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+            <div class="text-slate-600">
+              <strong class="text-slate-800">${isHi ? 'सलाह (Advice):' : 'Advice:'}</strong>
+              <span ${isHi ? 'style="font-family:\'Noto Sans Devanagari\',sans-serif;"' : ''}>${isHi ? 'गुनगुना पानी पिएँ, आराम करें · फॉलो-अप: 5 दिन बाद' : 'Warm fluids &amp; steam inhalation · Follow-up: After 5 Days'}</span>
+            </div>
+            <div class="text-right">
+              <div class="font-serif italic text-tealx-800 font-bold text-xs">Dr. A. K. Verma</div>
+              <div class="text-[10px] text-slate-400">Digital Signature &amp; QR Verified</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function openLegalModal(tab = 'privacy') {
+        const modal = document.getElementById('legal-info-modal');
+        if (!modal) return;
+        const isTerms = tab === 'terms';
+        document.getElementById('legal-tab-privacy')?.classList.toggle('hidden', isTerms);
+        document.getElementById('legal-tab-terms')?.classList.toggle('hidden', !isTerms);
+        document.querySelectorAll('.legal-tab-btn').forEach((btn) => {
+          const active = btn.dataset.legalTab === (isTerms ? 'terms' : 'privacy');
+          btn.className = `legal-tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+            active ? 'bg-tealx-600 text-white' : 'text-slate-600 hover:bg-slate-200/70'
+          }`;
+        });
+        modal.classList.remove('hidden');
         lucide.createIcons();
       }
 
@@ -9450,6 +10324,81 @@
             if (focusTarget) setTimeout(() => focusTarget.focus(), 320);
           });
         });
+
+        // Interactive Sample Printed Rx Preview toggles on Landing Page
+        renderLandingSampleRx();
+        document.querySelectorAll('.sample-rx-lang-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            landingSampleRxLang = btn.dataset.sampleRxLang || 'en';
+            renderLandingSampleRx();
+          });
+        });
+        document.querySelectorAll('.sample-rx-mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            landingSampleRxMode = btn.dataset.sampleRxMode || 'full';
+            renderLandingSampleRx();
+          });
+        });
+
+        // Privacy Policy & Terms of Use modal wiring
+        document.querySelectorAll('[data-open-legal]').forEach((btn) => {
+          btn.addEventListener('click', () => openLegalModal(btn.dataset.openLegal || 'privacy'));
+        });
+        document.querySelectorAll('.legal-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => openLegalModal(btn.dataset.legalTab || 'privacy'));
+        });
+        document.getElementById('btn-close-legal-modal')?.addEventListener('click', () => {
+          document.getElementById('legal-info-modal')?.classList.add('hidden');
+        });
+        document.getElementById('legal-info-modal')?.addEventListener('click', (e) => {
+          if (e.target && e.target.id === 'legal-info-modal') {
+            document.getElementById('legal-info-modal').classList.add('hidden');
+          }
+        });
+
+        // OPD Fee Receipt, UPI QR, Vitals Print & Landing Language / App QR wiring
+        renderLandingAppQr();
+        applyLandingLanguage(currentLandingLang);
+        document.getElementById('btn-landing-lang-toggle')?.addEventListener('click', () => {
+          applyLandingLanguage(currentLandingLang === 'en' ? 'hi' : 'en');
+        });
+        document.getElementById('btn-print-patient-vitals')?.addEventListener('click', () => {
+          printPatientVitalsChart();
+        });
+        document.getElementById('btn-show-upi-qr')?.addEventListener('click', () => {
+          openUpiQrModal(buildDraftRecordFromForm());
+        });
+        document.getElementById('btn-close-upi-modal')?.addEventListener('click', () => {
+          document.getElementById('upi-qr-modal')?.classList.add('hidden');
+        });
+        document.getElementById('upi-qr-modal')?.addEventListener('click', (e) => {
+          if (e.target && e.target.id === 'upi-qr-modal') {
+            document.getElementById('upi-qr-modal').classList.add('hidden');
+          }
+        });
+        document.getElementById('btn-save-quick-upi')?.addEventListener('click', () => {
+          const val = (document.getElementById('upi-quick-id-input')?.value || '').trim();
+          if (val && !val.includes('@')) {
+            showToast('Please enter a valid UPI ID (e.g. 7903545432@ybl)', 'error');
+            return;
+          }
+          clinic = { ...clinic, upiId: val };
+          saveClinicStorage();
+          openUpiQrModal(buildDraftRecordFromForm());
+          showToast(val ? 'Clinic UPI ID saved for receipts & QR' : 'Clinic UPI ID cleared');
+        });
+        document.getElementById('btn-upi-modal-print-receipt')?.addEventListener('click', () => {
+          document.getElementById('upi-qr-modal')?.classList.add('hidden');
+          printOpdFeeReceipt(buildDraftRecordFromForm());
+        });
+        document.getElementById('btn-print-fee-receipt-form')?.addEventListener('click', () => {
+          const draft = buildDraftRecordFromForm();
+          printOpdFeeReceipt(draft);
+        });
+        document.getElementById('btn-print-opd-collection')?.addEventListener('click', () => {
+          printOpdCollectionReport();
+        });
+
         updateReportEngineBadge();
         document.getElementById('input-report-file').addEventListener('change', (e) => {
           const files = e.target.files;
@@ -9861,6 +10810,8 @@
           document.getElementById('cf-reg-no').value = clinic.registrationNo;
           document.getElementById('cf-contact').value = clinic.contactNumber;
           document.getElementById('cf-address').value = clinic.address;
+          const upiEl = document.getElementById('cf-upi-id');
+          if (upiEl) upiEl.value = clinic.upiId || '';
           document.getElementById('cf-hide-print-header').checked = Boolean(clinic.hideHeaderOnPrint);
           document.getElementById('cf-hide-print-footer').checked = Boolean(clinic.hideFooterOnPrint);
           document.getElementById('cf-hide-screen-header').checked = Boolean(clinic.hideWorkspaceHeader);
@@ -9920,6 +10871,7 @@
             registrationNo: document.getElementById('cf-reg-no').value.trim(),
             contactNumber: document.getElementById('cf-contact').value.trim(),
             address: document.getElementById('cf-address').value.trim(),
+            upiId: (document.getElementById('cf-upi-id')?.value || '').trim(),
             hideHeaderOnPrint: document.getElementById('cf-hide-print-header').checked,
             hideFooterOnPrint: document.getElementById('cf-hide-print-footer').checked,
             hideWorkspaceHeader: document.getElementById('cf-hide-screen-header').checked,
