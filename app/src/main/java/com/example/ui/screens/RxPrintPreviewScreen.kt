@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.cloud.ClinicFeatureFlags
 import com.example.data.model.ClinicProfile
 import com.example.data.model.PrescriptionRecord
 import com.example.data.model.RxCatalog
@@ -89,6 +90,7 @@ fun RxPrintPreviewScreen(
     onTogglePrintFooter: () -> Unit,
     onClose: () -> Unit,
     onPrintError: (String) -> Unit,
+    featureFlags: ClinicFeatureFlags = ClinicFeatureFlags.ALL_ENABLED,
 ) {
     val context = LocalContext.current
     var isHindiPreview by remember(record.rxId, record.diagnosis, record.medicines) {
@@ -97,6 +99,11 @@ fun RxPrintPreviewScreen(
     var printMode by remember { mutableStateOf(0) } // 0: A4, 1: 80mm, 2: 58mm
     var showBluetoothDialog by remember { mutableStateOf(false) }
     var bluetoothRefreshTick by remember { mutableIntStateOf(0) }
+
+    androidx.compose.runtime.LaunchedEffect(featureFlags.printModes, featureFlags.hindiConvert) {
+        if (!featureFlags.printModes && printMode != 0) printMode = 0
+        if (!featureFlags.hindiConvert && isHindiPreview) isHindiPreview = false
+    }
 
     val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -189,62 +196,64 @@ fun RxPrintPreviewScreen(
                         .padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Button(
-                            onClick = {
-                                RxPrintHelper.openWhatsAppRxShare(
-                                    context = context,
-                                    clinic = clinicProfile,
-                                    record = effectiveRecord,
-                                    onError = onPrintError,
-                                )
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF15803D),
-                                contentColor = Color.White,
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("whatsapp_share_preview_button"),
-                            shape = RoundedCornerShape(12.dp),
+                    if (featureFlags.whatsappShare) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(
-                                text = stringResource(R.string.send_whatsapp_rx),
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                            Button(
+                                onClick = {
+                                    RxPrintHelper.openWhatsAppRxShare(
+                                        context = context,
+                                        clinic = clinicProfile,
+                                        record = effectiveRecord,
+                                        onError = onPrintError,
+                                    )
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF15803D),
+                                    contentColor = Color.White,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("whatsapp_share_preview_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.send_whatsapp_rx),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
 
-                        Button(
-                            onClick = {
-                                RxPrintHelper.openWhatsAppFollowUpReminder(
-                                    context = context,
-                                    clinic = clinicProfile,
-                                    record = effectiveRecord,
-                                    onError = onPrintError,
+                            Button(
+                                onClick = {
+                                    RxPrintHelper.openWhatsAppFollowUpReminder(
+                                        context = context,
+                                        clinic = clinicProfile,
+                                        record = effectiveRecord,
+                                        onError = onPrintError,
+                                    )
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFF0D9488),
+                                    contentColor = Color.White,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("whatsapp_followup_reminder_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(
+                                    text = "💬 Follow-up",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF0D9488),
-                                contentColor = Color.White,
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("whatsapp_followup_reminder_button"),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Text(
-                                text = "💬 Follow-up",
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            }
                         }
                     }
 
@@ -355,43 +364,47 @@ fun RxPrintPreviewScreen(
                     label = { Text("📄 A4 Sheet", style = MaterialTheme.typography.labelMedium) },
                     modifier = Modifier.testTag("print_mode_a4"),
                 )
-                FilterChip(
-                    selected = printMode == 1,
-                    onClick = { printMode = 1 },
-                    label = { Text("🖨️ 80mm Thermal", style = MaterialTheme.typography.labelMedium) },
-                    modifier = Modifier.testTag("print_mode_80mm"),
-                )
-                FilterChip(
-                    selected = printMode == 2,
-                    onClick = { printMode = 2 },
-                    label = { Text("🧾 58mm (2-Inch)", style = MaterialTheme.typography.labelMedium) },
-                    modifier = Modifier.testTag("print_mode_58mm"),
-                )
-                FilterChip(
-                    selected = isHindiPreview,
-                    onClick = { isHindiPreview = !isHindiPreview },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Filled.Translate,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            text = stringResource(
-                                if (isHindiPreview) R.string.preview_hindi_active else R.string.preview_hindi_me
-                            ),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = Color(0xFFFFF7ED),
-                        selectedLabelColor = Color(0xFF9A3412),
-                        selectedLeadingIconColor = Color(0xFFEA580C),
-                    ),
-                    modifier = Modifier.testTag("toggle_preview_hindi_button"),
-                )
+                if (featureFlags.printModes) {
+                    FilterChip(
+                        selected = printMode == 1,
+                        onClick = { printMode = 1 },
+                        label = { Text("🖨️ 80mm Thermal", style = MaterialTheme.typography.labelMedium) },
+                        modifier = Modifier.testTag("print_mode_80mm"),
+                    )
+                    FilterChip(
+                        selected = printMode == 2,
+                        onClick = { printMode = 2 },
+                        label = { Text("🧾 58mm (2-Inch)", style = MaterialTheme.typography.labelMedium) },
+                        modifier = Modifier.testTag("print_mode_58mm"),
+                    )
+                }
+                if (featureFlags.hindiConvert) {
+                    FilterChip(
+                        selected = isHindiPreview,
+                        onClick = { isHindiPreview = !isHindiPreview },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Translate,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(
+                                    if (isHindiPreview) R.string.preview_hindi_active else R.string.preview_hindi_me
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFFFFF7ED),
+                            selectedLabelColor = Color(0xFF9A3412),
+                            selectedLeadingIconColor = Color(0xFFEA580C),
+                        ),
+                        modifier = Modifier.testTag("toggle_preview_hindi_button"),
+                    )
+                }
                 FilterChip(
                     selected = clinicProfile.hideHeaderOnPrint,
                     onClick = onTogglePrintHeader,

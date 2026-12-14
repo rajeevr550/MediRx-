@@ -67,6 +67,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.cloud.ClinicFeatureFlags
 import com.example.data.cloud.CloudAuthHelper
 import com.example.data.cloud.CloudCentralRepository
 import com.example.data.cloud.CloudSeatSessionState
@@ -267,13 +268,47 @@ fun MediRxApp(
     var lastAppliedOwnerDataSig by remember { mutableStateOf("") }
     var lastPushedCustomerSig by remember { mutableStateOf("") }
 
-    val isSuperAdminAllowed = (cloudSession !is CloudSeatSessionState.ActiveCustomer) ||
-        (cloudSuperAdminConfig?.superAdminEnabled != false)
+    val featureFlags = remember(cloudSession) {
+        val activeSeat = (cloudSession as? CloudSeatSessionState.ActiveCustomer)?.seat
+        if (activeSeat != null) ClinicFeatureFlags.fromJson(activeSeat.featuresJson)
+        else ClinicFeatureFlags.ALL_ENABLED
+    }
+
+    val isSuperAdminAllowed = ((cloudSession !is CloudSeatSessionState.ActiveCustomer) ||
+        (cloudSuperAdminConfig?.superAdminEnabled != false)) && featureFlags.superAdmin
 
     LaunchedEffect(isSuperAdminAllowed) {
         if (!isSuperAdminAllowed && (isSuperAdminOpen || isSuperAdminUnlocked)) {
             isSuperAdminUnlocked = false
             viewModel.closeSuperAdmin()
+        }
+    }
+
+    LaunchedEffect(
+        featureFlags,
+        activeTab,
+        isClinicEditorOpen,
+        isJoinCodeDialogOpen,
+        dietChartRequest,
+        isPediatricCalculatorOpen,
+    ) {
+        if (activeTab == MediRxTab.XRAY_ANALYSIS && !featureFlags.xrayAi) {
+            viewModel.selectTab(MediRxTab.RX_BUILDER)
+        }
+        if (activeTab == MediRxTab.SAVED_RECORDS && !featureFlags.savedRecords) {
+            viewModel.selectTab(MediRxTab.RX_BUILDER)
+        }
+        if (isClinicEditorOpen && !featureFlags.clinicSettings) {
+            viewModel.closeClinicEditor()
+        }
+        if (isJoinCodeDialogOpen && !featureFlags.cloudJoinSync) {
+            viewModel.closeJoinCodeDialog()
+        }
+        if (dietChartRequest != null && !featureFlags.dietChart) {
+            viewModel.closeDietChart()
+        }
+        if (isPediatricCalculatorOpen && !featureFlags.pediatricCalc) {
+            viewModel.closePediatricCalculator()
         }
     }
 
@@ -678,6 +713,7 @@ fun MediRxApp(
         RxPrintPreviewScreen(
             clinicProfile = clinicProfile,
             record = currentPreview,
+            featureFlags = featureFlags,
             onTogglePrintHeader = viewModel::togglePrintHeader,
             onTogglePrintFooter = viewModel::togglePrintFooter,
             onClose = viewModel::closePrintPreview,
@@ -768,19 +804,21 @@ fun MediRxApp(
                         }
                     },
                     actions = {
-                        FilledTonalButton(
-                            onClick = viewModel::openJoinCodeDialog,
-                            modifier = Modifier.padding(end = 4.dp).testTag("top_bar_join_code_button"),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CloudSync,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Cloud Sync", style = MaterialTheme.typography.labelSmall)
+                        if (featureFlags.cloudJoinSync) {
+                            FilledTonalButton(
+                                onClick = viewModel::openJoinCodeDialog,
+                                modifier = Modifier.padding(end = 4.dp).testTag("top_bar_join_code_button"),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CloudSync,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Cloud Sync", style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                         if (isSuperAdminAllowed) {
                             IconButton(
@@ -793,14 +831,16 @@ fun MediRxApp(
                                 )
                             }
                         }
-                        IconButton(
-                            onClick = viewModel::openClinicEditor,
-                            modifier = Modifier.testTag("top_bar_edit_clinic_button"),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Business,
-                                contentDescription = stringResource(R.string.edit_clinic_info),
-                            )
+                        if (featureFlags.clinicSettings) {
+                            IconButton(
+                                onClick = viewModel::openClinicEditor,
+                                modifier = Modifier.testTag("top_bar_edit_clinic_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Business,
+                                    contentDescription = stringResource(R.string.edit_clinic_info),
+                                )
+                            }
                         }
                         IconButton(
                             onClick = { isClinicUnlocked = false },
@@ -818,7 +858,8 @@ fun MediRxApp(
                 )
             },
             bottomBar = {
-                if (!useNavigationRail && !useSplitPane) {
+                val showNavTabs = featureFlags.xrayAi || featureFlags.savedRecords
+                if (!useNavigationRail && !useSplitPane && showNavTabs) {
                     NavigationBar(
                         containerColor = MaterialTheme.colorScheme.surface,
                         tonalElevation = 2.dp,
@@ -839,46 +880,50 @@ fun MediRxApp(
                             label = { Text(stringResource(R.string.nav_rx_builder)) },
                             modifier = Modifier.testTag("nav_tab_rx_builder"),
                         )
-                        NavigationBarItem(
-                            selected = activeTab == MediRxTab.XRAY_ANALYSIS,
-                            onClick = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (activeTab == MediRxTab.XRAY_ANALYSIS) {
-                                        Icons.Filled.Biotech
-                                    } else {
-                                        Icons.Outlined.Biotech
-                                    },
-                                    contentDescription = stringResource(R.string.nav_xray_ai),
-                                )
-                            },
-                            label = { Text(stringResource(R.string.nav_xray_ai)) },
-                            modifier = Modifier.testTag("nav_tab_xray_ai"),
-                        )
-                        NavigationBarItem(
-                            selected = activeTab == MediRxTab.SAVED_RECORDS,
-                            onClick = { viewModel.selectTab(MediRxTab.SAVED_RECORDS) },
-                            icon = {
-                                BadgedBox(
-                                    badge = {
-                                        if (allPrescriptions.isNotEmpty()) {
-                                            Badge { Text(allPrescriptions.size.toString()) }
-                                        }
-                                    },
-                                ) {
+                        if (featureFlags.xrayAi) {
+                            NavigationBarItem(
+                                selected = activeTab == MediRxTab.XRAY_ANALYSIS,
+                                onClick = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
+                                icon = {
                                     Icon(
-                                        imageVector = if (activeTab == MediRxTab.SAVED_RECORDS) {
-                                            Icons.Filled.FolderShared
+                                        imageVector = if (activeTab == MediRxTab.XRAY_ANALYSIS) {
+                                            Icons.Filled.Biotech
                                         } else {
-                                            Icons.Outlined.FolderShared
+                                            Icons.Outlined.Biotech
                                         },
-                                        contentDescription = stringResource(R.string.nav_saved_records),
+                                        contentDescription = stringResource(R.string.nav_xray_ai),
                                     )
-                                }
-                            },
-                            label = { Text(stringResource(R.string.nav_saved_records)) },
-                            modifier = Modifier.testTag("nav_tab_saved_records"),
-                        )
+                                },
+                                label = { Text(stringResource(R.string.nav_xray_ai)) },
+                                modifier = Modifier.testTag("nav_tab_xray_ai"),
+                            )
+                        }
+                        if (featureFlags.savedRecords) {
+                            NavigationBarItem(
+                                selected = activeTab == MediRxTab.SAVED_RECORDS,
+                                onClick = { viewModel.selectTab(MediRxTab.SAVED_RECORDS) },
+                                icon = {
+                                    BadgedBox(
+                                        badge = {
+                                            if (allPrescriptions.isNotEmpty()) {
+                                                Badge { Text(allPrescriptions.size.toString()) }
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            imageVector = if (activeTab == MediRxTab.SAVED_RECORDS) {
+                                                Icons.Filled.FolderShared
+                                            } else {
+                                                Icons.Outlined.FolderShared
+                                            },
+                                            contentDescription = stringResource(R.string.nav_saved_records),
+                                        )
+                                    }
+                                },
+                                label = { Text(stringResource(R.string.nav_saved_records)) },
+                                modifier = Modifier.testTag("nav_tab_saved_records"),
+                            )
+                        }
                     }
                 }
             },
@@ -955,7 +1000,7 @@ fun MediRxApp(
                         }
                     }
                 }
-                if (backupStatus.isDue) {
+                if (backupStatus.isDue && featureFlags.backupExport) {
                     Surface(
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
@@ -1021,7 +1066,8 @@ fun MediRxApp(
                     .weight(1f)
                     .fillMaxWidth(),
             ) {
-                if (useNavigationRail) {
+                val showNavRailTabs = featureFlags.xrayAi || featureFlags.savedRecords
+                if (useNavigationRail && showNavRailTabs) {
                     NavigationRail(
                         containerColor = MaterialTheme.colorScheme.surface,
                     ) {
@@ -1041,51 +1087,55 @@ fun MediRxApp(
                             label = { Text(stringResource(R.string.nav_rx_builder)) },
                             modifier = Modifier.testTag("nav_rail_rx_builder"),
                         )
-                        NavigationRailItem(
-                            selected = activeTab == MediRxTab.XRAY_ANALYSIS,
-                            onClick = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (activeTab == MediRxTab.XRAY_ANALYSIS) {
-                                        Icons.Filled.Biotech
-                                    } else {
-                                        Icons.Outlined.Biotech
-                                    },
-                                    contentDescription = stringResource(R.string.nav_xray_ai),
-                                )
-                            },
-                            label = { Text(stringResource(R.string.nav_xray_ai)) },
-                            modifier = Modifier.testTag("nav_rail_xray_ai"),
-                        )
-                        NavigationRailItem(
-                            selected = activeTab == MediRxTab.SAVED_RECORDS,
-                            onClick = { viewModel.selectTab(MediRxTab.SAVED_RECORDS) },
-                            icon = {
-                                BadgedBox(
-                                    badge = {
-                                        if (allPrescriptions.isNotEmpty()) {
-                                            Badge { Text(allPrescriptions.size.toString()) }
-                                        }
-                                    },
-                                ) {
+                        if (featureFlags.xrayAi) {
+                            NavigationRailItem(
+                                selected = activeTab == MediRxTab.XRAY_ANALYSIS,
+                                onClick = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
+                                icon = {
                                     Icon(
-                                        imageVector = if (activeTab == MediRxTab.SAVED_RECORDS) {
-                                            Icons.Filled.FolderShared
+                                        imageVector = if (activeTab == MediRxTab.XRAY_ANALYSIS) {
+                                            Icons.Filled.Biotech
                                         } else {
-                                            Icons.Outlined.FolderShared
+                                            Icons.Outlined.Biotech
                                         },
-                                        contentDescription = stringResource(R.string.nav_saved_records),
+                                        contentDescription = stringResource(R.string.nav_xray_ai),
                                     )
-                                }
-                            },
-                            label = { Text(stringResource(R.string.nav_saved_records)) },
-                            modifier = Modifier.testTag("nav_rail_saved_records"),
-                        )
+                                },
+                                label = { Text(stringResource(R.string.nav_xray_ai)) },
+                                modifier = Modifier.testTag("nav_rail_xray_ai"),
+                            )
+                        }
+                        if (featureFlags.savedRecords) {
+                            NavigationRailItem(
+                                selected = activeTab == MediRxTab.SAVED_RECORDS,
+                                onClick = { viewModel.selectTab(MediRxTab.SAVED_RECORDS) },
+                                icon = {
+                                    BadgedBox(
+                                        badge = {
+                                            if (allPrescriptions.isNotEmpty()) {
+                                                Badge { Text(allPrescriptions.size.toString()) }
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            imageVector = if (activeTab == MediRxTab.SAVED_RECORDS) {
+                                                Icons.Filled.FolderShared
+                                            } else {
+                                                Icons.Outlined.FolderShared
+                                            },
+                                            contentDescription = stringResource(R.string.nav_saved_records),
+                                        )
+                                    }
+                                },
+                                label = { Text(stringResource(R.string.nav_saved_records)) },
+                                modifier = Modifier.testTag("nav_rail_saved_records"),
+                            )
+                        }
                     }
                 }
 
                 if (useSplitPane) {
-                    if (activeTab == MediRxTab.XRAY_ANALYSIS) {
+                    if (activeTab == MediRxTab.XRAY_ANALYSIS && featureFlags.xrayAi) {
                         Box(modifier = Modifier.weight(1.35f)) {
                             XRayAnalysisScreen(
                                 clinicProfile = clinicProfile,
@@ -1174,50 +1224,59 @@ fun MediRxApp(
                             onPregnantLactatingChange = viewModel::onPregnantLactatingChange,
                             onOpenPediatricCalculator = viewModel::openPediatricCalculator,
                             onOpenXRayAnalysis = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
+                            featureFlags = featureFlags,
                         )
                     }
                     }
-                    Box(modifier = Modifier.weight(1f)) {
-                        SavedRecordsScreen(
-                            allCount = allPrescriptions.size,
-                            todayCount = todayCount,
-                            todayCollectionTotal = todayCollectionTotal,
-                            todayCashTotal = todayCashTotal,
-                            todayUpiTotal = todayUpiTotal,
-                            records = filteredPrescriptions,
-                            searchQuery = searchQuery,
-                            dateFilter = dateFilter,
-                            onSearchQueryChange = viewModel::updateSearchQuery,
-                            onDateFilterChange = viewModel::updateDateFilter,
-                            onEditRecord = viewModel::editRecord,
-                            onPrintViewRecord = viewModel::openPrintPreview,
-                            onWhatsAppShareRecord = { record ->
-                                RxPrintHelper.openWhatsAppRxShare(
-                                    context = context,
-                                    clinic = clinicProfile,
-                                    record = record,
-                                    onError = { err ->
-                                        coroutineScope.launch { snackbarHostState.showSnackbar(err) }
-                                    },
-                                )
-                            },
-                            onDuplicateRecord = viewModel::duplicateForFollowUp,
-                            onDeleteRecord = viewModel::deleteRecord,
-                            onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
-                            onOpenJoinCodeDialog = viewModel::openJoinCodeDialog,
-                            onOpenMedicalCertificateDialog = viewModel::openMedicalCertificate,
-                            onOpenDietChart = { rec ->
-                                viewModel.openDietChart(
-                                    patientName = rec?.patientName.orEmpty(),
-                                    diagnosis = rec?.diagnosis.orEmpty(),
-                                    complaintsText = rec?.diagnosis.orEmpty(),
-                                )
-                            },
-                        )
+                    if (featureFlags.savedRecords) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            SavedRecordsScreen(
+                                allCount = allPrescriptions.size,
+                                todayCount = todayCount,
+                                todayCollectionTotal = todayCollectionTotal,
+                                todayCashTotal = todayCashTotal,
+                                todayUpiTotal = todayUpiTotal,
+                                records = filteredPrescriptions,
+                                searchQuery = searchQuery,
+                                dateFilter = dateFilter,
+                                onSearchQueryChange = viewModel::updateSearchQuery,
+                                onDateFilterChange = viewModel::updateDateFilter,
+                                onEditRecord = viewModel::editRecord,
+                                onPrintViewRecord = viewModel::openPrintPreview,
+                                onWhatsAppShareRecord = { record ->
+                                    RxPrintHelper.openWhatsAppRxShare(
+                                        context = context,
+                                        clinic = clinicProfile,
+                                        record = record,
+                                        onError = { err ->
+                                            coroutineScope.launch { snackbarHostState.showSnackbar(err) }
+                                        },
+                                    )
+                                },
+                                onDuplicateRecord = viewModel::duplicateForFollowUp,
+                                onDeleteRecord = viewModel::deleteRecord,
+                                onCreateFirstRx = { viewModel.selectTab(MediRxTab.RX_BUILDER) },
+                                onOpenJoinCodeDialog = viewModel::openJoinCodeDialog,
+                                onOpenMedicalCertificateDialog = viewModel::openMedicalCertificate,
+                                onOpenDietChart = { rec ->
+                                    viewModel.openDietChart(
+                                        patientName = rec?.patientName.orEmpty(),
+                                        diagnosis = rec?.diagnosis.orEmpty(),
+                                        complaintsText = rec?.diagnosis.orEmpty(),
+                                    )
+                                },
+                                featureFlags = featureFlags,
+                            )
+                        }
                     }
                 } else {
                     Box(modifier = Modifier.weight(1f)) {
-                        when (activeTab) {
+                        val effectiveTab = when {
+                            activeTab == MediRxTab.XRAY_ANALYSIS && !featureFlags.xrayAi -> MediRxTab.RX_BUILDER
+                            activeTab == MediRxTab.SAVED_RECORDS && !featureFlags.savedRecords -> MediRxTab.RX_BUILDER
+                            else -> activeTab
+                        }
+                        when (effectiveTab) {
                             MediRxTab.RX_BUILDER -> {
                                 RxBuilderScreen(
                                     clinicProfile = clinicProfile,
@@ -1286,6 +1345,7 @@ fun MediRxApp(
                                     onPregnantLactatingChange = viewModel::onPregnantLactatingChange,
                                     onOpenPediatricCalculator = viewModel::openPediatricCalculator,
                                     onOpenXRayAnalysis = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
+                                    featureFlags = featureFlags,
                                 )
                             }
 
@@ -1345,6 +1405,7 @@ fun MediRxApp(
                                             complaintsText = rec?.diagnosis.orEmpty(),
                                         )
                                     },
+                                    featureFlags = featureFlags,
                                 )
                             }
                         }
@@ -1355,7 +1416,7 @@ fun MediRxApp(
         }
     }
 
-    if (isClinicEditorOpen) {
+    if (isClinicEditorOpen && featureFlags.clinicSettings) {
         ClinicProfileEditorSheet(
             currentProfile = clinicProfile,
             onDismiss = viewModel::closeClinicEditor,
@@ -1363,7 +1424,7 @@ fun MediRxApp(
         )
     }
 
-    if (isJoinCodeDialogOpen) {
+    if (isJoinCodeDialogOpen && featureFlags.cloudJoinSync) {
         com.example.ui.components.JoinCodeSyncDialog(
             isOpen = isJoinCodeDialogOpen,
             onDismiss = viewModel::closeJoinCodeDialog,
@@ -1384,7 +1445,7 @@ fun MediRxApp(
     }
 
     val currentDietRequest = dietChartRequest
-    if (currentDietRequest != null) {
+    if (currentDietRequest != null && featureFlags.dietChart) {
         com.example.ui.components.PatientDietChartDialog(
             isOpen = true,
             clinicProfile = clinicProfile,
@@ -1398,7 +1459,7 @@ fun MediRxApp(
         )
     }
 
-    if (isPediatricCalculatorOpen) {
+    if (isPediatricCalculatorOpen && featureFlags.pediatricCalc) {
         com.example.ui.components.PediatricDoseCalculatorDialog(
             isOpen = isPediatricCalculatorOpen,
             initialWeightText = formState.weight,

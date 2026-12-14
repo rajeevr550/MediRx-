@@ -23,7 +23,7 @@ service cloud.firestore {
       return data.keys().hasOnly([
           'customerEmail', 'customerName', 'clinicName', 'phone',
           'planCode', 'status', 'expiresAtMillis', 'notes',
-          'lastLoginAtMillis', 'lastDevicePlatform',
+          'lastLoginAtMillis', 'lastDevicePlatform', 'featuresJson',
           'ownerUid', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasAll([
@@ -42,6 +42,7 @@ service cloud.firestore {
         data.notes is string && data.notes.size() <= 500 &&
         data.lastLoginAtMillis is number &&
         data.lastDevicePlatform is string && data.lastDevicePlatform.size() <= 32 &&
+        (!('featuresJson' in data) || (data.featuresJson is string && data.featuresJson.size() <= 10000)) &&
         data.ownerUid is string &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
@@ -276,7 +277,7 @@ service cloud.firestore {
         request.resource.data.activeInstallIds.hasAll(resource.data.activeInstallIds) &&
         request.resource.data.activeInstallIds.size() >= resource.data.activeInstallIds.size() &&
         request.resource.data.activeInstallIds.size() <= resource.data.activeInstallIds.size() + 1 &&
-        (resource.data.maxDevices == 0 || request.resource.data.activeInstallIds.size() <= resource.data.maxDevices) &&
+        request.resource.data.activeInstallIds.size() <= (resource.data.maxDevices > 0 ? resource.data.maxDevices : 1) &&
         request.resource.data.devicesJson is string &&
         request.resource.data.devicesJson.size() <= 50000 &&
         request.resource.data.updatedAt <= request.time

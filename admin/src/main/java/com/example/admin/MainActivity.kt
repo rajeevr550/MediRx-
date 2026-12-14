@@ -59,6 +59,7 @@ import com.example.admin.data.authStateFlow
 import com.example.admin.theme.MediRxAdminTheme
 import com.example.admin.ui.AdminGateScreen
 import com.example.admin.ui.AdminViewModel
+import com.example.admin.ui.ClientFeaturesDialog
 import com.example.admin.ui.CustomerSeatsScreen
 import com.example.admin.ui.CustomerSuperAdminDialog
 import com.example.admin.ui.OfflineKeyGeneratorScreen
@@ -145,6 +146,7 @@ fun MediRxCentralApp() {
             val seatsState by vm.seatsState.collectAsStateWithLifecycle()
             val superAdminBySeatId by vm.superAdminBySeatId.collectAsStateWithLifecycle()
             val selectedSuperAdminSeat by vm.selectedSuperAdminSeat.collectAsStateWithLifecycle()
+            val selectedFeaturesSeat by vm.selectedFeaturesSeat.collectAsStateWithLifecycle()
             val subscriptionCodes by vm.subscriptionCodes.collectAsStateWithLifecycle()
             val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
             val selectedFilter by vm.seatFilter.collectAsStateWithLifecycle()
@@ -298,6 +300,7 @@ fun MediRxCentralApp() {
                                     },
                                     onInspectWorkspace = vm::openWorkspaceInspector,
                                     onOpenCustomerSuperAdmin = vm::openCustomerSuperAdmin,
+                                    onOpenSeatFeatures = vm::openSeatFeatures,
                                     onCloseInspector = vm::closeWorkspaceInspector,
                                     onNotify = notify,
                                 )
@@ -342,6 +345,20 @@ fun MediRxCentralApp() {
                             onDismiss = vm::closeCustomerSuperAdmin,
                             onSave = { config, onComplete ->
                                 vm.saveCustomerSuperAdmin(activeSuperAdminSeat, config) { _, msg ->
+                                    onComplete()
+                                    notify(msg)
+                                }
+                            },
+                        )
+                    }
+
+                    val activeFeaturesSeat = selectedFeaturesSeat
+                    if (activeFeaturesSeat != null) {
+                        ClientFeaturesDialog(
+                            seat = activeFeaturesSeat,
+                            onDismiss = vm::closeSeatFeatures,
+                            onSave = { flags, onComplete ->
+                                vm.saveSeatFeatures(activeFeaturesSeat, flags) { _, msg ->
                                     onComplete()
                                     notify(msg)
                                 }

@@ -77,6 +77,7 @@ fun ClinicHeaderCard(
     profile: ClinicProfile,
     onEditClick: () -> Unit,
     onToggleHideHeader: () -> Unit,
+    showEditButton: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     if (profile.hideWorkspaceHeader) {
@@ -127,16 +128,18 @@ fun ClinicHeaderCard(
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Show Header", style = MaterialTheme.typography.labelMedium)
                     }
-                    IconButton(
-                        onClick = onEditClick,
-                        modifier = Modifier.testTag("edit_clinic_info_button"),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Edit,
-                            contentDescription = stringResource(R.string.edit_clinic_info),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
+                    if (showEditButton) {
+                        IconButton(
+                            onClick = onEditClick,
+                            modifier = Modifier.testTag("edit_clinic_info_button"),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Edit,
+                                contentDescription = stringResource(R.string.edit_clinic_info),
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -242,25 +245,27 @@ fun ClinicHeaderCard(
                             )
                         }
 
-                        FilledTonalButton(
-                            onClick = onEditClick,
-                            modifier = Modifier.testTag("edit_clinic_info_button"),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(
-                                horizontal = 10.dp,
-                                vertical = 8.dp,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text(
-                                text = "Edit",
-                                style = MaterialTheme.typography.labelMedium,
-                            )
+                        if (showEditButton) {
+                            FilledTonalButton(
+                                onClick = onEditClick,
+                                modifier = Modifier.testTag("edit_clinic_info_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(
+                                    horizontal = 10.dp,
+                                    vertical = 8.dp,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Edit,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "Edit",
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
                         }
                     }
                 }

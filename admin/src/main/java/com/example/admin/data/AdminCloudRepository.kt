@@ -178,6 +178,23 @@ class AdminCloudRepository(
         Result.failure(e)
     }
 
+    suspend fun saveSeatFeatures(seatId: String, flags: Map<String, Boolean>): Result<Unit> = try {
+        requireNotNull(auth.currentUser) { "Owner must be signed in." }
+        val encoded = encodeClinicFeatureFlags(flags)
+        db.document("clinicSeats/$seatId").update(
+            mapOf(
+                "featuresJson" to encoded,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "update", "clinicSeats/$seatId")
+        Result.failure(e)
+    }
+
     suspend fun deleteSeat(seatId: String): Result<Unit> = try {
         requireNotNull(auth.currentUser) { "Owner must be signed in." }
         db.collection("clinicSeats").document(seatId).delete().await()
@@ -316,7 +333,7 @@ class AdminCloudRepository(
     ): Result<String> = try {
         val currentUser = auth.currentUser
             ?: error("Sign in with Owner Google account ($OWNER_MASTER_EMAIL) first.")
-        val cleanMax = maxDevices.coerceIn(0, 999)
+        val cleanMax = maxDevices.coerceIn(1, 999)
         val fullCode = OfflineLicenseKeyGenerator.generateKey(
             plan = plan,
             targetInstallId = targetInstallId,

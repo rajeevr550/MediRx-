@@ -368,9 +368,9 @@ object SubscriptionManager {
                 version = version,
                 plan = plan,
                 targetHex = targetHex,
-                maxDevices = maxDevices,
+                maxDevices = maxDevices.coerceAtLeast(1),
                 maskedKey = masked,
-                requiresCloudDeviceCheck = (version == "MRX2" && maxDevices > 0 && targetHex == UNIVERSAL_TARGET),
+                requiresCloudDeviceCheck = (targetHex == UNIVERSAL_TARGET),
             )
         )
     }

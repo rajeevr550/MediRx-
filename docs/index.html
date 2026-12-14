@@ -156,6 +156,10 @@
     .custom-scroll::-webkit-scrollbar-thumb { background: #cbdada; border-radius: 999px; }
     .custom-scroll::-webkit-scrollbar-thumb:hover { background: #9db7b7; }
 
+    .cf-disabled-feature { display: none !important; }
+    body.cf-no-whatsapp [data-action="whatsapp"] { display: none !important; }
+    body.cf-no-billing [data-action="receipt"] { display: none !important; }
+
     /* Dedicated A4/A5 Print Layout */
     #print-sheet-container { display: none; }
     @media print {
@@ -1079,22 +1083,22 @@
             <span class="opacity-40">|</span>
             <span class="font-mono bg-white/15 px-1.5 py-0.5 rounded text-white">Alt+M</span> +Med
           </div>
-          <button type="button" id="btn-open-opd-register" title="Daily OPD &amp; Lab Referral Register"
+          <button type="button" id="btn-open-opd-register" data-feature="opd_register" title="Daily OPD &amp; Lab Referral Register"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition">
             <i data-lucide="clipboard-list" class="w-4 h-4"></i>
             <span class="hidden sm:inline">OPD Register</span>
           </button>
-          <button type="button" id="btn-open-join-code" title="Cloud Join Code Sync"
+          <button type="button" id="btn-open-join-code" data-feature="cloud_join_sync" title="Cloud Join Code Sync"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition">
             <i data-lucide="cloud-sync" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Join Code Sync</span>
           </button>
-          <button type="button" id="btn-export-backup" title="Full Clinic Backup, Restore &amp; Excel/CSV Export Hub"
+          <button type="button" id="btn-export-backup" data-feature="backup_export" title="Full Clinic Backup, Restore &amp; Excel/CSV Export Hub"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-bold transition">
             <i data-lucide="database-backup" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Backup / Excel</span>
           </button>
-          <label title="Quick Import JSON Backup"
+          <label data-feature="backup_export" title="Quick Import JSON Backup"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition cursor-pointer">
             <i data-lucide="upload" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Restore</span>
@@ -1110,17 +1114,17 @@
             <i data-lucide="award" class="w-4 h-4"></i>
             <span id="sub-pill-label">Trial 7d</span>
           </button>
-          <button type="button" id="btn-open-super-admin" title="Super Admin Panel — Add/Edit/Delete All Modules"
+          <button type="button" id="btn-open-super-admin" data-feature="super_admin" title="Super Admin Panel — Add/Edit/Delete All Modules"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/35 border border-amber-200/45 text-xs font-bold text-amber-50 transition">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Super Admin</span>
           </button>
-          <button type="button" id="btn-open-clinic-modal"
+          <button type="button" id="btn-open-clinic-modal" data-feature="clinic_settings"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-white text-tealx-700 hover:bg-tealx-50 text-xs sm:text-sm font-bold shadow-sm transition">
             <i data-lucide="building-2" class="w-4 h-4"></i>
             <span>Edit Clinic</span>
           </button>
-          <button type="button" id="btn-copy-demo-link" title="Copy Shareable Live Demo Link"
+          <button type="button" id="btn-copy-demo-link" data-feature="demo_link" title="Copy Shareable Live Demo Link"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-200/40 text-xs font-bold text-white transition">
             <i data-lucide="link" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Demo Link</span>
@@ -1143,11 +1147,11 @@
           <span id="hdr-print-hidden-badge" class="hidden text-[10.5px] font-semibold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md shrink-0">Print Header Hidden</span>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto min-w-0 max-w-full">
-          <button type="button" id="btn-open-opd-register-mini"
+          <button type="button" id="btn-open-opd-register-mini" data-feature="opd_register"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
             <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> OPD Register
           </button>
-          <button type="button" id="btn-open-backup-hub-mini"
+          <button type="button" id="btn-open-backup-hub-mini" data-feature="backup_export"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
             <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Backup / Excel
           </button>
@@ -1160,15 +1164,15 @@
             <i data-lucide="award" class="w-3.5 h-3.5"></i>
             <span id="sub-pill-label-mini">Trial 7d</span>
           </button>
-          <button type="button" id="btn-open-super-admin-mini" title="Super Admin Panel"
+          <button type="button" id="btn-open-super-admin-mini" data-feature="super_admin" title="Super Admin Panel"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold transition">
             <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Super Admin
           </button>
-          <button type="button" id="btn-open-clinic-modal-mini"
+          <button type="button" id="btn-open-clinic-modal-mini" data-feature="clinic_settings"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
             <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Edit Clinic
           </button>
-          <button type="button" id="btn-copy-demo-link-mini" title="Copy Shareable Live Demo Link"
+          <button type="button" id="btn-copy-demo-link-mini" data-feature="demo_link" title="Copy Shareable Live Demo Link"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold transition">
             <i data-lucide="link" class="w-3.5 h-3.5"></i> Demo Link
           </button>
@@ -1186,7 +1190,7 @@
         class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-tealx-600 text-white flex items-center justify-center gap-2 transition">
         <i data-lucide="file-plus-2" class="w-4 h-4"></i> Rx Builder
       </button>
-      <button type="button" id="tab-btn-records"
+      <button type="button" id="tab-btn-records" data-feature="saved_records"
         class="flex-1 py-2 px-3 rounded-xl text-sm font-semibold bg-slate-100 text-slate-700 flex items-center justify-center gap-2 transition">
         <i data-lucide="folder-heart" class="w-4 h-4"></i> Saved Records
         <span id="mobile-record-badge" class="font-mono text-xs bg-tealx-100 text-tealx-900 px-1.5 py-0.5 rounded-full">0</span>
@@ -1228,7 +1232,7 @@
     </div>
 
     <!-- SMART WEEKLY AUTO-BACKUP REMINDER BANNER -->
-    <div id="smart-backup-reminder-banner" class="hidden max-w-[1520px] w-full mx-auto px-3 sm:px-6 pt-3">
+    <div id="smart-backup-reminder-banner" data-feature="backup_export" class="hidden max-w-[1520px] w-full mx-auto px-3 sm:px-6 pt-3">
       <div class="rounded-2xl border border-tealx-300 bg-gradient-to-r from-tealx-50 via-emerald-50/70 to-sky-50 px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-2xs overflow-hidden">
         <div class="flex items-start sm:items-center gap-2.5 w-full sm:flex-1 sm:min-w-0">
           <span class="w-8 h-8 rounded-xl bg-tealx-600 text-white flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
@@ -1294,32 +1298,32 @@
                 </div>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
-                <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                <label data-feature="report_ocr" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
                   <i data-lucide="files" class="w-4 h-4"></i>
                   <span>+ Reports (Photo / PDF)</span>
                   <input type="file" id="input-report-file" accept="image/*,.pdf,.txt" multiple class="hidden" />
                 </label>
-                <button type="button" id="btn-open-xray-studio"
+                <button type="button" id="btn-open-xray-studio" data-feature="xray_ai"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition">
                   <i data-lucide="scan-eye" class="w-4 h-4"></i>
                   <span>X-Ray Analysis</span>
                 </button>
-                <button type="button" id="btn-open-dental-chart"
+                <button type="button" id="btn-open-dental-chart" data-feature="dental_chart"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-xs transition">
                   <span>🦷 Dental Chart</span>
                   <span id="dental-chart-count-badge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-sky-800 text-[10px] font-extrabold leading-none">0</span>
                 </button>
-                <button type="button" id="btn-open-body-map"
+                <button type="button" id="btn-open-body-map" data-feature="body_map"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold shadow-xs transition">
                   <span>🧍 Body / Skin Map</span>
                   <span id="body-map-count-badge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-rose-800 text-[10px] font-extrabold leading-none">0</span>
                 </button>
-                <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                <label data-feature="report_ocr" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
                   <i data-lucide="camera" class="w-4 h-4"></i>
                   <span>+ Disease Photo</span>
                   <input type="file" id="input-disease-photo" accept="image/*" multiple class="hidden" />
                 </label>
-                <button type="button" id="btn-toggle-paste-report"
+                <button type="button" id="btn-toggle-paste-report" data-feature="report_ocr"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-tealx-200 bg-white hover:bg-tealx-50 text-tealx-800 text-xs font-semibold transition">
                   <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Paste Text
                 </button>
@@ -1327,10 +1331,10 @@
             </div>
 
             <!-- Inline Attached Dental Chart Summary Strip -->
-            <div id="inline-dental-summary" class="hidden mt-3 pt-3 border-t border-sky-200/80"></div>
+            <div id="inline-dental-summary" data-feature="dental_chart" class="hidden mt-3 pt-3 border-t border-sky-200/80"></div>
 
             <!-- Inline Attached Body Pain / Dermatology Map Strip -->
-            <div id="inline-body-map-summary" class="hidden mt-3 pt-3 border-t border-rose-200/80"></div>
+            <div id="inline-body-map-summary" data-feature="body_map" class="hidden mt-3 pt-3 border-t border-rose-200/80"></div>
 
             <!-- Attached Files Queue -->
             <div id="attached-files-wrap" class="hidden mt-3 pt-3 border-t border-tealx-200/70 space-y-2">
@@ -1580,11 +1584,11 @@
             </div>
 
             <!-- REAL-TIME EMERGENCY RED-FLAG & VITALS TRIAGE BANNER -->
-            <div id="emergency-red-flag-banner" class="hidden"></div>
+            <div id="emergency-red-flag-banner" data-feature="safety_alerts" class="hidden"></div>
 
             <div class="space-y-3 pt-1">
               <!-- FULL-RX PROTOCOL TEMPLATES BAR -->
-              <div class="rounded-xl bg-slate-50/90 border border-slate-200/90 px-3 py-2.5 space-y-2">
+              <div data-feature="protocol_templates" class="rounded-xl bg-slate-50/90 border border-slate-200/90 px-3 py-2.5 space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-[11px] font-bold uppercase tracking-wider text-tealx-800">⚡ Full-Rx Protocol Templates</span>
                   <span class="text-[10.5px] font-medium text-slate-500">1-Click fill Complaints, Labs &amp; Medicines</span>
@@ -1593,8 +1597,8 @@
               </div>
 
               <!-- SMART VOICE-TO-RX & AUTO DIET STRIP -->
-              <div class="rounded-2xl bg-gradient-to-r from-tealx-50 via-tealx-100/50 to-sky-50 border border-tealx-200/90 p-3.5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="voice-diet-strip-card" class="rounded-2xl bg-gradient-to-r from-tealx-50 via-tealx-100/50 to-sky-50 border border-tealx-200/90 p-3.5 space-y-3">
+                <div data-feature="voice_rx" class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-lg bg-tealx-600 text-white flex items-center justify-center shrink-0">
                       <i data-lucide="mic" class="w-4 h-4"></i>
@@ -1622,22 +1626,22 @@
                 </div>
 
                 <!-- MODE EXPLANATION BADGE -->
-                <div id="voice-mode-badge" class="bg-white/90 border border-tealx-200/60 rounded-lg px-2.5 py-1.5 text-[11px] text-tealx-900 flex items-center justify-between gap-2">
+                <div id="voice-mode-badge" data-feature="voice_rx" class="bg-white/90 border border-tealx-200/60 rounded-lg px-2.5 py-1.5 text-[11px] text-tealx-900 flex items-center justify-between gap-2">
                   <span><strong>⚡ Auto Mode ON:</strong> लक्षण बोलते ही (e.g. "बुखार और सिरदर्द 3 दिन से") दवाइयां अपने आप Rx में जुड़ जाएंगी और डाइट चार्ट खुल जाएगा!</span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                  <button type="button" id="btn-voice-to-rx"
+                  <button type="button" id="btn-voice-to-rx" data-feature="voice_rx"
                     class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex-1 sm:flex-initial">
                     <i data-lucide="mic" class="w-4 h-4 text-rose-300"></i>
                     <span id="voice-btn-text">🎙️ Speak (बोलकर Rx लिखें)</span>
                   </button>
-                  <button type="button" id="btn-open-diet-chart"
+                  <button type="button" id="btn-open-diet-chart" data-feature="diet_chart"
                     class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex-1 sm:flex-initial">
                     <i data-lucide="utensils" class="w-4 h-4"></i>
                     <span>🥗 Auto Diet Chart</span>
                   </button>
-                  <button type="button" id="btn-open-care-leaflets"
+                  <button type="button" id="btn-open-care-leaflets" data-feature="care_leaflets"
                     class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition flex-1 sm:flex-initial">
                     <i data-lucide="book-open" class="w-4 h-4"></i>
                     <span>📖 Care Leaflets</span>
@@ -1655,26 +1659,26 @@
                     class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Complaint
                   </button>
-                  <select id="auto-condition-select"
+                  <select id="auto-condition-select" data-feature="auto_generate_rx"
                     class="input-clean px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-700">
                     <option value="">Choose Condition...</option>
                   </select>
-                  <button type="button" id="btn-auto-generate-rx" title="Auto-generate prescription from all complaints, age &amp; vitals (Alt+G)"
+                  <button type="button" id="btn-auto-generate-rx" data-feature="auto_generate_rx" title="Auto-generate prescription from all complaints, age &amp; vitals (Alt+G)"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
                     <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                     <span id="auto-gen-btn-label">Auto-Generate Rx</span>
                   </button>
-                  <button type="button" id="btn-one-click-hindi" title="Convert Patient Problem &amp; Medicine Eating Time into Hindi in 1 Click"
+                  <button type="button" id="btn-one-click-hindi" data-feature="hindi_convert" title="Convert Patient Problem &amp; Medicine Eating Time into Hindi in 1 Click"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition">
                     <i data-lucide="languages" class="w-3.5 h-3.5"></i>
                     <span>1-Click Hindi (Problem + Dawai)</span>
                   </button>
-                  <button type="button" id="btn-revert-hindi" title="Restore original English text"
+                  <button type="button" id="btn-revert-hindi" data-feature="hindi_convert" title="Restore original English text"
                     class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold transition">
                     <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
                     <span>English</span>
                   </button>
-                  <button type="button" id="btn-quick-diet-chart" title="Auto Diet &amp; Lifestyle Chart for Patient"
+                  <button type="button" id="btn-quick-diet-chart" data-feature="diet_chart" title="Auto Diet &amp; Lifestyle Chart for Patient"
                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
                     <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
                     <span>Diet Chart</span>
@@ -1701,7 +1705,7 @@
           </div>
 
           <!-- CARD 2B: RECOMMENDED LAB TESTS / INVESTIGATIONS -->
-          <div class="bento-card rounded-2xl p-5">
+          <div data-feature="lab_tests" class="bento-card rounded-2xl p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div>
                 <h2 class="text-base font-bold text-slate-900">🔬 Recommended Lab Tests / Investigations</h2>
@@ -1745,11 +1749,11 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="btn-open-pediatric-calc" title="Pediatric Weight-Based ml Syrup Dose Calculator"
+                <button type="button" id="btn-open-pediatric-calc" data-feature="pediatric_calc" title="Pediatric Weight-Based ml Syrup Dose Calculator"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 text-xs font-bold transition">
                   <span>👶 Pediatric ml Calc</span>
                 </button>
-                <button type="button" id="btn-meds-one-click-hindi" title="Convert Medicine Timing &amp; Problem to Hindi in 1 Click"
+                <button type="button" id="btn-meds-one-click-hindi" data-feature="hindi_convert" title="Convert Medicine Timing &amp; Problem to Hindi in 1 Click"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition">
                   <i data-lucide="languages" class="w-3.5 h-3.5"></i> Dawai Timing Hindi
                 </button>
@@ -1761,7 +1765,7 @@
             </div>
 
             <!-- 1-CLICK FAST PRESETS -->
-            <div class="flex flex-wrap items-center gap-2 pb-3 mb-3 border-b border-slate-100">
+            <div data-feature="protocol_templates" class="flex flex-wrap items-center gap-2 pb-3 mb-3 border-b border-slate-100">
               <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
                 <i data-lucide="zap" class="w-3.5 h-3.5 text-tealx-600"></i> Fast Rx:
               </span>
@@ -1777,7 +1781,7 @@
             </div>
 
             <!-- CLINICAL SAFETY & DUPLICATE SALT ALERTS -->
-            <div id="clinical-safety-alerts" class="hidden space-y-2 mb-3"></div>
+            <div id="clinical-safety-alerts" data-feature="safety_alerts" class="hidden space-y-2 mb-3"></div>
 
             <!-- MEDICINE ROWS -->
             <div id="medicines-container" class="space-y-2.5"></div>
@@ -1814,8 +1818,8 @@
           </div>
 
           <!-- CARD 4: CONSULTATION FEE & PRINT LAYOUT OPTIONS (non-sticky so mobile screen stays completely unobstructed) -->
-          <div class="bento-card rounded-2xl p-3.5 sm:p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
+          <div id="fee-and-print-card" class="bento-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <div data-feature="billing_fees" class="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b border-slate-100">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-xs font-bold text-slate-700">Consultation Fee (₹):</span>
                 <div class="relative w-24 sm:w-28">
@@ -1845,7 +1849,7 @@
             </div>
 
             <!-- PRINT LAYOUT MODE SWITCHER (FULL HEADER vs PRE-PRINTED LETTERHEAD) -->
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div data-feature="print_modes" class="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="font-bold text-slate-700 flex items-center gap-1">
                   <i data-lucide="layout-template" class="w-3.5 h-3.5 text-tealx-600"></i>
@@ -1870,7 +1874,7 @@
           </div>
 
           <!-- INLINE AUTO DIET & LIFESTYLE PREVIEW CARD -->
-          <div id="inline-diet-preview" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 sm:p-4 space-y-2 shadow-2xs">
+          <div id="inline-diet-preview" data-feature="diet_chart" class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 sm:p-4 space-y-2 shadow-2xs">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
@@ -1897,11 +1901,11 @@
                   class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
                   <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Clear / Reset
                 </button>
-                <button type="button" id="btn-save-template"
+                <button type="button" id="btn-save-template" data-feature="protocol_templates"
                   class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-tealx-300 bg-tealx-50/80 hover:bg-tealx-100 text-tealx-900 text-xs sm:text-sm font-bold transition">
                   <span>💾 Save Template</span>
                 </button>
-                <button type="button" id="btn-bottom-one-click-hindi"
+                <button type="button" id="btn-bottom-one-click-hindi" data-feature="hindi_convert"
                   class="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs sm:text-sm font-bold transition">
                   <i data-lucide="languages" class="w-4 h-4 text-amber-700"></i>
                   <span>1-Click Hindi</span>
@@ -1913,7 +1917,7 @@
                   <i data-lucide="save" class="w-4 h-4"></i>
                   <span id="save-rx-label">Save Prescription</span>
                 </button>
-                <button type="button" id="btn-whatsapp-form"
+                <button type="button" id="btn-whatsapp-form" data-feature="whatsapp_share"
                   class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
                   <i data-lucide="message-circle" class="w-4 h-4"></i>
                   <span>WhatsApp Rx</span>
@@ -1930,7 +1934,7 @@
       </section>
 
       <!-- RIGHT COLUMN (5/12): LIVE SAVED PATIENT RECORDS -->
-      <aside id="panel-records" class="hidden min-w-0 w-full xl:block xl:col-span-5 2xl:col-span-4 xl:sticky xl:top-[92px]">
+      <aside id="panel-records" data-feature="saved_records" class="hidden min-w-0 w-full xl:block xl:col-span-5 2xl:col-span-4 xl:sticky xl:top-[92px]">
         <div class="bento-card rounded-2xl overflow-hidden flex flex-col xl:max-h-[calc(100vh-112px)]">
           <div class="p-4 border-b border-slate-100 space-y-3 bg-white">
             <div>
@@ -1946,7 +1950,7 @@
                 <div id="stat-today" class="font-mono text-sm font-bold text-slate-800 leading-tight">0</div>
                 <div class="text-[10px] font-semibold text-slate-500 uppercase">Today Patients</div>
               </div>
-              <div class="text-center bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-1.5">
+              <div data-feature="billing_fees" class="text-center bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-1.5">
                 <div id="stat-collection" class="font-mono text-sm font-bold text-emerald-900 leading-tight">₹0</div>
                 <div class="text-[10px] font-semibold text-emerald-700 uppercase">Today's Collection</div>
                 <div id="stat-collection-split" class="text-[9.5px] font-medium text-emerald-700/80 truncate">Cash ₹0 · UPI ₹0</div>
@@ -2362,7 +2366,7 @@
         <div id="preview-paper-target" class="bg-white max-w-[794px] mx-auto p-3.5 sm:p-9 rounded-lg shadow-lg border border-slate-200"></div>
       </div>
       <div class="px-3 sm:px-5 py-2.5 bg-white border-t border-slate-200 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 shrink-0">
-        <button type="button" id="btn-whatsapp-preview"
+        <button type="button" id="btn-whatsapp-preview" data-feature="whatsapp_share"
           class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
           <span>📲 WhatsApp Rx</span>
         </button>
@@ -2637,7 +2641,7 @@
             <i data-lucide="printer" class="w-4 h-4"></i>
             <span>Print A4 Diet Chart</span>
           </button>
-          <button type="button" id="btn-whatsapp-diet-chart"
+          <button type="button" id="btn-whatsapp-diet-chart" data-feature="whatsapp_share"
             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
             <span>📲 WhatsApp</span>
           </button>
@@ -2687,7 +2691,7 @@
             <i data-lucide="printer" class="w-4 h-4"></i>
             <span>Print A4 Leaflet</span>
           </button>
-          <button type="button" id="btn-whatsapp-care-leaflet"
+          <button type="button" id="btn-whatsapp-care-leaflet" data-feature="whatsapp_share"
             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
             <span>📲 Send WhatsApp</span>
           </button>
@@ -15423,14 +15427,99 @@
       let cloudLastAutoUnlockedUid = null;
       let cloudLicenseOverride = null;
       let customerSuperAdminEnabled = true;
+      let clientFeatureFlags = {};
       let isApplyingCloudSuperAdminUpdate = false;
       let lastAppliedOwnerSuperAdminSig = '';
       let lastAppliedOwnerSuperAdminDataSig = '';
       let lastPushedCustomerSuperAdminSig = '';
       let customerSuperAdminSyncTimer = null;
 
+      function isClientFeatureEnabled(key) {
+        return clientFeatureFlags[key] !== false;
+      }
+
+      function applyClientFeatureFlags(featuresJson) {
+        const nextFlags = {};
+        if (featuresJson && typeof featuresJson === 'string') {
+          try {
+            const parsed = JSON.parse(featuresJson);
+            if (parsed && typeof parsed === 'object') {
+              Object.keys(parsed).forEach(k => {
+                nextFlags[k] = parsed[k] !== false;
+              });
+            }
+          } catch (_) {}
+        }
+        clientFeatureFlags = nextFlags;
+
+        document.querySelectorAll('[data-feature]').forEach(el => {
+          const key = el.getAttribute('data-feature');
+          if (!key) return;
+          el.classList.toggle('cf-disabled-feature', !isClientFeatureEnabled(key));
+        });
+
+        // Hide composite cards if all their sub-features are turned off
+        const anyToolCardOn = isClientFeatureEnabled('report_ocr') ||
+          isClientFeatureEnabled('xray_ai') ||
+          isClientFeatureEnabled('dental_chart') ||
+          isClientFeatureEnabled('body_map');
+        document.getElementById('report-upload-card')?.classList.toggle('cf-disabled-feature', !anyToolCardOn);
+
+        const anyVoiceDietOn = isClientFeatureEnabled('voice_rx') ||
+          isClientFeatureEnabled('diet_chart') ||
+          isClientFeatureEnabled('care_leaflets');
+        document.getElementById('voice-diet-strip-card')?.classList.toggle('cf-disabled-feature', !anyVoiceDietOn);
+
+        const anyFeePrintOn = isClientFeatureEnabled('billing_fees') || isClientFeatureEnabled('print_modes');
+        document.getElementById('fee-and-print-card')?.classList.toggle('cf-disabled-feature', !anyFeePrintOn);
+
+        document.body.classList.toggle('cf-no-whatsapp', !isClientFeatureEnabled('whatsapp_share'));
+        document.body.classList.toggle('cf-no-billing', !isClientFeatureEnabled('billing_fees'));
+
+        // Expand builder panel if saved_records is disabled
+        const builderPanel = document.getElementById('panel-builder');
+        if (builderPanel) {
+          const recordsAllowed = isClientFeatureEnabled('saved_records');
+          builderPanel.classList.toggle('xl:col-span-12', !recordsAllowed);
+          builderPanel.classList.toggle('2xl:col-span-12', !recordsAllowed);
+          builderPanel.classList.toggle('xl:col-span-7', recordsAllowed);
+          builderPanel.classList.toggle('2xl:col-span-8', recordsAllowed);
+          if (!recordsAllowed && builderPanel.classList.contains('hidden')) {
+            builderPanel.classList.remove('hidden');
+          }
+        }
+
+        // Close any open modal whose feature was just turned OFF by Cloud Central
+        const modalFeatureMap = [
+          ['xray-studio-modal', 'xray_ai'],
+          ['dental-chart-modal', 'dental_chart'],
+          ['body-map-modal', 'body_map'],
+          ['opd-register-modal', 'opd_register'],
+          ['backup-export-modal', 'backup_export'],
+          ['join-code-modal', 'cloud_join_sync'],
+          ['diet-chart-modal', 'diet_chart'],
+          ['care-leaflets-modal', 'care_leaflets'],
+          ['pediatric-calc-modal', 'pediatric_calc'],
+          ['clinic-modal', 'clinic_settings'],
+          ['upi-qr-modal', 'billing_fees'],
+          ['save-template-modal', 'protocol_templates'],
+          ['apply-template-modal', 'protocol_templates']
+        ];
+        modalFeatureMap.forEach(([modalId, featKey]) => {
+          if (!isClientFeatureEnabled(featKey)) {
+            const m = document.getElementById(modalId);
+            if (m && !m.classList.contains('hidden')) {
+              m.classList.add('hidden');
+              showToast('This feature has been disabled by Cloud Central.', 'warn');
+            }
+          }
+        });
+
+        applyCustomerSuperAdminVisibility();
+      }
+
       function applyCustomerSuperAdminVisibility() {
-        const allow = customerSuperAdminEnabled !== false;
+        const allow = customerSuperAdminEnabled !== false && isClientFeatureEnabled('super_admin');
         document.getElementById('btn-open-super-admin')?.classList.toggle('hidden', !allow);
         document.getElementById('btn-open-super-admin-mini')?.classList.toggle('hidden', !allow);
         if (!allow) {
@@ -15974,7 +16063,7 @@
               cloudHeartbeatSentSeatId = null;
               cloudLicenseOverride = null;
               customerSuperAdminEnabled = true;
-              applyCustomerSuperAdminVisibility();
+              applyClientFeatureFlags('');
               cloudSession = { kind: 'signed_out', email: '', uid: '', reason: '', seat: null };
               applyCloudStateToUiAndSubscription();
               return;
@@ -15983,7 +16072,7 @@
             const email = String(user.email || '').trim().toLowerCase();
             if (email === CLOUD_OWNER_MASTER_EMAIL && user.emailVerified) {
               customerSuperAdminEnabled = true;
-              applyCustomerSuperAdminVisibility();
+              applyClientFeatureFlags('');
               cloudSession = { kind: 'owner_master', email: email, uid: user.uid, reason: '', seat: null };
               cloudLicenseOverride = {
                 email: email,
@@ -16010,7 +16099,7 @@
                 if (snap.empty) {
                   if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
                   customerSuperAdminEnabled = true;
-                  applyCustomerSuperAdminVisibility();
+                  applyClientFeatureFlags('');
                   cloudLicenseOverride = null;
                   cloudSession = { kind: 'unregistered', email: email, uid: user.uid, reason: '', seat: null };
                   applyCloudStateToUiAndSubscription();
@@ -16039,6 +16128,7 @@
 
                 cloudSession = { kind: 'active', email: email, uid: user.uid, reason: '', seat: seat };
                 cloudLicenseOverride = { email: email, planCode: seat.planCode || 'TR', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: '' };
+                applyClientFeatureFlags(seat.featuresJson || '');
                 if (cloudHeartbeatSentSeatId !== seat.id) {
                   cloudHeartbeatSentSeatId = seat.id;
                   ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'clinicSeats', seat.id), {
@@ -16595,7 +16685,7 @@
           if (String(data.status || '').toLowerCase() === 'revoked') {
             return { ok: false, revoked: true, message: 'This subscription code has been revoked by Owner.' };
           }
-          const maxDev = Math.max(0, Number(data.maxDevices ?? expectedMaxDevices ?? 0));
+          const allowedMax = Math.max(1, Number(data.maxDevices || expectedMaxDevices || 1));
           const activeIds = Array.isArray(data.activeInstallIds) ? [...data.activeInstallIds] : [];
           let logs = [];
           try {
@@ -16604,11 +16694,11 @@
           } catch (_) {}
 
           const alreadyRegistered = activeIds.includes(installId);
-          if (!alreadyRegistered && maxDev > 0 && activeIds.length >= maxDev) {
+          if (!alreadyRegistered && activeIds.length >= allowedMax) {
             return {
               ok: false,
               limitReached: true,
-              message: `Device limit reached (${activeIds.length}/${maxDev} devices already using this code). Ask Owner to increase limit or free a slot.`
+              message: `Ye activation code max ${allowedMax} device(s) ke liye hai aur ${activeIds.length}/${allowedMax} device(s) par pehle hi active ho chuka hai. Isse zyada devices par login nahi ho sakta.`
             };
           }
 
@@ -16631,7 +16721,7 @@
           return {
             ok: true,
             usedCount: activeIds.length,
-            maxDevices: maxDev
+            maxDevices: allowedMax
           };
         });
       }
@@ -16644,7 +16734,7 @@
         let planCode = '';
         let targetHex = '';
         let devToken = '';
-        let maxDevices = 0;
+        let maxDevices = 1;
         let nonce = '';
         let sig = '';
 
@@ -16652,18 +16742,18 @@
         if (m2) {
           version = 'MRX2';
           [, planCode, targetHex] = m2;
-          maxDevices = Number(m2[3]);
+          maxDevices = Math.max(1, Number(m2[3]) || 1);
           devToken = 'D' + m2[3];
           nonce = m2[4];
           sig = m2[5];
         } else {
           const m1 = SUB_KEY_REGEX_V1.exec(normalized);
           if (!m1) {
-            return { success: false, message: 'Invalid code format. Example: MRX2-1Y-ALL00000-D003-XXXX-XXXXXXXX', status: getSubscriptionStatus() };
+            return { success: false, message: 'Invalid code format. Example: MRX2-1Y-ALL00000-D001-XXXX-XXXXXXXX', status: getSubscriptionStatus() };
           }
           version = 'MRX1';
           [, planCode, targetHex, nonce, sig] = m1;
-          maxDevices = targetHex === SUB_UNIVERSAL_TARGET ? 0 : 1;
+          maxDevices = 1;
         }
 
         const expectedSig = computeSubSignatureHex8(planCode, targetHex, nonce, devToken);
@@ -16684,9 +16774,9 @@
           return { success: false, message: 'This subscription code has already been redeemed on this browser.', status: getSubscriptionStatus() };
         }
 
-        const requiresCloudDeviceCheck = (version === 'MRX2' && maxDevices > 0 && targetHex === SUB_UNIVERSAL_TARGET);
+        const requiresCloudDeviceCheck = (targetHex === SUB_UNIVERSAL_TARGET);
         let cloudSlotSummary = '';
-        if (version === 'MRX2') {
+        if (version === 'MRX2' || requiresCloudDeviceCheck) {
           const codeHash = sha256HexUpper(normalized);
           try {
             const slotRes = await claimSubscriptionCodeSlotInCloud(codeHash, state.installId, maxDevices);
@@ -16694,7 +16784,7 @@
               if (requiresCloudDeviceCheck) {
                 return {
                   success: false,
-                  message: `Ye code max ${maxDevices} device(s) ke liye hai. Device slot verify karne ke liye upar "Sign in with Google" karein, phir Activate dabayein.`,
+                  message: `Ye code max ${maxDevices} device(s) ke liye hai. Device slot verify karne ke liye pehle upar "Sign in with Google" karein, phir Activate dabayein.`,
                   status: getSubscriptionStatus()
                 };
               }
@@ -16703,9 +16793,7 @@
                 return { success: false, message: slotRes.message, status: getSubscriptionStatus() };
               }
             } else {
-              cloudSlotSummary = slotRes.maxDevices > 0
-                ? ` (Device ${slotRes.usedCount} of ${slotRes.maxDevices})`
-                : ` (Device ${slotRes.usedCount} · Unlimited)`;
+              cloudSlotSummary = ` (Device ${slotRes.usedCount} of ${slotRes.maxDevices})`;
             }
           } catch (err) {
             if (requiresCloudDeviceCheck) {

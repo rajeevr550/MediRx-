@@ -239,16 +239,16 @@
             </button>
           </form>
 
-          <!-- SUBSCRIPTION CODE GENERATOR (MULTI-DEVICE MRX2) -->
+          <!-- SUBSCRIPTION CODE GENERATOR (STRICT DEVICE-LIMIT MRX2) -->
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
                 <i data-lucide="key-round" class="w-4 h-4 text-tealx-700"></i>
-                <span>Subscription Code Generator</span>
+                <span>Activation Code Generator</span>
               </h3>
-              <span class="px-2 py-0.5 rounded-md bg-tealx-50 border border-tealx-200 text-[10px] font-bold text-tealx-800">MRX2 · MULTI-DEVICE</span>
+              <span class="px-2 py-0.5 rounded-md bg-tealx-50 border border-tealx-200 text-[10px] font-bold text-tealx-800">MRX2 · STRICT DEVICE LIMIT</span>
             </div>
-            <p class="text-[11px] text-slate-500">Choose plan duration &amp; how many devices can run on 1 subscription code (enforced live on Web &amp; Android).</p>
+            <p class="text-[11px] text-slate-500">Jitne devices select karenge (1, 2, 3, 5 ya custom), ye code sirf utne hi devices par active hoga — usse ek bhi zyada device par block ho jayega.</p>
 
             <div class="space-y-1">
               <div class="text-[11px] font-bold text-slate-700">1. Plan Duration</div>
@@ -262,24 +262,24 @@
               </div>
               <div id="keygen-devices-picker" class="flex flex-wrap gap-1.5"></div>
               <div class="flex items-center gap-2 pt-0.5">
-                <input id="keygen-max-devices" type="number" min="0" max="999" value="1"
+                <input id="keygen-max-devices" type="number" min="1" max="999" value="1"
                   class="input-clean w-24 px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-900" />
-                <span class="text-[11px] text-slate-500">Custom device count (1–999, or 0 = Unlimited)</span>
+                <span class="text-[11px] text-slate-500">Exact device limit (1–999, strictly enforced)</span>
               </div>
             </div>
 
-            <input id="keygen-label" type="text" maxlength="120" placeholder="Customer / Clinic Label (optional, e.g. Dr. Verma 3-PC)"
+            <input id="keygen-label" type="text" maxlength="120" placeholder="Customer / Clinic Label (optional, e.g. Dr. Verma 2-Device)"
               class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
 
             <label class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-              <span>Any Device up to Max Limit (Multi-Device)</span>
+              <span>Any Device up to Exact Max Limit</span>
               <input type="checkbox" id="keygen-universal" checked class="w-4 h-4 accent-tealx-600 rounded" />
             </label>
-            <input id="keygen-install-id" type="text" placeholder="Optional single Install ID (MRX-XXXX-XXXX)"
+            <input id="keygen-install-id" type="text" placeholder="Optional Specific Install ID (MRX-XXXX-XXXX)"
               class="hidden input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono uppercase" />
             <button type="button" id="btn-generate-key"
               class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-              Generate Multi-Device Subscription Code
+              Generate Activation Code
             </button>
             <div id="keygen-output-box" class="hidden rounded-xl bg-tealx-50 border border-tealx-200 p-3 space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -369,6 +369,46 @@
     </div>
   </div>
 
+  <!-- CLIENT-WISE FEATURE ENABLE/DISABLE CONTROL MODAL -->
+  <div id="client-features-modal" class="hidden fixed inset-0 z-[76] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-3xl max-h-[92dvh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+            <h3 id="cf-modal-title" class="text-sm sm:text-base font-bold truncate">Client Feature Control</h3>
+            <span id="cf-modal-count-pill" class="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10.5px] font-bold text-emerald-100">23 / 23 ON</span>
+          </div>
+          <p id="cf-modal-subtitle" class="text-[11px] text-tealx-100 font-mono truncate mt-0.5"></p>
+        </div>
+        <button type="button" id="btn-close-cf-modal" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="px-4 sm:px-5 py-3 bg-white border-b border-slate-200 space-y-2.5 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="btn-cf-enable-all" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">Enable All (23)</button>
+          <button type="button" id="btn-cf-preset-basic" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-900 text-[11px] font-bold transition">Basic OPD Preset</button>
+          <button type="button" id="btn-cf-preset-dental" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold transition">Dental Pro Preset</button>
+          <button type="button" id="btn-cf-disable-all" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[11px] font-bold transition">Disable All (0)</button>
+        </div>
+        <div class="relative">
+          <input id="inp-cf-search" type="text" placeholder="Search any feature (e.g. X-Ray, Dental, WhatsApp, Voice, Diet, Backup)..."
+            class="input-clean w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+      </div>
+      <div id="cf-modal-body" class="p-4 sm:p-5 space-y-4 text-xs text-slate-700 overflow-y-auto flex-1 bg-slate-50/70"></div>
+      <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-slate-500">Live push: disabled features hide immediately on this client's Web &amp; Android app</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-cancel-cf-modal" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="button" id="btn-save-cf-modal" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs">Save &amp; Push Live</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       const OWNER_MASTER_EMAIL = 'rajeevr550@gmail.com';
@@ -409,13 +449,61 @@
       let csaSeatId = null;
       let csaDraft = null;
       let csaMasterTab = 'labs';
+      let cfSeatId = null;
+      let cfDraft = null;
+      let cfSearchQuery = '';
+      const CLINIC_FEATURE_CATALOG = [
+        { key: 'xray_ai', title: 'X-Ray & Radiology AI', subtitle: 'X-Ray upload, AI scan & Rx auto-fill', category: 'Diagnostics & Visual' },
+        { key: 'report_ocr', title: 'Report & Disease Photo OCR', subtitle: 'Lab report PDF/photo & skin/condition photo scan', category: 'Diagnostics & Visual' },
+        { key: 'dental_chart', title: 'Dental Tooth Chart', subtitle: '32-teeth Adult/Pediatric FDI odontogram (Web)', category: 'Diagnostics & Visual' },
+        { key: 'body_map', title: 'Body Pain & Skin Map', subtitle: 'Interactive anatomical pin & dermatology map (Web)', category: 'Diagnostics & Visual' },
+        { key: 'lab_tests', title: 'Lab Tests & Auto-Suggest', subtitle: 'Recommended lab chips & smart auto-suggest', category: 'Diagnostics & Visual' },
+        { key: 'pediatric_calc', title: 'Pediatric ml Dose Calculator', subtitle: 'Weight-based syrup dose calculator', category: 'Diagnostics & Visual' },
+        { key: 'safety_alerts', title: 'Safety, Allergy & Red-Flag Alerts', subtitle: 'Drug interaction, duplicate salt & emergency triage', category: 'Diagnostics & Visual' },
+        { key: 'voice_rx', title: 'Voice-to-Rx Dictation', subtitle: 'Hindi/English voice symptoms & auto mode', category: 'Smart Rx & Education' },
+        { key: 'auto_generate_rx', title: 'Auto-Generate Rx', subtitle: '1-click smart Rx generator & condition picker', category: 'Smart Rx & Education' },
+        { key: 'hindi_convert', title: '1-Click Hindi Translation', subtitle: 'Convert complaints & medicine timing to Hindi', category: 'Smart Rx & Education' },
+        { key: 'protocol_templates', title: 'Protocol Templates & Fast Rx', subtitle: 'Full-Rx templates, save template & quick presets', category: 'Smart Rx & Education' },
+        { key: 'diet_chart', title: 'Auto Diet & Lifestyle Chart', subtitle: 'Condition-wise Hindi/English diet chart', category: 'Smart Rx & Education' },
+        { key: 'care_leaflets', title: 'Patient Care Leaflets', subtitle: 'Printable patient care education handouts', category: 'Smart Rx & Education' },
+        { key: 'billing_fees', title: 'Consultation Fees, UPI QR & Receipts', subtitle: 'OPD fee, UPI QR payment & fee receipt printing', category: 'Billing & Print' },
+        { key: 'whatsapp_share', title: 'WhatsApp Rx Sharing', subtitle: 'Send prescription & advice on WhatsApp', category: 'Billing & Print' },
+        { key: 'print_modes', title: 'Letterhead & A4/A5 Print Modes', subtitle: 'Pre-printed letterhead margins & paper sizes', category: 'Billing & Print' },
+        { key: 'opd_register', title: 'Daily OPD & Lab Register', subtitle: 'Daily OPD patient & lab referral register (Web)', category: 'Clinic Operations' },
+        { key: 'saved_records', title: 'Saved Patient Records', subtitle: 'Patient history search, filter & repeat visit', category: 'Clinic Operations' },
+        { key: 'backup_export', title: 'Backup, Restore & Excel Export', subtitle: 'Full JSON backup, restore & Excel/CSV hub', category: 'Clinic Operations' },
+        { key: 'cloud_join_sync', title: 'Cloud Join Code Sync', subtitle: 'Multi-device staff sync via Join Code', category: 'Clinic Operations' },
+        { key: 'clinic_settings', title: 'Edit Clinic Profile & Letterhead', subtitle: 'Allow client to edit clinic header, logo & stamp', category: 'Clinic Operations' },
+        { key: 'super_admin', title: 'Customer Super Admin Panel', subtitle: 'Allow client access to in-app Super Admin panel', category: 'Clinic Operations' },
+        { key: 'demo_link', title: 'Live Demo Link & Mode', subtitle: 'Shareable live interactive demo mode button', category: 'Clinic Operations' }
+      ];
+      function parseSeatFeatures(featuresJson) {
+        const flags = {};
+        CLINIC_FEATURE_CATALOG.forEach(f => { flags[f.key] = true; });
+        if (!featuresJson) return flags;
+        try {
+          const obj = JSON.parse(featuresJson);
+          if (obj && typeof obj === 'object') {
+            CLINIC_FEATURE_CATALOG.forEach(f => {
+              if (Object.prototype.hasOwnProperty.call(obj, f.key)) {
+                flags[f.key] = obj[f.key] !== false;
+              }
+            });
+          }
+        } catch (_) {}
+        return flags;
+      }
+      function countSeatFeatures(featuresJson) {
+        const flags = parseSeatFeatures(featuresJson);
+        const on = CLINIC_FEATURE_CATALOG.filter(f => flags[f.key] !== false).length;
+        return { on, total: CLINIC_FEATURE_CATALOG.length };
+      }
       const DEVICE_PRESETS = [
         { count: 1, label: '1 Device' },
         { count: 2, label: '2 Devices' },
         { count: 3, label: '3 Devices' },
         { count: 5, label: '5 Devices' },
-        { count: 10, label: '10 Devices' },
-        { count: 0, label: 'Unlimited' }
+        { count: 10, label: '10 Devices' }
       ];
 
       function esc(str) {
@@ -546,7 +634,7 @@
 
       function generateSubscriptionKey(planCode, installIdInput, universal, maxDevicesInput) {
         const cleanHex = String(installIdInput || '').toUpperCase().replace(/^MRX-/, '').replace(/[^0-9A-F]/g, '').padEnd(8, '0').slice(0, 8);
-        const maxDev = Math.max(0, Math.min(999, Math.floor(Number(maxDevicesInput) || 0)));
+        const maxDev = Math.max(1, Math.min(999, Math.floor(Number(maxDevicesInput) || 1)));
         const target = (universal || maxDev !== 1 || !String(installIdInput || '').trim()) ? 'ALL00000' : cleanHex;
         const devToken = 'D' + String(maxDev).padStart(3, '0');
         const nonceBytes = new Uint8Array(2);
@@ -665,10 +753,10 @@
         }
         listEl.innerHTML = allCodes.map(c => {
           const activeIds = Array.isArray(c.activeInstallIds) ? c.activeInstallIds : [];
-          const maxDev = Math.max(0, Number(c.maxDevices || 0));
+          const maxDev = Math.max(1, Number(c.maxDevices || 1));
           const isRevoked = String(c.status || '').toLowerCase() === 'revoked';
-          const isFull = maxDev > 0 && activeIds.length >= maxDev;
-          const limitStr = maxDev === 0 ? `${activeIds.length} / Unlimited` : `${activeIds.length} / ${maxDev} Devices`;
+          const isFull = activeIds.length >= maxDev;
+          const limitStr = `${activeIds.length} / ${maxDev} Device${maxDev === 1 ? '' : 's'}`;
           const logs = parseDeviceLogs(c.devicesJson);
           const logByInstall = Object.fromEntries(logs.map(l => [l.installId, l]));
           const planLabel = (PLAN_BY_CODE[c.planCode] && PLAN_BY_CODE[c.planCode].label) || c.planCode;
@@ -886,6 +974,8 @@
 
           const sa = superAdminBySeatId[seat.id] || null;
           const saEnabled = !sa || sa.superAdminEnabled !== false;
+          const featStats = countSeatFeatures(seat.featuresJson);
+          const allFeatOn = featStats.on === featStats.total;
           const saSummaryHtml = sa
             ? `
               <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -896,14 +986,22 @@
                   <span>Meds: <strong>${Number(sa.medicinesCount || 0)}</strong></span>
                   <span>Labs: <strong>${Number(sa.labsCount || 0)}</strong></span>
                 </div>
-                <span class="px-2 py-0.5 rounded-md font-bold ${saEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                  Super Admin: ${saEnabled ? 'ON' : 'OFF'}
-                </span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded-md font-bold ${allFeatOn ? 'bg-tealx-100 text-tealx-900' : 'bg-amber-200/80 text-amber-950'}">
+                    Features: ${featStats.on}/${featStats.total} ON
+                  </span>
+                  <span class="px-2 py-0.5 rounded-md font-bold ${saEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                    Super Admin: ${saEnabled ? 'ON' : 'OFF'}
+                  </span>
+                </div>
               </div>
             `
             : `
-              <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
                 <span>Super Admin: Default ON (syncs live when customer opens app/web)</span>
+                <span class="px-2 py-0.5 rounded-md font-bold ${allFeatOn ? 'bg-tealx-100 text-tealx-900' : 'bg-amber-200/80 text-amber-950'}">
+                  Features: ${featStats.on}/${featStats.total} ON
+                </span>
               </div>
             `;
 
@@ -934,6 +1032,9 @@
                 <button type="button" data-toggle="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg border ${suspended ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-rose-300 bg-rose-50 text-rose-700'} text-xs font-bold">
                   ${suspended ? 'Activate' : 'Suspend'}
                 </button>
+                <button type="button" data-features="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg border border-tealx-400 bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold">
+                  Features (${featStats.on}/${featStats.total})
+                </button>
                 <button type="button" data-superadmin="${esc(seat.id)}" class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold">
                   Super Admin
                 </button>
@@ -955,6 +1056,9 @@
         });
         wrap.querySelectorAll('[data-toggle]').forEach(btn => {
           btn.addEventListener('click', () => handleToggleStatus(btn.dataset.toggle));
+        });
+        wrap.querySelectorAll('[data-features]').forEach(btn => {
+          btn.addEventListener('click', () => openClientFeaturesModal(btn.dataset.features));
         });
         wrap.querySelectorAll('[data-superadmin]').forEach(btn => {
           btn.addEventListener('click', () => openCustomerSuperAdminModal(btn.dataset.superadmin));
@@ -1237,7 +1341,7 @@
         });
 
         document.getElementById('keygen-max-devices')?.addEventListener('input', (e) => {
-          const parsed = Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0)));
+          const parsed = Math.max(1, Math.min(999, Math.floor(Number(e.target.value) || 1)));
           keygenMaxDevices = parsed;
           renderKeygenDevicePicker();
         });
@@ -1252,7 +1356,8 @@
           const universal = Boolean(document.getElementById('keygen-universal')?.checked);
           const installId = document.getElementById('keygen-install-id')?.value || '';
           const label = (document.getElementById('keygen-label')?.value || '').trim().slice(0, 120);
-          const result = generateSubscriptionKey(keygenPlan, installId, universal, keygenMaxDevices);
+          const requestedMax = Math.max(1, Math.min(999, Math.floor(Number(keygenMaxDevices) || 1)));
+          const result = generateSubscriptionKey(keygenPlan, installId, universal, requestedMax);
           const codeHash = sha256Hex(result.code);
           try {
             await ctx.fb.setDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', codeHash), {
@@ -1273,7 +1378,7 @@
             document.getElementById('keygen-output-text').textContent = result.code;
             document.getElementById('keygen-output-limit-pill').textContent = formatDeviceLimitLabel(result.maxDevices);
             document.getElementById('keygen-output-box').classList.remove('hidden');
-            showToast(`Generated ${formatDeviceLimitLabel(result.maxDevices)} subscription code!`);
+            showToast(`Generated ${formatDeviceLimitLabel(result.maxDevices)} activation code!`);
           } catch (err) {
             showToast('Failed to save subscription code: ' + (err?.message || 'Error'), 'error');
           }
@@ -1288,6 +1393,35 @@
         document.getElementById('btn-close-csa-modal')?.addEventListener('click', closeCustomerSuperAdminModal);
         document.getElementById('btn-cancel-csa-modal')?.addEventListener('click', closeCustomerSuperAdminModal);
         document.getElementById('btn-save-csa-modal')?.addEventListener('click', saveCustomerSuperAdminFromModal);
+        document.getElementById('btn-close-cf-modal')?.addEventListener('click', closeClientFeaturesModal);
+        document.getElementById('btn-cancel-cf-modal')?.addEventListener('click', closeClientFeaturesModal);
+        document.getElementById('btn-save-cf-modal')?.addEventListener('click', saveClientFeaturesFromModal);
+        document.getElementById('inp-cf-search')?.addEventListener('input', (e) => {
+          cfSearchQuery = e.target.value || '';
+          renderClientFeaturesModal();
+        });
+        document.getElementById('btn-cf-enable-all')?.addEventListener('click', () => {
+          if (!cfDraft) return;
+          CLINIC_FEATURE_CATALOG.forEach(f => { cfDraft[f.key] = true; });
+          renderClientFeaturesModal();
+        });
+        document.getElementById('btn-cf-disable-all')?.addEventListener('click', () => {
+          if (!cfDraft) return;
+          CLINIC_FEATURE_CATALOG.forEach(f => { cfDraft[f.key] = false; });
+          renderClientFeaturesModal();
+        });
+        document.getElementById('btn-cf-preset-basic')?.addEventListener('click', () => {
+          if (!cfDraft) return;
+          const basicOn = new Set(['lab_tests', 'safety_alerts', 'hindi_convert', 'protocol_templates', 'billing_fees', 'whatsapp_share', 'print_modes', 'saved_records', 'backup_export', 'clinic_settings']);
+          CLINIC_FEATURE_CATALOG.forEach(f => { cfDraft[f.key] = basicOn.has(f.key); });
+          renderClientFeaturesModal();
+        });
+        document.getElementById('btn-cf-preset-dental')?.addEventListener('click', () => {
+          if (!cfDraft) return;
+          const dentalOff = new Set(['body_map', 'pediatric_calc', 'demo_link']);
+          CLINIC_FEATURE_CATALOG.forEach(f => { cfDraft[f.key] = !dentalOff.has(f.key); });
+          renderClientFeaturesModal();
+        });
       }
 
       function parseMastersFromConfig(sa, seat) {
@@ -1654,6 +1788,123 @@
           closeCustomerSuperAdminModal();
         } catch (err) {
           showToast('Push failed: ' + (err?.message || 'Error'), 'error');
+        }
+      }
+
+      function openClientFeaturesModal(seatId) {
+        const seat = allSeats.find(s => s.id === seatId);
+        if (!seat) return;
+        cfSeatId = seat.id;
+        cfDraft = parseSeatFeatures(seat.featuresJson);
+        cfSearchQuery = '';
+        const searchInp = document.getElementById('inp-cf-search');
+        if (searchInp) searchInp.value = '';
+        document.getElementById('cf-modal-title').textContent = `${seat.clinicName || 'Clinic'} · Feature Control`;
+        document.getElementById('cf-modal-subtitle').textContent = `${seat.customerEmail} · Per-client Web & Android toggles`;
+        document.getElementById('client-features-modal')?.classList.remove('hidden');
+        renderClientFeaturesModal();
+        lucide.createIcons();
+      }
+
+      function closeClientFeaturesModal() {
+        cfSeatId = null;
+        cfDraft = null;
+        document.getElementById('client-features-modal')?.classList.add('hidden');
+      }
+
+      function renderClientFeaturesModal() {
+        const body = document.getElementById('cf-modal-body');
+        if (!body || !cfDraft) return;
+        const onTotal = CLINIC_FEATURE_CATALOG.filter(f => cfDraft[f.key] !== false).length;
+        const pill = document.getElementById('cf-modal-count-pill');
+        if (pill) pill.textContent = `${onTotal} / ${CLINIC_FEATURE_CATALOG.length} ON`;
+
+        const q = cfSearchQuery.trim().toLowerCase();
+        const filtered = q
+          ? CLINIC_FEATURE_CATALOG.filter(f =>
+              f.title.toLowerCase().includes(q) ||
+              f.subtitle.toLowerCase().includes(q) ||
+              f.category.toLowerCase().includes(q)
+            )
+          : CLINIC_FEATURE_CATALOG;
+
+        const categories = [...new Set(filtered.map(f => f.category))];
+        if (!categories.length) {
+          body.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-slate-400">No feature matches your search.</div>';
+          return;
+        }
+
+        body.innerHTML = categories.map(cat => {
+          const items = filtered.filter(f => f.category === cat);
+          const catOn = items.filter(f => cfDraft[f.key] !== false).length;
+          return `
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                <div class="text-xs font-extrabold text-tealx-800">${esc(cat)} <span class="text-slate-400 font-semibold">(${catOn}/${items.length} ON)</span></div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-cf-cat-on="${esc(cat)}" class="px-2 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[10.5px] font-bold">All ON</button>
+                  <button type="button" data-cf-cat-off="${esc(cat)}" class="px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10.5px] font-bold">All OFF</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${items.map(f => {
+                  const checked = cfDraft[f.key] !== false;
+                  return `
+                    <label class="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 cursor-pointer transition ${
+                      checked ? 'border-tealx-200 bg-tealx-50/35 hover:bg-tealx-50/70' : 'border-rose-200 bg-rose-50/40 hover:bg-rose-50/70'
+                    }">
+                      <div class="min-w-0">
+                        <div class="text-xs font-bold ${checked ? 'text-slate-900' : 'text-rose-900 line-through'}">${esc(f.title)}</div>
+                        <div class="text-[10.5px] text-slate-500 leading-snug">${esc(f.subtitle)}</div>
+                      </div>
+                      <input type="checkbox" data-cf-toggle="${esc(f.key)}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-tealx-600 rounded shrink-0 cursor-pointer" />
+                    </label>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        body.querySelectorAll('[data-cf-toggle]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            cfDraft[chk.dataset.cfToggle] = Boolean(chk.checked);
+            renderClientFeaturesModal();
+          });
+        });
+        body.querySelectorAll('[data-cf-cat-on]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cat = btn.dataset.cfCatOn;
+            CLINIC_FEATURE_CATALOG.filter(f => f.category === cat).forEach(f => { cfDraft[f.key] = true; });
+            renderClientFeaturesModal();
+          });
+        });
+        body.querySelectorAll('[data-cf-cat-off]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const cat = btn.dataset.cfCatOff;
+            CLINIC_FEATURE_CATALOG.filter(f => f.category === cat).forEach(f => { cfDraft[f.key] = false; });
+            renderClientFeaturesModal();
+          });
+        });
+      }
+
+      async function saveClientFeaturesFromModal() {
+        const ctx = ensureFirebase();
+        const seat = allSeats.find(s => s.id === cfSeatId);
+        if (!ctx || !ctx.auth.currentUser || !seat || !cfDraft) return;
+        const cleanObj = {};
+        CLINIC_FEATURE_CATALOG.forEach(f => { cleanObj[f.key] = cfDraft[f.key] !== false; });
+        const encoded = JSON.stringify(cleanObj).slice(0, 9500);
+        const onTotal = CLINIC_FEATURE_CATALOG.filter(f => cleanObj[f.key]).length;
+        try {
+          await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'clinicSeats', seat.id), {
+            featuresJson: encoded,
+            updatedAt: ctx.fb.serverTimestamp()
+          });
+          showToast(`Features updated (${onTotal}/${CLINIC_FEATURE_CATALOG.length} ON) for ${seat.clinicName}!`);
+          closeClientFeaturesModal();
+        } catch (err) {
+          showToast('Save features failed: ' + (err?.message || 'Error'), 'error');
         }
       }
 

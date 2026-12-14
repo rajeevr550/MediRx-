@@ -67,7 +67,6 @@ private val DEVICE_LIMIT_PRESETS = listOf(
     3 to "3 Devices",
     5 to "5 Devices",
     10 to "10 Devices",
-    0 to "Unlimited",
 )
 
 @Composable
@@ -206,11 +205,11 @@ fun OfflineKeyGeneratorScreen(
                             onValueChange = { raw ->
                                 val digits = raw.filter { it.isDigit() }.take(3)
                                 maxDevicesText = digits
-                                val parsed = digits.toIntOrNull()?.coerceIn(0, 999) ?: 0
+                                val parsed = (digits.toIntOrNull() ?: 1).coerceIn(1, 999)
                                 maxDevices = parsed
                                 if (parsed != 1) isUniversal = true
                             },
-                            label = { Text("Custom Max Devices (1–999, or 0 = Unlimited)") },
+                            label = { Text("Custom Max Devices (1–999)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier
@@ -425,11 +424,8 @@ private fun SubscriptionCodeItemCard(
 ) {
     val logs = remember(record.devicesJson) { parseSubscriptionDeviceLogs(record.devicesJson) }
     val logMap = remember(logs) { logs.associateBy { it.installId } }
-    val limitText = if (record.maxDevices <= 0) {
-        "${record.activeInstallIds.size} / Unlimited"
-    } else {
-        "${record.activeInstallIds.size} / ${record.maxDevices} Devices"
-    }
+    val effectiveMax = record.maxDevices.coerceAtLeast(1)
+    val limitText = "${record.activeInstallIds.size} / $effectiveMax Device${if (effectiveMax == 1) "" else "s"}"
     val planName = LicensePlan.fromCode(record.planCode)?.displayName ?: record.planCode
 
     Card(

@@ -63,6 +63,9 @@ class AdminViewModel(
     private val _selectedSuperAdminSeat = MutableStateFlow<ClinicSeat?>(null)
     val selectedSuperAdminSeat: StateFlow<ClinicSeat?> = _selectedSuperAdminSeat.asStateFlow()
 
+    private val _selectedFeaturesSeat = MutableStateFlow<ClinicSeat?>(null)
+    val selectedFeaturesSeat: StateFlow<ClinicSeat?> = _selectedFeaturesSeat.asStateFlow()
+
     init {
         if (normalizedEmail.isNotBlank()) {
             viewModelScope.launch {
@@ -248,6 +251,31 @@ class AdminViewModel(
 
     fun closeCustomerSuperAdmin() {
         _selectedSuperAdminSeat.value = null
+    }
+
+    fun openSeatFeatures(seat: ClinicSeat) {
+        _selectedFeaturesSeat.value = seat
+    }
+
+    fun closeSeatFeatures() {
+        _selectedFeaturesSeat.value = null
+    }
+
+    fun saveSeatFeatures(
+        seat: ClinicSeat,
+        flags: Map<String, Boolean>,
+        onResult: (Boolean, String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.saveSeatFeatures(seat.id, flags)
+            if (res.isSuccess) {
+                val enabledCount = flags.values.count { it }
+                _selectedFeaturesSeat.value = null
+                onResult(true, "Updated features ($enabledCount/${flags.size} ON) for ${seat.clinicName.ifBlank { seat.customerEmail }}")
+            } else {
+                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "Failed to update client features")
+            }
+        }
     }
 
     fun saveCustomerSuperAdmin(

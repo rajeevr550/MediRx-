@@ -390,7 +390,7 @@ class CloudCentralRepository(
                         message = "This subscription code has been revoked by Owner.",
                     )
                 }
-                val maxDev = (snap.getLong("maxDevices")?.toInt() ?: expectedMaxDevices).coerceAtLeast(0)
+                val allowedMax = (snap.getLong("maxDevices")?.toInt()?.takeIf { it > 0 } ?: expectedMaxDevices).coerceAtLeast(1)
                 @Suppress("UNCHECKED_CAST")
                 val currentIds = (snap.get("activeInstallIds") as? List<*>)
                     ?.mapNotNull { it as? String }
@@ -398,13 +398,13 @@ class CloudCentralRepository(
                     ?: mutableListOf()
 
                 val alreadyPresent = currentIds.contains(installId)
-                if (!alreadyPresent && maxDev > 0 && currentIds.size >= maxDev) {
+                if (!alreadyPresent && currentIds.size >= allowedMax) {
                     return@runTransaction SubscriptionCodeClaimResult(
                         success = false,
                         hardReject = true,
                         usedCount = currentIds.size,
-                        maxDevices = maxDev,
-                        message = "Device limit reached (${currentIds.size}/$maxDev devices already using this code). Ask Owner to increase limit or free a slot.",
+                        maxDevices = allowedMax,
+                        message = "Ye activation code max $allowedMax device(s) ke liye hai aur ${currentIds.size}/$allowedMax device(s) par pehle hi active ho chuka hai. Isse zyada devices par login nahi ho sakta.",
                     )
                 }
 
@@ -441,7 +441,7 @@ class CloudCentralRepository(
                 SubscriptionCodeClaimResult(
                     success = true,
                     usedCount = currentIds.size,
-                    maxDevices = maxDev,
+                    maxDevices = allowedMax,
                 )
             }.await()
         } catch (e: CancellationException) {

@@ -62,6 +62,7 @@ data class ClinicSeat(
     val notes: String = "",
     val lastLoginAtMillis: Long = 0L,
     val lastDevicePlatform: String = "",
+    val featuresJson: String = "",
     val ownerUid: String = "",
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null,
@@ -349,4 +350,68 @@ fun encodeSubscriptionDeviceLogs(logs: List<SubscriptionCodeDeviceLog>): String 
     }
     return arr.toString().take(48_000)
 }
+
+data class ClinicFeatureDef(
+    val key: String,
+    val title: String,
+    val subtitle: String,
+    val category: String,
+)
+
+val CLINIC_FEATURE_CATALOG: List<ClinicFeatureDef> = listOf(
+    ClinicFeatureDef("xray_ai", "X-Ray & Radiology AI", "X-Ray upload, AI scan & Rx auto-fill", "Diagnostics & Visual"),
+    ClinicFeatureDef("report_ocr", "Report & Disease Photo OCR", "Lab report PDF/photo & skin/condition photo scan", "Diagnostics & Visual"),
+    ClinicFeatureDef("dental_chart", "Dental Tooth Chart", "32-teeth Adult/Pediatric FDI odontogram (Web)", "Diagnostics & Visual"),
+    ClinicFeatureDef("body_map", "Body Pain & Skin Map", "Interactive anatomical pin & dermatology map (Web)", "Diagnostics & Visual"),
+    ClinicFeatureDef("lab_tests", "Lab Tests & Auto-Suggest", "Recommended lab chips & smart auto-suggest", "Diagnostics & Visual"),
+    ClinicFeatureDef("pediatric_calc", "Pediatric ml Dose Calculator", "Weight-based syrup dose calculator", "Diagnostics & Visual"),
+    ClinicFeatureDef("safety_alerts", "Safety, Allergy & Red-Flag Alerts", "Drug interaction, duplicate salt & emergency triage", "Diagnostics & Visual"),
+    ClinicFeatureDef("voice_rx", "Voice-to-Rx Dictation", "Hindi/English voice symptoms & auto mode", "Smart Rx & Education"),
+    ClinicFeatureDef("auto_generate_rx", "Auto-Generate Rx", "1-click smart Rx generator & condition picker", "Smart Rx & Education"),
+    ClinicFeatureDef("hindi_convert", "1-Click Hindi Translation", "Convert complaints & medicine timing to Hindi", "Smart Rx & Education"),
+    ClinicFeatureDef("protocol_templates", "Protocol Templates & Fast Rx", "Full-Rx templates, save template & quick presets", "Smart Rx & Education"),
+    ClinicFeatureDef("diet_chart", "Auto Diet & Lifestyle Chart", "Condition-wise Hindi/English diet chart", "Smart Rx & Education"),
+    ClinicFeatureDef("care_leaflets", "Patient Care Leaflets", "Printable patient care education handouts", "Smart Rx & Education"),
+    ClinicFeatureDef("billing_fees", "Consultation Fees, UPI QR & Receipts", "OPD fee, UPI QR payment & fee receipt printing", "Billing & Print"),
+    ClinicFeatureDef("whatsapp_share", "WhatsApp Rx Sharing", "Send prescription & advice on WhatsApp", "Billing & Print"),
+    ClinicFeatureDef("print_modes", "Letterhead & A4/A5 Print Modes", "Pre-printed letterhead margins & paper sizes", "Billing & Print"),
+    ClinicFeatureDef("opd_register", "Daily OPD & Lab Register", "Daily OPD patient & lab referral register (Web)", "Clinic Operations"),
+    ClinicFeatureDef("saved_records", "Saved Patient Records", "Patient history search, filter & repeat visit", "Clinic Operations"),
+    ClinicFeatureDef("backup_export", "Backup, Restore & Excel Export", "Full JSON backup, restore & Excel/CSV hub", "Clinic Operations"),
+    ClinicFeatureDef("cloud_join_sync", "Cloud Join Code Sync", "Multi-device staff sync via Join Code", "Clinic Operations"),
+    ClinicFeatureDef("clinic_settings", "Edit Clinic Profile & Letterhead", "Allow client to edit clinic header, logo & stamp", "Clinic Operations"),
+    ClinicFeatureDef("super_admin", "Customer Super Admin Panel", "Allow client access to in-app Super Admin panel", "Clinic Operations"),
+    ClinicFeatureDef("demo_link", "Live Demo Link & Mode", "Shareable live interactive demo mode button", "Clinic Operations"),
+)
+
+fun parseClinicFeatureFlags(featuresJson: String): Map<String, Boolean> {
+    val defaults = CLINIC_FEATURE_CATALOG.associate { it.key to true }.toMutableMap()
+    if (featuresJson.isBlank()) return defaults
+    return try {
+        val obj = JSONObject(featuresJson)
+        CLINIC_FEATURE_CATALOG.forEach { def ->
+            if (obj.has(def.key)) {
+                defaults[def.key] = obj.optBoolean(def.key, true)
+            }
+        }
+        defaults
+    } catch (_: Exception) {
+        defaults
+    }
+}
+
+fun encodeClinicFeatureFlags(flags: Map<String, Boolean>): String {
+    val obj = JSONObject()
+    CLINIC_FEATURE_CATALOG.forEach { def ->
+        obj.put(def.key, flags[def.key] != false)
+    }
+    return obj.toString().take(9_500)
+}
+
+fun countEnabledFeatures(featuresJson: String): Pair<Int, Int> {
+    val map = parseClinicFeatureFlags(featuresJson)
+    val enabled = CLINIC_FEATURE_CATALOG.count { map[it.key] != false }
+    return enabled to CLINIC_FEATURE_CATALOG.size
+}
+
 

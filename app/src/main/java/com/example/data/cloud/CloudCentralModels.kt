@@ -23,6 +23,7 @@ data class ClinicSeat(
     val notes: String = "",
     val lastLoginAtMillis: Long = 0L,
     val lastDevicePlatform: String = "",
+    val featuresJson: String = "",
     val ownerUid: String = "",
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null,
@@ -108,4 +109,52 @@ data class CustomerSuperAdminConfig(
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null,
 )
+
+data class ClinicFeatureFlags(
+    val map: Map<String, Boolean> = emptyMap(),
+) {
+    fun isEnabled(key: String): Boolean = map[key] != false
+
+    val xrayAi: Boolean get() = isEnabled("xray_ai")
+    val reportOcr: Boolean get() = isEnabled("report_ocr")
+    val labTests: Boolean get() = isEnabled("lab_tests")
+    val pediatricCalc: Boolean get() = isEnabled("pediatric_calc")
+    val safetyAlerts: Boolean get() = isEnabled("safety_alerts")
+    val voiceRx: Boolean get() = isEnabled("voice_rx")
+    val autoGenerateRx: Boolean get() = isEnabled("auto_generate_rx")
+    val hindiConvert: Boolean get() = isEnabled("hindi_convert")
+    val protocolTemplates: Boolean get() = isEnabled("protocol_templates")
+    val dietChart: Boolean get() = isEnabled("diet_chart")
+    val careLeaflets: Boolean get() = isEnabled("care_leaflets")
+    val billingFees: Boolean get() = isEnabled("billing_fees")
+    val whatsappShare: Boolean get() = isEnabled("whatsapp_share")
+    val printModes: Boolean get() = isEnabled("print_modes")
+    val savedRecords: Boolean get() = isEnabled("saved_records")
+    val backupExport: Boolean get() = isEnabled("backup_export")
+    val cloudJoinSync: Boolean get() = isEnabled("cloud_join_sync")
+    val clinicSettings: Boolean get() = isEnabled("clinic_settings")
+    val superAdmin: Boolean get() = isEnabled("super_admin")
+
+    companion object {
+        val ALL_ENABLED = ClinicFeatureFlags(emptyMap())
+
+        fun fromJson(featuresJson: String?): ClinicFeatureFlags {
+            if (featuresJson.isNullOrBlank()) return ALL_ENABLED
+            return try {
+                val obj = org.json.JSONObject(featuresJson)
+                val parsed = buildMap {
+                    val keys = obj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        put(k, obj.optBoolean(k, true))
+                    }
+                }
+                ClinicFeatureFlags(parsed)
+            } catch (_: Exception) {
+                ALL_ENABLED
+            }
+        }
+    }
+}
+
 

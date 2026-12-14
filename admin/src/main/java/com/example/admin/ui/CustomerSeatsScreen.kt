@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -67,6 +68,7 @@ import com.example.admin.data.ClinicSeat
 import com.example.admin.data.CustomerSuperAdminConfig
 import com.example.admin.data.LicensePlan
 import com.example.admin.data.WorkspaceInspectorState
+import com.example.admin.data.countEnabledFeatures
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -97,6 +99,7 @@ fun CustomerSeatsScreen(
     onDeleteSeat: (ClinicSeat) -> Unit,
     onInspectWorkspace: (ClinicSeat) -> Unit,
     onOpenCustomerSuperAdmin: (ClinicSeat) -> Unit,
+    onOpenSeatFeatures: (ClinicSeat) -> Unit,
     onCloseInspector: () -> Unit,
     onNotify: (String) -> Unit,
 ) {
@@ -286,6 +289,7 @@ fun CustomerSeatsScreen(
                                 onToggleStatus = { onToggleSeatStatus(seat) },
                                 onInspectBackup = { onInspectWorkspace(seat) },
                                 onOpenSuperAdmin = { onOpenCustomerSuperAdmin(seat) },
+                                onOpenFeatures = { onOpenSeatFeatures(seat) },
                                 onCopyInvite = {
                                     val msg = buildString {
                                         append("Namaste ${seat.customerName.ifBlank { seat.clinicName }},\n")
@@ -399,6 +403,7 @@ private fun ClinicSeatCard(
     onToggleStatus: () -> Unit,
     onInspectBackup: () -> Unit,
     onOpenSuperAdmin: () -> Unit,
+    onOpenFeatures: () -> Unit,
     onCopyInvite: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -572,6 +577,9 @@ private fun ClinicSeatCard(
                 }
             }
 
+            val (enabledFeatCount, totalFeatCount) = remember(seat.featuresJson) {
+                countEnabledFeatures(seat.featuresJson)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -584,21 +592,16 @@ private fun ClinicSeatCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(
-                        onClick = onCopyInvite,
-                        modifier = Modifier.heightIn(min = 48.dp),
+                    Button(
+                        onClick = onOpenFeatures,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("admin_seat_features_${seat.id}"),
                     ) {
-                        Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Copy Invite")
-                    }
-                    TextButton(
-                        onClick = onInspectBackup,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Icon(Icons.Filled.Cloud, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Backup")
+                        Text("Features ($enabledFeatCount/$totalFeatCount)")
                     }
                     FilledTonalButton(
                         onClick = onOpenSuperAdmin,
@@ -610,6 +613,22 @@ private fun ClinicSeatCard(
                         Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Super Admin")
+                    }
+                    TextButton(
+                        onClick = onCopyInvite,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Invite")
+                    }
+                    TextButton(
+                        onClick = onInspectBackup,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Icon(Icons.Filled.Cloud, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Backup")
                     }
                 }
                 Row {

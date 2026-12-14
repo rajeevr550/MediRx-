@@ -77,6 +77,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.cloud.ClinicFeatureFlags
 import com.example.data.model.AgeUnit
 import com.example.data.model.ClinicProfile
 import com.example.data.model.ComplaintItem
@@ -239,6 +240,7 @@ fun RxBuilderScreen(
     onPregnantLactatingChange: (Boolean) -> Unit = {},
     onOpenPediatricCalculator: () -> Unit = {},
     onOpenXRayAnalysis: () -> Unit = {},
+    featureFlags: ClinicFeatureFlags = ClinicFeatureFlags.ALL_ENABLED,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -416,7 +418,7 @@ fun RxBuilderScreen(
         }
     }
 
-    if (showSaveTemplateDialog) {
+    if (showSaveTemplateDialog && featureFlags.protocolTemplates) {
         val suggestedName = formState.complaints
             .firstOrNull { it.text.isNotBlank() }
             ?.text
@@ -450,7 +452,12 @@ fun RxBuilderScreen(
 
     var showCareLeafletsDialog by remember { mutableStateOf(false) }
 
-    if (showCareLeafletsDialog) {
+    androidx.compose.runtime.LaunchedEffect(featureFlags.careLeaflets, featureFlags.protocolTemplates) {
+        if (!featureFlags.careLeaflets && showCareLeafletsDialog) showCareLeafletsDialog = false
+        if (!featureFlags.protocolTemplates && showSaveTemplateDialog) showSaveTemplateDialog = false
+    }
+
+    if (showCareLeafletsDialog && featureFlags.careLeaflets) {
         val clinicalContext = buildString {
             formState.complaints.forEach { if (it.text.isNotBlank()) append(it.text).append(' ') }
             if (formState.diagnosis.isNotBlank()) append(formState.diagnosis)
@@ -492,6 +499,7 @@ fun RxBuilderScreen(
                     profile = clinicProfile,
                     onEditClick = onEditClinicClick,
                     onToggleHideHeader = onToggleHideHeader,
+                    showEditButton = featureFlags.clinicSettings,
                 )
             }
 
@@ -562,6 +570,7 @@ fun RxBuilderScreen(
             }
 
             // 2b. Upload Multiple Reports, X-Ray & Disease Photos Card
+            if (featureFlags.reportOcr || featureFlags.xrayAi) {
             item(key = "upload_report_card") {
                 SectionCard(title = "Upload Reports, X-Ray & Disease Photos (Auto-Fill Rx)") {
                     Text(
@@ -575,85 +584,91 @@ fun RxBuilderScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Button(
-                            onClick = {
-                                multiReportPhotoLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        if (featureFlags.reportOcr) {
+                            Button(
+                                onClick = {
+                                    multiReportPhotoLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                                enabled = reportScanState !is ReportScanUiState.Loading,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("upload_report_photo_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Image,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
-                            },
-                            enabled = reportScanState !is ReportScanUiState.Loading,
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("upload_report_photo_button"),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Image,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("+ Report Photos", maxLines = 1)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("+ Report Photos", maxLines = 1)
+                            }
                         }
 
-                        FilledTonalButton(
-                            onClick = onOpenXRayAnalysis,
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("open_xray_analysis_button"),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Biotech,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("X-Ray Analysis", maxLines = 1)
-                        }
-
-                        FilledTonalButton(
-                            onClick = {
-                                multiDiseasePhotoLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        if (featureFlags.xrayAi) {
+                            FilledTonalButton(
+                                onClick = onOpenXRayAnalysis,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("open_xray_analysis_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Biotech,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
-                            },
-                            enabled = reportScanState !is ReportScanUiState.Loading,
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("upload_disease_photo_button"),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Healing,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("+ Disease Photo", maxLines = 1)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("X-Ray Analysis", maxLines = 1)
+                            }
                         }
 
-                        FilledTonalButton(
-                            onClick = {
-                                multiPdfLauncher.launch(arrayOf("application/pdf", "image/*"))
-                            },
-                            enabled = reportScanState !is ReportScanUiState.Loading,
-                            modifier = Modifier
-                                .height(48.dp)
-                                .testTag("upload_report_pdf_button"),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.PictureAsPdf,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("+ PDFs / Files", maxLines = 1)
+                        if (featureFlags.reportOcr) {
+                            FilledTonalButton(
+                                onClick = {
+                                    multiDiseasePhotoLauncher.launch(
+                                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                    )
+                                },
+                                enabled = reportScanState !is ReportScanUiState.Loading,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("upload_disease_photo_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Healing,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("+ Disease Photo", maxLines = 1)
+                            }
+
+                            FilledTonalButton(
+                                onClick = {
+                                    multiPdfLauncher.launch(arrayOf("application/pdf", "image/*"))
+                                },
+                                enabled = reportScanState !is ReportScanUiState.Loading,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("upload_report_pdf_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PictureAsPdf,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("+ PDFs / Files", maxLines = 1)
+                            }
                         }
                     }
 
-                    if (formState.attachedReports.isNotEmpty()) {
+                    if (featureFlags.reportOcr && formState.attachedReports.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(10.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -840,6 +855,7 @@ fun RxBuilderScreen(
                         }
                     }
                 }
+            }
             }
 
             // 3. Auto-Generated Rx ID & Date Card
@@ -1272,6 +1288,7 @@ fun RxBuilderScreen(
             }
 
             // 5b. Patient Safety Profile (Allergies, Pregnancy Guard & Pediatric Weight-Based Dose Calculator)
+            if (featureFlags.pediatricCalc || featureFlags.safetyAlerts) {
             item(key = "patient_safety_profile_card") {
                 val isPediatric = remember(formState.ageValue, formState.ageUnit) {
                     RxAutoGenerator.isPediatricPatient(formState.ageValue, formState.ageUnit)
@@ -1287,6 +1304,7 @@ fun RxBuilderScreen(
 
                 SectionCard(title = "Safety Guard & Pediatric Dose (एलर्जी / बच्चों का डोज)") {
                     // Pediatric Dose Calculator Quick Strip
+                    if (featureFlags.pediatricCalc) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = if (isPediatric) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
@@ -1353,9 +1371,13 @@ fun RxBuilderScreen(
                             }
                         }
                     }
+                    }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    if (featureFlags.pediatricCalc && featureFlags.safetyAlerts) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                    }
 
+                    if (featureFlags.safetyAlerts) {
                     // Known Drug Allergies Selector
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -1450,7 +1472,9 @@ fun RxBuilderScreen(
                             }
                         }
                     }
+                    }
                 }
+            }
             }
 
             // 6. Multiple Chief Complaints & Diagnosis Card + Smart Auto-Generate Rx
@@ -1461,23 +1485,26 @@ fun RxBuilderScreen(
                 }
 
                 SectionCard(title = "Chief Complaints & Diagnosis") {
-                    ProtocolTemplatesBar(
-                        templates = protocolTemplates,
-                        onSelectTemplate = { template ->
-                            val hasMedicinesEntered = formState.medicines.any { it.name.isNotBlank() }
-                            if (hasMedicinesEntered) {
-                                pendingTemplateConfirm = template
-                            } else {
-                                onApplyProtocolTemplate(template, false)
-                            }
-                        },
-                        onDeleteTemplate = onDeleteProtocolTemplate,
-                    )
-                    if (protocolTemplates.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                    if (featureFlags.protocolTemplates) {
+                        ProtocolTemplatesBar(
+                            templates = protocolTemplates,
+                            onSelectTemplate = { template ->
+                                val hasMedicinesEntered = formState.medicines.any { it.name.isNotBlank() }
+                                if (hasMedicinesEntered) {
+                                    pendingTemplateConfirm = template
+                                } else {
+                                    onApplyProtocolTemplate(template, false)
+                                }
+                            },
+                            onDeleteTemplate = onDeleteProtocolTemplate,
+                        )
+                        if (protocolTemplates.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
                     }
 
                     // Smart Voice & Diet Tools Strip
+                    if (featureFlags.voiceRx || featureFlags.dietChart || featureFlags.careLeaflets) {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
@@ -1516,6 +1543,7 @@ fun RxBuilderScreen(
                             }
 
                             // Mode Selector (Auto vs Manual)
+                            if (featureFlags.voiceRx) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -1588,81 +1616,91 @@ fun RxBuilderScreen(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
                                 )
                             }
+                            }
 
+                            if (featureFlags.voiceRx || featureFlags.dietChart) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Button(
-                                    onClick = { requestVoiceDictation() },
-                                    modifier = Modifier
-                                        .weight(1.1f)
-                                        .height(48.dp)
-                                        .testTag("voice_to_rx_button"),
-                                    shape = RoundedCornerShape(12.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    ),
-                                ) {
-                                    Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = if (voiceDictationMode == VoiceDictationMode.AUTO) "Speak (Auto)" else "Speak (Manual)",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                if (featureFlags.voiceRx) {
+                                    Button(
+                                        onClick = { requestVoiceDictation() },
+                                        modifier = Modifier
+                                            .weight(1.1f)
+                                            .height(48.dp)
+                                            .testTag("voice_to_rx_button"),
+                                        shape = RoundedCornerShape(12.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        ),
+                                    ) {
+                                        Icon(Icons.Filled.Mic, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = if (voiceDictationMode == VoiceDictationMode.AUTO) "Speak (Auto)" else "Speak (Manual)",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
 
-                                FilledTonalButton(
-                                    onClick = onOpenDietChart,
-                                    modifier = Modifier
-                                        .weight(0.9f)
-                                        .height(48.dp)
-                                        .testTag("auto_diet_chart_button"),
-                                    shape = RoundedCornerShape(12.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                ) {
-                                    Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(5.dp))
-                                    Text(
-                                        text = "Diet Chart",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        softWrap = false,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
+                                if (featureFlags.dietChart) {
+                                    FilledTonalButton(
+                                        onClick = onOpenDietChart,
+                                        modifier = Modifier
+                                            .weight(0.9f)
+                                            .height(48.dp)
+                                            .testTag("auto_diet_chart_button"),
+                                        shape = RoundedCornerShape(12.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                    ) {
+                                        Icon(Icons.Filled.Restaurant, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(5.dp))
+                                        Text(
+                                            text = "Diet Chart",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
                                 }
                             }
+                            }
 
-                            OutlinedButton(
-                                onClick = { showCareLeafletsDialog = true },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(44.dp)
-                                    .testTag("open_care_leaflets_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            ) {
-                                Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "📖 Disease Care Leaflets (रोग देखभाल गाइड — Print / WhatsApp)",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                            if (featureFlags.careLeaflets) {
+                                OutlinedButton(
+                                    onClick = { showCareLeafletsDialog = true },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(44.dp)
+                                        .testTag("open_care_leaflets_button"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                ) {
+                                    Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "📖 Disease Care Leaflets (रोग देखभाल गाइड — Print / WhatsApp)",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
+                    }
 
                     // Quick 1-Tap Complaint Chips
                     Text(
@@ -1767,18 +1805,20 @@ fun RxBuilderScreen(
                         label = { Text("Diagnosis / Clinical Notes (Optional)") },
                         placeholder = { Text("Additional clinical findings, advice or follow-up...") },
                         leadingIcon = { Icon(Icons.AutoMirrored.Outlined.Notes, contentDescription = null) },
-                        trailingIcon = {
-                            IconButton(
-                                onClick = { requestVoiceDictation() },
-                                modifier = Modifier.testTag("mic_diagnosis_button"),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.Mic,
-                                    contentDescription = "Speak clinical notes",
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
+                        trailingIcon = if (featureFlags.voiceRx) {
+                            {
+                                IconButton(
+                                    onClick = { requestVoiceDictation() },
+                                    modifier = Modifier.testTag("mic_diagnosis_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Mic,
+                                        contentDescription = "Speak clinical notes",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                             }
-                        },
+                        } else null,
                         minLines = 2,
                         maxLines = 4,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -1787,6 +1827,7 @@ fun RxBuilderScreen(
                             .testTag("diagnosis_input"),
                     )
 
+                    if (featureFlags.autoGenerateRx) {
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
@@ -1847,7 +1888,9 @@ fun RxBuilderScreen(
                             }
                         }
                     }
+                    }
 
+                    if (featureFlags.hindiConvert || featureFlags.dietChart) {
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Row(
@@ -1855,74 +1898,80 @@ fun RxBuilderScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FilledTonalButton(
-                            onClick = onConvertToHindi,
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("one_click_hindi_button"),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Translate,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.one_click_hindi_label),
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-
-                        if (formState.canRevertHindi) {
-                            OutlinedButton(
-                                onClick = onRevertHindi,
+                        if (featureFlags.hindiConvert) {
+                            FilledTonalButton(
+                                onClick = onConvertToHindi,
                                 modifier = Modifier
+                                    .weight(1f)
                                     .heightIn(min = 48.dp)
-                                    .testTag("revert_hindi_button"),
+                                    .testTag("one_click_hindi_button"),
                                 shape = RoundedCornerShape(12.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Undo,
-                                    contentDescription = "Restore original English text",
-                                    modifier = Modifier.size(16.dp),
+                                    imageVector = Icons.Filled.Translate,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.one_click_hindi_label),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            if (formState.canRevertHindi) {
+                                OutlinedButton(
+                                    onClick = onRevertHindi,
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("revert_hindi_button"),
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Undo,
+                                        contentDescription = "Restore original English text",
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.revert_english_label),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+
+                        if (featureFlags.dietChart) {
+                            FilledTonalButton(
+                                onClick = onOpenDietChart,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("smart_row_diet_chart_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Restaurant,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = stringResource(R.string.revert_english_label),
+                                    text = "Diet",
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                 )
                             }
                         }
-
-                        FilledTonalButton(
-                            onClick = onOpenDietChart,
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("smart_row_diet_chart_button"),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Restaurant,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "Diet",
-                                style = MaterialTheme.typography.labelMedium,
-                                maxLines = 1,
-                            )
-                        }
+                    }
                     }
                 }
             }
 
             // 6b. Recommended Lab Tests / Investigations Card (Right above Prescribed Medicines)
+            if (featureFlags.labTests) {
             item(key = "recommended_labs_card") {
                 val customTests = remember(formState.labTests) {
                     formState.labTests.filter { test ->
@@ -2097,6 +2146,7 @@ fun RxBuilderScreen(
                     }
                 }
             }
+            }
 
             // 7. Medicines Header
             item(key = "medicines_header") {
@@ -2136,25 +2186,27 @@ fun RxBuilderScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        FilledTonalButton(
-                            onClick = onConvertToHindi,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                            modifier = Modifier
-                                .heightIn(min = 48.dp)
-                                .testTag("meds_one_click_hindi_button"),
-                            shape = RoundedCornerShape(10.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.Translate,
-                                contentDescription = "Convert medicine timing to Hindi",
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = stringResource(R.string.dawai_timing_hindi_label),
-                                style = MaterialTheme.typography.labelSmall,
-                                maxLines = 1,
-                            )
+                        if (featureFlags.hindiConvert) {
+                            FilledTonalButton(
+                                onClick = onConvertToHindi,
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("meds_one_click_hindi_button"),
+                                shape = RoundedCornerShape(10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Translate,
+                                    contentDescription = "Convert medicine timing to Hindi",
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.dawai_timing_hindi_label),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                )
+                            }
                         }
 
                         Surface(
@@ -2173,6 +2225,7 @@ fun RxBuilderScreen(
             }
 
             // 7a-safety. Live Clinical Safety Alerts (Allergy, Pregnancy, Drug-Drug Interactions, Duplicate Salts)
+            if (featureFlags.safetyAlerts) {
             item(key = "clinical_safety_alerts_banner") {
                 val safetyAlerts = remember(
                     formState.medicines,
@@ -2315,8 +2368,10 @@ fun RxBuilderScreen(
                     }
                 }
             }
+            }
 
             // 7b. 1-Tap Fast Rx Presets
+            if (featureFlags.protocolTemplates) {
             item(key = "quick_templates_row") {
                 Row(
                     modifier = Modifier
@@ -2349,6 +2404,7 @@ fun RxBuilderScreen(
                         )
                     }
                 }
+            }
             }
 
             // 7c. Auto-Learned Frequent Clinic Medicines (Short-Name 1-Tap Chips)
@@ -2427,6 +2483,7 @@ fun RxBuilderScreen(
             }
 
             // 9.5 Inline Auto Diet & Lifestyle Advice Preview Card (auto-matched to complaints/diagnosis)
+            if (featureFlags.dietChart) {
             item(key = "inline_auto_diet_card") {
                 val complaintsSummary = formState.complaints
                     .filter { it.text.isNotBlank() }
@@ -2525,6 +2582,7 @@ fun RxBuilderScreen(
                     }
                 }
             }
+            }
 
             // 10. Action Buttons Footer Card
             item(key = "form_actions_card") {
@@ -2542,6 +2600,7 @@ fun RxBuilderScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         // Consultation Fee & Payment Mode Tracker
+                        if (featureFlags.billingFees) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -2615,6 +2674,7 @@ fun RxBuilderScreen(
                                 }
                             }
                         }
+                        }
 
                         Button(
                             onClick = onSaveAndPrintClick,
@@ -2684,24 +2744,26 @@ fun RxBuilderScreen(
                             }
                         }
 
-                        OutlinedButton(
-                            onClick = { showSaveTemplateDialog = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("save_as_template_button"),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.BookmarkAdd,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.save_as_template_label),
-                                maxLines = 1,
-                            )
+                        if (featureFlags.protocolTemplates) {
+                            OutlinedButton(
+                                onClick = { showSaveTemplateDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("save_as_template_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.BookmarkAdd,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.save_as_template_label),
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }

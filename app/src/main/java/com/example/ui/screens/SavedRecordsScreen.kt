@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.cloud.ClinicFeatureFlags
 import com.example.data.model.PrescriptionRecord
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.viewmodel.RecordDateFilter
@@ -93,6 +94,7 @@ fun SavedRecordsScreen(
     onOpenJoinCodeDialog: () -> Unit,
     onOpenMedicalCertificateDialog: () -> Unit,
     onOpenDietChart: (PrescriptionRecord?) -> Unit,
+    featureFlags: ClinicFeatureFlags = ClinicFeatureFlags.ALL_ENABLED,
     modifier: Modifier = Modifier,
 ) {
     var pendingDeleteRecord by remember { mutableStateOf<PrescriptionRecord?>(null) }
@@ -186,45 +188,49 @@ fun SavedRecordsScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
-                            FilledTonalButton(
-                                onClick = { onOpenDietChart(null) },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("open_diet_chart_header_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                            ) {
-                                Text(
-                                    text = "🥗 Diet Chart",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                            if (featureFlags.dietChart) {
+                                FilledTonalButton(
+                                    onClick = { onOpenDietChart(null) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("open_diet_chart_header_button"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                ) {
+                                    Text(
+                                        text = "🥗 Diet Chart",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
-                            FilledTonalButton(
-                                onClick = onOpenJoinCodeDialog,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(48.dp)
-                                    .testTag("open_join_code_dialog_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                            ) {
-                                Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.Filled.CloudSync,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(15.dp),
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Join Sync",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                            if (featureFlags.cloudJoinSync) {
+                                FilledTonalButton(
+                                    onClick = onOpenJoinCodeDialog,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("open_join_code_dialog_button"),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = androidx.compose.material.icons.Icons.Filled.CloudSync,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Join Sync",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                         }
                     }
@@ -247,15 +253,17 @@ fun SavedRecordsScreen(
                                 highlighted = false,
                                 modifier = Modifier.weight(1f),
                             )
-                            StatSummaryTile(
-                                label = stringResource(R.string.todays_collection_label),
-                                value = "₹$todayCollectionTotal",
-                                subtitle = "Cash ₹$todayCashTotal · UPI ₹$todayUpiTotal",
-                                highlighted = true,
-                                modifier = Modifier
-                                    .weight(1.25f)
-                                    .testTag("stat_today_collection"),
-                            )
+                            if (featureFlags.billingFees) {
+                                StatSummaryTile(
+                                    label = stringResource(R.string.todays_collection_label),
+                                    value = "₹$todayCollectionTotal",
+                                    subtitle = "Cash ₹$todayCashTotal · UPI ₹$todayUpiTotal",
+                                    highlighted = true,
+                                    modifier = Modifier
+                                        .weight(1.25f)
+                                        .testTag("stat_today_collection"),
+                                )
+                            }
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -276,15 +284,17 @@ fun SavedRecordsScreen(
                                     modifier = Modifier.weight(1f),
                                 )
                             }
-                            StatSummaryTile(
-                                label = stringResource(R.string.todays_collection_label),
-                                value = "₹$todayCollectionTotal",
-                                subtitle = "Cash ₹$todayCashTotal · UPI ₹$todayUpiTotal",
-                                highlighted = true,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("stat_today_collection"),
-                            )
+                            if (featureFlags.billingFees) {
+                                StatSummaryTile(
+                                    label = stringResource(R.string.todays_collection_label),
+                                    value = "₹$todayCollectionTotal",
+                                    subtitle = "Cash ₹$todayCashTotal · UPI ₹$todayUpiTotal",
+                                    highlighted = true,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("stat_today_collection"),
+                                )
+                            }
                         }
                     }
                 }
@@ -384,6 +394,7 @@ fun SavedRecordsScreen(
                 ) { record ->
                     PatientRecordCard(
                         record = record,
+                        featureFlags = featureFlags,
                         onEdit = { onEditRecord(record) },
                         onPrintView = { onPrintViewRecord(record) },
                         onWhatsAppShare = { onWhatsAppShareRecord(record) },
@@ -481,6 +492,7 @@ private fun StatSummaryTile(
 @Composable
 private fun PatientRecordCard(
     record: PrescriptionRecord,
+    featureFlags: ClinicFeatureFlags = ClinicFeatureFlags.ALL_ENABLED,
     onEdit: () -> Unit,
     onPrintView: () -> Unit,
     onWhatsAppShare: () -> Unit,
@@ -669,7 +681,7 @@ private fun PatientRecordCard(
                 )
             }
 
-            if (record.followUpDateIso.isNotBlank() || record.consultationFee > 0) {
+            if (record.followUpDateIso.isNotBlank() || (featureFlags.billingFees && record.consultationFee > 0)) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -687,7 +699,7 @@ private fun PatientRecordCard(
                             )
                         }
                     }
-                    if (record.consultationFee > 0) {
+                    if (featureFlags.billingFees && record.consultationFee > 0) {
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                             shape = RoundedCornerShape(8.dp),
@@ -732,25 +744,27 @@ private fun PatientRecordCard(
                     )
                 }
 
-                Button(
-                    onClick = onWhatsAppShare,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF15803D),
-                        contentColor = Color.White,
-                    ),
-                    modifier = Modifier
-                        .weight(1.15f)
-                        .height(48.dp)
-                        .testTag("whatsapp_record_${record.rxId}"),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                ) {
-                    Text(
-                        text = stringResource(R.string.send_whatsapp_rx),
-                        style = MaterialTheme.typography.labelMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (featureFlags.whatsappShare) {
+                    Button(
+                        onClick = onWhatsAppShare,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF15803D),
+                            contentColor = Color.White,
+                        ),
+                        modifier = Modifier
+                            .weight(1.15f)
+                            .height(48.dp)
+                            .testTag("whatsapp_record_${record.rxId}"),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.send_whatsapp_rx),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
 
@@ -826,26 +840,28 @@ private fun PatientRecordCard(
                 )
             }
 
-            FilledTonalButton(
-                onClick = onOpenDietChart,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(44.dp)
-                    .testTag("diet_chart_record_${record.rxId}"),
-                shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Restaurant,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "🥗 Auto Diet & Lifestyle Advice Chart",
-                    style = MaterialTheme.typography.labelMedium,
-                    maxLines = 1,
-                )
+            if (featureFlags.dietChart) {
+                FilledTonalButton(
+                    onClick = onOpenDietChart,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .testTag("diet_chart_record_${record.rxId}"),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Restaurant,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "🥗 Auto Diet & Lifestyle Advice Chart",
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

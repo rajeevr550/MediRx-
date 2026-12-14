@@ -95,7 +95,7 @@ private suspend fun activateSubscriptionCodeAsync(
     }
     val parsed = parsedRes.getOrThrow()
     var suffix = ""
-    if (parsed.version == "MRX2") {
+    if (parsed.version == "MRX2" || parsed.requiresCloudDeviceCheck) {
         val claim = CloudCentralRepository(context).claimSubscriptionCodeSlot(
             codeHash = parsed.codeHash,
             installId = installId,
@@ -118,11 +118,7 @@ private suspend fun activateSubscriptionCodeAsync(
                 )
             }
         } else {
-            suffix = if (claim.maxDevices > 0) {
-                " (Device ${claim.usedCount} of ${claim.maxDevices})"
-            } else {
-                " (Device ${claim.usedCount} · Unlimited)"
-            }
+            suffix = " (Device ${claim.usedCount} of ${claim.maxDevices})"
         }
     }
     return SubscriptionManager.commitValidatedKeyActivation(context, parsed, suffix)
