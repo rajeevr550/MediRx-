@@ -547,7 +547,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-300 shrink-0"></i>
             <h3 id="cf-modal-title" class="text-sm sm:text-base font-bold truncate">Client Feature Control</h3>
-            <span id="cf-modal-count-pill" class="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10.5px] font-bold text-emerald-100">24 / 24 ON</span>
+            <span id="cf-modal-count-pill" class="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10.5px] font-bold text-emerald-100">27 / 27 ON</span>
           </div>
           <p id="cf-modal-subtitle" class="text-[11px] text-tealx-100 font-mono truncate mt-0.5"></p>
         </div>
@@ -557,7 +557,7 @@
       </div>
       <div class="px-4 sm:px-5 py-3 bg-white border-b border-slate-200 space-y-2.5 shrink-0">
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="btn-cf-enable-all" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">Enable All (24)</button>
+          <button type="button" id="btn-cf-enable-all" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">Enable All (27)</button>
           <button type="button" id="btn-cf-preset-basic" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-900 text-[11px] font-bold transition">Basic OPD Preset</button>
           <button type="button" id="btn-cf-preset-dental" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold transition">Dental Pro Preset</button>
           <button type="button" id="btn-cf-disable-all" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[11px] font-bold transition">Disable All (0)</button>
@@ -651,7 +651,10 @@
         { key: 'cloud_join_sync', title: 'Cloud Join Code Sync', subtitle: 'Multi-device staff sync via Join Code', category: 'Clinic Operations' },
         { key: 'clinic_settings', title: 'Edit Clinic Profile & Letterhead', subtitle: 'Allow client to edit clinic header, logo & stamp', category: 'Clinic Operations' },
         { key: 'super_admin', title: 'Customer Super Admin Panel', subtitle: 'Allow client access to in-app Super Admin panel', category: 'Clinic Operations' },
-        { key: 'demo_link', title: 'Live Demo Link & Mode', subtitle: 'Shareable live interactive demo mode button', category: 'Clinic Operations' }
+        { key: 'demo_link', title: 'Live Demo Link & Mode', subtitle: 'Shareable live interactive demo mode button', category: 'Clinic Operations' },
+        { key: 'drug_interactions', title: 'Smart Drug Interaction Safety Shield', subtitle: 'Real-time cross-drug interaction & duplicate salt alerts', category: 'Diagnostics & Visual' },
+        { key: 'emergency_triage', title: 'Emergency Triage & Vital Signs Risk Score', subtitle: 'Automated NEWS2 vital signs risk badge & emergency triage', category: 'Diagnostics & Visual' },
+        { key: 'cloud_autosync_vault', title: 'Real-Time Cloud Auto-Sync Vault', subtitle: 'Instant multi-device cloud synchronization across clinic tablets & PCs', category: 'Clinic Operations' }
       ];
       function parseSeatFeatures(featuresJson) {
         const flags = {};

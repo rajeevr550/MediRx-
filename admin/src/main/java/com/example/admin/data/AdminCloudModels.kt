@@ -384,6 +384,9 @@ val CLINIC_FEATURE_CATALOG: List<ClinicFeatureDef> = listOf(
     ClinicFeatureDef("clinic_settings", "Edit Clinic Profile & Letterhead", "Allow client to edit clinic header, logo & stamp", "Clinic Operations"),
     ClinicFeatureDef("super_admin", "Customer Super Admin Panel", "Allow client access to in-app Super Admin panel", "Clinic Operations"),
     ClinicFeatureDef("demo_link", "Live Demo Link & Mode", "Shareable live interactive demo mode button", "Clinic Operations"),
+    ClinicFeatureDef("drug_interactions", "Smart Drug Interaction Safety Shield", "Real-time cross-drug interaction & duplicate salt alerts", "Diagnostics & Visual"),
+    ClinicFeatureDef("emergency_triage", "Emergency Triage & Vital Signs Risk Score", "Automated NEWS2 vital signs risk badge & emergency triage", "Diagnostics & Visual"),
+    ClinicFeatureDef("cloud_autosync_vault", "Real-Time Cloud Auto-Sync Vault", "Instant multi-device cloud synchronization across clinic tablets & PCs", "Clinic Operations"),
 )
 
 fun parseClinicFeatureFlags(featuresJson: String): Map<String, Boolean> {

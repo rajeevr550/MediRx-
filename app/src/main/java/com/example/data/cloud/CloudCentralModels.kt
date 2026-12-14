@@ -135,6 +135,9 @@ data class ClinicFeatureFlags(
     val cloudJoinSync: Boolean get() = isEnabled("cloud_join_sync")
     val clinicSettings: Boolean get() = isEnabled("clinic_settings")
     val superAdmin: Boolean get() = isEnabled("super_admin")
+    val drugInteractions: Boolean get() = isEnabled("drug_interactions")
+    val emergencyTriage: Boolean get() = isEnabled("emergency_triage")
+    val cloudAutosyncVault: Boolean get() = isEnabled("cloud_autosync_vault")
 
     companion object {
         val ALL_ENABLED = ClinicFeatureFlags(emptyMap())
