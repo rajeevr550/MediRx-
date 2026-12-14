@@ -2089,7 +2089,7 @@
           </div>
         </div>
         <p id="sub-lock-subtitle" class="text-xs text-tealx-100/90 mt-3 leading-relaxed">
-          Aapka 7-din ka free trial samapt ho gaya hai aur software auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain &mdash; continue karne ke liye License Key darj karein ya Cloud Clinic Google login karein.
+          Aapka 7-din ka free trial samapt ho gaya hai aur software auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain &mdash; continue karne ke liye License Key darj karein ya Customer Google Login karein.
         </p>
       </div>
 
@@ -2164,8 +2164,8 @@
         <div class="flex items-center gap-2.5">
           <i data-lucide="award" class="w-5 h-5 text-emerald-200"></i>
           <div>
-            <h2 class="text-base font-bold">Subscription &amp; Cloud Login</h2>
-            <p class="text-[11px] text-tealx-100/90">Multi-device Cloud license &amp; offline backup</p>
+            <h2 class="text-base font-bold">Subscription &amp; Customer Login</h2>
+            <p class="text-[11px] text-tealx-100/90">Customer Pro license &amp; multi-device backup</p>
           </div>
         </div>
         <button type="button" id="btn-close-sub-modal" aria-label="Close Subscription Modal"
@@ -12329,23 +12329,23 @@
           containerEl.innerHTML = `
             <div class="flex items-start justify-between gap-2">
               <div>
-                <div class="text-xs font-bold text-tealx-900">Clinic Cloud Login (Google)</div>
-                <p class="text-[11px] text-slate-600 mt-0.5">Sign in with your clinic Google account to unlock Pro &amp; sync Rx backup.</p>
+                <div class="text-xs font-bold text-tealx-900">Customer Login (Google)</div>
+                <p class="text-[11px] text-slate-600 mt-0.5">Sign in with your registered customer Google account to unlock Pro &amp; sync Rx backup.</p>
               </div>
               <span class="px-2 py-0.5 rounded-full bg-tealx-100 text-tealx-800 text-[10px] font-bold">medirxpro.in</span>
             </div>
             <button type="button" data-cloud-action="signin"
               class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold shadow-xs transition flex items-center justify-center gap-2">
               <span class="font-bold text-tealx-700">G</span>
-              <span>Sign in with Google</span>
+              <span>Customer Sign in with Google</span>
             </button>
           `;
         } else {
           const email = cloudSession.email || cloudCurrentUser.email || '';
-          let statusLine = 'Checking clinic cloud license...';
+          let statusLine = 'Checking customer license...';
           let warn = false;
           if (cloudSession.kind === 'owner_master') {
-            statusLine = 'Verified Lifetime Pro · Cloud Sync Active';
+            statusLine = 'Verified Lifetime Pro · Sync Active';
           } else if (cloudSession.kind === 'active' && cloudSession.seat) {
             const days = getCloudSeatRemainingDays(cloudSession.seat);
             statusLine = `${cloudSession.seat.clinicName} · Active (${cloudSession.seat.planCode === 'LT' ? 'Lifetime' : days + 'd left'})`;
@@ -12353,10 +12353,10 @@
             statusLine = cloudSession.reason || 'Account locked. Contact your MediRx Pro provider.';
             warn = true;
           } else if (cloudSession.kind === 'unregistered') {
-            statusLine = 'This Google account is not registered for a Clinic Cloud license. Contact your MediRx Pro provider.';
+            statusLine = 'This Google account is not registered as a MediRx Pro customer yet. Contact your MediRx Pro provider.';
             warn = true;
           } else if (cloudSession.kind === 'error') {
-            statusLine = cloudSession.reason || 'Unable to verify cloud license';
+            statusLine = cloudSession.reason || 'Unable to verify customer license';
             warn = true;
           }
           containerEl.innerHTML = `

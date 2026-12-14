@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Logout
@@ -77,18 +77,18 @@ fun CloudSignInCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.Cloud,
+                    imageVector = Icons.Filled.AccountCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Clinic Cloud Login (Google)",
+                        text = "Customer Login (Google)",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Multi-device browser & app license + clinic cloud backup",
+                        text = "Customer Pro license & multi-device clinic backup",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -122,7 +122,7 @@ fun CloudSignInCard(
                             onAuthSuccess = {
                                 isLoading = false
                                 localAuthMessage = null
-                                onNotify("Signed in to Clinic Cloud!")
+                                onNotify("Customer Google login successful!")
                             },
                             onAuthError = { msg ->
                                 isLoading = false
@@ -131,7 +131,7 @@ fun CloudSignInCard(
                             },
                             onAuthCancelled = {
                                 isLoading = false
-                                localAuthMessage = "Google Sign-In cancelled. Retry karein ya neeche 'Browser Google Login' use karein."
+                                localAuthMessage = "Google Sign-In cancelled. Retry karein ya neeche 'Customer Login via Browser' use karein."
                             },
                         )
                     },
@@ -151,7 +151,7 @@ fun CloudSignInCard(
                     } else {
                         Icon(Icons.Filled.VerifiedUser, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Sign in with Google", fontWeight = FontWeight.Bold)
+                        Text("Customer Sign in with Google", fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -164,7 +164,7 @@ fun CloudSignInCard(
                             onAuthSuccess = {
                                 isLoading = false
                                 localAuthMessage = null
-                                onNotify("Signed in to Clinic Cloud!")
+                                onNotify("Customer Google login successful!")
                             },
                             onAuthError = { msg ->
                                 isLoading = false
@@ -180,18 +180,18 @@ fun CloudSignInCard(
                         .heightIn(min = 44.dp)
                         .testTag("cloud_google_browser_sign_in_button"),
                 ) {
-                    Text("Sign in via Browser (Google)", fontWeight = FontWeight.SemiBold)
+                    Text("Customer Login via Browser (Google)", fontWeight = FontWeight.SemiBold)
                 }
             } else {
                 val badgeText = when (cloudSession) {
-                    is CloudSeatSessionState.OwnerMaster -> "Verified Lifetime Pro · Cloud Sync Active"
+                    is CloudSeatSessionState.OwnerMaster -> "Verified Lifetime Pro · Sync Active"
                     is CloudSeatSessionState.ActiveCustomer ->
                         "${cloudSession.seat.clinicName} · Active (${cloudSession.seat.remainingDays()}d left)"
                     is CloudSeatSessionState.LockedCustomer ->
                         "${cloudSession.seat.clinicName} · LOCKED (${cloudSession.reason})"
                     is CloudSeatSessionState.UnregisteredCustomer ->
-                        "Not registered for a Clinic Cloud license yet"
-                    is CloudSeatSessionState.Checking -> "Checking cloud clinic seat..."
+                        "Not registered as a MediRx Pro customer yet"
+                    is CloudSeatSessionState.Checking -> "Checking customer license..."
                     is CloudSeatSessionState.Error -> cloudSession.message
                     CloudSeatSessionState.SignedOut -> "Signed out"
                 }
@@ -277,7 +277,7 @@ fun CloudSignInCard(
                 TextButton(
                     onClick = {
                         CloudAuthHelper.signOut(credentialManager, scope) {
-                            onNotify("Signed out of Google Cloud account.")
+                            onNotify("Signed out of Customer Google account.")
                         }
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("cloud_google_sign_out_button"),

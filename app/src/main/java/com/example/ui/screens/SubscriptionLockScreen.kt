@@ -261,7 +261,7 @@ fun SubscriptionLockScreen(
                                 status.trialLedgerMessage.isNotBlank() ->
                                     status.trialLedgerMessage
                                 else ->
-                                    "Aapka 7-din ka free trial samapt ho gaya hai aur workspace auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — continue karne ke liye subscription key enter karein ya Cloud Clinic Google login karein."
+                                    "Aapka 7-din ka free trial samapt ho gaya hai aur workspace auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — continue karne ke liye subscription key enter karein ya Customer Google Login karein."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.92f),
