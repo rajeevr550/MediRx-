@@ -7734,22 +7734,35 @@
   "medicines": [{"name": "Tab./Cap./Syp./Oint./Drops/Gel Drug Name", "dose": "1-0-1 (BD)", "timing": "After Food / Apply Locally", "duration": "5 Days"}]
 }`
         });
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
-          })
-        });
-        if (!resp.ok) {
+        const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-2.5-flash'];
+        let lastErr = null;
+        for (const modelId of candidateModels) {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+            })
+          });
+          if (resp.ok) {
+            const data = await resp.json();
+            const rawJson = String(data?.candidates?.[0]?.content?.parts?.[0]?.text || '')
+              .trim()
+              .replace(/^```json\s*/i, '')
+              .replace(/^```\s*/i, '')
+              .replace(/\s*```$/i, '')
+              .trim();
+            return JSON.parse(rawJson);
+          }
           const errBody = await resp.text();
-          throw new Error(`Gemini API ${resp.status}: ${errBody.slice(0, 120)}`);
+          lastErr = new Error(`Gemini API ${resp.status}: ${errBody.slice(0, 140)}`);
+          if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
+            throw lastErr;
+          }
         }
-        const data = await resp.json();
-        const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        return JSON.parse(rawJson);
+        throw (lastErr || new Error('Gemini API request failed.'));
       }
 
       async function detectDiseasePhotoHeuristics(file) {
@@ -13854,10 +13867,30 @@
           return JSON.parse(cleaned);
         }
 
+        async function discoverAvailableGeminiFlashModel(apiKey, triedSet) {
+          try {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+            if (!resp.ok) return null;
+            const data = await resp.json();
+            const models = Array.isArray(data?.models) ? data.models : [];
+            const usable = models
+              .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+              .map((m) => String(m.name || '').replace(/^models\//, ''))
+              .filter((id) => id && !triedSet.has(id) && /gemini/i.test(id) && !/embedding|imagen|veo|tts|aqa/i.test(id));
+            return usable.find((id) => /flash/i.test(id)) || usable[0] || null;
+          } catch {
+            return null;
+          }
+        }
+
         async function callGeminiRestWeb(apiKey, mimeType, base64Data, promptText) {
-          const models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+          const models = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-2.5-flash'];
+          const tried = new Set();
           let lastErr = null;
-          for (const modelId of models) {
+          let sawNotFound = false;
+
+          async function tryModel(modelId) {
+            tried.add(modelId);
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
             const resp = await fetch(url, {
               method: 'POST',
@@ -13878,11 +13911,27 @@
               return parseStrictJsonResponse(rawJson);
             }
             const errText = await resp.text();
+            if (resp.status === 404) sawNotFound = true;
             lastErr = new Error(formatFriendlyGeminiError(resp.status, errText));
             if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
               throw lastErr;
             }
+            return null;
           }
+
+          for (const modelId of models) {
+            const parsed = await tryModel(modelId);
+            if (parsed) return parsed;
+          }
+
+          if (sawNotFound) {
+            const discovered = await discoverAvailableGeminiFlashModel(apiKey, tried);
+            if (discovered) {
+              const parsed = await tryModel(discovered);
+              if (parsed) return parsed;
+            }
+          }
+
           throw (lastErr || new Error('Unable to reach Gemini Vision AI. Please retry or use Offline Report Builder below.'));
         }
 
