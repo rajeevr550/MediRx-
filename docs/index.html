@@ -13,19 +13,31 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script type="module">
-    import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
     import {
       getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
-    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
     import {
       getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
       query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction
-    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+    } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
+    let aiExports = {};
+    try {
+      const aiMod = await import('https://www.gstatic.com/firebasejs/11.10.0/firebase-ai.js');
+      aiExports = {
+        getAI: aiMod.getAI,
+        GoogleAIBackend: aiMod.GoogleAIBackend,
+        getGenerativeModel: aiMod.getGenerativeModel,
+      };
+    } catch (aiLoadErr) {
+      console.warn('Firebase AI Logic web module optional load skipped:', aiLoadErr);
+    }
     window.MediRxCloudFirebase = {
       initializeApp, getApps,
       getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged,
       getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-      query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction
+      query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction,
+      ...aiExports
     };
     window.dispatchEvent(new CustomEvent('medirx-cloud-firebase-ready'));
   </script>
@@ -82,7 +94,7 @@
     #print-sheet-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #clinic-login-gate, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
+      #clinic-login-gate, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #xray-studio-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -1369,6 +1381,16 @@
         <!-- RIGHT: ANALYSIS RESULTS & ACTIONS -->
         <div class="lg:col-span-6 space-y-3">
           <div id="xray-status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></div>
+          <div id="xray-quick-key-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+            <div class="text-xs font-bold text-amber-950">Optional Backup: Use Your Own Gemini API Key</div>
+            <p class="text-[11px] text-amber-900/90">If built-in cloud AI is blocked on this browser/network, paste a Gemini API key below (saved only in this browser) and tap Retry.</p>
+            <div class="flex gap-2">
+              <input type="password" id="xray-inline-api-key" placeholder="Paste Gemini API key (AIza...)"
+                class="input-clean flex-1 px-3 py-1.5 rounded-xl border border-amber-300 bg-white text-xs font-mono" />
+              <button type="button" id="btn-xray-save-key-retry"
+                class="px-3 py-1.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shrink-0">Save &amp; Retry</button>
+            </div>
+          </div>
           <div id="xray-results-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
             <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
               <div>
@@ -1418,7 +1440,7 @@
               <i data-lucide="stethoscope" class="w-5 h-5"></i>
             </div>
             <div class="text-xs font-bold text-slate-800">Structured Radiology Report Appears Here</div>
-            <p class="text-[11px] text-slate-500">Upload an X-ray image on the left and click <strong>Analyze X-Ray with AI</strong>. For full Vision AI in the web browser, add your Gemini API key in <strong>Edit Clinic</strong> (Android app uses built-in Firebase AI Logic with no key needed).</p>
+            <p class="text-[11px] text-slate-500">Upload an X-ray image on the left and click <strong>Analyze X-Ray with AI</strong> &mdash; powered by built-in Cloud Vision AI with no manual API key required.</p>
           </div>
         </div>
       </div>
@@ -11781,7 +11803,9 @@
         apiKey: 'AIzaSyBauNY3T6YVOMLyYJt-FXIp0TT8tykT8g0',
         authDomain: 'gen-lang-client-0835277685.firebaseapp.com',
         projectId: 'gen-lang-client-0835277685',
-        storageBucket: 'gen-lang-client-0835277685.firebasestorage.app'
+        storageBucket: 'gen-lang-client-0835277685.firebasestorage.app',
+        messagingSenderId: '776414281407',
+        appId: '1:776414281407:android:e6b6bfc25e6bf05071100a'
       };
 
       let cloudFbContext = null;
@@ -13441,21 +13465,126 @@
             res.clinicalDisclaimer || 'AI-assisted radiology observation for clinical decision support only. Confirm with clinical correlation and a qualified radiologist.';
         }
 
+        async function prepareCompressedXRayPayload(file, rotationDeg) {
+          try {
+            const url = URL.createObjectURL(file);
+            const img = await new Promise((resolve, reject) => {
+              const i = new Image();
+              i.onload = () => resolve(i);
+              i.onerror = reject;
+              i.src = url;
+            });
+            URL.revokeObjectURL(url);
+            const maxDim = 1400;
+            const scale = Math.min(maxDim / Math.max(img.naturalWidth || 1, 1), maxDim / Math.max(img.naturalHeight || 1), 1);
+            const w = Math.max(1, Math.round((img.naturalWidth || 800) * scale));
+            const h = Math.max(1, Math.round((img.naturalHeight || 800) * scale));
+            const normRot = ((rotationDeg % 360) + 360) % 360;
+            const swap = normRot === 90 || normRot === 270;
+            const canvas = document.createElement('canvas');
+            canvas.width = swap ? h : w;
+            canvas.height = swap ? w : h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate((normRot * Math.PI) / 180);
+            ctx.drawImage(img, -w / 2, -h / 2, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+            return { mimeType: 'image/jpeg', base64Data: dataUrl.split(',')[1] || '' };
+          } catch {
+            const base64Data = await fileToBase64(file);
+            return { mimeType: file.type || 'image/jpeg', base64Data };
+          }
+        }
+
+        function parseStrictJsonResponse(rawText) {
+          const cleaned = String(rawText || '')
+            .trim()
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/\s*```$/i, '')
+            .trim();
+          if (!cleaned) throw new Error('AI returned an empty X-ray analysis.');
+          return JSON.parse(cleaned);
+        }
+
+        async function callFirebaseAiLogicWeb(mimeType, base64Data, promptText) {
+          const ctx = ensureCloudFirebase();
+          if (!ctx || !ctx.fb || !ctx.fb.getAI || !ctx.fb.getGenerativeModel) {
+            throw new Error('Firebase AI Logic web SDK is still loading.');
+          }
+          const ai = ctx.fb.GoogleAIBackend
+            ? ctx.fb.getAI(ctx.app, { backend: new ctx.fb.GoogleAIBackend() })
+            : ctx.fb.getAI(ctx.app);
+          const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+          let lastErr = null;
+          for (const modelId of models) {
+            try {
+              const model = ctx.fb.getGenerativeModel(ai, {
+                model: modelId,
+                generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+              });
+              const res = await model.generateContent([
+                { inlineData: { mimeType, data: base64Data } },
+                promptText,
+              ]);
+              const text = res?.response?.text?.() || '';
+              if (text.trim()) return parseStrictJsonResponse(text);
+            } catch (err) {
+              lastErr = err;
+              const msg = String(err?.message || '').toLowerCase();
+              if (msg.includes('app check') || msg.includes('403') || msg.includes('api key')) {
+                throw err;
+              }
+            }
+          }
+          throw (lastErr || new Error('Firebase AI Logic request failed.'));
+        }
+
+        async function callGeminiRestWeb(apiKey, mimeType, base64Data, promptText) {
+          const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+          let lastErr = null;
+          for (const modelId of models) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const resp = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { inline_data: { mime_type: mimeType, data: base64Data } },
+                    { text: promptText },
+                  ],
+                }],
+                generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+              }),
+            });
+            if (resp.ok) {
+              const data = await resp.json();
+              const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+              return parseStrictJsonResponse(rawJson);
+            }
+            const errText = await resp.text();
+            lastErr = new Error(`Gemini API ${resp.status}: ${errText.slice(0, 140)}`);
+            if (resp.status !== 404 && resp.status !== 400 && resp.status !== 429 && resp.status !== 503 && resp.status !== 504) {
+              throw lastErr;
+            }
+          }
+          throw (lastErr || new Error('Gemini X-Ray API request failed.'));
+        }
+
         async function runWebXRayAnalysis() {
           if (!currentFile) {
             setXRayStatus('error', 'Please upload an X-ray image first.');
             return;
           }
-          const webKey = (localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim();
-          if (!webKey) {
-            setXRayStatus('error', 'Add your Gemini API key in Edit Clinic to run live Vision AI X-Ray analysis on Web (or use the MediRx Pro Android app which has built-in Firebase AI Logic with no key required).');
-            return;
-          }
+          const quickKeyBox = document.getElementById('xray-quick-key-box');
+          quickKeyBox?.classList.add('hidden');
           btnAnalyze.disabled = true;
-          setXRayStatus('loading', 'Analyzing X-ray film with Gemini Vision Radiology AI...');
+          setXRayStatus('loading', 'Analyzing X-ray film with Built-in Cloud Radiology AI...');
           try {
-            const base64Data = await fileToBase64(currentFile);
-            const mimeType = currentFile.type || 'image/jpeg';
+            const { mimeType, base64Data } = await prepareCompressedXRayPayload(currentFile, rotDeg);
             const region = regionSelect?.value || 'Auto-Detect';
             const notes = (notesInput?.value || '').trim();
             const promptText = `You are a radiology clinical decision-support assistant. Analyze this X-ray image systematically for region "${region}".${notes ? ' Clinical history: ' + notes + '.' : ''} Return STRICT JSON only (no markdown):
@@ -13472,38 +13601,46 @@
   "hindiSummary": "2-3 sentence simple Hindi/Hinglish explanation for the patient",
   "clinicalDisclaimer": "AI radiology observation is for clinical decision support only; confirm clinically and with a radiologist."
 }`;
-            const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
-            let data = null;
-            let lastErr = null;
-            for (const modelId of models) {
-              const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(webKey)}`;
-              const resp = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  contents: [{
-                    parts: [
-                      { inline_data: { mime_type: mimeType, data: base64Data } },
-                      { text: promptText },
-                    ],
-                  }],
-                  generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
-                }),
-              });
-              if (resp.ok) {
-                data = await resp.json();
-                break;
-              }
-              const errText = await resp.text();
-              lastErr = new Error(`Gemini API ${resp.status}: ${errText.slice(0, 140)}`);
-              if (resp.status !== 404 && resp.status !== 429 && resp.status !== 503 && resp.status !== 504) {
-                throw lastErr;
+
+            const customWebKey = (localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim();
+            let parsed = null;
+            let lastError = null;
+
+            // 1. If user saved a custom Gemini API key, use it directly
+            if (customWebKey) {
+              try {
+                parsed = await callGeminiRestWeb(customWebKey, mimeType, base64Data, promptText);
+              } catch (err) {
+                lastError = err;
+                console.warn('Custom Web Gemini key failed, trying built-in Cloud AI:', err);
               }
             }
-            if (!data) throw (lastErr || new Error('Gemini X-Ray API request failed.'));
-            const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-            if (!rawJson.trim()) throw new Error('AI returned an empty X-ray analysis.');
-            const parsed = JSON.parse(rawJson);
+
+            // 2. Built-in Firebase AI Logic (zero user API key required)
+            if (!parsed) {
+              try {
+                parsed = await callFirebaseAiLogicWeb(mimeType, base64Data, promptText);
+              } catch (err) {
+                lastError = err;
+                console.warn('Firebase AI Logic web call failed, trying project AI endpoint:', err);
+              }
+            }
+
+            // 3. Built-in project Gemini endpoint fallback
+            if (!parsed && CLOUD_FIREBASE_CONFIG?.apiKey) {
+              try {
+                parsed = await callGeminiRestWeb(CLOUD_FIREBASE_CONFIG.apiKey, mimeType, base64Data, promptText);
+              } catch (err) {
+                lastError = err;
+                console.warn('Project Gemini endpoint fallback failed:', err);
+              }
+            }
+
+            if (!parsed) {
+              quickKeyBox?.classList.remove('hidden');
+              throw (lastError || new Error('Unable to connect to Cloud Radiology AI.'));
+            }
+
             renderXRayResult(parsed);
             setXRayStatus('success', `X-Ray analyzed: ${parsed.studyType || 'Study'} (${parsed.urgencyLevel || 'Routine'})`);
           } catch (err) {
@@ -13512,6 +13649,19 @@
             btnAnalyze.disabled = false;
           }
         }
+
+        document.getElementById('btn-xray-save-key-retry')?.addEventListener('click', () => {
+          const inp = document.getElementById('xray-inline-api-key');
+          const key = (inp?.value || '').trim();
+          if (!key) {
+            showToast('Please paste a valid Gemini API key first', 'error');
+            return;
+          }
+          localStorage.setItem(STORAGE_WEB_GEMINI_KEY, key);
+          if (typeof updateReportEngineBadge === 'function') updateReportEngineBadge();
+          showToast('Gemini API key saved in browser — retrying X-Ray analysis...');
+          runWebXRayAnalysis();
+        });
 
         btnOpen.addEventListener('click', () => {
           modal.classList.remove('hidden');
