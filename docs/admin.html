@@ -16,7 +16,9 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script type="module">
     import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
     import {
       getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
       query, orderBy, onSnapshot, serverTimestamp
@@ -24,7 +26,7 @@
 
     window.MediRxAdminFirebase = {
       initializeApp, getApps,
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged,
       getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
       query, orderBy, onSnapshot, serverTimestamp
     };
@@ -1112,14 +1114,28 @@
         renderPlanPickers();
         renderFilterPills();
 
+        const ctxBoot = ensureFirebase();
+        if (ctxBoot && typeof ctxBoot.fb.getRedirectResult === 'function') {
+          ctxBoot.fb.getRedirectResult(ctxBoot.auth).catch(() => {});
+        }
+
         document.getElementById('btn-gate-signin')?.addEventListener('click', async () => {
           const ctx = ensureFirebase();
           if (!ctx) return showToast('Cloud SDK still loading...', 'warn');
+          const provider = new ctx.fb.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
           try {
-            const provider = new ctx.fb.GoogleAuthProvider();
-            provider.setCustomParameters({ prompt: 'select_account' });
             await ctx.fb.signInWithPopup(ctx.auth, provider);
           } catch (err) {
+            if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment' || err?.code === 'auth/cancelled-popup-request') {
+              try {
+                await ctx.fb.signInWithRedirect(ctx.auth, provider);
+                return;
+              } catch (redirErr) {
+                showToast(redirErr?.message || 'Sign-in redirect failed', 'error');
+                return;
+              }
+            }
             if (err?.code === 'auth/popup-closed-by-user') return;
             const msg = err?.code === 'auth/unauthorized-domain'
               ? `Add ${window.location.hostname} under Firebase Auth -> Authorized Domains.`

@@ -14,14 +14,16 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <script type="module">
     import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
     import {
       getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
       query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction
     } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
     window.MediRxCloudFirebase = {
       initializeApp, getApps,
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged,
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged,
       getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
       query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction
     };
@@ -513,6 +515,11 @@
                   <span>+ Reports (Photo / PDF)</span>
                   <input type="file" id="input-report-file" accept="image/*,.pdf,.txt" multiple class="hidden" />
                 </label>
+                <button type="button" id="btn-open-xray-studio"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition">
+                  <i data-lucide="scan-eye" class="w-4 h-4"></i>
+                  <span>X-Ray Analysis</span>
+                </button>
                 <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
                   <i data-lucide="camera" class="w-4 h-4"></i>
                   <span>+ Disease Photo</span>
@@ -1266,6 +1273,155 @@
           <button type="submit" class="px-5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm">Save Clinic Info</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- AI X-RAY ANALYSIS STUDIO MODAL -->
+  <div id="xray-studio-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-stretch sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-none sm:rounded-2xl max-w-5xl w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-4 sm:px-5 py-3 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-tealx-500/20 border border-tealx-400/40 text-tealx-300 flex items-center justify-center shrink-0">
+            <i data-lucide="scan-eye" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-extrabold truncate">AI X-Ray Analysis Studio</h3>
+            <p class="text-[11px] text-slate-300 truncate">Radiology lightbox (invert, contrast, zoom, rotate) + structured AI findings &amp; Rx draft</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-xray-studio" aria-label="Close X-ray studio"
+          class="p-2 rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white shrink-0">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 bg-slate-50">
+        <!-- LEFT: LIGHTBOX & UPLOAD CONTROLS -->
+        <div class="lg:col-span-6 space-y-3">
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold cursor-pointer shadow-xs transition">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>Upload X-Ray Photo</span>
+                <input type="file" id="xray-file-input" accept="image/*" class="hidden" />
+              </label>
+              <span id="xray-file-name" class="text-[11px] font-semibold text-slate-500 truncate max-w-[180px]">No X-ray selected</span>
+            </div>
+
+            <div id="xray-lightbox-stage" class="relative w-full h-64 sm:h-72 rounded-xl bg-[#070B10] border border-slate-800 overflow-hidden flex items-center justify-center">
+              <div id="xray-empty-hint" class="text-center px-5 space-y-1.5">
+                <i data-lucide="image" class="w-8 h-8 text-slate-500 mx-auto"></i>
+                <div class="text-xs font-bold text-slate-300">Upload Chest, Bone, Spine, Dental or KUB X-Ray</div>
+                <div class="text-[11px] text-slate-500">Use invert, contrast, brightness, zoom &amp; rotate tools below</div>
+              </div>
+              <img id="xray-preview-img" alt="Uploaded X-ray preview" class="hidden max-w-full max-h-full object-contain transition-transform duration-150 select-none" />
+              <span id="xray-zoom-badge" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-[10.5px] font-mono font-bold text-white">1.0x</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="btn-xray-invert" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">Invert Film</button>
+              <button type="button" id="btn-xray-rotate" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">Rotate 90&deg;</button>
+              <button type="button" id="btn-xray-reset-view" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 text-[11px] font-semibold transition">Reset View</button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-[11px]">
+              <label class="space-y-1">
+                <span class="font-semibold text-slate-600 block">Contrast</span>
+                <input type="range" id="xray-contrast" min="60" max="220" value="100" class="w-full accent-tealx-600" />
+              </label>
+              <label class="space-y-1">
+                <span class="font-semibold text-slate-600 block">Brightness</span>
+                <input type="range" id="xray-brightness" min="50" max="180" value="100" class="w-full accent-tealx-600" />
+              </label>
+              <label class="space-y-1">
+                <span class="font-semibold text-slate-600 block">Zoom</span>
+                <input type="range" id="xray-zoom" min="100" max="300" value="100" class="w-full accent-tealx-600" />
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2.5">
+            <div>
+              <label for="xray-region-select" class="block text-[11px] font-bold uppercase tracking-wider text-tealx-800 mb-1">Body Region / View</label>
+              <select id="xray-region-select" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-800">
+                <option value="Auto-Detect">Auto-Detect Region</option>
+                <option value="Chest (PA/AP)">Chest (PA / AP View)</option>
+                <option value="Bone / Joint">Orthopedic (Bone / Joint)</option>
+                <option value="Spine">Spine (Cervical / Thoracic / Lumbar)</option>
+                <option value="Dental / OPG">Dental / OPG / IOPA</option>
+                <option value="Abdomen / KUB">Abdomen / KUB</option>
+                <option value="Skull / PNS">Skull / Paranasal Sinus (PNS)</option>
+              </select>
+            </div>
+            <div>
+              <label for="xray-clinical-notes" class="block text-[11px] font-bold uppercase tracking-wider text-tealx-800 mb-1">Clinical History / Symptoms (Optional)</label>
+              <textarea id="xray-clinical-notes" rows="2" placeholder="e.g., Persistent cough 10 days, fever, right wrist trauma..."
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs"></textarea>
+            </div>
+            <button type="button" id="btn-run-xray-ai"
+              class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-extrabold shadow-sm transition">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Analyze X-Ray with AI</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: ANALYSIS RESULTS & ACTIONS -->
+        <div class="lg:col-span-6 space-y-3">
+          <div id="xray-status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></div>
+          <div id="xray-results-panel" class="hidden bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div>
+                <h4 id="xray-res-study" class="text-sm font-extrabold text-slate-900"></h4>
+                <p id="xray-res-quality" class="text-[11px] text-slate-500 mt-0.5"></p>
+              </div>
+              <span id="xray-res-urgency" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0"></span>
+            </div>
+
+            <div class="rounded-xl bg-tealx-50/70 border border-tealx-200 p-3">
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-tealx-800">Primary Impression</div>
+              <div id="xray-res-impression" class="text-xs sm:text-sm font-bold text-slate-900 mt-1"></div>
+              <div id="xray-res-diff" class="flex flex-wrap gap-1.5 mt-2"></div>
+            </div>
+
+            <div>
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">Systematic Region Findings</div>
+              <div id="xray-res-findings" class="space-y-1.5"></div>
+            </div>
+
+            <div id="xray-res-next-wrap" class="hidden">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-tealx-800 mb-1">Recommended Next Steps</div>
+              <ul id="xray-res-next" class="list-disc pl-4 text-xs text-slate-700 space-y-0.5"></ul>
+            </div>
+
+            <div id="xray-res-hindi-wrap" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-3">
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-800">Patient Explanation (Hindi)</div>
+              <p id="xray-res-hindi" class="text-xs text-emerald-950 mt-1"></p>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="btn-xray-apply-rx"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-extrabold transition">
+                <i data-lucide="file-plus-2" class="w-4 h-4"></i> Add Findings to Rx
+              </button>
+              <button type="button" id="btn-xray-print-report"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition">
+                <i data-lucide="printer" class="w-4 h-4"></i> Print Report
+              </button>
+            </div>
+
+            <p id="xray-res-disclaimer" class="text-[10.5px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2"></p>
+          </div>
+
+          <div id="xray-placeholder-panel" class="bg-white rounded-2xl border border-slate-200 p-5 text-center space-y-2">
+            <div class="w-10 h-10 rounded-full bg-tealx-50 text-tealx-700 flex items-center justify-center mx-auto">
+              <i data-lucide="stethoscope" class="w-5 h-5"></i>
+            </div>
+            <div class="text-xs font-bold text-slate-800">Structured Radiology Report Appears Here</div>
+            <p class="text-[11px] text-slate-500">Upload an X-ray image on the left and click <strong>Analyze X-Ray with AI</strong>. For full Vision AI in the web browser, add your Gemini API key in <strong>Edit Clinic</strong> (Android app uses built-in Firebase AI Logic with no key needed).</p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -11973,12 +12129,21 @@
           showToast('Cloud SDK still loading, please try again in 1 second.', 'warn');
           return;
         }
+        const provider = new ctx.fb.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
         try {
-          const provider = new ctx.fb.GoogleAuthProvider();
-          provider.setCustomParameters({ prompt: 'select_account' });
           await ctx.fb.signInWithPopup(ctx.auth, provider);
           showToast('Signed in with Google!');
         } catch (err) {
+          if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment' || err.code === 'auth/cancelled-popup-request')) {
+            try {
+              await ctx.fb.signInWithRedirect(ctx.auth, provider);
+              return;
+            } catch (redirErr) {
+              showToast((redirErr && redirErr.message) || 'Google Sign-In redirect failed', 'error');
+              return;
+            }
+          }
           if (err && err.code === 'auth/popup-closed-by-user') return;
           console.error('Google Sign-In failed:', err);
           const msg = (err && err.code === 'auth/unauthorized-domain')
@@ -12165,6 +12330,9 @@
         const start = () => {
           const ctx = ensureCloudFirebaseReady();
           if (!ctx) return;
+          if (typeof ctx.fb.getRedirectResult === 'function') {
+            ctx.fb.getRedirectResult(ctx.auth).catch(() => {});
+          }
           ctx.fb.onAuthStateChanged(ctx.auth, (user) => {
             if (cloudSeatUnsub) { try { cloudSeatUnsub(); } catch (_) {} cloudSeatUnsub = null; }
             if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
@@ -12216,6 +12384,7 @@
                   cloudLicenseOverride = null;
                   cloudSession = { kind: 'unregistered', email: email, uid: user.uid, reason: '', seat: null };
                   applyCloudStateToUiAndSubscription();
+                  claimOrRestoreWebTrialLedger(ctx, user).catch(() => {});
                   return;
                 }
                 const docSnap = snap.docs[0];
@@ -12293,19 +12462,34 @@
       const SUB_KEY_REGEX_V1 = /^MRX1-(1M|3M|1Y|LT|TR)-(ALL00000|[0-9A-F]{8})-([0-9A-F]{4})-([0-9A-F]{8})$/;
       const SUB_KEY_REGEX_V2 = /^MRX2-(1M|3M|1Y|LT|TR)-(ALL00000|[0-9A-F]{8})-D([0-9]{3})-([0-9A-F]{4})-([0-9A-F]{8})$/;
 
+      const SUB_COOKIE_NAME = 'medirx_sub_v1';
+      const SUB_IDB_NAME = 'medirx_sub_vault';
+      const SUB_CACHE_NAME = 'medirx-sub-vault-v1';
+      let webTrialLedgerLastUid = '';
+
       function sha256HexUpper(text) {
         const bytes = new TextEncoder().encode(String(text || ''));
         return bytesToHex(sha256FallbackBytes(bytes)).toUpperCase();
       }
 
+      function getWebDeviceHash() {
+        const scr = typeof window.screen === 'object' && window.screen ? window.screen : {};
+        let tz = '';
+        try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) {}
+        const sig = [
+          navigator.platform || '',
+          navigator.vendor || '',
+          `${scr.width || 0}x${scr.height || 0}x${scr.colorDepth || 0}`,
+          String(navigator.hardwareConcurrency || ''),
+          String(navigator.deviceMemory || ''),
+          tz,
+          navigator.language || ''
+        ].join('|');
+        return sha256HexUpper('MEDIRX_WEB_DEV_V1|' + sig).toLowerCase();
+      }
+
       function createInstallId() {
-        const buf = new Uint8Array(4);
-        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
-          window.crypto.getRandomValues(buf);
-        } else {
-          for (let i = 0; i < 4; i++) buf[i] = Math.floor(Math.random() * 256);
-        }
-        const hex = bytesToHex(buf).toUpperCase();
+        const hex = sha256HexUpper('MEDIRX_WEB_INST_V1|' + getWebDeviceHash()).slice(0, 8);
         return `MRX-${hex.slice(0, 4)}-${hex.slice(4, 8)}`;
       }
 
@@ -12314,32 +12498,322 @@
         return clean.padEnd(8, '0').slice(0, 8);
       }
 
+      function readSubCookie() {
+        try {
+          const pairs = String(document.cookie || '').split(';');
+          for (const pair of pairs) {
+            const idx = pair.indexOf('=');
+            if (idx < 0) continue;
+            if (pair.slice(0, idx).trim() === SUB_COOKIE_NAME) {
+              const parsed = JSON.parse(decodeURIComponent(pair.slice(idx + 1).trim()));
+              if (parsed && typeof parsed === 'object' && parsed.installId) return parsed;
+            }
+          }
+        } catch (_) {}
+        return null;
+      }
+
+      function writeSubCookie(raw) {
+        try {
+          document.cookie = `${SUB_COOKIE_NAME}=${encodeURIComponent(raw)}; max-age=315360000; path=/; SameSite=Lax`;
+        } catch (_) {}
+      }
+
+      function openSubVaultIdb() {
+        return new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = window.indexedDB.open(SUB_IDB_NAME, 1);
+            req.onupgradeneeded = () => {
+              try { req.result.createObjectStore('state'); } catch (_) {}
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function readSubIdbAndCache() {
+        const candidates = [];
+        try {
+          const db = await openSubVaultIdb();
+          if (db) {
+            const val = await new Promise((resolve) => {
+              try {
+                const tx = db.transaction('state', 'readonly');
+                const getReq = tx.objectStore('state').get('current');
+                getReq.onsuccess = () => resolve(getReq.result || null);
+                getReq.onerror = () => resolve(null);
+              } catch (_) { resolve(null); }
+            });
+            if (val && typeof val === 'object' && val.installId) candidates.push(val);
+            try { db.close(); } catch (_) {}
+          }
+        } catch (_) {}
+        try {
+          if (window.caches && typeof window.caches.open === 'function') {
+            const cache = await window.caches.open(SUB_CACHE_NAME);
+            const resp = await cache.match('/__medirx_sub_state__');
+            if (resp) {
+              const parsed = await resp.json();
+              if (parsed && typeof parsed === 'object' && parsed.installId) candidates.push(parsed);
+            }
+          }
+        } catch (_) {}
+        return candidates;
+      }
+
+      function pickStricterSubState(primary, recovered) {
+        if (!recovered || typeof recovered !== 'object') return primary;
+        if (!primary || primary.trialClaimRequired) return recovered;
+        const pPlan = String(primary.planCode || 'EX').toUpperCase();
+        const rPlan = String(recovered.planCode || 'EX').toUpperCase();
+        const rPaid = ['1M', '3M', '1Y', 'LT'].includes(rPlan);
+        const pPaid = ['1M', '3M', '1Y', 'LT'].includes(pPlan);
+        const mergedRedeemed = Array.from(new Set([
+          ...(Array.isArray(primary.redeemedKeys) ? primary.redeemedKeys : []),
+          ...(Array.isArray(recovered.redeemedKeys) ? recovered.redeemedKeys : [])
+        ]));
+        if (rPaid && !pPaid) {
+          return { ...recovered, redeemedKeys: mergedRedeemed, maxSeenTimeMs: Math.max(Number(primary.maxSeenTimeMs || 0), Number(recovered.maxSeenTimeMs || 0)) };
+        }
+        if (pPaid && !rPaid) {
+          return { ...primary, redeemedKeys: mergedRedeemed, maxSeenTimeMs: Math.max(Number(primary.maxSeenTimeMs || 0), Number(recovered.maxSeenTimeMs || 0)) };
+        }
+        const pStart = Number(primary.trialStartedAtMs || 0);
+        const rStart = Number(recovered.trialStartedAtMs || 0);
+        const chosen = (rStart > 0 && (pStart <= 0 || rStart < pStart)) ? recovered : primary;
+        return {
+          ...chosen,
+          redeemedKeys: mergedRedeemed,
+          maxSeenTimeMs: Math.max(Number(primary.maxSeenTimeMs || 0), Number(recovered.maxSeenTimeMs || 0))
+        };
+      }
+
       function readSubscriptionState() {
+        let localParsed = null;
         try {
           const raw = localStorage.getItem(SUBSCRIPTION_STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object' && parsed.installId) return parsed;
+            if (parsed && typeof parsed === 'object' && parsed.installId) localParsed = parsed;
           }
         } catch (_) {}
+        const cookieParsed = readSubCookie();
+        const combined = pickStricterSubState(localParsed, cookieParsed);
+        if (combined && combined.installId) {
+          if (!localParsed && cookieParsed) writeSubscriptionState(combined);
+          return combined;
+        }
         const now = Date.now();
-        const fresh = {
+        const unclaimed = {
           installId: createInstallId(),
-          trialStartedAtMs: now,
-          expiresAtMs: now + SUB_TRIAL_MS,
+          trialStartedAtMs: 0,
+          expiresAtMs: 0,
           maxSeenTimeMs: now,
-          planCode: 'TR',
+          planCode: 'EX',
           activatedKeyMasked: '',
-          redeemedKeys: []
+          redeemedKeys: [],
+          trialClaimRequired: true,
+          trialLedgerMessage: 'Ek device ya Google account par sirf 1 baar 7-Day Free Trial milta hai. Free trial shuru (ya bache hue din restore) karne ke liye Sign in with Google karein, ya License Key daalein.'
         };
-        writeSubscriptionState(fresh);
-        return fresh;
+        writeSubscriptionState(unclaimed);
+        return unclaimed;
       }
 
       function writeSubscriptionState(state) {
+        const raw = JSON.stringify(state);
+        try { localStorage.setItem(SUBSCRIPTION_STORAGE_KEY, raw); } catch (_) {}
+        writeSubCookie(raw);
+        openSubVaultIdb().then((db) => {
+          if (!db) return;
+          try {
+            const tx = db.transaction('state', 'readwrite');
+            tx.objectStore('state').put(state, 'current');
+            tx.oncomplete = () => { try { db.close(); } catch (_) {} };
+          } catch (_) { try { db.close(); } catch (_) {} }
+        }).catch(() => {});
         try {
-          localStorage.setItem(SUBSCRIPTION_STORAGE_KEY, JSON.stringify(state));
+          if (window.caches && typeof window.caches.open === 'function') {
+            window.caches.open(SUB_CACHE_NAME).then((cache) => {
+              return cache.put('/__medirx_sub_state__', new Response(raw, { headers: { 'Content-Type': 'application/json' } }));
+            }).catch(() => {});
+          }
         } catch (_) {}
+      }
+
+      async function hydrateWebVaultMirrors() {
+        const list = await readSubIdbAndCache();
+        if (!list.length) return;
+        let current = readSubscriptionState();
+        let changed = false;
+        for (const item of list) {
+          const next = pickStricterSubState(current, item);
+          if (JSON.stringify(next) !== JSON.stringify(current)) {
+            current = next;
+            changed = true;
+          }
+        }
+        if (changed) {
+          writeSubscriptionState(current);
+          updateSubscriptionUiBadges();
+          enforceSubscriptionGate();
+        }
+      }
+
+      async function claimOrRestoreWebTrialLedger(ctx, user) {
+        if (!ctx || !user || !user.email || !user.emailVerified) return;
+        if (webTrialLedgerLastUid === user.uid) return;
+        webTrialLedgerLastUid = user.uid;
+
+        const state = readSubscriptionState();
+        const curPlan = String(state.planCode || 'EX').toUpperCase();
+        const now = Date.now();
+        const hasActivePaidKey = ['1M', '3M', '1Y', 'LT'].includes(curPlan) &&
+          (curPlan === 'LT' || Number(state.expiresAtMs || 0) > now);
+        if (hasActivePaidKey) return;
+
+        const cleanEmail = String(user.email || '').trim().toLowerCase();
+        const devHash = getWebDeviceHash();
+        const emailHash = sha256HexUpper('MEDIRX_USER_V1|' + cleanEmail).toLowerCase();
+        const devClaimId = 'dev_' + devHash;
+        const usrClaimId = 'usr_' + emailHash;
+        const devRef = ctx.fb.doc(ctx.db, 'trialClaims', devClaimId);
+        const usrRef = ctx.fb.doc(ctx.db, 'trialClaims', usrClaimId);
+
+        const resolveSnapWindow = (snap) => {
+          if (!snap.exists()) return null;
+          const d = snap.data() || {};
+          const s = Number(d.trialStartedAtMs || 0);
+          const e = Number(d.expiresAtMs || 0);
+          const tsMs = (d.createdAt && typeof d.createdAt.toMillis === 'function') ? d.createdAt.toMillis() : 0;
+          const effStart = s > 0 ? s : (tsMs > 0 ? tsMs : now);
+          const effEnd = e > 0 ? Math.min(e, effStart + SUB_TRIAL_MS) : (effStart + SUB_TRIAL_MS);
+          return { start: effStart, end: effEnd };
+        };
+
+        try {
+          const txRes = await ctx.fb.runTransaction(ctx.db, async (tx) => {
+            const devSnap = await tx.get(devRef);
+            const usrSnap = await tx.get(usrRef);
+            const devWin = resolveSnapWindow(devSnap);
+            const usrWin = resolveSnapWindow(usrSnap);
+
+            if (devWin || usrWin) {
+              const chosen = (devWin && usrWin)
+                ? (devWin.start <= usrWin.start ? devWin : usrWin)
+                : (devWin || usrWin);
+              if (chosen.end > now) {
+                if (!devWin) {
+                  tx.set(devRef, {
+                    claimId: devClaimId,
+                    claimType: 'device',
+                    deviceHash: devHash,
+                    emailHash: emailHash,
+                    installId: String(state.installId || '').slice(0, 32),
+                    email: cleanEmail,
+                    trialStartedAtMs: chosen.start,
+                    expiresAtMs: chosen.end,
+                    platform: 'web',
+                    ownerUid: user.uid,
+                    createdAt: ctx.fb.serverTimestamp(),
+                    updatedAt: ctx.fb.serverTimestamp()
+                  });
+                }
+                if (!usrWin) {
+                  tx.set(usrRef, {
+                    claimId: usrClaimId,
+                    claimType: 'email',
+                    deviceHash: devHash,
+                    emailHash: emailHash,
+                    installId: String(state.installId || '').slice(0, 32),
+                    email: cleanEmail,
+                    trialStartedAtMs: chosen.start,
+                    expiresAtMs: chosen.end,
+                    platform: 'web',
+                    ownerUid: user.uid,
+                    createdAt: ctx.fb.serverTimestamp(),
+                    updatedAt: ctx.fb.serverTimestamp()
+                  });
+                }
+              }
+              return { needsServerRead: false, start: chosen.start, end: chosen.end };
+            }
+
+            const existingLocalStart = (!state.trialClaimRequired && Number(state.trialStartedAtMs || 0) > 0)
+              ? Math.min(Number(state.trialStartedAtMs), now)
+              : 0;
+            const existingLocalEnd = existingLocalStart > 0
+              ? Math.min(Math.max(Number(state.expiresAtMs || 0), existingLocalStart), existingLocalStart + SUB_TRIAL_MS)
+              : 0;
+
+            const basePayload = {
+              deviceHash: devHash,
+              emailHash: emailHash,
+              installId: String(state.installId || '').slice(0, 32),
+              email: cleanEmail,
+              trialStartedAtMs: existingLocalStart,
+              expiresAtMs: existingLocalEnd,
+              platform: 'web',
+              ownerUid: user.uid,
+              createdAt: ctx.fb.serverTimestamp(),
+              updatedAt: ctx.fb.serverTimestamp()
+            };
+            tx.set(devRef, { ...basePayload, claimId: devClaimId, claimType: 'device' });
+            tx.set(usrRef, { ...basePayload, claimId: usrClaimId, claimType: 'email' });
+            return { needsServerRead: existingLocalStart === 0, start: existingLocalStart, end: existingLocalEnd };
+          });
+
+          let finalStart = txRes.start;
+          let finalEnd = txRes.end;
+          if (txRes.needsServerRead || finalStart <= 0) {
+            const freshSnap = await ctx.fb.getDoc(devRef);
+            const fd = freshSnap.exists() ? freshSnap.data() : null;
+            const srvMs = (fd && fd.createdAt && typeof fd.createdAt.toMillis === 'function')
+              ? fd.createdAt.toMillis()
+              : Date.now();
+            finalStart = srvMs;
+            finalEnd = srvMs + SUB_TRIAL_MS;
+          }
+
+          const evalNow = Date.now();
+          const stillActive = finalEnd > evalNow;
+          const latest = readSubscriptionState();
+          const shouldOverwrite = latest.trialClaimRequired ||
+            Number(latest.trialStartedAtMs || 0) <= 0 ||
+            finalStart < Number(latest.trialStartedAtMs || 0) ||
+            finalEnd < Number(latest.expiresAtMs || 0);
+
+          if (shouldOverwrite) {
+            latest.trialStartedAtMs = finalStart;
+            latest.expiresAtMs = finalEnd;
+            latest.planCode = stillActive ? 'TR' : 'EX';
+            latest.trialClaimRequired = false;
+            latest.trialLedgerMessage = stillActive
+              ? ''
+              : 'Is device/browser ya Google account par 7-Day Free Trial pehle hi samapt ho chuka hai. Data clear ya Incognito me naya trial nahi milta.';
+            latest.maxSeenTimeMs = Math.max(Number(latest.maxSeenTimeMs || 0), evalNow);
+            writeSubscriptionState(latest);
+            updateSubscriptionUiBadges();
+            enforceSubscriptionGate();
+            if (stillActive) {
+              const remDays = Math.max(1, Math.ceil((finalEnd - evalNow) / SUB_DAY_MS));
+              showToast(`7-Day Free Trial verified (${remDays}d active)!`);
+            } else {
+              showToast(latest.trialLedgerMessage, 'error');
+            }
+          }
+        } catch (err) {
+          console.warn('Web trial ledger error:', err);
+          const latest = readSubscriptionState();
+          if (latest.trialClaimRequired) {
+            latest.trialLedgerMessage = (err && err.message) || 'Unable to verify trial online.';
+            writeSubscriptionState(latest);
+            updateSubscriptionUiBadges();
+          }
+        }
       }
 
       function getSubscriptionStatus() {
@@ -12353,6 +12827,8 @@
               planCode: 'EX',
               isLifetime: false,
               clockTampered: false,
+              trialClaimRequired: false,
+              trialLedgerMessage: '',
               unlocked: false,
               expiresAtMs: Number(cloudLicenseOverride.expiresAtMs) || 0,
               remainingMs: 0,
@@ -12377,6 +12853,8 @@
             planCode: cUnlocked ? cPlan : 'EX',
             isLifetime: cLifetime,
             clockTampered: false,
+            trialClaimRequired: false,
+            trialLedgerMessage: '',
             unlocked: cUnlocked,
             expiresAtMs: cLifetime ? Number.MAX_SAFE_INTEGER : Number(cloudLicenseOverride.expiresAtMs || 0),
             remainingMs: cRemMs,
@@ -12392,48 +12870,56 @@
           };
         }
 
-        const planCode = SUB_PLAN_META[state.planCode] ? state.planCode : 'TR';
-        const isLifetime = planCode === 'LT';
-        const clockTampered = !isLifetime && (now + SUB_CLOCK_TOLERANCE_MS < (Number(state.maxSeenTimeMs) || 0));
+        const trialClaimRequired = Boolean(state.trialClaimRequired);
+        const trialLedgerMessage = String(state.trialLedgerMessage || '');
+        const planCode = SUB_PLAN_META[state.planCode] ? state.planCode : 'EX';
+        const isLifetime = !trialClaimRequired && planCode === 'LT';
+        const clockTampered = !trialClaimRequired && !isLifetime && planCode !== 'EX' && (now + SUB_CLOCK_TOLERANCE_MS < (Number(state.maxSeenTimeMs) || 0));
 
         if (!clockTampered && now > (Number(state.maxSeenTimeMs) || 0)) {
           state.maxSeenTimeMs = now;
           writeSubscriptionState(state);
         }
 
-        const remainingMs = clockTampered
+        const remainingMs = (trialClaimRequired || clockTampered)
           ? 0
           : (isLifetime ? Number.MAX_SAFE_INTEGER : Math.max(0, (Number(state.expiresAtMs) || 0) - now));
-        const unlocked = !clockTampered && (isLifetime || remainingMs > 0);
+        const unlocked = !trialClaimRequired && !clockTampered && planCode !== 'EX' && (isLifetime || remainingMs > 0);
         const remainingDays = !unlocked ? 0 : (isLifetime ? 365000 : Math.max(1, Math.ceil(remainingMs / SUB_DAY_MS)));
         const remainingHours = !unlocked ? 0 : (isLifetime ? 8760000 : Math.max(1, Math.ceil(remainingMs / SUB_HOUR_MS)));
         const planLabel = (SUB_PLAN_META[planCode] && SUB_PLAN_META[planCode].label) || 'Trial';
 
         const badgeLabel = clockTampered
           ? 'Clock Locked'
-          : !unlocked
-            ? 'Trial Expired'
-            : isLifetime
-              ? 'Lifetime Pro'
-              : planCode === 'TR'
-                ? (remainingDays > 1 ? `Trial ${remainingDays}d` : `Trial ${remainingHours}h`)
-                : (remainingDays > 1 ? `Pro ${remainingDays}d` : `Pro ${remainingHours}h`);
+          : trialClaimRequired
+            ? 'Verify Trial'
+            : !unlocked
+              ? 'Trial Expired'
+              : isLifetime
+                ? 'Lifetime Pro'
+                : planCode === 'TR'
+                  ? (remainingDays > 1 ? `Trial ${remainingDays}d` : `Trial ${remainingHours}h`)
+                  : (remainingDays > 1 ? `Pro ${remainingDays}d` : `Pro ${remainingHours}h`);
 
         const statusTitle = clockTampered
           ? 'Device Clock Rollback Detected'
-          : !unlocked
-            ? '7-Day Free Trial Expired — Subscription Required'
-            : isLifetime
-              ? 'Lifetime Pro Subscription Active'
-              : planCode === 'TR'
-                ? `7-Day Free Trial Active (${remainingDays}d remaining)`
-                : `${planLabel} Active (${remainingDays}d remaining)`;
+          : trialClaimRequired
+            ? 'Verify 1-Time 7-Day Free Trial with Google'
+            : !unlocked
+              ? '7-Day Free Trial Expired — Subscription Required'
+              : isLifetime
+                ? 'Lifetime Pro Subscription Active'
+                : planCode === 'TR'
+                  ? `7-Day Free Trial Active (${remainingDays}d remaining)`
+                  : `${planLabel} Active (${remainingDays}d remaining)`;
 
         return {
           installId: state.installId,
           planCode: unlocked ? planCode : 'EX',
           isLifetime,
           clockTampered,
+          trialClaimRequired,
+          trialLedgerMessage,
           unlocked,
           expiresAtMs: Number(state.expiresAtMs) || 0,
           remainingMs,
@@ -12613,6 +13099,8 @@
         }
         state.planCode = planCode;
         state.maxSeenTimeMs = now;
+        state.trialClaimRequired = false;
+        state.trialLedgerMessage = '';
         state.activatedKeyMasked = `${version}-${planCode}-${devToken || targetHex.slice(0, 4)}-${sig.slice(0, 4)}`;
         state.redeemedKeys = [...redeemed, fingerprint];
         writeSubscriptionState(state);
@@ -12649,11 +13137,21 @@
         if (lockHeadEl) {
           lockHeadEl.textContent = st.cloudLockedReason
             ? 'Cloud Account Suspended / Expired'
-            : (st.clockTampered ? 'Device Clock Rollback Detected' : '7-Day Free Trial Expired');
+            : (st.clockTampered
+              ? 'Device Clock Rollback Detected'
+              : (st.trialClaimRequired ? 'Verify 1-Time 7-Day Free Trial' : '7-Day Free Trial Expired'));
         }
         const lockSubEl = document.getElementById('sub-lock-subtitle');
-        if (lockSubEl && st.cloudLockedReason) {
-          lockSubEl.textContent = `${st.cloudLockedReason} (${st.cloudAccountEmail || ''}). Aapke patient records safe hain.`;
+        if (lockSubEl) {
+          if (st.cloudLockedReason) {
+            lockSubEl.textContent = `${st.cloudLockedReason} (${st.cloudAccountEmail || ''}). Aapke patient records safe hain.`;
+          } else if (st.trialClaimRequired) {
+            lockSubEl.textContent = st.trialLedgerMessage || 'Ek device ya Google account par sirf 1 baar 7-Day Free Trial milta hai. Free trial shuru (ya bache hue din restore) karne ke liye neeche Sign in with Google karein, ya License Key darj karein.';
+          } else if (st.trialLedgerMessage) {
+            lockSubEl.textContent = st.trialLedgerMessage;
+          } else {
+            lockSubEl.textContent = 'Aapka 7-din ka free trial samapt ho gaya hai aur software auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — continue karne ke liye License Key darj karein ya Cloud Clinic Google login karein.';
+          }
         }
       }
 
@@ -12736,6 +13234,7 @@
 
       function initSubscriptionModule() {
         readSubscriptionState();
+        hydrateWebVaultMirrors().catch(() => {});
         updateSubscriptionUiBadges();
 
         document.getElementById('btn-sub-status-pill')?.addEventListener('click', openSubscriptionStatusModal);
@@ -12807,7 +13306,338 @@
         lockClinicPortal();
       });
 
+      // ================================================================
+      // AI X-RAY ANALYSIS STUDIO (WEB)
+      // ================================================================
+      function initXRayStudioModule() {
+        const modal = document.getElementById('xray-studio-modal');
+        const btnOpen = document.getElementById('btn-open-xray-studio');
+        const btnClose = document.getElementById('btn-close-xray-studio');
+        const fileInput = document.getElementById('xray-file-input');
+        const previewImg = document.getElementById('xray-preview-img');
+        const emptyHint = document.getElementById('xray-empty-hint');
+        const fileNameEl = document.getElementById('xray-file-name');
+        const zoomBadge = document.getElementById('xray-zoom-badge');
+        const btnInvert = document.getElementById('btn-xray-invert');
+        const btnRotate = document.getElementById('btn-xray-rotate');
+        const btnReset = document.getElementById('btn-xray-reset-view');
+        const sliderContrast = document.getElementById('xray-contrast');
+        const sliderBrightness = document.getElementById('xray-brightness');
+        const sliderZoom = document.getElementById('xray-zoom');
+        const regionSelect = document.getElementById('xray-region-select');
+        const notesInput = document.getElementById('xray-clinical-notes');
+        const btnAnalyze = document.getElementById('btn-run-xray-ai');
+        const statusBanner = document.getElementById('xray-status-banner');
+        const resultsPanel = document.getElementById('xray-results-panel');
+        const placeholderPanel = document.getElementById('xray-placeholder-panel');
+        const btnApplyRx = document.getElementById('btn-xray-apply-rx');
+        const btnPrint = document.getElementById('btn-xray-print-report');
+
+        if (!modal || !btnOpen) return;
+
+        let currentFile = null;
+        let currentDataUrl = '';
+        let currentResult = null;
+        let invertOn = false;
+        let rotDeg = 0;
+
+        function applyLightboxFilters() {
+          if (!previewImg) return;
+          const c = Number(sliderContrast?.value || 100);
+          const b = Number(sliderBrightness?.value || 100);
+          const z = Number(sliderZoom?.value || 100) / 100;
+          previewImg.style.filter = `invert(${invertOn ? 1 : 0}) contrast(${c}%) brightness(${b}%)`;
+          previewImg.style.transform = `scale(${z}) rotate(${rotDeg}deg)`;
+          if (zoomBadge) {
+            zoomBadge.textContent = `${z.toFixed(1)}x${invertOn ? ' · INV' : ''}`;
+          }
+          if (btnInvert) {
+            btnInvert.classList.toggle('bg-tealx-600', invertOn);
+            btnInvert.classList.toggle('text-white', invertOn);
+          }
+        }
+
+        function setXRayStatus(type, msg) {
+          if (!statusBanner) return;
+          if (!type) {
+            statusBanner.classList.add('hidden');
+            return;
+          }
+          statusBanner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium ' + (
+            type === 'error'
+              ? 'bg-rose-50 border border-rose-200 text-rose-800'
+              : type === 'loading'
+                ? 'bg-tealx-50 border border-tealx-200 text-tealx-900'
+                : 'bg-emerald-50 border border-emerald-200 text-emerald-900'
+          );
+          statusBanner.textContent = msg;
+          statusBanner.classList.remove('hidden');
+        }
+
+        function renderXRayResult(res) {
+          currentResult = res;
+          if (!resultsPanel) return;
+          placeholderPanel?.classList.add('hidden');
+          resultsPanel.classList.remove('hidden');
+
+          document.getElementById('xray-res-study').textContent = res.studyType || 'X-Ray Study';
+          document.getElementById('xray-res-quality').textContent = `Quality: ${res.imageQuality || 'Standard'}`;
+          const urgEl = document.getElementById('xray-res-urgency');
+          const urg = String(res.urgencyLevel || 'Routine');
+          urgEl.textContent = urg;
+          urgEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ' + (
+            /emerg/i.test(urg)
+              ? 'bg-rose-600 text-white'
+              : /urgent/i.test(urg)
+                ? 'bg-amber-500 text-white'
+                : /normal/i.test(urg)
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-tealx-600 text-white'
+          );
+
+          document.getElementById('xray-res-impression').textContent = res.impression || '';
+          const diffEl = document.getElementById('xray-res-diff');
+          diffEl.innerHTML = (res.differentialDiagnoses || []).map((d) =>
+            `<span class="px-2 py-0.5 rounded-md bg-white border border-tealx-200 text-[10.5px] font-semibold text-slate-700">${esc(d)}</span>`
+          ).join('');
+
+          const findingsEl = document.getElementById('xray-res-findings');
+          findingsEl.innerHTML = (res.findings || []).map((f) => {
+            const st = String(f.status || 'Normal');
+            const badgeCls = /abnorm/i.test(st)
+              ? 'bg-rose-100 text-rose-800'
+              : /equiv/i.test(st)
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-emerald-100 text-emerald-800';
+            return `<div class="rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-900">${esc(f.region || 'Structure')}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${esc(st)}</span>
+              </div>
+              <p class="text-[11.5px] text-slate-600 mt-0.5">${esc(f.observation || '')}</p>
+            </div>`;
+          }).join('');
+
+          const nextWrap = document.getElementById('xray-res-next-wrap');
+          const nextEl = document.getElementById('xray-res-next');
+          const steps = res.recommendedNextSteps || [];
+          if (steps.length) {
+            nextWrap.classList.remove('hidden');
+            nextEl.innerHTML = steps.map((s) => `<li>${esc(s)}</li>`).join('');
+          } else {
+            nextWrap.classList.add('hidden');
+          }
+
+          const hindiWrap = document.getElementById('xray-res-hindi-wrap');
+          const hindiEl = document.getElementById('xray-res-hindi');
+          if (res.hindiSummary) {
+            hindiWrap.classList.remove('hidden');
+            hindiEl.textContent = res.hindiSummary;
+          } else {
+            hindiWrap.classList.add('hidden');
+          }
+
+          document.getElementById('xray-res-disclaimer').textContent =
+            res.clinicalDisclaimer || 'AI-assisted radiology observation for clinical decision support only. Confirm with clinical correlation and a qualified radiologist.';
+        }
+
+        async function runWebXRayAnalysis() {
+          if (!currentFile) {
+            setXRayStatus('error', 'Please upload an X-ray image first.');
+            return;
+          }
+          const webKey = (localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim();
+          if (!webKey) {
+            setXRayStatus('error', 'Add your Gemini API key in Edit Clinic to run live Vision AI X-Ray analysis on Web (or use the MediRx Pro Android app which has built-in Firebase AI Logic with no key required).');
+            return;
+          }
+          btnAnalyze.disabled = true;
+          setXRayStatus('loading', 'Analyzing X-ray film with Gemini Vision Radiology AI...');
+          try {
+            const base64Data = await fileToBase64(currentFile);
+            const mimeType = currentFile.type || 'image/jpeg';
+            const region = regionSelect?.value || 'Auto-Detect';
+            const notes = (notesInput?.value || '').trim();
+            const promptText = `You are a radiology clinical decision-support assistant. Analyze this X-ray image systematically for region "${region}".${notes ? ' Clinical history: ' + notes + '.' : ''} Return STRICT JSON only (no markdown):
+{
+  "studyType": "e.g. Chest X-Ray (PA View)",
+  "imageQuality": "exposure, positioning, clarity assessment",
+  "urgencyLevel": "Normal" | "Routine" | "Urgent" | "Emergency",
+  "findings": [{"region": "Anatomical Zone", "observation": "Objective radiological finding", "status": "Normal" | "Abnormal" | "Equivocal"}],
+  "impression": "Primary concise radiological impression",
+  "differentialDiagnoses": ["2-4 clinical differentials"],
+  "recommendedNextSteps": ["confirmatory labs or follow-up imaging"],
+  "suggestedComplaints": [{"text": "short Rx complaint/finding", "duration": "On X-Ray"}],
+  "suggestedMedicines": [{"name": "Tab./Syp./Gel ...", "dose": "1-0-1 (BD)", "timing": "After Food", "duration": "5 Days"}],
+  "hindiSummary": "2-3 sentence simple Hindi/Hinglish explanation for the patient",
+  "clinicalDisclaimer": "AI radiology observation is for clinical decision support only; confirm clinically and with a radiologist."
+}`;
+            const models = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'];
+            let data = null;
+            let lastErr = null;
+            for (const modelId of models) {
+              const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(webKey)}`;
+              const resp = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{
+                    parts: [
+                      { inline_data: { mime_type: mimeType, data: base64Data } },
+                      { text: promptText },
+                    ],
+                  }],
+                  generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
+                }),
+              });
+              if (resp.ok) {
+                data = await resp.json();
+                break;
+              }
+              const errText = await resp.text();
+              lastErr = new Error(`Gemini API ${resp.status}: ${errText.slice(0, 140)}`);
+              if (resp.status !== 404 && resp.status !== 429 && resp.status !== 503 && resp.status !== 504) {
+                throw lastErr;
+              }
+            }
+            if (!data) throw (lastErr || new Error('Gemini X-Ray API request failed.'));
+            const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (!rawJson.trim()) throw new Error('AI returned an empty X-ray analysis.');
+            const parsed = JSON.parse(rawJson);
+            renderXRayResult(parsed);
+            setXRayStatus('success', `X-Ray analyzed: ${parsed.studyType || 'Study'} (${parsed.urgencyLevel || 'Routine'})`);
+          } catch (err) {
+            setXRayStatus('error', err?.message || 'Unable to analyze X-ray image.');
+          } finally {
+            btnAnalyze.disabled = false;
+          }
+        }
+
+        btnOpen.addEventListener('click', () => {
+          modal.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        });
+        btnClose?.addEventListener('click', () => modal.classList.add('hidden'));
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.classList.add('hidden');
+        });
+
+        fileInput?.addEventListener('change', (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          currentFile = f;
+          currentResult = null;
+          fileNameEl.textContent = f.name;
+          const reader = new FileReader();
+          reader.onload = () => {
+            currentDataUrl = String(reader.result || '');
+            previewImg.src = currentDataUrl;
+            previewImg.classList.remove('hidden');
+            emptyHint?.classList.add('hidden');
+            zoomBadge?.classList.remove('hidden');
+            invertOn = false;
+            rotDeg = 0;
+            if (sliderContrast) sliderContrast.value = '100';
+            if (sliderBrightness) sliderBrightness.value = '100';
+            if (sliderZoom) sliderZoom.value = '100';
+            applyLightboxFilters();
+            setXRayStatus(null, '');
+          };
+          reader.readAsDataURL(f);
+          e.target.value = '';
+        });
+
+        btnInvert?.addEventListener('click', () => { invertOn = !invertOn; applyLightboxFilters(); });
+        btnRotate?.addEventListener('click', () => { rotDeg = (rotDeg + 90) % 360; applyLightboxFilters(); });
+        btnReset?.addEventListener('click', () => {
+          invertOn = false;
+          rotDeg = 0;
+          if (sliderContrast) sliderContrast.value = '100';
+          if (sliderBrightness) sliderBrightness.value = '100';
+          if (sliderZoom) sliderZoom.value = '100';
+          applyLightboxFilters();
+        });
+        sliderContrast?.addEventListener('input', applyLightboxFilters);
+        sliderBrightness?.addEventListener('input', applyLightboxFilters);
+        sliderZoom?.addEventListener('input', applyLightboxFilters);
+        btnAnalyze?.addEventListener('click', runWebXRayAnalysis);
+
+        btnApplyRx?.addEventListener('click', () => {
+          if (!currentResult) return;
+          const filledComplaints = complaintRows.filter((c) => c.text.trim());
+          const toAdd = (currentResult.suggestedComplaints && currentResult.suggestedComplaints.length)
+            ? currentResult.suggestedComplaints
+            : [{ text: `${currentResult.studyType || 'X-Ray'}: ${String(currentResult.impression || '').slice(0, 90)}`, duration: 'On X-Ray' }];
+          toAdd.forEach((c) => {
+            if (c.text && !filledComplaints.some((x) => x.text.toLowerCase() === c.text.toLowerCase())) {
+              filledComplaints.push(createEmptyComplaint(c.text, c.duration || 'On X-Ray'));
+            }
+          });
+          complaintRows = filledComplaints.length ? filledComplaints : [createEmptyComplaint()];
+          renderComplaints();
+
+          const diagEl = document.getElementById('rx-diagnosis');
+          const xrayNote = `${currentResult.studyType || 'X-Ray'} [${currentResult.urgencyLevel || 'Routine'}]: ${currentResult.impression || ''}`;
+          if (diagEl && !diagEl.value.includes(currentResult.impression || '')) {
+            diagEl.value = diagEl.value.trim() ? `${diagEl.value.trim()}\n${xrayNote}` : xrayNote;
+          }
+
+          if (Array.isArray(currentResult.recommendedNextSteps) && currentResult.recommendedNextSteps.length) {
+            mergeLabTestsIntoForm(currentResult.recommendedNextSteps);
+            renderLabTests();
+          }
+
+          if (Array.isArray(currentResult.suggestedMedicines) && currentResult.suggestedMedicines.length) {
+            const existingMeds = medicineRows.filter((m) => m.name.trim());
+            const seen = new Set(existingMeds.map((m) => m.name.toLowerCase()));
+            currentResult.suggestedMedicines.forEach((m) => {
+              if (m.name && !seen.has(m.name.toLowerCase())) {
+                seen.add(m.name.toLowerCase());
+                existingMeds.push({
+                  id: uid(),
+                  name: m.name,
+                  dose: m.dose || '1-0-1 (BD)',
+                  timing: m.timing || 'After Food',
+                  duration: m.duration || '5 Days',
+                });
+              }
+            });
+            medicineRows = existingMeds.length ? existingMeds : [createEmptyMed()];
+            renderMedicines();
+          }
+
+          modal.classList.add('hidden');
+          showToast('X-Ray findings & recommendations added to Rx');
+        });
+
+        btnPrint?.addEventListener('click', () => {
+          if (!currentResult) return;
+          const clinic = loadClinic();
+          const patientName = document.getElementById('patient-name')?.value?.trim() || 'Not specified';
+          const win = window.open('', '_blank', 'width=860,height=960');
+          if (!win) { showToast('Pop-up blocked — allow pop-ups to print X-ray report', 'error'); return; }
+          const rowsHtml = (currentResult.findings || []).map((f) =>
+            `<tr><td style="padding:7px;border-bottom:1px solid #e2e8f0;font-weight:700">${esc(f.region || '')}</td><td style="padding:7px;border-bottom:1px solid #e2e8f0;font-weight:700">${esc(f.status || '')}</td><td style="padding:7px;border-bottom:1px solid #e2e8f0">${esc(f.observation || '')}</td></tr>`
+          ).join('');
+          win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>X-Ray Report</title><style>body{font-family:system-ui,sans-serif;padding:24px;color:#0f172a;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:8px}</style></head><body>
+            <div style="border-bottom:2px solid #0f766e;padding-bottom:10px;margin-bottom:14px">
+              <div style="font-size:20px;font-weight:800;color:#0f766e">${esc(clinic.clinicName || 'MediRx Pro Clinic')}</div>
+              <div style="font-size:12px;color:#475569">${esc(clinic.doctorName || '')} ${esc(clinic.qualification || '')}</div>
+            </div>
+            <div><strong>Patient:</strong> ${esc(patientName)} &nbsp;|&nbsp; <strong>Study:</strong> ${esc(currentResult.studyType || '')} &nbsp;|&nbsp; <strong>Urgency:</strong> ${esc(currentResult.urgencyLevel || '')}</div>
+            ${currentDataUrl ? `<div style="background:#090e14;text-align:center;padding:8px;border-radius:8px;margin:12px 0"><img src="${currentDataUrl}" style="max-height:220px;max-width:100%;object-fit:contain"/></div>` : ''}
+            <div style="background:#f8fafc;border-left:4px solid #0f766e;padding:10px;margin:12px 0"><strong>Primary Impression:</strong><br/>${esc(currentResult.impression || '')}</div>
+            <table><thead><tr style="background:#f1f5f9;text-align:left"><th style="padding:7px">Structure</th><th style="padding:7px">Status</th><th style="padding:7px">Observation</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+            ${currentResult.hindiSummary ? `<div style="margin-top:12px;padding:10px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px"><strong>Patient Summary (Hindi):</strong> ${esc(currentResult.hindiSummary)}</div>` : ''}
+            <p style="margin-top:16px;font-size:11px;color:#78350f;background:#fffbeb;padding:8px;border:1px solid #fde68a;border-radius:6px">${esc(currentResult.clinicalDisclaimer || '')}</p>
+            <script>window.onload=function(){window.print();};<\/script>
+          </body></html>`);
+          win.document.close();
+        });
+      }
+
       init();
+      initXRayStudioModule();
       initSubscriptionModule();
       initCloudCentralModule();
       applyAppBranding();

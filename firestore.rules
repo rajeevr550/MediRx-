@@ -302,6 +302,58 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
     }
 
+    function isValidTrialClaim(data) {
+      return data.keys().hasOnly([
+          'claimId', 'claimType', 'deviceHash', 'emailHash', 'installId',
+          'email', 'trialStartedAtMs', 'expiresAtMs', 'platform',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'claimId', 'claimType', 'deviceHash', 'emailHash', 'installId',
+          'email', 'trialStartedAtMs', 'expiresAtMs', 'platform',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ]) &&
+        data.claimId is string && data.claimId.size() >= 10 && data.claimId.size() <= 140 &&
+        data.claimType in ['device', 'email'] &&
+        data.deviceHash is string && data.deviceHash.size() >= 16 && data.deviceHash.size() <= 128 &&
+        data.emailHash is string && data.emailHash.size() >= 16 && data.emailHash.size() <= 128 &&
+        data.installId is string && data.installId.size() >= 8 && data.installId.size() <= 32 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.trialStartedAtMs is int && data.trialStartedAtMs >= 0 &&
+        data.expiresAtMs is int && data.expiresAtMs >= 0 &&
+        (
+          (data.trialStartedAtMs == 0 && data.expiresAtMs == 0) ||
+          (
+            data.trialStartedAtMs <= request.time.toMillis() + 300000 &&
+            data.expiresAtMs <= data.trialStartedAtMs + 604800000 &&
+            data.expiresAtMs <= request.time.toMillis() + 604800000 + 300000
+          )
+        ) &&
+        data.platform in ['android', 'web'] &&
+        data.ownerUid is string &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /trialClaims/{claimId} {
+      allow get: if isAdmin() || hasVerifiedEmail();
+      allow list, update, delete: if isAdmin();
+
+      allow create: if isAdmin() || (
+        hasVerifiedEmail() &&
+        isValidTrialClaim(request.resource.data) &&
+        request.resource.data.claimId == claimId &&
+        (
+          claimId == ('dev_' + request.resource.data.deviceHash) ||
+          claimId == ('usr_' + request.resource.data.emailHash)
+        ) &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.createdAt <= request.time &&
+        request.resource.data.updatedAt <= request.time
+      );
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

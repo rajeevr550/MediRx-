@@ -3,12 +3,15 @@ package com.example.admin.data
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.os.SystemClock
 import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.example.admin.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -18,6 +21,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +61,9 @@ object AdminCloudAuthHelper {
             onAuthSuccess()
             return
         }
+        Firebase.auth.pendingAuthResult?.addOnSuccessListener { result ->
+            if (result.user != null) onAuthSuccess()
+        }
         val activity = context.findActivity() ?: run {
             onUnauthenticated()
             return
@@ -94,6 +101,36 @@ object AdminCloudAuthHelper {
         }
     }
 
+    fun signInWithBrowserOAuth(
+        context: Context,
+        onAuthSuccess: () -> Unit,
+        onAuthError: (String) -> Unit,
+    ) {
+        val activity = context.findActivity() ?: run {
+            onAuthError("Unable to open Browser Google Sign-In without an Activity context.")
+            return
+        }
+        val pending = Firebase.auth.pendingAuthResult
+        if (pending != null) {
+            pending.addOnSuccessListener { onAuthSuccess() }
+                .addOnFailureListener { err ->
+                    onAuthError(err.localizedMessage ?: "Browser Google Sign-In failed")
+                }
+            return
+        }
+        val provider = OAuthProvider.newBuilder("google.com")
+            .addCustomParameter("prompt", "select_account")
+            .build()
+        Firebase.auth.startActivityForSignInWithProvider(activity, provider)
+            .addOnSuccessListener {
+                onAuthSuccess()
+            }
+            .addOnFailureListener { err ->
+                Log.e(TAG, "Browser Google OAuth failed", err)
+                onAuthError(err.localizedMessage ?: "Browser Google Sign-In failed")
+            }
+    }
+
     fun onGoogleSignInClicked(
         context: Context,
         credentialManager: CredentialManager,
@@ -109,7 +146,7 @@ object AdminCloudAuthHelper {
         val clientId = try {
             context.getString(R.string.default_web_client_id)
         } catch (_: Exception) {
-            onAuthError("Missing Google Sign-In config (default_web_client_id).")
+            signInWithBrowserOAuth(context, onAuthSuccess, onAuthError)
             return
         }
         val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
@@ -118,6 +155,7 @@ object AdminCloudAuthHelper {
             .build()
 
         scope.launch {
+            val startedAt = SystemClock.elapsedRealtime()
             try {
                 val cred = credentialManager.getCredential(activity, request).credential
                 if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
@@ -125,11 +163,22 @@ object AdminCloudAuthHelper {
                     Firebase.auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
                     onAuthSuccess()
                 } else {
-                    onAuthError("Unexpected credential type returned.")
+                    signInWithBrowserOAuth(context, onAuthSuccess, onAuthError)
                 }
             } catch (e: GetCredentialCancellationException) {
-                Log.w(TAG, "Google Sign-In cancelled or dismissed: ${e.message}", e)
-                onAuthCancelled()
+                val elapsedMs = SystemClock.elapsedRealtime() - startedAt
+                Log.w(TAG, "Google Sign-In cancelled after ${elapsedMs}ms: ${e.message}", e)
+                if (elapsedMs < 900L) {
+                    signInWithBrowserOAuth(context, onAuthSuccess, onAuthError)
+                } else {
+                    onAuthCancelled()
+                }
+            } catch (e: NoCredentialException) {
+                Log.w(TAG, "No CredentialManager account available, falling back to browser OAuth", e)
+                signInWithBrowserOAuth(context, onAuthSuccess, onAuthError)
+            } catch (e: GetCredentialException) {
+                Log.w(TAG, "CredentialManager error (${e.type}), falling back to browser OAuth", e)
+                signInWithBrowserOAuth(context, onAuthSuccess, onAuthError)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

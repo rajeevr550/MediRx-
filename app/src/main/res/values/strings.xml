@@ -106,6 +106,14 @@
     <string name="cd_app_logo">Custom application logo</string>
     <string name="cd_subscription_lock">Subscription trial lock icon</string>
     <string name="sub_trial_expired_title">7-Day Free Trial Expired</string>
+    <string name="sub_trial_verify_title">Verify 1-Time 7-Day Free Trial</string>
     <string name="sub_clock_tampered_title">Device Clock Rollback Detected</string>
     <string name="sub_cloud_locked_title">Cloud License Expired or Suspended</string>
+    <string name="nav_xray_ai">X-Ray AI</string>
+    <string name="xray_screen_title">AI X-Ray Analysis Studio</string>
+    <string name="xray_screen_subtitle">Upload Chest, Bone, Spine, Dental or KUB X-ray for systematic radiology observations &amp; Rx draft.</string>
+    <string name="xray_upload_photo">X-Ray Photo</string>
+    <string name="xray_upload_file">PDF / File</string>
+    <string name="xray_analyze_cta">Analyze X-Ray with AI</string>
+    <string name="cd_xray_preview">Uploaded X-ray radiograph preview</string>
 </resources>

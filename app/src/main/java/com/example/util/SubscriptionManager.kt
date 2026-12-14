@@ -1,6 +1,8 @@
 package com.example.util
 
+import android.annotation.SuppressLint
 import android.content.Context
+import android.provider.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,6 +51,8 @@ data class SubscriptionStatus(
     val cloudSeatActive: Boolean = false,
     val cloudLockedReason: String = "",
     val cloudAccountEmail: String = "",
+    val trialClaimRequired: Boolean = false,
+    val trialLedgerMessage: String = "",
 ) {
     val isLifetime: Boolean get() = plan == SubscriptionPlan.LIFETIME && isUnlocked
 
@@ -56,6 +60,7 @@ data class SubscriptionStatus(
         get() = when {
             cloudLockedReason.isNotBlank() -> "Cloud Locked"
             clockTampered -> "Clock Locked"
+            trialClaimRequired -> "Verify Trial"
             !isUnlocked -> "Trial Expired"
             cloudSeatActive && plan == SubscriptionPlan.LIFETIME -> "Cloud Lifetime"
             cloudSeatActive -> {
@@ -77,6 +82,7 @@ data class SubscriptionStatus(
         get() = when {
             cloudLockedReason.isNotBlank() -> cloudLockedReason
             clockTampered -> "Device Clock Tampering Detected"
+            trialClaimRequired -> "Verify 1-Time 7-Day Free Trial with Google"
             !isUnlocked -> "7-Day Free Trial Expired — Subscription Required"
             cloudSeatActive && plan == SubscriptionPlan.LIFETIME -> "Cloud Owner / Lifetime Active ($cloudAccountEmail)"
             cloudSeatActive -> "Cloud ${plan.displayName} Active (${remainingDays}d remaining)"
@@ -114,13 +120,8 @@ private data class CloudLicenseOverride(
 
 /**
  * Offline-first 7-day trial & signed license key manager for MediRx Pro,
- * with live Cloud Central Dashboard seat enforcement when signed in via Google.
- *
- * Key format: MRX1-<PLAN>-<TARGET8>-<NONCE4>-<SIG8>
- * - <PLAN>: 1M (30d), 3M (90d), 1Y (365d), LT (Lifetime), TR (+7d trial)
- * - <TARGET8>: 8 hex chars of target installId (or ALL00000 for universal key)
- * - <NONCE4>: 4 uppercase hex chars (anti-replay tracking)
- * - <SIG8>: First 8 uppercase hex chars of SHA-256(SECRET | PLAN | TARGET8 | NONCE4)
+ * with live Cloud Central Dashboard seat enforcement and anti-reinstall
+ * per-device + per-account trial ledger via Firestore when signed in via Google.
  */
 object SubscriptionManager {
     private const val PREFS_NAME = "medirx_subscription_v1"
@@ -131,6 +132,8 @@ object SubscriptionManager {
     private const val KEY_PLAN_CODE = "active_plan_code"
     private const val KEY_ACTIVATED_KEY_MASKED = "activated_key_masked"
     private const val KEY_REDEEMED_KEYS = "redeemed_keys_json"
+    private const val KEY_TRIAL_CLAIM_REQUIRED = "trial_claim_required_v2"
+    private const val KEY_TRIAL_LEDGER_MSG = "trial_ledger_msg_v2"
 
     private const val LICENSE_SECRET = "MEDIRX_SUB_2026_SECRET_V1"
     const val UNIVERSAL_TARGET = "ALL00000"
@@ -171,6 +174,24 @@ object SubscriptionManager {
         return evaluateAndPublish(context, System.currentTimeMillis())
     }
 
+    /**
+     * Stable zero-permission device fingerprint hash derived from Settings.Secure.ANDROID_ID
+     * (persists across uninstall/reinstall and Clear App Data on Android 8+).
+     */
+    @SuppressLint("HardwareIds")
+    fun deviceFingerprintHash(context: Context): String {
+        val androidId = runCatching {
+            Settings.Secure.getString(context.applicationContext.contentResolver, Settings.Secure.ANDROID_ID)
+        }.getOrNull().orEmpty().trim()
+        return if (androidId.isNotBlank()) {
+            sha256Hex("MEDIRX_ANDROID_DEV_V1|$androidId")
+        } else {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val fallbackId = prefs.getString(KEY_INSTALL_ID, null).orEmpty().ifBlank { createInstallId(context) }
+            sha256Hex("MEDIRX_ANDROID_INST_V1|$fallbackId")
+        }
+    }
+
     fun ensureInitialized(context: Context): SubscriptionStatus {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
@@ -178,18 +199,70 @@ object SubscriptionManager {
         val editor = prefs.edit()
 
         if (prefs.getString(KEY_INSTALL_ID, null).isNullOrBlank()) {
-            editor.putString(KEY_INSTALL_ID, createInstallId())
+            editor.putString(KEY_INSTALL_ID, createInstallId(context))
             dirty = true
         }
+        // Brand-new OR uninstalled/cleared-data install: require cloud trial ledger verification
+        // (via Google Sign-In) or license key before unlocking 7-day trial, so reinstalling never resets trial.
         if (!prefs.contains(KEY_TRIAL_STARTED_AT)) {
-            editor.putLong(KEY_TRIAL_STARTED_AT, now)
-            editor.putLong(KEY_EXPIRES_AT, now + TRIAL_DURATION_MS)
-            editor.putString(KEY_PLAN_CODE, SubscriptionPlan.TRIAL.code)
+            editor.putLong(KEY_TRIAL_STARTED_AT, 0L)
+            editor.putLong(KEY_EXPIRES_AT, 0L)
+            editor.putString(KEY_PLAN_CODE, SubscriptionPlan.EXPIRED.code)
             editor.putLong(KEY_MAX_SEEN_TIME, now)
+            editor.putBoolean(KEY_TRIAL_CLAIM_REQUIRED, true)
+            editor.putString(
+                KEY_TRIAL_LEDGER_MSG,
+                "Sign in with Google to start your 1-time 7-Day Free Trial (or restore remaining trial days).",
+            )
             dirty = true
         }
         if (dirty) editor.apply()
         return evaluateAndPublish(context, now)
+    }
+
+    fun applyCloudTrialLedger(
+        context: Context,
+        trialStartedAtMs: Long,
+        expiresAtMs: Long,
+        ledgerMessage: String = "",
+    ): SubscriptionStatus {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val storedPlanCode = prefs.getString(KEY_PLAN_CODE, SubscriptionPlan.EXPIRED.code).orEmpty()
+        val storedPlan = SubscriptionPlan.fromCode(storedPlanCode)
+        val storedExp = prefs.getLong(KEY_EXPIRES_AT, 0L)
+        val alreadyHasPaidPlan = storedPlan != null &&
+            storedPlan != SubscriptionPlan.TRIAL &&
+            storedPlan != SubscriptionPlan.EXPIRED &&
+            (storedPlan == SubscriptionPlan.LIFETIME || storedExp > now)
+
+        if (alreadyHasPaidPlan) {
+            prefs.edit()
+                .putBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
+                .putString(KEY_TRIAL_LEDGER_MSG, "")
+                .apply()
+            return evaluateAndPublish(context, now)
+        }
+
+        val currentMaxSeen = prefs.getLong(KEY_MAX_SEEN_TIME, 0L)
+        prefs.edit()
+            .putLong(KEY_TRIAL_STARTED_AT, trialStartedAtMs.coerceAtLeast(0L))
+            .putLong(KEY_EXPIRES_AT, expiresAtMs.coerceAtLeast(0L))
+            .putString(
+                KEY_PLAN_CODE,
+                if (expiresAtMs > now) SubscriptionPlan.TRIAL.code else SubscriptionPlan.EXPIRED.code,
+            )
+            .putLong(KEY_MAX_SEEN_TIME, maxOf(currentMaxSeen, now))
+            .putBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
+            .putString(KEY_TRIAL_LEDGER_MSG, ledgerMessage)
+            .apply()
+        return evaluateAndPublish(context, now)
+    }
+
+    fun setTrialLedgerMessage(context: Context, message: String): SubscriptionStatus {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_TRIAL_LEDGER_MSG, message).apply()
+        return evaluateAndPublish(context, System.currentTimeMillis())
     }
 
     fun getStatus(context: Context): SubscriptionStatus {
@@ -330,6 +403,8 @@ object SubscriptionManager {
             .putLong(KEY_MAX_SEEN_TIME, now)
             .putString(KEY_ACTIVATED_KEY_MASKED, parsed.maskedKey)
             .putString(KEY_REDEEMED_KEYS, JSONArray(redeemed.toList()).toString())
+            .putBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
+            .putString(KEY_TRIAL_LEDGER_MSG, "")
             .apply()
 
         val newStatus = evaluateAndPublish(context, now)
@@ -376,6 +451,7 @@ object SubscriptionManager {
             .putLong(KEY_EXPIRES_AT, expiredEnd)
             .putLong(KEY_MAX_SEEN_TIME, now)
             .putString(KEY_ACTIVATED_KEY_MASKED, "")
+            .putBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
             .apply()
         return evaluateAndPublish(context, now)
     }
@@ -386,7 +462,7 @@ object SubscriptionManager {
     fun resetFresh7DayTrialForTest(context: Context): SubscriptionStatus {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         if (prefs.getString(KEY_INSTALL_ID, null).isNullOrBlank()) {
-            prefs.edit().putString(KEY_INSTALL_ID, createInstallId()).apply()
+            prefs.edit().putString(KEY_INSTALL_ID, createInstallId(context)).apply()
         }
         val now = System.currentTimeMillis()
         prefs.edit()
@@ -395,6 +471,8 @@ object SubscriptionManager {
             .putLong(KEY_EXPIRES_AT, now + TRIAL_DURATION_MS)
             .putLong(KEY_MAX_SEEN_TIME, now)
             .putString(KEY_ACTIVATED_KEY_MASKED, "")
+            .putBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
+            .putString(KEY_TRIAL_LEDGER_MSG, "")
             .remove(KEY_REDEEMED_KEYS)
             .apply()
         return evaluateAndPublish(context, now)
@@ -403,9 +481,9 @@ object SubscriptionManager {
     private fun evaluateAndPublish(context: Context, now: Long): SubscriptionStatus {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val installId = prefs.getString(KEY_INSTALL_ID, null).takeUnless { it.isNullOrBlank() }
-            ?: createInstallId().also { prefs.edit().putString(KEY_INSTALL_ID, it).apply() }
+            ?: createInstallId(context).also { prefs.edit().putString(KEY_INSTALL_ID, it).apply() }
 
-        val trialStarted = prefs.getLong(KEY_TRIAL_STARTED_AT, now)
+        val trialStarted = prefs.getLong(KEY_TRIAL_STARTED_AT, 0L)
         val cloud = cloudOverride
         if (cloud != null) {
             if (cloud.lockedReason.isNotBlank()) {
@@ -467,27 +545,31 @@ object SubscriptionManager {
             return evaluatedCloud
         }
 
-        val storedExpiresAt = prefs.getLong(KEY_EXPIRES_AT, trialStarted + TRIAL_DURATION_MS)
+        val trialClaimRequired = prefs.getBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
+        val ledgerMsg = prefs.getString(KEY_TRIAL_LEDGER_MSG, "") ?: ""
+        val storedExpiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
         val maxSeenTime = prefs.getLong(KEY_MAX_SEEN_TIME, trialStarted)
-        val storedPlanCode = prefs.getString(KEY_PLAN_CODE, SubscriptionPlan.TRIAL.code) ?: SubscriptionPlan.TRIAL.code
-        val storedPlan = SubscriptionPlan.fromCode(storedPlanCode) ?: SubscriptionPlan.TRIAL
+        val storedPlanCode = prefs.getString(KEY_PLAN_CODE, SubscriptionPlan.EXPIRED.code) ?: SubscriptionPlan.EXPIRED.code
+        val storedPlan = SubscriptionPlan.fromCode(storedPlanCode) ?: SubscriptionPlan.EXPIRED
         val maskedKey = prefs.getString(KEY_ACTIVATED_KEY_MASKED, "") ?: ""
 
-        val clockTampered = storedPlan != SubscriptionPlan.LIFETIME &&
+        val clockTampered = !trialClaimRequired &&
+            storedPlan != SubscriptionPlan.LIFETIME &&
+            storedPlan != SubscriptionPlan.EXPIRED &&
             (now + CLOCK_BACKWARD_TOLERANCE_MS < maxSeenTime)
 
         if (!clockTampered && now > maxSeenTime) {
             prefs.edit().putLong(KEY_MAX_SEEN_TIME, now).apply()
         }
 
-        val isLifetime = storedPlan == SubscriptionPlan.LIFETIME
+        val isLifetime = !trialClaimRequired && storedPlan == SubscriptionPlan.LIFETIME
         val remainingMs = when {
-            clockTampered -> 0L
+            trialClaimRequired || clockTampered -> 0L
             isLifetime -> Long.MAX_VALUE
             else -> (storedExpiresAt - now).coerceAtLeast(0L)
         }
 
-        val isUnlocked = !clockTampered && (isLifetime || remainingMs > 0L)
+        val isUnlocked = !trialClaimRequired && !clockTampered && storedPlan != SubscriptionPlan.EXPIRED && (isLifetime || remainingMs > 0L)
         val resolvedPlan = if (!isUnlocked) SubscriptionPlan.EXPIRED else storedPlan
         val remainingDays = when {
             !isUnlocked -> 0
@@ -512,14 +594,24 @@ object SubscriptionManager {
             remainingDays = remainingDays,
             remainingHours = remainingHours,
             activatedKeyMasked = maskedKey,
+            trialClaimRequired = trialClaimRequired,
+            trialLedgerMessage = ledgerMsg,
         )
         _status.value = evaluated
         return evaluated
     }
 
-    private fun createInstallId(): String {
-        val bytes = ByteArray(4).also { SecureRandom().nextBytes(it) }
-        val hex = bytes.joinToString("") { "%02X".format(it) }
+    @SuppressLint("HardwareIds")
+    private fun createInstallId(context: Context): String {
+        val androidId = runCatching {
+            Settings.Secure.getString(context.applicationContext.contentResolver, Settings.Secure.ANDROID_ID)
+        }.getOrNull().orEmpty().trim()
+        val hex = if (androidId.isNotBlank()) {
+            sha256Hex("MEDIRX_INSTALL_V1|$androidId").take(8)
+        } else {
+            val bytes = ByteArray(4).also { SecureRandom().nextBytes(it) }
+            bytes.joinToString("") { "%02X".format(it) }
+        }
         return "MRX-${hex.substring(0, 4)}-${hex.substring(4, 8)}"
     }
 

@@ -60,6 +60,7 @@ fun CloudSignInCard(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isLoading by remember { mutableStateOf(false) }
+    var localAuthMessage by remember { mutableStateOf<String?>(null) }
 
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -95,23 +96,42 @@ fun CloudSignInCard(
             }
 
             if (signedInEmail.isNullOrBlank()) {
+                if (!localAuthMessage.isNullOrBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = localAuthMessage!!,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+                }
+
                 Button(
                     onClick = {
                         isLoading = true
+                        localAuthMessage = null
                         CloudAuthHelper.onGoogleSignInClicked(
                             context = context,
                             credentialManager = credentialManager,
                             scope = scope,
                             onAuthSuccess = {
                                 isLoading = false
+                                localAuthMessage = null
                                 onNotify("Signed in to Clinic Cloud!")
                             },
                             onAuthError = { msg ->
                                 isLoading = false
+                                localAuthMessage = msg
                                 onNotify(msg)
                             },
                             onAuthCancelled = {
                                 isLoading = false
+                                localAuthMessage = "Google Sign-In cancelled. Retry karein ya neeche 'Browser Google Login' use karein."
                             },
                         )
                     },
@@ -133,6 +153,34 @@ fun CloudSignInCard(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Sign in with Google", fontWeight = FontWeight.Bold)
                     }
+                }
+
+                OutlinedButton(
+                    onClick = {
+                        isLoading = true
+                        localAuthMessage = null
+                        CloudAuthHelper.signInWithBrowserOAuth(
+                            context = context,
+                            onAuthSuccess = {
+                                isLoading = false
+                                localAuthMessage = null
+                                onNotify("Signed in to Clinic Cloud!")
+                            },
+                            onAuthError = { msg ->
+                                isLoading = false
+                                localAuthMessage = msg
+                                onNotify(msg)
+                            },
+                        )
+                    },
+                    enabled = !isLoading,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 44.dp)
+                        .testTag("cloud_google_browser_sign_in_button"),
+                ) {
+                    Text("Sign in via Browser (Google)", fontWeight = FontWeight.SemiBold)
                 }
             } else {
                 val badgeText = when (cloudSession) {

@@ -169,23 +169,43 @@ fun AdminGateScreen(
                             }
                         }
 
+                        var inlineAuthError by remember { mutableStateOf<String?>(null) }
+                        if (!inlineAuthError.isNullOrBlank()) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = inlineAuthError!!,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(12.dp),
+                                )
+                            }
+                        }
+
                         Button(
                             onClick = {
                                 isSigningIn = true
+                                inlineAuthError = null
                                 AdminCloudAuthHelper.onGoogleSignInClicked(
                                     context = context,
                                     credentialManager = credentialManager,
                                     scope = scope,
                                     onAuthSuccess = {
                                         isSigningIn = false
+                                        inlineAuthError = null
                                         onNotify("Signed in to MediRx Central")
                                     },
                                     onAuthError = { msg ->
                                         isSigningIn = false
+                                        inlineAuthError = msg
                                         onNotify(msg)
                                     },
                                     onAuthCancelled = {
                                         isSigningIn = false
+                                        inlineAuthError = "Google Sign-In cancelled. Retry karein ya Browser Google Login use karein."
                                     },
                                 )
                             },
@@ -207,6 +227,34 @@ fun AdminGateScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Sign in with Owner Google", fontWeight = FontWeight.Bold)
                             }
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                isSigningIn = true
+                                inlineAuthError = null
+                                AdminCloudAuthHelper.signInWithBrowserOAuth(
+                                    context = context,
+                                    onAuthSuccess = {
+                                        isSigningIn = false
+                                        inlineAuthError = null
+                                        onNotify("Signed in to MediRx Central")
+                                    },
+                                    onAuthError = { msg ->
+                                        isSigningIn = false
+                                        inlineAuthError = msg
+                                        onNotify(msg)
+                                    },
+                                )
+                            },
+                            enabled = !isSigningIn,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 44.dp)
+                                .testTag("admin_google_browser_sign_in_button"),
+                        ) {
+                            Text("Sign in via Browser (Google)", fontWeight = FontWeight.SemiBold)
                         }
                     }
 

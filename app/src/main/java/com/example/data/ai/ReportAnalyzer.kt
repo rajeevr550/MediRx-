@@ -59,6 +59,7 @@ private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
 enum class AttachmentKind {
     LAB_REPORT,
     DISEASE_PHOTO,
+    XRAY_IMAGE,
 }
 
 data class ReportAttachment(
@@ -203,10 +204,10 @@ class ReportAnalyzer {
 
         val prompt = content {
             labeledBitmaps.forEachIndexed { idx, (att, bmp) ->
-                val tag = if (att.kind == AttachmentKind.DISEASE_PHOTO) {
-                    "Attachment ${idx + 1} [Visible Condition/Disease Photo: ${att.displayName}]:"
-                } else {
-                    "Attachment ${idx + 1} [Medical Report: ${att.displayName}]:"
+                val tag = when (att.kind) {
+                    AttachmentKind.DISEASE_PHOTO -> "Attachment ${idx + 1} [Visible Condition/Disease Photo: ${att.displayName}]:"
+                    AttachmentKind.XRAY_IMAGE -> "Attachment ${idx + 1} [X-Ray Radiograph: ${att.displayName}]:"
+                    AttachmentKind.LAB_REPORT -> "Attachment ${idx + 1} [Medical Report: ${att.displayName}]:"
                 }
                 text(tag)
                 image(bmp)

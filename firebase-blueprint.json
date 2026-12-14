@@ -83,6 +83,39 @@
         "ownerUid": { "type": "string" }
       },
       "required": ["joinCode", "updatedAtMillis", "backupJson", "ownerUid"]
+    },
+    "TrialClaim": {
+      "title": "TrialClaim",
+      "description": "Immutable write-once trial claim ledger binding 7-day trial usage to device fingerprint and verified Google email.",
+      "type": "object",
+      "properties": {
+        "claimId": { "type": "string" },
+        "claimType": { "type": "string", "enum": ["device", "email"] },
+        "deviceHash": { "type": "string" },
+        "emailHash": { "type": "string" },
+        "installId": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "trialStartedAtMs": { "type": "integer" },
+        "expiresAtMs": { "type": "integer" },
+        "platform": { "type": "string", "enum": ["android", "web"] },
+        "ownerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "claimId",
+        "claimType",
+        "deviceHash",
+        "emailHash",
+        "installId",
+        "email",
+        "trialStartedAtMs",
+        "expiresAtMs",
+        "platform",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -101,6 +134,10 @@
     "clinic_shares/{joinCode}": {
       "schema": { "$ref": "#/entities/ClinicShare" },
       "description": "Authenticated join-code clinic sync snapshots."
+    },
+    "trialClaims/{claimId}": {
+      "schema": { "$ref": "#/entities/TrialClaim" },
+      "description": "Write-once per-device and per-user trial ledger preventing uninstall/clear-data trial resets."
     }
   }
 }

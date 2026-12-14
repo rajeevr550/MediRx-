@@ -13,19 +13,23 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.Biotech
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FolderShared
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.outlined.Biotech
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FolderShared
 import androidx.compose.material3.Badge
@@ -101,6 +105,7 @@ import com.example.ui.screens.SavedRecordsScreen
 import com.example.ui.screens.SubscriptionLockScreen
 import com.example.ui.screens.SubscriptionStatusDialog
 import com.example.ui.screens.SuperAdminPanelScreen
+import com.example.ui.screens.XRayAnalysisScreen
 import com.example.ui.theme.MediRxTheme
 import com.example.ui.viewmodel.MediRxTab
 import com.example.ui.viewmodel.MediRxViewModel
@@ -148,6 +153,8 @@ fun MediRxApp(
     val isPediatricCalculatorOpen by viewModel.isPediatricCalculatorOpen.collectAsStateWithLifecycle()
     val isSuperAdminOpen by viewModel.isSuperAdminOpen.collectAsStateWithLifecycle()
     val reportScanState by viewModel.reportScanState.collectAsStateWithLifecycle()
+    val xrayWorkspaceState by viewModel.xrayWorkspaceState.collectAsStateWithLifecycle()
+    val xrayScanState by viewModel.xrayScanState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -410,6 +417,53 @@ fun MediRxApp(
         }
     }
 
+    var lastTrialLedgerCheckedUid by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(activeFirebaseUser?.uid, cloudSession) {
+        val fbUser = activeFirebaseUser
+        if (fbUser == null) {
+            lastTrialLedgerCheckedUid = null
+            return@LaunchedEffect
+        }
+        if (cloudSession !is CloudSeatSessionState.UnregisteredCustomer) return@LaunchedEffect
+        if (lastTrialLedgerCheckedUid == fbUser.uid) return@LaunchedEffect
+        lastTrialLedgerCheckedUid = fbUser.uid
+
+        val currentSub = SubscriptionManager.ensureInitialized(context)
+        val hasActivePaidLocalKey = currentSub.isUnlocked &&
+            currentSub.plan != SubscriptionPlan.TRIAL &&
+            currentSub.plan != SubscriptionPlan.EXPIRED
+        if (hasActivePaidLocalKey) return@LaunchedEffect
+
+        val devHash = SubscriptionManager.deviceFingerprintHash(context)
+        val ledgerRes = CloudCentralRepository(context).claimOrRestoreTrialLedger(
+            deviceHash = devHash,
+            installId = currentSub.installId,
+            localTrialStartedAtMs = if (currentSub.trialClaimRequired) 0L else currentSub.trialStartedAtMs,
+            localExpiresAtMs = if (currentSub.trialClaimRequired) 0L else currentSub.expiresAtMs,
+        )
+        if (ledgerRes.success) {
+            val shouldApply = currentSub.trialClaimRequired ||
+                currentSub.trialStartedAtMs <= 0L ||
+                ledgerRes.trialStartedAtMs < currentSub.trialStartedAtMs ||
+                ledgerRes.expiresAtMs < currentSub.expiresAtMs
+            if (shouldApply) {
+                val updated = SubscriptionManager.applyCloudTrialLedger(
+                    context = context,
+                    trialStartedAtMs = ledgerRes.trialStartedAtMs,
+                    expiresAtMs = ledgerRes.expiresAtMs,
+                    ledgerMessage = ledgerRes.message,
+                )
+                if (updated.isUnlocked) {
+                    viewModel.showAdminSnackbar("7-Day Free Trial verified (${updated.remainingDays}d active)!")
+                } else if (ledgerRes.message.isNotBlank()) {
+                    viewModel.showAdminSnackbar(ledgerRes.message)
+                }
+            }
+        } else if (ledgerRes.message.isNotBlank()) {
+            SubscriptionManager.setTrialLedgerMessage(context, ledgerRes.message)
+        }
+    }
+
     LaunchedEffect(Unit) {
         viewModel.snackbarEvents.collect { message ->
             snackbarHostState.showSnackbar(message)
@@ -541,33 +595,49 @@ fun MediRxApp(
 
     // 7-day trial expired or clock tampered -> auto-lock the workspace
     if (!subStatus.isUnlocked) {
-        SubscriptionLockScreen(
-            clinicName = clinicProfile.clinicName,
-            status = subStatus,
-            onActivated = { _, msg ->
-                coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
-            },
-            onExportBackupSnapshot = {
-                snapshotExportLauncher.launch(ClinicBackupManager.defaultSnapshotFileName())
-            },
-            cloudSession = cloudSession,
-            signedInEmail = activeFirebaseUser?.email,
-            onNotify = viewModel::showAdminSnackbar,
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            SubscriptionLockScreen(
+                clinicName = clinicProfile.clinicName,
+                status = subStatus,
+                onActivated = { _, msg ->
+                    coroutineScope.launch { snackbarHostState.showSnackbar(msg) }
+                },
+                onExportBackupSnapshot = {
+                    snapshotExportLauncher.launch(ClinicBackupManager.defaultSnapshotFileName())
+                },
+                cloudSession = cloudSession,
+                signedInEmail = activeFirebaseUser?.email,
+                onNotify = viewModel::showAdminSnackbar,
+            )
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+            )
+        }
         return
     }
 
     if (!isClinicUnlocked) {
-        ClinicLoginScreen(
-            clinicName = clinicProfile.clinicName,
-            onAuthenticated = {
-                isSuperAdminUnlocked = false
-                isClinicUnlocked = true
-            },
-            cloudSession = cloudSession,
-            signedInEmail = activeFirebaseUser?.email,
-            onNotify = viewModel::showAdminSnackbar,
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            ClinicLoginScreen(
+                clinicName = clinicProfile.clinicName,
+                onAuthenticated = {
+                    isSuperAdminUnlocked = false
+                    isClinicUnlocked = true
+                },
+                cloudSession = cloudSession,
+                signedInEmail = activeFirebaseUser?.email,
+                onNotify = viewModel::showAdminSnackbar,
+            )
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+            )
+        }
         return
     }
 
@@ -616,6 +686,25 @@ fun MediRxApp(
             },
         )
         return
+    }
+
+    BackHandler(enabled = activeTab != MediRxTab.RX_BUILDER) {
+        viewModel.selectTab(MediRxTab.RX_BUILDER)
+    }
+
+    val activePatientContextSummary = remember(
+        formState.patientName,
+        formState.ageValue,
+        formState.ageUnit,
+        formState.gender,
+        formState.complaints,
+    ) {
+        buildList {
+            if (formState.patientName.isNotBlank()) add(formState.patientName.trim())
+            if (formState.ageValue.isNotBlank()) add("${formState.ageValue.trim()} ${formState.ageUnit.label}")
+            val complaints = formState.complaints.mapNotNull { it.text.trim().takeIf(String::isNotEmpty) }
+            if (complaints.isNotEmpty()) add(complaints.take(2).joinToString(", "))
+        }.joinToString(" · ")
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -749,6 +838,22 @@ fun MediRxApp(
                             },
                             label = { Text(stringResource(R.string.nav_rx_builder)) },
                             modifier = Modifier.testTag("nav_tab_rx_builder"),
+                        )
+                        NavigationBarItem(
+                            selected = activeTab == MediRxTab.XRAY_ANALYSIS,
+                            onClick = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (activeTab == MediRxTab.XRAY_ANALYSIS) {
+                                        Icons.Filled.Biotech
+                                    } else {
+                                        Icons.Outlined.Biotech
+                                    },
+                                    contentDescription = stringResource(R.string.nav_xray_ai),
+                                )
+                            },
+                            label = { Text(stringResource(R.string.nav_xray_ai)) },
+                            modifier = Modifier.testTag("nav_tab_xray_ai"),
                         )
                         NavigationBarItem(
                             selected = activeTab == MediRxTab.SAVED_RECORDS,
@@ -937,6 +1042,22 @@ fun MediRxApp(
                             modifier = Modifier.testTag("nav_rail_rx_builder"),
                         )
                         NavigationRailItem(
+                            selected = activeTab == MediRxTab.XRAY_ANALYSIS,
+                            onClick = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
+                            icon = {
+                                Icon(
+                                    imageVector = if (activeTab == MediRxTab.XRAY_ANALYSIS) {
+                                        Icons.Filled.Biotech
+                                    } else {
+                                        Icons.Outlined.Biotech
+                                    },
+                                    contentDescription = stringResource(R.string.nav_xray_ai),
+                                )
+                            },
+                            label = { Text(stringResource(R.string.nav_xray_ai)) },
+                            modifier = Modifier.testTag("nav_rail_xray_ai"),
+                        )
+                        NavigationRailItem(
                             selected = activeTab == MediRxTab.SAVED_RECORDS,
                             onClick = { viewModel.selectTab(MediRxTab.SAVED_RECORDS) },
                             icon = {
@@ -964,6 +1085,27 @@ fun MediRxApp(
                 }
 
                 if (useSplitPane) {
+                    if (activeTab == MediRxTab.XRAY_ANALYSIS) {
+                        Box(modifier = Modifier.weight(1.35f)) {
+                            XRayAnalysisScreen(
+                                clinicProfile = clinicProfile,
+                                currentPatientName = formState.patientName,
+                                currentPatientSummary = activePatientContextSummary,
+                                selectedUri = xrayWorkspaceState.selectedUri,
+                                selectedFileName = xrayWorkspaceState.selectedFileName,
+                                selectedRegion = xrayWorkspaceState.selectedRegion,
+                                clinicalNotes = xrayWorkspaceState.clinicalNotes,
+                                scanState = xrayScanState,
+                                onSelectXRayFile = viewModel::selectXRayFile,
+                                onClearXRay = viewModel::clearXRaySelection,
+                                onSelectRegion = viewModel::selectXRayRegion,
+                                onClinicalNotesChange = viewModel::updateXRayClinicalNotes,
+                                onAnalyzeXRay = viewModel::analyzeSelectedXRay,
+                                onApplyResultToRx = viewModel::applyXRayResultToRx,
+                                onNotify = viewModel::showAdminSnackbar,
+                            )
+                        }
+                    } else {
                     Box(modifier = Modifier.weight(1.35f)) {
                         RxBuilderScreen(
                             clinicProfile = clinicProfile,
@@ -1031,7 +1173,9 @@ fun MediRxApp(
                             onCustomAllergiesChange = viewModel::onCustomAllergiesChange,
                             onPregnantLactatingChange = viewModel::onPregnantLactatingChange,
                             onOpenPediatricCalculator = viewModel::openPediatricCalculator,
+                            onOpenXRayAnalysis = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
                         )
+                    }
                     }
                     Box(modifier = Modifier.weight(1f)) {
                         SavedRecordsScreen(
@@ -1141,6 +1285,27 @@ fun MediRxApp(
                                     onCustomAllergiesChange = viewModel::onCustomAllergiesChange,
                                     onPregnantLactatingChange = viewModel::onPregnantLactatingChange,
                                     onOpenPediatricCalculator = viewModel::openPediatricCalculator,
+                                    onOpenXRayAnalysis = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
+                                )
+                            }
+
+                            MediRxTab.XRAY_ANALYSIS -> {
+                                XRayAnalysisScreen(
+                                    clinicProfile = clinicProfile,
+                                    currentPatientName = formState.patientName,
+                                    currentPatientSummary = activePatientContextSummary,
+                                    selectedUri = xrayWorkspaceState.selectedUri,
+                                    selectedFileName = xrayWorkspaceState.selectedFileName,
+                                    selectedRegion = xrayWorkspaceState.selectedRegion,
+                                    clinicalNotes = xrayWorkspaceState.clinicalNotes,
+                                    scanState = xrayScanState,
+                                    onSelectXRayFile = viewModel::selectXRayFile,
+                                    onClearXRay = viewModel::clearXRaySelection,
+                                    onSelectRegion = viewModel::selectXRayRegion,
+                                    onClinicalNotesChange = viewModel::updateXRayClinicalNotes,
+                                    onAnalyzeXRay = viewModel::analyzeSelectedXRay,
+                                    onApplyResultToRx = viewModel::applyXRayResultToRx,
+                                    onNotify = viewModel::showAdminSnackbar,
                                 )
                             }
 

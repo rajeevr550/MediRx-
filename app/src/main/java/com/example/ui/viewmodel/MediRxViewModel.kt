@@ -8,6 +8,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.ai.AttachmentKind
 import com.example.data.ai.ReportAnalyzer
 import com.example.data.ai.ReportAttachment
+import com.example.data.ai.XRayAnalysisResult
+import com.example.data.ai.XRayAnalyzer
+import com.example.data.ai.XRayRegion
 import com.example.data.local.MediRxDatabase
 import com.example.data.model.AgeUnit
 import com.example.data.model.ClinicProfile
@@ -41,6 +44,7 @@ import java.util.UUID
 
 enum class MediRxTab {
     RX_BUILDER,
+    XRAY_ANALYSIS,
     SAVED_RECORDS,
 }
 
@@ -111,12 +115,27 @@ sealed interface ReportScanUiState {
     ) : ReportScanUiState
 }
 
+sealed interface XRayScanUiState {
+    data object Idle : XRayScanUiState
+    data object Loading : XRayScanUiState
+    data class Success(val result: XRayAnalysisResult) : XRayScanUiState
+    data class Error(val message: String) : XRayScanUiState
+}
+
+data class XRayWorkspaceState(
+    val selectedUri: Uri? = null,
+    val selectedFileName: String = "",
+    val selectedRegion: XRayRegion = XRayRegion.AUTO,
+    val clinicalNotes: String = "",
+)
+
 class MediRxViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository: ClinicRepository = ClinicRepository(
         MediRxDatabase.getInstance(application).clinicDao()
     )
     private val reportAnalyzer: ReportAnalyzer by lazy { ReportAnalyzer() }
+    private val xrayAnalyzer: XRayAnalyzer by lazy { XRayAnalyzer() }
 
     init {
         com.example.util.AdminMasterStore.ensureInitialized(application)
@@ -412,6 +431,12 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _reportScanState = MutableStateFlow<ReportScanUiState>(ReportScanUiState.Idle)
     val reportScanState: StateFlow<ReportScanUiState> = _reportScanState.asStateFlow()
+
+    private val _xrayWorkspaceState = MutableStateFlow(XRayWorkspaceState())
+    val xrayWorkspaceState: StateFlow<XRayWorkspaceState> = _xrayWorkspaceState.asStateFlow()
+
+    private val _xrayScanState = MutableStateFlow<XRayScanUiState>(XRayScanUiState.Idle)
+    val xrayScanState: StateFlow<XRayScanUiState> = _xrayScanState.asStateFlow()
 
     private val _snackbarEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val snackbarEvents: SharedFlow<String> = _snackbarEvents.asSharedFlow()
@@ -1136,6 +1161,132 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
         }
+    }
+
+    fun selectXRayFile(uri: Uri, displayName: String) {
+        _xrayWorkspaceState.update {
+            it.copy(
+                selectedUri = uri,
+                selectedFileName = displayName,
+            )
+        }
+        _xrayScanState.value = XRayScanUiState.Idle
+    }
+
+    fun clearXRaySelection() {
+        _xrayWorkspaceState.update {
+            it.copy(
+                selectedUri = null,
+                selectedFileName = "",
+            )
+        }
+        _xrayScanState.value = XRayScanUiState.Idle
+    }
+
+    fun selectXRayRegion(region: XRayRegion) {
+        _xrayWorkspaceState.update { it.copy(selectedRegion = region) }
+    }
+
+    fun updateXRayClinicalNotes(notes: String) {
+        _xrayWorkspaceState.update { it.copy(clinicalNotes = notes) }
+    }
+
+    fun analyzeSelectedXRay(rotationDegrees: Int = 0) {
+        val ws = _xrayWorkspaceState.value
+        val uri = ws.selectedUri
+        if (uri == null) {
+            _xrayScanState.value = XRayScanUiState.Error("Please upload an X-ray image or PDF first.")
+            return
+        }
+
+        val form = _formState.value
+        val patientSummary = buildList {
+            if (form.patientName.isNotBlank()) add("Name: ${form.patientName.trim()}")
+            if (form.ageValue.isNotBlank()) add("Age: ${form.ageValue.trim()} ${form.ageUnit.label}")
+            add("Gender: ${form.gender.label}")
+            val activeComplaints = form.complaints.mapNotNull { it.text.trim().takeIf(String::isNotEmpty) }
+            if (activeComplaints.isNotEmpty()) add("Symptoms: ${activeComplaints.joinToString(", ")}")
+        }.joinToString(" | ")
+
+        viewModelScope.launch {
+            _xrayScanState.value = XRayScanUiState.Loading
+            try {
+                val result = xrayAnalyzer.analyzeXRay(
+                    context = getApplication(),
+                    uri = uri,
+                    region = ws.selectedRegion,
+                    clinicalNotes = ws.clinicalNotes.trim(),
+                    rotationDegrees = rotationDegrees,
+                    patientSummary = patientSummary,
+                )
+                _xrayScanState.value = XRayScanUiState.Success(result)
+                _snackbarEvents.tryEmit("X-Ray analyzed: ${result.studyType} (${result.urgency.label})")
+            } catch (e: TimeoutCancellationException) {
+                Log.e("MediRxViewModel", "X-ray AI analysis timed out", e)
+                _xrayScanState.value = XRayScanUiState.Error(
+                    "X-ray analysis timed out. Please check your internet connection and tap Retry."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("MediRxViewModel", "X-ray AI analysis failed", e)
+                _xrayScanState.value = XRayScanUiState.Error(
+                    e.localizedMessage ?: "Unable to analyze this X-ray image."
+                )
+            }
+        }
+    }
+
+    fun applyXRayResultToRx(result: XRayAnalysisResult) {
+        _formState.update { state ->
+            val existingComplaints = state.complaints.filter { it.text.isNotBlank() }.toMutableList()
+            val toAddComplaints = result.suggestedComplaints.ifEmpty {
+                listOf(ComplaintItem(text = "${result.studyType}: ${result.impression.take(90)}", duration = "On X-Ray"))
+            }
+            toAddComplaints.forEach { item ->
+                if (existingComplaints.none { it.text.equals(item.text, ignoreCase = true) }) {
+                    existingComplaints.add(item)
+                }
+            }
+
+            val xrayNote = buildString {
+                append("${result.studyType} [${result.urgency.label}]: ${result.impression}")
+                val abnormal = result.findings.filter { it.status != com.example.data.ai.FindingStatus.NORMAL }
+                if (abnormal.isNotEmpty()) {
+                    append(" | Findings: ")
+                    append(abnormal.joinToString("; ") { "${it.region}: ${it.observation}" })
+                }
+            }
+            val updatedDiagnosis = when {
+                state.diagnosis.isBlank() -> xrayNote
+                state.diagnosis.contains(result.impression, ignoreCase = true) -> state.diagnosis
+                else -> "${state.diagnosis.trim()}\n$xrayNote"
+            }
+
+            val mergedLabs = state.labTests.toMutableList()
+            result.recommendedNextSteps.forEach { step ->
+                val clean = step.trim()
+                if (clean.isNotEmpty() && mergedLabs.none { it.equals(clean, ignoreCase = true) }) {
+                    mergedLabs.add(clean)
+                }
+            }
+
+            val existingMeds = state.medicines.filter { it.name.isNotBlank() }.toMutableList()
+            result.suggestedMedicines.forEach { med ->
+                if (existingMeds.none { it.name.equals(med.name, ignoreCase = true) }) {
+                    existingMeds.add(med)
+                }
+            }
+
+            state.copy(
+                complaints = existingComplaints.ifEmpty { listOf(ComplaintItem()) },
+                diagnosis = updatedDiagnosis,
+                labTests = mergedLabs,
+                medicines = existingMeds.ifEmpty { listOf(MedicineItem()) },
+            )
+        }
+        _activeTab.value = MediRxTab.RX_BUILDER
+        _snackbarEvents.tryEmit("X-Ray findings & advice added to Rx Builder")
     }
 
     fun regenerateRxId() {

@@ -456,6 +456,193 @@ class CloudCentralRepository(
         }
     }
 
+    data class TrialLedgerResult(
+        val success: Boolean,
+        val trialStartedAtMs: Long = 0L,
+        val expiresAtMs: Long = 0L,
+        val isActive: Boolean = false,
+        val alreadyExhausted: Boolean = false,
+        val message: String = "",
+    )
+
+    suspend fun claimOrRestoreTrialLedger(
+        deviceHash: String,
+        installId: String,
+        localTrialStartedAtMs: Long,
+        localExpiresAtMs: Long,
+    ): TrialLedgerResult {
+        val currentUser = auth.currentUser
+            ?: return TrialLedgerResult(
+                success = false,
+                message = "Sign in with Google to verify your 1-time 7-Day Free Trial.",
+            )
+        if (!currentUser.isEmailVerified) {
+            return TrialLedgerResult(
+                success = false,
+                message = "Verified Google account required to start 7-Day Free Trial.",
+            )
+        }
+        val cleanEmail = currentUser.email.orEmpty().trim().lowercase(Locale.US)
+        if (cleanEmail.isBlank()) {
+            return TrialLedgerResult(success = false, message = "Google email missing.")
+        }
+
+        val emailHash = sha256Hex("MEDIRX_USER_V1|$cleanEmail")
+        val devClaimId = "dev_$deviceHash"
+        val usrClaimId = "usr_$emailHash"
+        val devRef = db.collection("trialClaims").document(devClaimId)
+        val usrRef = db.collection("trialClaims").document(usrClaimId)
+        val trialDurationMs = 7L * DAY_MS
+        val now = System.currentTimeMillis()
+
+        fun resolveDocWindow(snap: DocumentSnapshot): Pair<Long, Long>? {
+            if (!snap.exists()) return null
+            val storedStart = snap.getLong("trialStartedAtMs") ?: 0L
+            val storedEnd = snap.getLong("expiresAtMs") ?: 0L
+            val serverTs = snap.getTimestamp("createdAt")?.toDate()?.time ?: 0L
+            val effStart = when {
+                storedStart > 0L -> storedStart
+                serverTs > 0L -> serverTs
+                else -> now
+            }
+            val effEnd = when {
+                storedEnd > 0L -> minOf(storedEnd, effStart + trialDurationMs)
+                else -> effStart + trialDurationMs
+            }
+            return effStart to effEnd
+        }
+
+        return try {
+            val txOutcome = db.runTransaction { tx ->
+                val devSnap = tx.get(devRef)
+                val usrSnap = tx.get(usrRef)
+
+                val devWin = resolveDocWindow(devSnap)
+                val usrWin = resolveDocWindow(usrSnap)
+
+                if (devWin != null || usrWin != null) {
+                    val existing = listOfNotNull(devWin, usrWin).minBy { it.first }
+                    // Backfill missing counterpart doc only if the recovered trial is still active
+                    if (existing.second > now) {
+                        if (devWin == null) {
+                            tx.set(
+                                devRef,
+                                mapOf(
+                                    "claimId" to devClaimId,
+                                    "claimType" to "device",
+                                    "deviceHash" to deviceHash,
+                                    "emailHash" to emailHash,
+                                    "installId" to installId.take(32),
+                                    "email" to cleanEmail,
+                                    "trialStartedAtMs" to existing.first,
+                                    "expiresAtMs" to existing.second,
+                                    "platform" to "android",
+                                    "ownerUid" to currentUser.uid,
+                                    "createdAt" to FieldValue.serverTimestamp(),
+                                    "updatedAt" to FieldValue.serverTimestamp(),
+                                ),
+                            )
+                        }
+                        if (usrWin == null) {
+                            tx.set(
+                                usrRef,
+                                mapOf(
+                                    "claimId" to usrClaimId,
+                                    "claimType" to "email",
+                                    "deviceHash" to deviceHash,
+                                    "emailHash" to emailHash,
+                                    "installId" to installId.take(32),
+                                    "email" to cleanEmail,
+                                    "trialStartedAtMs" to existing.first,
+                                    "expiresAtMs" to existing.second,
+                                    "platform" to "android",
+                                    "ownerUid" to currentUser.uid,
+                                    "createdAt" to FieldValue.serverTimestamp(),
+                                    "updatedAt" to FieldValue.serverTimestamp(),
+                                ),
+                            )
+                        }
+                    }
+                    return@runTransaction Triple(false, existing.first, existing.second)
+                }
+
+                // Neither device nor email has claimed yet.
+                // If migrating an active/expired pre-update local trial, preserve it; otherwise 0L -> serverTimestamp!
+                val safeStart = if (localTrialStartedAtMs > 0L) {
+                    localTrialStartedAtMs.coerceAtMost(now)
+                } else {
+                    0L
+                }
+                val safeEnd = if (safeStart > 0L) {
+                    localExpiresAtMs.coerceIn(safeStart, safeStart + trialDurationMs)
+                } else {
+                    0L
+                }
+
+                val basePayload = mapOf(
+                    "deviceHash" to deviceHash,
+                    "emailHash" to emailHash,
+                    "installId" to installId.take(32),
+                    "email" to cleanEmail,
+                    "trialStartedAtMs" to safeStart,
+                    "expiresAtMs" to safeEnd,
+                    "platform" to "android",
+                    "ownerUid" to currentUser.uid,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                )
+                tx.set(
+                    devRef,
+                    HashMap<String, Any>(basePayload).apply {
+                        put("claimId", devClaimId)
+                        put("claimType", "device")
+                    },
+                )
+                tx.set(
+                    usrRef,
+                    HashMap<String, Any>(basePayload).apply {
+                        put("claimId", usrClaimId)
+                        put("claimType", "email")
+                    },
+                )
+                Triple(safeStart == 0L, safeStart, safeEnd)
+            }.await()
+
+            var resolvedStart = txOutcome.second
+            var resolvedEnd = txOutcome.third
+            if (txOutcome.first || resolvedStart <= 0L) {
+                val freshSnap = devRef.get().await()
+                val serverMs = freshSnap.getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis()
+                resolvedStart = serverMs
+                resolvedEnd = serverMs + trialDurationMs
+            }
+
+            val evalNow = System.currentTimeMillis()
+            val stillActive = resolvedEnd > evalNow
+            val msg = if (stillActive) {
+                ""
+            } else {
+                "Is device ya Google account par 7-Day Free Trial pehle hi samapt ho chuka hai. App reinstall karne par naya trial nahi milta."
+            }
+            TrialLedgerResult(
+                success = true,
+                trialStartedAtMs = resolvedStart,
+                expiresAtMs = resolvedEnd,
+                isActive = stillActive,
+                alreadyExhausted = !stillActive,
+                message = msg,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, "trialClaims/$devClaimId")
+            TrialLedgerResult(
+                success = false,
+                message = e.localizedMessage ?: "Unable to verify trial history online.",
+            )
+        }
+    }
+
     companion object {
         fun seatIdForEmail(email: String): String {
             val clean = email.trim().lowercase(Locale.US)
@@ -464,6 +651,12 @@ class CloudCentralRepository(
                 .trim('_')
                 .take(100)
             return "seat_${clean.ifBlank { "clinic" }}"
+        }
+
+        private fun sha256Hex(input: String): String {
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(input.toByteArray(Charsets.UTF_8))
+            return digest.joinToString("") { "%02x".format(it) }
         }
     }
 }

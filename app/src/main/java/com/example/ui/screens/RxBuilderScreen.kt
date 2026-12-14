@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Biotech
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EditNote
@@ -237,6 +238,7 @@ fun RxBuilderScreen(
     onCustomAllergiesChange: (String) -> Unit = {},
     onPregnantLactatingChange: (Boolean) -> Unit = {},
     onOpenPediatricCalculator: () -> Unit = {},
+    onOpenXRayAnalysis: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -559,11 +561,11 @@ fun RxBuilderScreen(
                 }
             }
 
-            // 2b. Upload Multiple Reports & Disease Photos Card
+            // 2b. Upload Multiple Reports, X-Ray & Disease Photos Card
             item(key = "upload_report_card") {
-                SectionCard(title = "Upload Reports & Disease Photos (Auto-Fill Rx)") {
+                SectionCard(title = "Upload Reports, X-Ray & Disease Photos (Auto-Fill Rx)") {
                     Text(
-                        text = "Add multiple lab reports (Photo/PDF) or upload a photo of any visible illness (skin rash, wound, eye, throat, swelling) to auto-fill patient details & medicines.",
+                        text = "Add lab reports (Photo/PDF), upload a photo of any visible illness, or open AI X-Ray Analysis to inspect chest/bone/dental radiographs & auto-fill Rx.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -592,6 +594,22 @@ fun RxBuilderScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("+ Report Photos", maxLines = 1)
+                        }
+
+                        FilledTonalButton(
+                            onClick = onOpenXRayAnalysis,
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("open_xray_analysis_button"),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Biotech,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("X-Ray Analysis", maxLines = 1)
                         }
 
                         FilledTonalButton(

@@ -241,6 +241,7 @@ fun SubscriptionLockScreen(
                                     text = when {
                                         status.cloudLockedReason.isNotBlank() -> stringResource(R.string.sub_cloud_locked_title)
                                         status.clockTampered -> stringResource(R.string.sub_clock_tampered_title)
+                                        status.trialClaimRequired -> stringResource(R.string.sub_trial_verify_title)
                                         else -> stringResource(R.string.sub_trial_expired_title)
                                     },
                                     style = MaterialTheme.typography.titleLarge,
@@ -255,6 +256,10 @@ fun SubscriptionLockScreen(
                                     "${status.cloudLockedReason} (${status.cloudAccountEmail}). Patient records stay 100% safe."
                                 status.clockTampered ->
                                     "Device date/time piche ki gayi lagti hai. Sahi date set karein ya valid license key se unlock karein."
+                                status.trialClaimRequired ->
+                                    "Ek device ya Google account par sirf 1 baar 7-Day Free Trial milta hai. Trial shuru (ya bache hue din restore) karne ke liye neeche 'Sign in with Google' karein, ya License Key daalein. App uninstall karke dobara install karne par naya trial nahi milta."
+                                status.trialLedgerMessage.isNotBlank() ->
+                                    status.trialLedgerMessage
                                 else ->
                                     "Aapka 7-din ka free trial samapt ho gaya hai aur workspace auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — continue karne ke liye subscription key enter karein ya Cloud Clinic Google login karein."
                             },
