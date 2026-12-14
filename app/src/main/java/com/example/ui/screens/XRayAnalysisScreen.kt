@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.graphics.Bitmap
+import android.graphics.Paint as AndroidPaint
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -8,9 +9,15 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroidSize
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +27,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,11 +43,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Biotech
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.HealthAndSafety
@@ -47,19 +57,27 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.InvertColors
 import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,29 +95,40 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.R
 import com.example.data.ai.FindingStatus
 import com.example.data.ai.XRayAnalysisResult
 import com.example.data.ai.XRayAnalyzer
 import com.example.data.ai.XRayFinding
+import com.example.data.ai.XRayFocalMarker
 import com.example.data.ai.XRayRegion
 import com.example.data.ai.XRayUrgency
 import com.example.data.model.ClinicProfile
@@ -107,6 +136,7 @@ import com.example.ui.viewmodel.XRayScanUiState
 import com.example.util.XRayReportPrintHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.abs
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -138,6 +168,11 @@ fun XRayAnalysisScreen(
     var panOffset by remember { mutableStateOf(Offset.Zero) }
     var rotationDegrees by remember { mutableIntStateOf(0) }
     var showAdjustControls by remember { mutableStateOf(false) }
+    var showMarkers by remember { mutableStateOf(true) }
+    var markFractureMode by remember { mutableStateOf(false) }
+    var manualMarkers by remember { mutableStateOf<List<XRayFocalMarker>>(emptyList()) }
+    var showFullScreenViewer by remember { mutableStateOf(false) }
+    var inlineViewportSize by remember { mutableStateOf(IntSize.Zero) }
 
     LaunchedEffect(selectedUri) {
         invertFilm = false
@@ -146,13 +181,45 @@ fun XRayAnalysisScreen(
         zoom = 1.0f
         panOffset = Offset.Zero
         rotationDegrees = 0
+        manualMarkers = emptyList()
+        markFractureMode = false
+        showMarkers = true
+    }
+
+    LaunchedEffect(selectedUri, rotationDegrees) {
         if (selectedUri == null) {
             previewBitmap = null
         } else {
             previewBitmap = withContext(Dispatchers.IO) {
-                XRayAnalyzer.decodeXRayBitmap(context, selectedUri, 0)
+                XRayAnalyzer.decodeXRayBitmap(context, selectedUri, rotationDegrees)
             }
         }
+    }
+
+    val aiMarkers = (scanState as? XRayScanUiState.Success)?.result?.focalMarkers.orEmpty()
+    val allMarkers = remember(aiMarkers, manualMarkers) { aiMarkers + manualMarkers }
+    val visibleMarkers = if (showMarkers) allMarkers else emptyList()
+
+    fun focusOnMarker(marker: XRayFocalMarker, viewport: IntSize, bmp: Bitmap) {
+        if (viewport.width <= 0 || viewport.height <= 0 || bmp.width <= 0 || bmp.height <= 0) return
+        val targetZoom = 2.6f
+        val bmpAspect = bmp.width.toFloat() / bmp.height.toFloat()
+        val vpAspect = viewport.width.toFloat() / viewport.height.toFloat()
+        val (imgW, imgH) = if (vpAspect > bmpAspect) {
+            viewport.height * bmpAspect to viewport.height.toFloat()
+        } else {
+            viewport.width.toFloat() to viewport.width / bmpAspect
+        }
+        val dx = ((marker.xPercent / 100f) - 0.5f) * imgW
+        val dy = ((marker.yPercent / 100f) - 0.5f) * imgH
+        val maxPanX = ((imgW * targetZoom - viewport.width).coerceAtLeast(0f) / 2f) + viewport.width * 0.25f
+        val maxPanY = ((imgH * targetZoom - viewport.height).coerceAtLeast(0f) / 2f) + viewport.height * 0.25f
+        zoom = targetZoom
+        panOffset = Offset(
+            x = (-dx * targetZoom).coerceIn(-maxPanX, maxPanX),
+            y = (-dy * targetZoom).coerceIn(-maxPanY, maxPanY),
+        )
+        showMarkers = true
     }
 
     fun resolveName(uri: Uri, fallback: String): String = try {
@@ -340,59 +407,131 @@ fun XRayAnalysisScreen(
                                 }
                             }
 
-                            // Dark Radiology Lightbox Viewport
-                            Box(
+                            // Dark Radiology Lightbox Viewport (Zoom + Slide + Red Fracture Circles)
+                            XRayInteractiveLightbox(
+                                bitmap = bmp,
+                                colorFilter = colorFilter,
+                                zoom = zoom,
+                                panOffset = panOffset,
+                                markers = visibleMarkers,
+                                invertFilm = invertFilm,
+                                markMode = markFractureMode,
+                                onViewportSizeChanged = { inlineViewportSize = it },
+                                onZoomPanChange = { nextZoom, nextPan ->
+                                    zoom = nextZoom
+                                    panOffset = nextPan
+                                },
+                                onAddManualMarker = { xPct, yPct ->
+                                    val idx = manualMarkers.size + 1
+                                    manualMarkers = manualMarkers + XRayFocalMarker(
+                                        label = "Fracture Mark #$idx",
+                                        xPercent = xPct,
+                                        yPercent = yPct,
+                                        radiusPercent = 9f,
+                                        severity = "Fracture",
+                                        isManual = true,
+                                    )
+                                    showMarkers = true
+                                },
+                                onOpenFullScreen = { showFullScreenViewer = true },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(275.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(Color(0xFF090E14))
-                                    .pointerInput(Unit) {
-                                        detectTransformGestures { _, pan, gestureZoom, _ ->
-                                            val nextZoom = (zoom * gestureZoom).coerceIn(1f, 3.5f)
-                                            zoom = nextZoom
-                                            panOffset = if (nextZoom > 1.02f) {
-                                                Offset(
-                                                    x = (panOffset.x + pan.x).coerceIn(-350f, 350f),
-                                                    y = (panOffset.y + pan.y).coerceIn(-350f, 350f),
-                                                )
-                                            } else {
-                                                Offset.Zero
-                                            }
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Image(
-                                    bitmap = bmp.asImageBitmap(),
-                                    contentDescription = stringResource(R.string.cd_xray_preview),
-                                    contentScale = ContentScale.Fit,
-                                    colorFilter = colorFilter,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .graphicsLayer {
-                                            scaleX = zoom
-                                            scaleY = zoom
-                                            translationX = panOffset.x
-                                            translationY = panOffset.y
-                                            rotationZ = rotationDegrees.toFloat()
-                                        },
-                                )
+                                    .height(310.dp),
+                            )
 
-                                // Corner zoom indicator pill
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = Color.Black.copy(alpha = 0.65f),
+                            // Always-visible Zoom & Slide Bar (immediately available after X-ray upload)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        val next = (zoom - 0.5f).coerceIn(1f, 5f)
+                                        zoom = next
+                                        if (next <= 1.02f) panOffset = Offset.Zero
+                                    },
+                                    enabled = zoom > 1.02f,
                                     modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp),
+                                        .size(38.dp)
+                                        .testTag("xray_zoom_out_button"),
                                 ) {
-                                    Text(
-                                        text = "${String.format("%.1f", zoom)}x${if (invertFilm) " · INV" else ""}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    Icon(
+                                        imageVector = Icons.Filled.ZoomOut,
+                                        contentDescription = "Zoom out X-ray",
+                                        modifier = Modifier.size(18.dp),
                                     )
+                                }
+                                Slider(
+                                    value = zoom,
+                                    onValueChange = {
+                                        zoom = it
+                                        if (it <= 1.02f) panOffset = Offset.Zero
+                                    },
+                                    valueRange = 1.0f..5.0f,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("xray_zoom_slider"),
+                                )
+                                FilledTonalIconButton(
+                                    onClick = { zoom = (zoom + 0.5f).coerceIn(1f, 5f) },
+                                    enabled = zoom < 4.98f,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .testTag("xray_zoom_in_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.ZoomIn,
+                                        contentDescription = "Zoom in X-ray",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                                FilledTonalIconButton(
+                                    onClick = { showFullScreenViewer = true },
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .testTag("xray_fullscreen_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.OpenInFull,
+                                        contentDescription = "Full screen zoom and slide viewer",
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+
+                            // Red-Circle Marker Focus Chips (Tap any chip to zoom & slide onto fracture)
+                            if (allMarkers.isNotEmpty()) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    allMarkers.forEach { marker ->
+                                        FilterChip(
+                                            selected = true,
+                                            onClick = { focusOnMarker(marker, inlineViewportSize, bmp) },
+                                            label = {
+                                                Text(
+                                                    text = marker.label,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Filled.MyLocation,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(15.dp),
+                                                )
+                                            },
+                                            colors = FilterChipDefaults.filterChipColors(
+                                                selectedContainerColor = Color(0xFFFEE2E2),
+                                                selectedLabelColor = Color(0xFF991B1B),
+                                                selectedLeadingIconColor = Color(0xFFDC2626),
+                                            ),
+                                        )
+                                    }
                                 }
                             }
 
@@ -402,6 +541,54 @@ fun XRayAnalysisScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
+                                FilterChip(
+                                    selected = markFractureMode,
+                                    onClick = { markFractureMode = !markFractureMode },
+                                    label = { Text(if (markFractureMode) "Tap X-Ray to Circle" else "Mark Fracture") },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Filled.AddCircleOutline,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = Color(0xFFDC2626),
+                                        selectedLabelColor = Color.White,
+                                        selectedLeadingIconColor = Color.White,
+                                    ),
+                                    modifier = Modifier.testTag("xray_mark_fracture_chip"),
+                                )
+                                if (allMarkers.isNotEmpty()) {
+                                    FilterChip(
+                                        selected = showMarkers,
+                                        onClick = { showMarkers = !showMarkers },
+                                        label = { Text(if (showMarkers) "Circles On" else "Circles Off") },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = if (showMarkers) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("xray_toggle_markers_chip"),
+                                    )
+                                }
+                                if (manualMarkers.isNotEmpty()) {
+                                    FilterChip(
+                                        selected = false,
+                                        onClick = { manualMarkers = emptyList() },
+                                        label = { Text("Clear Marks") },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Filled.DeleteOutline,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                        },
+                                        modifier = Modifier.testTag("xray_clear_marks_chip"),
+                                    )
+                                }
                                 FilterChip(
                                     selected = invertFilm,
                                     onClick = { invertFilm = !invertFilm },
@@ -418,7 +605,7 @@ fun XRayAnalysisScreen(
                                 FilterChip(
                                     selected = showAdjustControls,
                                     onClick = { showAdjustControls = !showAdjustControls },
-                                    label = { Text("Contrast / Zoom") },
+                                    label = { Text("Contrast") },
                                     leadingIcon = {
                                         Icon(
                                             imageVector = Icons.Filled.Tune,
@@ -430,7 +617,10 @@ fun XRayAnalysisScreen(
                                 )
                                 FilterChip(
                                     selected = rotationDegrees != 0,
-                                    onClick = { rotationDegrees = (rotationDegrees + 90) % 360 },
+                                    onClick = {
+                                        rotationDegrees = (rotationDegrees + 90) % 360
+                                        panOffset = Offset.Zero
+                                    },
                                     label = { Text("Rotate 90°") },
                                     leadingIcon = {
                                         Icon(
@@ -441,7 +631,7 @@ fun XRayAnalysisScreen(
                                     },
                                     modifier = Modifier.testTag("xray_rotate_chip"),
                                 )
-                                if (invertFilm || contrast != 1.0f || brightness != 0f || zoom != 1.0f || rotationDegrees != 0) {
+                                if (invertFilm || contrast != 1.0f || brightness != 0f || zoom != 1.0f || rotationDegrees != 0 || panOffset != Offset.Zero) {
                                     TextButton(
                                         onClick = {
                                             invertFilm = false
@@ -450,6 +640,7 @@ fun XRayAnalysisScreen(
                                             zoom = 1.0f
                                             panOffset = Offset.Zero
                                             rotationDegrees = 0
+                                            markFractureMode = false
                                         },
                                     ) {
                                         Icon(
@@ -503,27 +694,6 @@ fun XRayAnalysisScreen(
                                             value = brightness,
                                             onValueChange = { brightness = it },
                                             valueRange = -80f..80f,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                    }
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Image,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
-                                            tint = MaterialTheme.colorScheme.primary,
-                                        )
-                                        Text("Zoom", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(68.dp))
-                                        Slider(
-                                            value = zoom,
-                                            onValueChange = {
-                                                zoom = it
-                                                if (it <= 1.02f) panOffset = Offset.Zero
-                                            },
-                                            valueRange = 1.0f..3.0f,
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
@@ -781,6 +951,7 @@ fun XRayAnalysisScreen(
                                     clinicalNotes = clinicalNotes,
                                     result = result,
                                     thumbnailBitmap = previewBitmap,
+                                    focalMarkers = allMarkers,
                                     onError = onNotify,
                                 )
                             },
@@ -800,6 +971,416 @@ fun XRayAnalysisScreen(
 
             item(key = "xray_bottom_spacer") {
                 Spacer(modifier = Modifier.height(24.dp))
+            }
+        }
+
+        // Full-Screen PACS Zoom, Slide & Red-Circle Viewer Dialog
+        val fullBmp = previewBitmap
+        if (showFullScreenViewer && fullBmp != null) {
+            Dialog(
+                onDismissRequest = { showFullScreenViewer = false },
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+            ) {
+                Surface(
+                    color = Color(0xFF05080D),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = selectedFileName.ifBlank { "X-Ray Film Viewer" },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = if (markFractureMode) "Tap anywhere on film to add red fracture circle" else "Pinch to zoom · Drag to slide · Double-tap 2.5x",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Color(0xFF94A3B8),
+                                )
+                            }
+                            IconButton(onClick = { showFullScreenViewer = false }) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Close full screen viewer",
+                                    tint = Color.White,
+                                )
+                            }
+                        }
+
+                        XRayInteractiveLightbox(
+                            bitmap = fullBmp,
+                            colorFilter = colorFilter,
+                            zoom = zoom,
+                            panOffset = panOffset,
+                            markers = visibleMarkers,
+                            invertFilm = invertFilm,
+                            markMode = markFractureMode,
+                            onViewportSizeChanged = {},
+                            onZoomPanChange = { nextZoom, nextPan ->
+                                zoom = nextZoom
+                                panOffset = nextPan
+                            },
+                            onAddManualMarker = { xPct, yPct ->
+                                val idx = manualMarkers.size + 1
+                                manualMarkers = manualMarkers + XRayFocalMarker(
+                                    label = "Fracture Mark #$idx",
+                                    xPercent = xPct,
+                                    yPercent = yPct,
+                                    radiusPercent = 9f,
+                                    severity = "Fracture",
+                                    isManual = true,
+                                )
+                                showMarkers = true
+                            },
+                            onOpenFullScreen = null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    val next = (zoom - 0.5f).coerceIn(1f, 5f)
+                                    zoom = next
+                                    if (next <= 1.02f) panOffset = Offset.Zero
+                                },
+                            ) {
+                                Icon(Icons.Filled.ZoomOut, contentDescription = "Zoom out", tint = Color.White)
+                            }
+                            Slider(
+                                value = zoom,
+                                onValueChange = {
+                                    zoom = it
+                                    if (it <= 1.02f) panOffset = Offset.Zero
+                                },
+                                valueRange = 1.0f..5.0f,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = { zoom = (zoom + 0.5f).coerceIn(1f, 5f) }) {
+                                Icon(Icons.Filled.ZoomIn, contentDescription = "Zoom in", tint = Color.White)
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FilterChip(
+                                selected = markFractureMode,
+                                onClick = { markFractureMode = !markFractureMode },
+                                label = { Text(if (markFractureMode) "Marking On" else "Mark Fracture") },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = Color(0xFFDC2626),
+                                    selectedLabelColor = Color.White,
+                                ),
+                            )
+                            if (allMarkers.isNotEmpty()) {
+                                FilterChip(
+                                    selected = showMarkers,
+                                    onClick = { showMarkers = !showMarkers },
+                                    label = { Text(if (showMarkers) "Hide Circles" else "Show Circles") },
+                                )
+                            }
+                            FilterChip(
+                                selected = invertFilm,
+                                onClick = { invertFilm = !invertFilm },
+                                label = { Text("Invert") },
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = {
+                                    zoom = 1.0f
+                                    panOffset = Offset.Zero
+                                },
+                                label = { Text("Reset Zoom") },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun XRayInteractiveLightbox(
+    bitmap: Bitmap,
+    colorFilter: ColorFilter,
+    zoom: Float,
+    panOffset: Offset,
+    markers: List<XRayFocalMarker>,
+    invertFilm: Boolean,
+    markMode: Boolean,
+    onViewportSizeChanged: (IntSize) -> Unit,
+    onZoomPanChange: (Float, Offset) -> Unit,
+    onAddManualMarker: (Float, Float) -> Unit,
+    onOpenFullScreen: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    var viewportSize by remember { mutableStateOf(IntSize.Zero) }
+    val latestZoom by rememberUpdatedState(zoom)
+    val latestPan by rememberUpdatedState(panOffset)
+    val latestMarkMode by rememberUpdatedState(markMode)
+    val latestOnZoomPan by rememberUpdatedState(onZoomPanChange)
+    val latestOnAddMarker by rememberUpdatedState(onAddManualMarker)
+    val bmpAspect = remember(bitmap) {
+        (bitmap.width.toFloat() / bitmap.height.toFloat().coerceAtLeast(1f)).coerceIn(0.35f, 3.0f)
+    }
+
+    fun computeFittedSize(vp: IntSize): Pair<Float, Float> {
+        if (vp.width <= 0 || vp.height <= 0) return 1f to 1f
+        val vpAspect = vp.width.toFloat() / vp.height.toFloat()
+        return if (vpAspect > bmpAspect) {
+            vp.height * bmpAspect to vp.height.toFloat()
+        } else {
+            vp.width.toFloat() to vp.width / bmpAspect
+        }
+    }
+
+    fun clampPan(rawPan: Offset, currentZoom: Float, vp: IntSize): Offset {
+        if (currentZoom <= 1.02f || vp.width <= 0 || vp.height <= 0) return Offset.Zero
+        val (imgW, imgH) = computeFittedSize(vp)
+        val maxX = ((imgW * currentZoom - vp.width).coerceAtLeast(0f) / 2f) + vp.width * 0.22f
+        val maxY = ((imgH * currentZoom - vp.height).coerceAtLeast(0f) / 2f) + vp.height * 0.22f
+        return Offset(
+            x = rawPan.x.coerceIn(-maxX, maxX),
+            y = rawPan.y.coerceIn(-maxY, maxY),
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clipToBounds()
+            .background(Color(0xFF090E14))
+            .onSizeChanged { sz ->
+                viewportSize = sz
+                onViewportSizeChanged(sz)
+            }
+            .pointerInput(bmpAspect) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        if (latestMarkMode) return@detectTapGestures
+                        if (latestZoom > 1.2f) {
+                            latestOnZoomPan(1.0f, Offset.Zero)
+                        } else {
+                            latestOnZoomPan(2.5f, Offset.Zero)
+                        }
+                    },
+                    onTap = { tapPos ->
+                        if (!latestMarkMode || viewportSize.width <= 0 || viewportSize.height <= 0) return@detectTapGestures
+                        val (imgW, imgH) = computeFittedSize(viewportSize)
+                        val curZ = latestZoom
+                        val curP = latestPan
+                        val localX = (tapPos.x - viewportSize.width / 2f - curP.x) / curZ + imgW / 2f
+                        val localY = (tapPos.y - viewportSize.height / 2f - curP.y) / curZ + imgH / 2f
+                        val xPct = ((localX / imgW) * 100f).coerceIn(4f, 96f)
+                        val yPct = ((localY / imgH) * 100f).coerceIn(4f, 96f)
+                        latestOnAddMarker(xPct, yPct)
+                    },
+                )
+            }
+            .pointerInput(bmpAspect) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    var curZoom = latestZoom
+                    var curPan = latestPan
+                    do {
+                        val event = awaitPointerEvent()
+                        val pointerCount = event.changes.count { it.pressed }
+                        val gestureZoom = event.calculateZoom()
+                        val gesturePan = event.calculatePan()
+                        val centroidSize = event.calculateCentroidSize(useCurrent = false)
+                        val isPinching = pointerCount >= 2 && (abs(gestureZoom - 1f) > 0.004f || centroidSize > 0f)
+                        val isPanningZoomed = curZoom > 1.02f && (abs(gesturePan.x) > 0.4f || abs(gesturePan.y) > 0.4f)
+                        if (isPinching || isPanningZoomed) {
+                            val nextZoom = (curZoom * gestureZoom).coerceIn(1.0f, 5.0f)
+                            val nextPan = clampPan(curPan + gesturePan, nextZoom, viewportSize)
+                            curZoom = nextZoom
+                            curPan = nextPan
+                            latestOnZoomPan(nextZoom, nextPan)
+                            event.changes.forEach { change ->
+                                if (change.positionChanged()) change.consume()
+                            }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .aspectRatio(bmpAspect)
+                .graphicsLayer {
+                    scaleX = zoom
+                    scaleY = zoom
+                    translationX = panOffset.x
+                    translationY = panOffset.y
+                },
+        ) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = stringResource(R.string.cd_xray_preview),
+                contentScale = ContentScale.FillBounds,
+                colorFilter = colorFilter,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            if (markers.isNotEmpty()) {
+                val invScale = (1f / zoom).coerceIn(0.3f, 1.0f)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val minSide = minOf(size.width, size.height)
+                    val labelPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.WHITE
+                        textSize = (minSide * 0.044f * invScale).coerceIn(18f, 34f)
+                        isFakeBoldText = true
+                    }
+                    val pillPaint = AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.argb(225, 185, 28, 28)
+                        style = AndroidPaint.Style.FILL
+                    }
+
+                    markers.forEach { marker ->
+                        val cx = (marker.xPercent / 100f) * size.width
+                        val cy = (marker.yPercent / 100f) * size.height
+                        val radius = ((marker.radiusPercent / 100f) * minSide).coerceIn(18f, minSide * 0.28f)
+                        val strokeW = (4.5f * invScale).coerceAtLeast(2.2f)
+
+                        // Soft red highlight fill
+                        drawCircle(
+                            color = Color(0x33EF4444),
+                            radius = radius,
+                            center = Offset(cx, cy),
+                        )
+                        // Outer bright red fracture ring
+                        drawCircle(
+                            color = Color(0xFFEF4444),
+                            radius = radius,
+                            center = Offset(cx, cy),
+                            style = Stroke(width = strokeW),
+                        )
+                        // Inner dashed precision reticle
+                        drawCircle(
+                            color = Color(0xCCFCA5A5),
+                            radius = radius * 0.78f,
+                            center = Offset(cx, cy),
+                            style = Stroke(
+                                width = strokeW * 0.55f,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f * invScale, 8f * invScale)),
+                            ),
+                        )
+                        // Crosshair ticks around the circle
+                        val tick = (radius * 0.24f).coerceAtLeast(6f)
+                        drawLine(Color(0xFFEF4444), Offset(cx, cy - radius - tick), Offset(cx, cy - radius + 2f), strokeW * 0.8f)
+                        drawLine(Color(0xFFEF4444), Offset(cx, cy + radius - 2f), Offset(cx, cy + radius + tick), strokeW * 0.8f)
+                        drawLine(Color(0xFFEF4444), Offset(cx - radius - tick, cy), Offset(cx - radius + 2f, cy), strokeW * 0.8f)
+                        drawLine(Color(0xFFEF4444), Offset(cx + radius - 2f, cy), Offset(cx + radius + tick, cy), strokeW * 0.8f)
+
+                        // Floating red label pill above the circle
+                        val label = marker.label.take(26)
+                        val textWidth = labelPaint.measureText(label)
+                        val padH = 10f * invScale
+                        val padV = 6f * invScale
+                        val boxW = textWidth + padH * 2f
+                        val boxH = labelPaint.textSize + padV * 2f
+                        val boxLeft = (cx - boxW / 2f).coerceIn(4f, (size.width - boxW - 4f).coerceAtLeast(4f))
+                        val boxBottom = (cy - radius - 8f * invScale).coerceAtLeast(boxH + 4f)
+                        val boxTop = boxBottom - boxH
+                        drawContext.canvas.nativeCanvas.drawRoundRect(
+                            boxLeft,
+                            boxTop,
+                            boxLeft + boxW,
+                            boxBottom,
+                            10f * invScale,
+                            10f * invScale,
+                            pillPaint,
+                        )
+                        drawContext.canvas.nativeCanvas.drawText(
+                            label,
+                            boxLeft + padH,
+                            boxBottom - padV - 2f * invScale,
+                            labelPaint,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Top-left gesture/marking guidance pill
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = if (markMode) Color(0xE6DC2626) else Color.Black.copy(alpha = 0.65f),
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp),
+        ) {
+            Text(
+                text = when {
+                    markMode -> "Tap fracture spot to mark"
+                    zoom > 1.05f -> "Drag to slide · Pinch to zoom"
+                    else -> "Pinch / Double-tap to zoom"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+
+        // Top-right zoom indicator pill
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = Color.Black.copy(alpha = 0.68f),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(8.dp),
+        ) {
+            Text(
+                text = "${String.format("%.1f", zoom)}x${if (invertFilm) " · INV" else ""}",
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            )
+        }
+
+        // Bottom-right expand button (inline mode only)
+        if (onOpenFullScreen != null) {
+            Surface(
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.68f),
+                onClick = onOpenFullScreen,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(8.dp)
+                    .size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.OpenInFull,
+                        contentDescription = "Expand X-ray viewer",
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
             }
         }
     }

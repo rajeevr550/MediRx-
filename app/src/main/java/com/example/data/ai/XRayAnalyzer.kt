@@ -106,6 +106,15 @@ data class XRayFinding(
     val status: FindingStatus,
 )
 
+data class XRayFocalMarker(
+    val label: String,
+    val xPercent: Float,
+    val yPercent: Float,
+    val radiusPercent: Float = 9f,
+    val severity: String = "Fracture",
+    val isManual: Boolean = false,
+)
+
 data class XRayAnalysisResult(
     val studyType: String,
     val imageQuality: String,
@@ -118,6 +127,7 @@ data class XRayAnalysisResult(
     val suggestedMedicines: List<MedicineItem>,
     val hindiSummary: String,
     val clinicalDisclaimer: String,
+    val focalMarkers: List<XRayFocalMarker> = emptyList(),
 )
 
 class XRayAnalyzer {
@@ -174,8 +184,23 @@ class XRayAnalyzer {
             ),
             "hindiSummary" to Schema.string(description = "Simple, reassuring Hindi/Hinglish patient-friendly explanation (2-3 short sentences) of the X-ray findings"),
             "clinicalDisclaimer" to Schema.string(description = "Short clinical decision-support disclaimer noting radiologist correlation is advised"),
+            "focalMarkers" to Schema.array(
+                items = Schema.obj(
+                    properties = mapOf(
+                        "label" to Schema.string(description = "Short 1-4 word label for the highlighted site, e.g. 'Distal Radius Fracture', 'Hairline Crack', 'Lower Zone Opacity'"),
+                        "xPercent" to Schema.double(description = "Horizontal center of the fracture/abnormality as a percentage 0 to 100 from the left edge of the image"),
+                        "yPercent" to Schema.double(description = "Vertical center of the fracture/abnormality as a percentage 0 to 100 from the top edge of the image"),
+                        "radiusPercent" to Schema.double(description = "Circle radius percentage (5 to 20) enclosing the fracture or focal lesion"),
+                        "severity" to Schema.enumeration(
+                            values = listOf("Fracture", "Abnormal", "Suspicious"),
+                            description = "Type of focal highlight",
+                        ),
+                    ),
+                ),
+                description = "Exact image coordinates for red highlight circles on detected fractures, cortical breaks, lung opacities, effusions, calculi, or focal abnormalities. Return empty array if the X-ray is normal.",
+            ),
         ),
-        optionalProperties = listOf("differentialDiagnoses", "suggestedMedicines"),
+        optionalProperties = listOf("differentialDiagnoses", "suggestedMedicines", "focalMarkers"),
     )
 
     private val systemPrompt = content {
@@ -184,13 +209,14 @@ class XRayAnalyzer {
             You are an expert radiology clinical decision-support assistant helping a licensed doctor systematically inspect X-ray radiographs inside a clinic workflow.
 
             Rules:
-            1. First verify whether the uploaded image is an actual X-ray / medical radiograph. If the image is NOT an X-ray (for example, a blurry random photo, document, or unreadable blank image), state that clearly in 'studyType', 'imageQuality', and 'impression', set urgencyLevel to 'Routine', and return empty suggestedMedicines.
+            1. First verify whether the uploaded image is an actual X-ray / medical radiograph. If the image is NOT an X-ray (for example, a blurry random photo, document, or unreadable blank image), state that clearly in 'studyType', 'imageQuality', and 'impression', set urgencyLevel to 'Routine', and return empty suggestedMedicines and focalMarkers.
             2. For valid X-rays, perform a systematic region-by-region anatomical inspection appropriate to the body region (e.g., for Chest X-ray: Airway/Trachea, Lung Fields, Cardiac Silhouette & CTR, Hila & Mediastinum, Costophrenic Angles & Diaphragm, Bony Thorax; for Orthopedic X-ray: Bony Cortex & Fracture Lines, Joint Space & Alignment, Bone Density, Soft Tissue; for Dental/Spine/Abdomen/PNS: standard systematic zones).
             3. Mark each finding strictly as 'Normal', 'Abnormal', or 'Equivocal' with objective descriptive radiology terminology (opacity, consolidation, pleural blunting, cardiomegaly, fracture line, joint space narrowing, osteophytes, etc.).
             4. Flag 'Emergency' for critical findings (e.g., pneumothorax, large pleural effusion, displaced/open fracture, bowel obstruction/free air under diaphragm) and 'Urgent' for significant pathology needing prompt workup.
-            5. Provide practical confirmatory investigations ('recommendedNextSteps'), concise prescription-ready findings ('suggestedComplaints'), and optional supportive medicines ('suggestedMedicines') strictly as a clinical draft for physician review.
-            6. Provide a clear, empathetic 2-3 sentence 'hindiSummary' in easy Hinglish/Hindi that the doctor can use to explain the X-ray to the patient.
-            7. Always remind in 'clinicalDisclaimer' that AI X-ray analysis is a clinical aid and final diagnosis must be confirmed by a qualified physician/radiologist.
+            5. IMPORTANT LOCALIZATION: Whenever a fracture, hairline crack, dislocation, cortical break, consolidation/opacity, pleural effusion, cavity, calculus/stone, or focal abnormality is visible, ALWAYS return 1 to 4 accurate entries in 'focalMarkers' with xPercent (0-100 from left), yPercent (0-100 from top), and radiusPercent (6-18) centered directly on the abnormality so the app draws a red highlight circle on the exact spot. If the study is completely normal, return an empty focalMarkers array.
+            6. Provide practical confirmatory investigations ('recommendedNextSteps'), concise prescription-ready findings ('suggestedComplaints'), and optional supportive medicines ('suggestedMedicines') strictly as a clinical draft for physician review.
+            7. Provide a clear, empathetic 2-3 sentence 'hindiSummary' in easy Hinglish/Hindi that the doctor can use to explain the X-ray to the patient.
+            8. Always remind in 'clinicalDisclaimer' that AI X-ray analysis is a clinical aid and final diagnosis must be confirmed by a qualified physician/radiologist.
             """.trimIndent()
         )
     }
@@ -458,6 +484,30 @@ class XRayAnalyzer {
                 }
             }
 
+            val markersArr = root.optJSONArray("focalMarkers")
+            val focalMarkers = buildList {
+                if (markersArr != null) {
+                    for (i in 0 until markersArr.length()) {
+                        val obj = markersArr.optJSONObject(i) ?: continue
+                        val x = obj.optDouble("xPercent", Double.NaN)
+                        val y = obj.optDouble("yPercent", Double.NaN)
+                        if (x.isNaN() || y.isNaN()) continue
+                        val r = obj.optDouble("radiusPercent", 9.0)
+                        val label = obj.optString("label").trim().ifEmpty { "Focal Finding ${i + 1}" }
+                        val severity = obj.optString("severity").trim().ifEmpty { "Fracture" }
+                        add(
+                            XRayFocalMarker(
+                                label = label,
+                                xPercent = x.toFloat().coerceIn(4f, 96f),
+                                yPercent = y.toFloat().coerceIn(4f, 96f),
+                                radiusPercent = (if (r.isNaN()) 9f else r.toFloat()).coerceIn(5f, 22f),
+                                severity = severity,
+                            )
+                        )
+                    }
+                }
+            }
+
             return XRayAnalysisResult(
                 studyType = root.optString("studyType").trim().ifEmpty { "X-Ray Study" },
                 imageQuality = root.optString("imageQuality").trim().ifEmpty { "Standard diagnostic view" },
@@ -472,6 +522,7 @@ class XRayAnalyzer {
                 clinicalDisclaimer = root.optString("clinicalDisclaimer").trim().ifEmpty {
                     "AI-assisted radiology observation for clinical decision support only. Confirm with clinical correlation and a qualified radiologist."
                 },
+                focalMarkers = focalMarkers,
             )
         }
     }

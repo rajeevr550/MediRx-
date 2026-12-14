@@ -3,6 +3,9 @@ package com.example.util
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.util.Base64
@@ -11,6 +14,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.example.data.ai.FindingStatus
 import com.example.data.ai.XRayAnalysisResult
+import com.example.data.ai.XRayFocalMarker
 import com.example.data.ai.XRayUrgency
 import com.example.data.model.ClinicProfile
 import java.io.ByteArrayOutputStream
@@ -27,6 +31,7 @@ object XRayReportPrintHelper {
         clinicalNotes: String,
         result: XRayAnalysisResult,
         thumbnailBitmap: Bitmap? = null,
+        focalMarkers: List<XRayFocalMarker> = result.focalMarkers,
         onError: (String) -> Unit = {},
     ) {
         try {
@@ -58,7 +63,7 @@ object XRayReportPrintHelper {
                 patientName = patientName,
                 clinicalNotes = clinicalNotes,
                 result = result,
-                thumbnailBase64 = thumbnailBitmap?.let { encodeThumbnailJpeg(it) },
+                thumbnailBase64 = thumbnailBitmap?.let { encodeThumbnailJpeg(it, focalMarkers) },
             )
             webView.loadDataWithBaseURL(null, html, "text/HTML", "UTF-8", null)
         } catch (e: Exception) {
@@ -126,22 +131,63 @@ object XRayReportPrintHelper {
         appendLine("Note: ${result.clinicalDisclaimer}")
     }
 
-    private fun encodeThumbnailJpeg(bitmap: Bitmap): String? = try {
-        val maxDim = 480
+    private fun encodeThumbnailJpeg(
+        bitmap: Bitmap,
+        markers: List<XRayFocalMarker> = emptyList(),
+    ): String? = try {
+        val maxDim = 640
         val scale = minOf(maxDim.toFloat() / maxOf(bitmap.width, 1), maxDim.toFloat() / maxOf(bitmap.height, 1), 1f)
+        val targetW = (bitmap.width * scale).toInt().coerceAtLeast(1)
+        val targetH = (bitmap.height * scale).toInt().coerceAtLeast(1)
         val scaled = if (scale < 1f) {
-            Bitmap.createScaledBitmap(
-                bitmap,
-                (bitmap.width * scale).toInt().coerceAtLeast(1),
-                (bitmap.height * scale).toInt().coerceAtLeast(1),
-                true,
-            )
+            Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
         } else {
-            bitmap
+            bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        }
+        val mutable = if (scaled.isMutable) scaled else scaled.copy(Bitmap.Config.ARGB_8888, true).also {
+            if (scaled != bitmap && !scaled.isRecycled) scaled.recycle()
+        }
+        if (markers.isNotEmpty()) {
+            val canvas = Canvas(mutable)
+            val minSide = minOf(mutable.width, mutable.height).toFloat()
+            val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(42, 239, 68, 68)
+                style = Paint.Style.FILL
+            }
+            val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.rgb(239, 68, 68)
+                style = Paint.Style.STROKE
+                strokeWidth = (minSide * 0.012f).coerceIn(3f, 7f)
+            }
+            val textBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(220, 185, 28, 28)
+                style = Paint.Style.FILL
+            }
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = (minSide * 0.036f).coerceIn(13f, 22f)
+                isFakeBoldText = true
+            }
+            markers.forEach { m ->
+                val cx = (m.xPercent / 100f) * mutable.width
+                val cy = (m.yPercent / 100f) * mutable.height
+                val r = ((m.radiusPercent / 100f) * minSide).coerceIn(14f, minSide * 0.3f)
+                canvas.drawCircle(cx, cy, r, fillPaint)
+                canvas.drawCircle(cx, cy, r, strokePaint)
+                val label = m.label.take(24)
+                val tw = textPaint.measureText(label)
+                val padX = 8f
+                val padY = 5f
+                val boxLeft = (cx - tw / 2f - padX).coerceIn(4f, (mutable.width - tw - padX * 2f - 4f).coerceAtLeast(4f))
+                val boxBottom = (cy - r - 6f).coerceAtLeast(textPaint.textSize + padY * 2f + 4f)
+                val boxTop = boxBottom - textPaint.textSize - padY * 2f
+                canvas.drawRoundRect(boxLeft, boxTop, boxLeft + tw + padX * 2f, boxBottom, 8f, 8f, textBgPaint)
+                canvas.drawText(label, boxLeft + padX, boxBottom - padY - 2f, textPaint)
+            }
         }
         val out = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
-        if (scaled != bitmap && !scaled.isRecycled) scaled.recycle()
+        mutable.compress(Bitmap.CompressFormat.JPEG, 86, out)
+        if (mutable != bitmap && !mutable.isRecycled) mutable.recycle()
         Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     } catch (_: Exception) {
         null

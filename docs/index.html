@@ -1320,23 +1320,46 @@
               <span id="xray-file-name" class="text-[11px] font-semibold text-slate-500 truncate max-w-[180px]">No X-ray selected</span>
             </div>
 
-            <div id="xray-lightbox-stage" class="relative w-full h-64 sm:h-72 rounded-xl bg-[#070B10] border border-slate-800 overflow-hidden flex items-center justify-center">
-              <div id="xray-empty-hint" class="text-center px-5 space-y-1.5">
+            <div id="xray-lightbox-stage" class="relative w-full h-72 sm:h-80 rounded-xl bg-[#070B10] border border-slate-800 overflow-hidden flex items-center justify-center select-none" style="touch-action:none;">
+              <div id="xray-empty-hint" class="text-center px-5 space-y-1.5 pointer-events-none">
                 <i data-lucide="image" class="w-8 h-8 text-slate-500 mx-auto"></i>
                 <div class="text-xs font-bold text-slate-300">Upload Chest, Bone, Spine, Dental or KUB X-Ray</div>
-                <div class="text-[11px] text-slate-500">Use invert, contrast, brightness, zoom &amp; rotate tools below</div>
+                <div class="text-[11px] text-slate-500">Upload karke zoom, slide (drag), invert, contrast aur red fracture circle use karein</div>
               </div>
-              <img id="xray-preview-img" alt="Uploaded X-ray preview" class="hidden max-w-full max-h-full object-contain transition-transform duration-150 select-none" />
-              <span id="xray-zoom-badge" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/70 text-[10.5px] font-mono font-bold text-white">1.0x</span>
+              <div id="xray-viewport-wrap" class="hidden relative inline-flex items-center justify-center max-w-full max-h-full" style="transform-origin:center center;will-change:transform;">
+                <img id="xray-preview-img" alt="Uploaded X-ray preview" draggable="false" class="block max-w-full max-h-72 sm:max-h-80 object-contain select-none pointer-events-none" />
+                <svg id="xray-marker-svg" viewBox="0 0 1000 1000" preserveAspectRatio="none" class="absolute inset-0 w-full h-full pointer-events-none overflow-visible"></svg>
+              </div>
+              <span id="xray-gesture-pill" class="hidden absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/70 text-[10px] font-semibold text-slate-200 pointer-events-none">Drag to slide &middot; Scroll / Pinch to zoom</span>
+              <span id="xray-zoom-badge" class="hidden absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/75 text-[10.5px] font-mono font-bold text-white pointer-events-none">1.0x</span>
+              <button type="button" id="btn-xray-fullscreen" title="Expand viewer" class="hidden absolute bottom-2 right-2 w-8 h-8 rounded-full bg-black/75 hover:bg-black text-white flex items-center justify-center transition">
+                <i data-lucide="maximize-2" class="w-4 h-4"></i>
+              </button>
             </div>
 
+            <!-- Always-visible Zoom & Slide Bar -->
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-xray-zoom-out" title="Zoom Out" class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">&minus;</button>
+              <div class="flex-1 flex items-center gap-2">
+                <span class="text-[11px] font-bold text-slate-600 shrink-0">Zoom</span>
+                <input type="range" id="xray-zoom" min="100" max="500" value="100" class="w-full accent-tealx-600" />
+              </div>
+              <button type="button" id="btn-xray-zoom-in" title="Zoom In" class="w-8 h-8 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-extrabold text-sm flex items-center justify-center shrink-0">+</button>
+            </div>
+
+            <!-- Fracture Red-Circle Focus Chips -->
+            <div id="xray-marker-chips" class="hidden flex flex-wrap items-center gap-1.5"></div>
+
             <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="btn-xray-mark-mode" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-800 text-[11px] font-bold transition">Mark Fracture</button>
+              <button type="button" id="btn-xray-toggle-markers" class="hidden px-2.5 py-1.5 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 text-[11px] font-bold transition">Circles: On</button>
+              <button type="button" id="btn-xray-clear-marks" class="hidden px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-[11px] font-semibold transition">Clear Marks</button>
               <button type="button" id="btn-xray-invert" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">Invert Film</button>
               <button type="button" id="btn-xray-rotate" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">Rotate 90&deg;</button>
               <button type="button" id="btn-xray-reset-view" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-500 text-[11px] font-semibold transition">Reset View</button>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 text-[11px]">
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
               <label class="space-y-1">
                 <span class="font-semibold text-slate-600 block">Contrast</span>
                 <input type="range" id="xray-contrast" min="60" max="220" value="100" class="w-full accent-tealx-600" />
@@ -1344,10 +1367,6 @@
               <label class="space-y-1">
                 <span class="font-semibold text-slate-600 block">Brightness</span>
                 <input type="range" id="xray-brightness" min="50" max="180" value="100" class="w-full accent-tealx-600" />
-              </label>
-              <label class="space-y-1">
-                <span class="font-semibold text-slate-600 block">Zoom</span>
-                <input type="range" id="xray-zoom" min="100" max="300" value="100" class="w-full accent-tealx-600" />
               </label>
             </div>
           </div>
@@ -13378,10 +13397,21 @@
         const btnOpen = document.getElementById('btn-open-xray-studio');
         const btnClose = document.getElementById('btn-close-xray-studio');
         const fileInput = document.getElementById('xray-file-input');
+        const stageEl = document.getElementById('xray-lightbox-stage');
+        const viewportWrap = document.getElementById('xray-viewport-wrap');
         const previewImg = document.getElementById('xray-preview-img');
+        const markerSvg = document.getElementById('xray-marker-svg');
+        const markerChipsEl = document.getElementById('xray-marker-chips');
+        const gesturePill = document.getElementById('xray-gesture-pill');
         const emptyHint = document.getElementById('xray-empty-hint');
         const fileNameEl = document.getElementById('xray-file-name');
         const zoomBadge = document.getElementById('xray-zoom-badge');
+        const btnFullscreen = document.getElementById('btn-xray-fullscreen');
+        const btnZoomOut = document.getElementById('btn-xray-zoom-out');
+        const btnZoomIn = document.getElementById('btn-xray-zoom-in');
+        const btnMarkMode = document.getElementById('btn-xray-mark-mode');
+        const btnToggleMarkers = document.getElementById('btn-xray-toggle-markers');
+        const btnClearMarks = document.getElementById('btn-xray-clear-marks');
         const btnInvert = document.getElementById('btn-xray-invert');
         const btnRotate = document.getElementById('btn-xray-rotate');
         const btnReset = document.getElementById('btn-xray-reset-view');
@@ -13401,23 +13431,232 @@
 
         let currentFile = null;
         let currentDataUrl = '';
+        let displayedDataUrl = '';
         let currentResult = null;
         let invertOn = false;
         let rotDeg = 0;
+        let zoomLevel = 1.0;
+        let panX = 0;
+        let panY = 0;
+        let aiMarkers = [];
+        let manualMarkers = [];
+        let showMarkers = true;
+        let markFractureMode = false;
+        let isExpandedStage = false;
+        let isDragging = false;
+        let dragMoved = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let dragOriginPanX = 0;
+        let dragOriginPanY = 0;
+        let pinchStartDist = 0;
+        let pinchStartZoom = 1.0;
+
+        function getAllMarkers() {
+          return [...aiMarkers, ...manualMarkers];
+        }
+
+        function clampPanOffsets(rawX, rawY, z) {
+          if (z <= 1.02 || !stageEl || !previewImg) return { x: 0, y: 0 };
+          const stageW = stageEl.clientWidth || 320;
+          const stageH = stageEl.clientHeight || 280;
+          const imgW = previewImg.clientWidth || stageW;
+          const imgH = previewImg.clientHeight || stageH;
+          const maxX = Math.max(0, (imgW * z - stageW) / 2) + stageW * 0.25;
+          const maxY = Math.max(0, (imgH * z - stageH) / 2) + stageH * 0.25;
+          return {
+            x: Math.max(-maxX, Math.min(maxX, rawX)),
+            y: Math.max(-maxY, Math.min(maxY, rawY)),
+          };
+        }
+
+        function renderMarkerOverlay() {
+          const all = getAllMarkers();
+          if (btnToggleMarkers) {
+            btnToggleMarkers.classList.toggle('hidden', all.length === 0);
+            btnToggleMarkers.textContent = showMarkers ? `Circles: On (${all.length})` : 'Circles: Off';
+          }
+          if (btnClearMarks) {
+            btnClearMarks.classList.toggle('hidden', manualMarkers.length === 0);
+          }
+          if (btnMarkMode) {
+            btnMarkMode.classList.toggle('bg-rose-600', markFractureMode);
+            btnMarkMode.classList.toggle('text-white', markFractureMode);
+            btnMarkMode.classList.toggle('border-rose-600', markFractureMode);
+            btnMarkMode.classList.toggle('bg-rose-50', !markFractureMode);
+            btnMarkMode.classList.toggle('text-rose-800', !markFractureMode);
+            btnMarkMode.textContent = markFractureMode ? 'Tap X-Ray to Circle' : 'Mark Fracture';
+          }
+          if (stageEl && currentFile) {
+            stageEl.style.cursor = markFractureMode
+              ? 'crosshair'
+              : (isDragging ? 'grabbing' : (zoomLevel > 1.02 ? 'grab' : 'zoom-in'));
+          }
+          if (gesturePill && currentFile) {
+            gesturePill.textContent = markFractureMode
+              ? 'Click / tap fracture spot to draw red circle'
+              : (zoomLevel > 1.02 ? 'Drag to slide · Scroll / Pinch to zoom' : 'Zoom + or Scroll to zoom · Drag to slide');
+            gesturePill.classList.toggle('bg-rose-600/90', markFractureMode);
+            gesturePill.classList.toggle('bg-black/70', !markFractureMode);
+          }
+
+          if (markerChipsEl) {
+            if (!all.length) {
+              markerChipsEl.classList.add('hidden');
+              markerChipsEl.innerHTML = '';
+            } else {
+              markerChipsEl.classList.remove('hidden');
+              markerChipsEl.innerHTML = all.map((m, idx) =>
+                `<button type="button" data-focus-marker="${idx}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-900 text-[11px] font-bold transition"><span class="w-2 h-2 rounded-full bg-rose-600 inline-block"></span><span>${esc(m.label || 'Fracture')}</span></button>`
+              ).join('');
+              markerChipsEl.querySelectorAll('[data-focus-marker]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                  const idx = Number(btn.getAttribute('data-focus-marker'));
+                  const m = getAllMarkers()[idx];
+                  if (m) focusLightboxOnMarker(m);
+                });
+              });
+            }
+          }
+
+          if (!markerSvg) return;
+          if (!showMarkers || !all.length) {
+            markerSvg.innerHTML = '';
+            return;
+          }
+          const imgW = previewImg?.clientWidth || 1000;
+          const imgH = previewImg?.clientHeight || 1000;
+          markerSvg.setAttribute('viewBox', `0 0 ${imgW} ${imgH}`);
+          const minSide = Math.min(imgW, imgH);
+          const invScale = Math.max(0.32, Math.min(1, 1 / zoomLevel));
+          const strokeW = Math.max(2.2, 3.8 * invScale);
+          const fontSize = Math.max(10, Math.min(14, 12.5 * invScale));
+          markerSvg.innerHTML = all.map((m) => {
+            const cx = (Number(m.xPercent || 50) / 100) * imgW;
+            const cy = (Number(m.yPercent || 50) / 100) * imgH;
+            const r = Math.max(16, Math.min(minSide * 0.28, (Number(m.radiusPercent || 9) / 100) * minSide));
+            const tick = Math.max(5, r * 0.24);
+            const label = String(m.label || 'Fracture').slice(0, 26);
+            const estW = Math.max(48, label.length * fontSize * 0.62 + 14 * invScale);
+            const boxH = fontSize + 8 * invScale;
+            const boxX = Math.max(4, Math.min(imgW - estW - 4, cx - estW / 2));
+            const boxY = Math.max(4, cy - r - boxH - 6 * invScale);
+            return `
+              <g>
+                <circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(239,68,68,0.18)" stroke="#ef4444" stroke-width="${strokeW}" />
+                <circle cx="${cx}" cy="${cy}" r="${r * 0.78}" fill="none" stroke="rgba(252,165,165,0.9)" stroke-width="${strokeW * 0.55}" stroke-dasharray="${7 * invScale} ${5 * invScale}" />
+                <line x1="${cx}" y1="${cy - r - tick}" x2="${cx}" y2="${cy - r + 2}" stroke="#ef4444" stroke-width="${strokeW * 0.75}" />
+                <line x1="${cx}" y1="${cy + r - 2}" x2="${cx}" y2="${cy + r + tick}" stroke="#ef4444" stroke-width="${strokeW * 0.75}" />
+                <line x1="${cx - r - tick}" y1="${cy}" x2="${cx - r + 2}" y2="${cy}" stroke="#ef4444" stroke-width="${strokeW * 0.75}" />
+                <line x1="${cx + r - 2}" y1="${cy}" x2="${cx + r + tick}" y2="${cy}" stroke="#ef4444" stroke-width="${strokeW * 0.75}" />
+                <rect x="${boxX}" y="${boxY}" width="${estW}" height="${boxH}" rx="${5 * invScale}" fill="rgba(185,28,28,0.92)" />
+                <text x="${boxX + estW / 2}" y="${boxY + boxH - 4 * invScale}" text-anchor="middle" fill="#ffffff" font-size="${fontSize}" font-weight="700" font-family="system-ui,sans-serif">${esc(label)}</text>
+              </g>
+            `;
+          }).join('');
+        }
+
+        function focusLightboxOnMarker(marker) {
+          if (!previewImg || !stageEl) return;
+          const targetZ = 2.6;
+          const imgW = previewImg.clientWidth || stageEl.clientWidth || 300;
+          const imgH = previewImg.clientHeight || stageEl.clientHeight || 260;
+          const dx = ((Number(marker.xPercent || 50) / 100) - 0.5) * imgW;
+          const dy = ((Number(marker.yPercent || 50) / 100) - 0.5) * imgH;
+          zoomLevel = targetZ;
+          if (sliderZoom) sliderZoom.value = String(Math.round(targetZ * 100));
+          const clamped = clampPanOffsets(-dx * targetZ, -dy * targetZ, targetZ);
+          panX = clamped.x;
+          panY = clamped.y;
+          showMarkers = true;
+          applyLightboxFilters();
+        }
 
         function applyLightboxFilters() {
-          if (!previewImg) return;
+          if (!previewImg || !viewportWrap) return;
           const c = Number(sliderContrast?.value || 100);
           const b = Number(sliderBrightness?.value || 100);
-          const z = Number(sliderZoom?.value || 100) / 100;
+          const z = Math.max(1, Math.min(5, zoomLevel));
+          zoomLevel = z;
+          if (sliderZoom) sliderZoom.value = String(Math.round(z * 100));
+          if (z <= 1.02) { panX = 0; panY = 0; }
+          else {
+            const clamped = clampPanOffsets(panX, panY, z);
+            panX = clamped.x;
+            panY = clamped.y;
+          }
           previewImg.style.filter = `invert(${invertOn ? 1 : 0}) contrast(${c}%) brightness(${b}%)`;
-          previewImg.style.transform = `scale(${z}) rotate(${rotDeg}deg)`;
+          viewportWrap.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${z})`;
           if (zoomBadge) {
             zoomBadge.textContent = `${z.toFixed(1)}x${invertOn ? ' · INV' : ''}`;
           }
           if (btnInvert) {
             btnInvert.classList.toggle('bg-tealx-600', invertOn);
             btnInvert.classList.toggle('text-white', invertOn);
+          }
+          renderMarkerOverlay();
+        }
+
+        async function rebuildRotatedPreview(file, rotationDeg) {
+          const normRot = ((rotationDeg % 360) + 360) % 360;
+          if (normRot === 0 && currentDataUrl) {
+            displayedDataUrl = currentDataUrl;
+            previewImg.src = displayedDataUrl;
+            return;
+          }
+          const payload = await prepareCompressedXRayPayload(file, normRot);
+          displayedDataUrl = `data:${payload.mimeType};base64,${payload.base64Data}`;
+          previewImg.src = displayedDataUrl;
+        }
+
+        async function renderAnnotatedDataUrlForPrint() {
+          const src = displayedDataUrl || currentDataUrl;
+          if (!src) return '';
+          const markers = showMarkers ? getAllMarkers() : [];
+          if (!markers.length) return src;
+          try {
+            const img = await new Promise((resolve, reject) => {
+              const i = new Image();
+              i.onload = () => resolve(i);
+              i.onerror = reject;
+              i.src = src;
+            });
+            const canvas = document.createElement('canvas');
+            canvas.width = img.naturalWidth || 800;
+            canvas.height = img.naturalHeight || 800;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const minSide = Math.min(canvas.width, canvas.height);
+            markers.forEach((m) => {
+              const cx = (Number(m.xPercent || 50) / 100) * canvas.width;
+              const cy = (Number(m.yPercent || 50) / 100) * canvas.height;
+              const r = Math.max(18, Math.min(minSide * 0.28, (Number(m.radiusPercent || 9) / 100) * minSide));
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(cx, cy, r, 0, Math.PI * 2);
+              ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
+              ctx.fill();
+              ctx.lineWidth = Math.max(3, minSide * 0.008);
+              ctx.strokeStyle = '#ef4444';
+              ctx.stroke();
+              const label = String(m.label || 'Fracture').slice(0, 26);
+              const fontPx = Math.max(14, Math.min(26, Math.round(minSide * 0.032)));
+              ctx.font = `bold ${fontPx}px system-ui, sans-serif`;
+              const tw = ctx.measureText(label).width;
+              const padX = 10;
+              const boxH = fontPx + 12;
+              const boxW = tw + padX * 2;
+              const boxX = Math.max(6, Math.min(canvas.width - boxW - 6, cx - boxW / 2));
+              const boxY = Math.max(6, cy - r - boxH - 8);
+              ctx.fillStyle = 'rgba(185, 28, 28, 0.92)';
+              ctx.fillRect(boxX, boxY, boxW, boxH);
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(label, boxX + padX, boxY + fontPx + 3);
+              ctx.restore();
+            });
+            return canvas.toDataURL('image/jpeg', 0.88);
+          } catch {
+            return src;
           }
         }
 
@@ -13957,12 +14196,15 @@
             const { mimeType, base64Data } = await prepareCompressedXRayPayload(currentFile, rotDeg);
             const region = regionSelect?.value || 'Auto-Detect';
             const notes = (notesInput?.value || '').trim();
-            const promptText = `You are a radiology clinical decision-support assistant. Analyze this X-ray image systematically for region "${region}".${notes ? ' Clinical history: ' + notes + '.' : ''} Return STRICT JSON only (no markdown):
+            const promptText = `You are a radiology clinical decision-support assistant. Analyze this X-ray image systematically for region "${region}".${notes ? ' Clinical history: ' + notes + '.' : ''}
+IMPORTANT: Whenever ANY fracture, hairline crack, cortical break, dislocation, lung opacity/consolidation, pleural effusion, stone/calculus, or focal abnormality is detected, ALWAYS include 1 to 4 accurate entries in "focalMarkers" with xPercent (0-100 from left edge), yPercent (0-100 from top edge), and radiusPercent (6-18) centered directly on the exact fracture/abnormality spot so the viewer draws a red circle there. Return empty focalMarkers array if completely normal.
+Return STRICT JSON only (no markdown):
 {
   "studyType": "e.g. Chest X-Ray (PA View)",
   "imageQuality": "exposure, positioning, clarity assessment",
   "urgencyLevel": "Normal" | "Routine" | "Urgent" | "Emergency",
   "findings": [{"region": "Anatomical Zone", "observation": "Objective radiological finding", "status": "Normal" | "Abnormal" | "Equivocal"}],
+  "focalMarkers": [{"label": "Distal Radius Fracture", "xPercent": 54, "yPercent": 46, "radiusPercent": 10, "severity": "Fracture"}],
   "impression": "Primary concise radiological impression",
   "differentialDiagnoses": ["2-4 clinical differentials"],
   "recommendedNextSteps": ["confirmatory labs or follow-up imaging"],
@@ -13973,8 +14215,22 @@
 }`;
 
             const parsed = await callGeminiRestWeb(customWebKey, mimeType, base64Data, promptText);
+            aiMarkers = Array.isArray(parsed.focalMarkers)
+              ? parsed.focalMarkers
+                  .filter((m) => m && Number.isFinite(Number(m.xPercent)) && Number.isFinite(Number(m.yPercent)))
+                  .map((m, i) => ({
+                    label: String(m.label || `Finding #${i + 1}`).trim(),
+                    xPercent: Math.max(4, Math.min(96, Number(m.xPercent))),
+                    yPercent: Math.max(4, Math.min(96, Number(m.yPercent))),
+                    radiusPercent: Math.max(5, Math.min(22, Number(m.radiusPercent || 10))),
+                    severity: String(m.severity || 'Fracture'),
+                  }))
+              : [];
+            showMarkers = true;
             renderXRayResult(parsed);
-            setXRayStatus('success', `X-Ray analyzed: ${parsed.studyType || 'Study'} (${parsed.urgencyLevel || 'Routine'})`);
+            renderMarkerOverlay();
+            const markerNote = aiMarkers.length ? ` · ${aiMarkers.length} red circle marker(s) highlighted` : '';
+            setXRayStatus('success', `X-Ray analyzed: ${parsed.studyType || 'Study'} (${parsed.urgencyLevel || 'Routine'})${markerNote}`);
           } catch (err) {
             quickKeyBox?.classList.remove('hidden');
             setXRayStatus('error', err?.message || 'Unable to analyze X-ray image. You can still use the Offline X-Ray Report Builder below.');
@@ -14016,44 +14272,239 @@
           if (e.target === modal) modal.classList.add('hidden');
         });
 
+        previewImg?.addEventListener('load', () => {
+          renderMarkerOverlay();
+        });
+
         fileInput?.addEventListener('change', (e) => {
           const f = e.target.files?.[0];
           if (!f) return;
           currentFile = f;
           currentResult = null;
+          aiMarkers = [];
+          manualMarkers = [];
+          markFractureMode = false;
+          showMarkers = true;
           fileNameEl.textContent = f.name;
           const reader = new FileReader();
           reader.onload = () => {
             currentDataUrl = String(reader.result || '');
-            previewImg.src = currentDataUrl;
-            previewImg.classList.remove('hidden');
+            displayedDataUrl = currentDataUrl;
+            previewImg.src = displayedDataUrl;
+            viewportWrap?.classList.remove('hidden');
             emptyHint?.classList.add('hidden');
             zoomBadge?.classList.remove('hidden');
+            gesturePill?.classList.remove('hidden');
+            btnFullscreen?.classList.remove('hidden');
             invertOn = false;
             rotDeg = 0;
+            zoomLevel = 1.0;
+            panX = 0;
+            panY = 0;
             if (sliderContrast) sliderContrast.value = '100';
             if (sliderBrightness) sliderBrightness.value = '100';
             if (sliderZoom) sliderZoom.value = '100';
             applyLightboxFilters();
             setXRayStatus(null, '');
+            if (window.lucide) lucide.createIcons();
           };
           reader.readAsDataURL(f);
           e.target.value = '';
         });
 
+        // Mouse & Touch Drag-to-Slide, Wheel Zoom, Pinch Zoom, Double-Click Zoom & Tap-to-Mark Fracture
+        function addManualMarkerAtClientPoint(clientX, clientY) {
+          if (!previewImg || !currentFile) return;
+          const rect = previewImg.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const xPct = Math.max(4, Math.min(96, ((clientX - rect.left) / rect.width) * 100));
+          const yPct = Math.max(4, Math.min(96, ((clientY - rect.top) / rect.height) * 100));
+          manualMarkers.push({
+            label: `Fracture Mark #${manualMarkers.length + 1}`,
+            xPercent: xPct,
+            yPercent: yPct,
+            radiusPercent: 9,
+            severity: 'Fracture',
+          });
+          showMarkers = true;
+          renderMarkerOverlay();
+          showToast('Red fracture circle added — click Print Report or Add Findings to Rx');
+        }
+
+        stageEl?.addEventListener('wheel', (e) => {
+          if (!currentFile) return;
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.25 : -0.25;
+          zoomLevel = Math.max(1, Math.min(5, zoomLevel + delta));
+          applyLightboxFilters();
+        }, { passive: false });
+
+        stageEl?.addEventListener('dblclick', (e) => {
+          if (!currentFile || markFractureMode) return;
+          if (e.target.closest('button')) return;
+          if (zoomLevel > 1.2) {
+            zoomLevel = 1.0;
+            panX = 0;
+            panY = 0;
+          } else {
+            zoomLevel = 2.5;
+          }
+          applyLightboxFilters();
+        });
+
+        stageEl?.addEventListener('mousedown', (e) => {
+          if (!currentFile || e.button !== 0 || e.target.closest('button')) return;
+          isDragging = true;
+          dragMoved = false;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          dragOriginPanX = panX;
+          dragOriginPanY = panY;
+          if (!markFractureMode && zoomLevel > 1.02) stageEl.style.cursor = 'grabbing';
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - dragStartX;
+          const dy = e.clientY - dragStartY;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+          if (markFractureMode || zoomLevel <= 1.02) return;
+          const clamped = clampPanOffsets(dragOriginPanX + dx, dragOriginPanY + dy, zoomLevel);
+          panX = clamped.x;
+          panY = clamped.y;
+          applyLightboxFilters();
+        });
+
+        window.addEventListener('mouseup', (e) => {
+          if (!isDragging) return;
+          isDragging = false;
+          if (markFractureMode && !dragMoved && stageEl?.contains(e.target) && !e.target.closest('button')) {
+            addManualMarkerAtClientPoint(e.clientX, e.clientY);
+          }
+          renderMarkerOverlay();
+        });
+
+        stageEl?.addEventListener('touchstart', (e) => {
+          if (!currentFile || e.target.closest('button')) return;
+          if (e.touches.length === 2) {
+            isDragging = false;
+            pinchStartDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            pinchStartZoom = zoomLevel;
+          } else if (e.touches.length === 1) {
+            isDragging = true;
+            dragMoved = false;
+            dragStartX = e.touches[0].clientX;
+            dragStartY = e.touches[0].clientY;
+            dragOriginPanX = panX;
+            dragOriginPanY = panY;
+          }
+        }, { passive: true });
+
+        stageEl?.addEventListener('touchmove', (e) => {
+          if (!currentFile) return;
+          if (e.touches.length === 2 && pinchStartDist > 0) {
+            e.preventDefault();
+            const curDist = Math.hypot(
+              e.touches[0].clientX - e.touches[1].clientX,
+              e.touches[0].clientY - e.touches[1].clientY
+            );
+            zoomLevel = Math.max(1, Math.min(5, pinchStartZoom * (curDist / pinchStartDist)));
+            applyLightboxFilters();
+          } else if (e.touches.length === 1 && isDragging) {
+            const dx = e.touches[0].clientX - dragStartX;
+            const dy = e.touches[0].clientY - dragStartY;
+            if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+            if (!markFractureMode && zoomLevel > 1.02) {
+              e.preventDefault();
+              const clamped = clampPanOffsets(dragOriginPanX + dx, dragOriginPanY + dy, zoomLevel);
+              panX = clamped.x;
+              panY = clamped.y;
+              applyLightboxFilters();
+            }
+          }
+        }, { passive: false });
+
+        stageEl?.addEventListener('touchend', (e) => {
+          if (e.touches.length < 2) pinchStartDist = 0;
+          if (e.touches.length === 0 && isDragging) {
+            isDragging = false;
+            if (markFractureMode && !dragMoved && e.changedTouches?.[0]) {
+              addManualMarkerAtClientPoint(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+            }
+          }
+        });
+
+        btnZoomIn?.addEventListener('click', () => {
+          if (!currentFile) return;
+          zoomLevel = Math.min(5, zoomLevel + 0.5);
+          applyLightboxFilters();
+        });
+        btnZoomOut?.addEventListener('click', () => {
+          if (!currentFile) return;
+          zoomLevel = Math.max(1, zoomLevel - 0.5);
+          applyLightboxFilters();
+        });
+        btnFullscreen?.addEventListener('click', () => {
+          isExpandedStage = !isExpandedStage;
+          if (stageEl) {
+            stageEl.classList.toggle('h-72', !isExpandedStage);
+            stageEl.classList.toggle('sm:h-80', !isExpandedStage);
+            stageEl.classList.toggle('h-[65vh]', isExpandedStage);
+            stageEl.classList.toggle('sm:h-[72vh]', isExpandedStage);
+          }
+          if (previewImg) {
+            previewImg.classList.toggle('max-h-72', !isExpandedStage);
+            previewImg.classList.toggle('sm:max-h-80', !isExpandedStage);
+            previewImg.classList.toggle('max-h-[65vh]', isExpandedStage);
+            previewImg.classList.toggle('sm:max-h-[72vh]', isExpandedStage);
+          }
+          setTimeout(applyLightboxFilters, 40);
+        });
+        btnMarkMode?.addEventListener('click', () => {
+          if (!currentFile) { showToast('Upload an X-ray image first', 'error'); return; }
+          markFractureMode = !markFractureMode;
+          renderMarkerOverlay();
+        });
+        btnToggleMarkers?.addEventListener('click', () => {
+          showMarkers = !showMarkers;
+          renderMarkerOverlay();
+        });
+        btnClearMarks?.addEventListener('click', () => {
+          manualMarkers = [];
+          renderMarkerOverlay();
+        });
         btnInvert?.addEventListener('click', () => { invertOn = !invertOn; applyLightboxFilters(); });
-        btnRotate?.addEventListener('click', () => { rotDeg = (rotDeg + 90) % 360; applyLightboxFilters(); });
-        btnReset?.addEventListener('click', () => {
+        btnRotate?.addEventListener('click', async () => {
+          if (!currentFile) return;
+          rotDeg = (rotDeg + 90) % 360;
+          panX = 0;
+          panY = 0;
+          await rebuildRotatedPreview(currentFile, rotDeg);
+          applyLightboxFilters();
+        });
+        btnReset?.addEventListener('click', async () => {
           invertOn = false;
+          const needsReload = rotDeg !== 0 && currentFile;
           rotDeg = 0;
+          zoomLevel = 1.0;
+          panX = 0;
+          panY = 0;
+          markFractureMode = false;
           if (sliderContrast) sliderContrast.value = '100';
           if (sliderBrightness) sliderBrightness.value = '100';
           if (sliderZoom) sliderZoom.value = '100';
+          if (needsReload) await rebuildRotatedPreview(currentFile, 0);
           applyLightboxFilters();
         });
         sliderContrast?.addEventListener('input', applyLightboxFilters);
         sliderBrightness?.addEventListener('input', applyLightboxFilters);
-        sliderZoom?.addEventListener('input', applyLightboxFilters);
+        sliderZoom?.addEventListener('input', () => {
+          zoomLevel = Number(sliderZoom.value || 100) / 100;
+          applyLightboxFilters();
+        });
         btnAnalyze?.addEventListener('click', runWebXRayAnalysis);
 
         btnApplyRx?.addEventListener('click', () => {
@@ -14104,10 +14555,11 @@
           showToast('X-Ray findings & recommendations added to Rx');
         });
 
-        btnPrint?.addEventListener('click', () => {
+        btnPrint?.addEventListener('click', async () => {
           if (!currentResult) return;
           const clinic = loadClinic();
           const patientName = document.getElementById('patient-name')?.value?.trim() || 'Not specified';
+          const annotatedImg = await renderAnnotatedDataUrlForPrint();
           const win = window.open('', '_blank', 'width=860,height=960');
           if (!win) { showToast('Pop-up blocked — allow pop-ups to print X-ray report', 'error'); return; }
           const rowsHtml = (currentResult.findings || []).map((f) =>
@@ -14119,7 +14571,7 @@
               <div style="font-size:12px;color:#475569">${esc(clinic.doctorName || '')} ${esc(clinic.qualification || '')}</div>
             </div>
             <div><strong>Patient:</strong> ${esc(patientName)} &nbsp;|&nbsp; <strong>Study:</strong> ${esc(currentResult.studyType || '')} &nbsp;|&nbsp; <strong>Urgency:</strong> ${esc(currentResult.urgencyLevel || '')}</div>
-            ${currentDataUrl ? `<div style="background:#090e14;text-align:center;padding:8px;border-radius:8px;margin:12px 0"><img src="${currentDataUrl}" style="max-height:220px;max-width:100%;object-fit:contain"/></div>` : ''}
+            ${annotatedImg ? `<div style="background:#090e14;text-align:center;padding:8px;border-radius:8px;margin:12px 0"><img src="${annotatedImg}" style="max-height:240px;max-width:100%;object-fit:contain"/></div>` : ''}
             <div style="background:#f8fafc;border-left:4px solid #0f766e;padding:10px;margin:12px 0"><strong>Primary Impression:</strong><br/>${esc(currentResult.impression || '')}</div>
             <table><thead><tr style="background:#f1f5f9;text-align:left"><th style="padding:7px">Structure</th><th style="padding:7px">Status</th><th style="padding:7px">Observation</th></tr></thead><tbody>${rowsHtml}</tbody></table>
             ${currentResult.hindiSummary ? `<div style="margin-top:12px;padding:10px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px"><strong>Patient Summary (Hindi):</strong> ${esc(currentResult.hindiSummary)}</div>` : ''}
