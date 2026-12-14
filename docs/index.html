@@ -175,183 +175,718 @@
 </head>
 <body class="font-sans antialiased selection:bg-tealx-100 selection:text-tealx-900">
 
-  <!-- CLINIC LOGIN / FIRST-TIME PIN SETUP GATE -->
-  <div id="clinic-login-gate" class="min-h-screen flex flex-col items-center justify-center px-4 py-8 bg-gradient-to-br from-[#052b29] via-[#074341] to-[#127a75]">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/30 overflow-hidden">
-      <!-- Top Brand Strip -->
-      <div class="glass-header px-6 py-6 text-white text-center">
-        <div id="auth-brand-logo-box" class="w-14 h-14 mx-auto rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shadow-sm mb-3 overflow-hidden">
-          <span class="font-serif text-3xl font-bold leading-none">℞</span>
+  <!-- MEDIRX PRO PROFESSIONAL LANDING PAGE + 7-DAY FREE TRIAL & CUSTOMER LOGIN GATE -->
+  <div id="clinic-login-gate" class="min-h-screen flex flex-col bg-[#f5f9f9] text-slate-900 overflow-x-clip">
+
+    <!-- Sticky Landing Navigation -->
+    <nav class="sticky top-0 z-40 bg-[#052b29]/95 backdrop-blur-md border-b border-white/10 text-white">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        <a href="#clinic-login-gate" class="flex items-center gap-2.5 min-w-0">
+          <span class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-serif text-xl font-bold leading-none shrink-0">℞</span>
+          <div class="leading-tight min-w-0">
+            <div class="font-serif text-lg font-bold tracking-tight truncate">MediRx Pro</div>
+            <div class="text-[10.5px] text-tealx-200 font-medium tracking-wide">medirxpro.in</div>
+          </div>
+        </a>
+
+        <div class="hidden md:flex items-center gap-6 text-xs font-semibold text-tealx-100/90">
+          <a href="#landing-features" class="hover:text-white transition">Features</a>
+          <a href="#landing-xray" class="hover:text-white transition">AI X-Ray Studio</a>
+          <a href="#landing-plans" class="hover:text-white transition">Trial &amp; Plans</a>
+          <a href="#landing-faq" class="hover:text-white transition">FAQ</a>
         </div>
-        <h1 id="auth-clinic-title" class="font-serif text-2xl font-bold tracking-tight">MediRx Pro</h1>
-        <p id="auth-portal-subtitle" class="text-xs text-tealx-100/90 mt-1">Doctor Portal &middot; Secure User ID &amp; PIN Access</p>
+
+        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <a href="https://medirxpro.in/demo.html"
+            class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
+            <i data-lucide="play-circle" class="w-3.5 h-3.5"></i>
+            <span>Live Demo</span>
+          </a>
+          <button type="button" data-landing-scroll-login
+            class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#052b29] text-xs font-extrabold shadow-sm transition">
+            <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+            <span>Trial / Login</span>
+          </button>
+        </div>
       </div>
+    </nav>
 
-      <div class="p-6 sm:p-7 space-y-5">
-        <!-- Status / Error Banner (uses textContent only) -->
-        <div id="auth-status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold border" role="alert" aria-live="polite"></div>
+    <!-- HERO SECTION WITH EMBEDDED 7-DAY FREE TRIAL & CUSTOMER LOGIN -->
+    <section class="relative overflow-hidden bg-gradient-to-br from-[#052b29] via-[#074341] to-[#0f6864] text-white">
+      <div class="pointer-events-none absolute inset-0 opacity-20" style="background-image: radial-gradient(circle at 18% 22%, #5eead4 0%, transparent 45%), radial-gradient(circle at 85% 75%, #2dd4bf 0%, transparent 40%);"></div>
 
-        <!-- FIRST-TIME SETUP FORM -->
-        <form id="auth-setup-form" class="hidden space-y-4" autocomplete="off">
-          <div class="rounded-xl bg-tealx-50 border border-tealx-200 px-3.5 py-2.5">
-            <div class="text-xs font-bold text-tealx-900">First-Time Clinic Lock Setup</div>
-            <p class="text-[11.5px] text-tealx-800/90 mt-0.5">Apna Doctor User ID aur 4&ndash;6 digit PIN set karein. Agli baar login ke baad hi website khulegi.</p>
-          </div>
+      <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
 
-          <div>
-            <label for="setup-user-id" class="block text-xs font-bold text-slate-700 mb-1.5">Create User ID</label>
-            <input type="text" id="setup-user-id" required minlength="3" maxlength="32" autocomplete="username"
-              placeholder="e.g. dr.sharma or clinic01"
-              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 font-medium" />
-            <p class="text-[11px] text-slate-500 mt-1">3&ndash;32 characters (letters, numbers, dot, underscore, @, hyphen)</p>
-          </div>
+          <!-- Left Column: Product Positioning & Value Proposition -->
+          <div class="lg:col-span-7 space-y-6 lg:pt-2">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-[11.5px] font-semibold text-tealx-100">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>Built for Indian Doctors &amp; Clinics &middot; Web + Android</span>
+            </div>
 
-          <div>
-            <label for="setup-pin" class="block text-xs font-bold text-slate-700 mb-1.5">Create 4&ndash;6 Digit PIN</label>
-            <div class="relative">
-              <input type="password" id="setup-pin" required inputmode="numeric" minlength="4" maxlength="6" autocomplete="new-password"
-                placeholder="Enter 4 to 6 digit numeric PIN"
-                class="input-clean w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
-              <button type="button" data-toggle-pin="setup-pin" aria-label="Toggle PIN visibility"
-                class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-tealx-700 rounded-lg">
-                <i data-lucide="eye" class="w-4 h-4"></i>
+            <div class="space-y-3.5">
+              <h1 class="font-serif text-3xl sm:text-4xl lg:text-[46px] font-bold leading-[1.12] tracking-tight text-white">
+                Smart Digital Prescriptions, OPD Manager &amp; AI X-Ray Studio
+              </h1>
+              <p class="text-sm sm:text-base text-tealx-100/90 leading-relaxed max-w-2xl">
+                Write clean A4 &amp; A5 prescriptions in English and Hindi in under 30 seconds, analyze X-Rays with 5x zoom and red-circle fracture marking, scan pathology lab reports, and manage daily OPD records &mdash; all from <strong class="text-white font-semibold">medirxpro.in</strong>.
+              </p>
+              <p class="text-xs sm:text-[13.5px] text-emerald-200/95 font-medium leading-relaxed max-w-2xl">
+                7-Day Free Trial turant shuru karein &mdash; apna Clinic User ID &amp; PIN banayein ya Customer Google Login karein aur apne clinic ka digital OPD portal chalayein.
+              </p>
+            </div>
+
+            <!-- Primary CTA Row -->
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" data-landing-scroll-login
+                class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white hover:bg-tealx-50 text-[#052b29] text-sm font-extrabold shadow-lg shadow-black/15 transition">
+                <i data-lucide="sparkles" class="w-4 h-4 text-tealx-600"></i>
+                <span>Start 7-Day Free Trial</span>
               </button>
+              <a href="https://medirxpro.in/demo.html"
+                class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/25 text-white text-sm font-bold transition">
+                <i data-lucide="monitor-play" class="w-4 h-4 text-emerald-300"></i>
+                <span>Try Interactive Demo</span>
+              </a>
+            </div>
+
+            <!-- Key Capability Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 backdrop-blur-sm">
+                <div class="text-xs font-extrabold text-emerald-300">7-Day Trial</div>
+                <div class="text-[11px] text-tealx-100/85 mt-1 leading-snug">Full features unlocked instantly, no card needed</div>
+              </div>
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 backdrop-blur-sm">
+                <div class="text-xs font-extrabold text-white">English + &#2361;&#2367;&#2306;&#2342;&#2368;</div>
+                <div class="text-[11px] text-tealx-100/85 mt-1 leading-snug">1-click Hindi dosage &amp; letterhead margin print</div>
+              </div>
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 backdrop-blur-sm">
+                <div class="text-xs font-extrabold text-white">AI X-Ray 5x</div>
+                <div class="text-[11px] text-tealx-100/85 mt-1 leading-snug">Zoom, slide &amp; red-circle fracture marking</div>
+              </div>
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-3.5 backdrop-blur-sm">
+                <div class="text-xs font-extrabold text-white">Web + Android</div>
+                <div class="text-[11px] text-tealx-100/85 mt-1 leading-snug">Customer Google login &amp; clinic backup</div>
+              </div>
+            </div>
+
+            <!-- Compact Doctor Benefits Checklist -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-xs text-tealx-100/90">
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+                <span>Pre-printed letterhead &amp; custom A4/A5 PDF layout</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+                <span>Lab report PDF/photo scanner &amp; auto-Rx helper</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+                <span>OPD register, patient history &amp; 1-tap follow-up</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-300 shrink-0"></i>
+                <span>Pediatric dose calculator, diet charts &amp; WhatsApp share</span>
+              </div>
             </div>
           </div>
 
-          <div>
-            <label for="setup-pin-confirm" class="block text-xs font-bold text-slate-700 mb-1.5">Confirm PIN</label>
-            <input type="password" id="setup-pin-confirm" required inputmode="numeric" minlength="4" maxlength="6" autocomplete="new-password"
-              placeholder="Re-enter your 4 to 6 digit PIN"
-              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
-          </div>
+          <!-- Right Column: Live 7-Day Free Trial & Customer Login Card -->
+          <div id="portal-login-card" class="lg:col-span-5 w-full max-w-md mx-auto lg:max-w-none scroll-mt-20">
+            <div class="bg-white rounded-3xl shadow-2xl shadow-black/25 border border-tealx-200/40 overflow-hidden text-slate-900">
+              <!-- Top Brand Strip -->
+              <div class="glass-header px-6 py-5 text-white text-center relative">
+                <div class="mb-2.5">
+                  <span id="landing-trial-status-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-[11px] font-bold text-emerald-200">
+                    <i data-lucide="gift" class="w-3.5 h-3.5"></i>
+                    <span>7-Day Free Trial Included</span>
+                  </span>
+                </div>
+                <div id="auth-brand-logo-box" class="w-12 h-12 mx-auto rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center shadow-sm mb-2.5 overflow-hidden">
+                  <span class="font-serif text-2xl font-bold leading-none">℞</span>
+                </div>
+                <h2 id="auth-clinic-title" class="font-serif text-xl font-bold tracking-tight">MediRx Pro</h2>
+                <p id="auth-portal-subtitle" class="text-[11.5px] text-tealx-100/90 mt-0.5">Free Trial Setup &amp; Customer Portal Login</p>
+              </div>
 
-          <button type="submit" id="btn-auth-setup-submit"
-            class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
-            <i data-lucide="shield-check" class="w-4 h-4"></i>
-            <span>Set User ID &amp; Open Website</span>
-          </button>
-        </form>
+              <div class="p-5 sm:p-6 space-y-4">
+                <!-- Status / Error Banner (uses textContent only) -->
+                <div id="auth-status-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold border" role="alert" aria-live="polite"></div>
 
-        <!-- LOGIN FORM -->
-        <form id="auth-login-form" class="hidden space-y-4" autocomplete="off">
-          <div>
-            <label for="login-user-id" class="block text-xs font-bold text-slate-700 mb-1.5">User ID</label>
-            <input type="text" id="login-user-id" required minlength="3" maxlength="32" autocomplete="username"
-              placeholder="Enter your Doctor User ID"
-              class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 font-medium" />
-          </div>
+                <!-- FIRST-TIME SETUP / 7-DAY FREE TRIAL FORM -->
+                <form id="auth-setup-form" class="hidden space-y-3.5" autocomplete="off">
+                  <div class="rounded-xl bg-tealx-50 border border-tealx-200 px-3.5 py-2.5">
+                    <div class="text-xs font-bold text-tealx-900">Start 7-Day Free Trial &amp; Clinic Lock</div>
+                    <p class="text-[11.5px] text-tealx-800/90 mt-0.5">Apna Doctor User ID aur 4&ndash;6 digit PIN set karein. Turant 7-din ka Free Trial khulega aur agli baar isi PIN se login hoga.</p>
+                  </div>
 
-          <div>
-            <label for="login-pin" class="block text-xs font-bold text-slate-700 mb-1.5">PIN (4&ndash;6 Digits)</label>
-            <div class="relative">
-              <input type="password" id="login-pin" required inputmode="numeric" minlength="4" maxlength="6" autocomplete="current-password"
-                placeholder="Enter your numeric PIN"
-                class="input-clean w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
-              <button type="button" data-toggle-pin="login-pin" aria-label="Toggle PIN visibility"
-                class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-tealx-700 rounded-lg">
-                <i data-lucide="eye" class="w-4 h-4"></i>
-              </button>
+                  <div>
+                    <label for="setup-user-id" class="block text-xs font-bold text-slate-700 mb-1.5">Create Doctor / Clinic User ID</label>
+                    <input type="text" id="setup-user-id" required minlength="3" maxlength="32" autocomplete="username"
+                      placeholder="e.g. dr.sharma or clinic01"
+                      class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 font-medium" />
+                    <p class="text-[11px] text-slate-500 mt-1">3&ndash;32 characters (letters, numbers, dot, underscore, @, hyphen)</p>
+                  </div>
+
+                  <div>
+                    <label for="setup-pin" class="block text-xs font-bold text-slate-700 mb-1.5">Create 4&ndash;6 Digit PIN</label>
+                    <div class="relative">
+                      <input type="password" id="setup-pin" required inputmode="numeric" minlength="4" maxlength="6" autocomplete="new-password"
+                        placeholder="Enter 4 to 6 digit numeric PIN"
+                        class="input-clean w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+                      <button type="button" data-toggle-pin="setup-pin" aria-label="Toggle PIN visibility"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-tealx-700 rounded-lg">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label for="setup-pin-confirm" class="block text-xs font-bold text-slate-700 mb-1.5">Confirm PIN</label>
+                    <input type="password" id="setup-pin-confirm" required inputmode="numeric" minlength="4" maxlength="6" autocomplete="new-password"
+                      placeholder="Re-enter your 4 to 6 digit PIN"
+                      class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+                  </div>
+
+                  <button type="submit" id="btn-auth-setup-submit"
+                    class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span>Start 7-Day Free Trial &amp; Open Portal</span>
+                  </button>
+                </form>
+
+                <!-- RETURNING CUSTOMER LOGIN FORM -->
+                <form id="auth-login-form" class="hidden space-y-3.5" autocomplete="off">
+                  <div>
+                    <label for="login-user-id" class="block text-xs font-bold text-slate-700 mb-1.5">User ID</label>
+                    <input type="text" id="login-user-id" required minlength="3" maxlength="32" autocomplete="username"
+                      placeholder="Enter your Doctor User ID"
+                      class="input-clean w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900 font-medium" />
+                  </div>
+
+                  <div>
+                    <label for="login-pin" class="block text-xs font-bold text-slate-700 mb-1.5">PIN (4&ndash;6 Digits)</label>
+                    <div class="relative">
+                      <input type="password" id="login-pin" required inputmode="numeric" minlength="4" maxlength="6" autocomplete="current-password"
+                        placeholder="Enter your numeric PIN"
+                        class="input-clean w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+                      <button type="button" data-toggle-pin="login-pin" aria-label="Toggle PIN visibility"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-tealx-700 rounded-lg">
+                        <i data-lucide="eye" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button type="submit" id="btn-auth-login-submit"
+                    class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Login &amp; Open Website</span>
+                  </button>
+
+                  <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+                    <button type="button" id="btn-auth-open-change"
+                      class="text-tealx-700 hover:text-tealx-900 font-semibold py-1.5 px-2 rounded-lg hover:bg-tealx-50 transition">
+                      Change User ID / PIN
+                    </button>
+                    <button type="button" id="btn-auth-reset-lock"
+                      class="text-rose-600 hover:text-rose-800 font-semibold py-1.5 px-2 rounded-lg hover:bg-rose-50 transition">
+                      Reset Local Lock
+                    </button>
+                  </div>
+
+                  <!-- Inline Reset Confirmation -->
+                  <div id="auth-reset-confirm-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3.5 space-y-2.5">
+                    <p class="text-xs text-rose-900 font-medium">Resetting clears only your saved User ID &amp; PIN lock on this browser. Patient records remain completely safe.</p>
+                    <div class="flex items-center gap-2">
+                      <button type="button" id="btn-auth-confirm-reset"
+                        class="flex-1 py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+                        Yes, Reset Lock
+                      </button>
+                      <button type="button" id="btn-auth-cancel-reset"
+                        class="flex-1 py-2 px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                </form>
+
+                <!-- CHANGE USER ID / PIN FORM -->
+                <form id="auth-change-form" class="hidden space-y-3.5" autocomplete="off">
+                  <div class="flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-900">Change User ID / PIN</h3>
+                    <button type="button" id="btn-auth-back-login" class="text-xs font-semibold text-tealx-700 hover:underline">
+                      &larr; Back to Login
+                    </button>
+                  </div>
+
+                  <div>
+                    <label for="change-current-user-id" class="block text-xs font-bold text-slate-700 mb-1">Current User ID</label>
+                    <input type="text" id="change-current-user-id" required minlength="3" maxlength="32"
+                      class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900" />
+                  </div>
+
+                  <div>
+                    <label for="change-current-pin" class="block text-xs font-bold text-slate-700 mb-1">Current PIN</label>
+                    <input type="password" id="change-current-pin" required inputmode="numeric" minlength="4" maxlength="6"
+                      class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+                  </div>
+
+                  <div class="border-t border-slate-100 pt-2">
+                    <label for="change-new-user-id" class="block text-xs font-bold text-slate-700 mb-1">New User ID</label>
+                    <input type="text" id="change-new-user-id" required minlength="3" maxlength="32"
+                      class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900" />
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="change-new-pin" class="block text-xs font-bold text-slate-700 mb-1">New PIN (4&ndash;6)</label>
+                      <input type="password" id="change-new-pin" required inputmode="numeric" minlength="4" maxlength="6"
+                        class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+                    </div>
+                    <div>
+                      <label for="change-confirm-pin" class="block text-xs font-bold text-slate-700 mb-1">Confirm PIN</label>
+                      <input type="password" id="change-confirm-pin" required inputmode="numeric" minlength="4" maxlength="6"
+                        class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
+                    </div>
+                  </div>
+
+                  <button type="submit" id="btn-auth-change-submit"
+                    class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition">
+                    Update Credentials
+                  </button>
+                </form>
+
+                <!-- Customer Login (Google) dynamically rendered here -->
+                <div id="cloud-login-gate-card" class="rounded-2xl border border-tealx-200 bg-tealx-50/50 p-4 space-y-2.5"></div>
+
+                <p class="text-[11px] text-center text-slate-500 pt-0.5">
+                  PIN is stored locally as a salted cryptographic hash &mdash; never in plain text.
+                </p>
+              </div>
             </div>
           </div>
 
-          <button type="submit" id="btn-auth-login-submit"
-            class="w-full py-3 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-2">
-            <i data-lucide="log-in" class="w-4 h-4"></i>
-            <span>Login &amp; Open Website</span>
-          </button>
-
-          <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
-            <button type="button" id="btn-auth-open-change"
-              class="text-tealx-700 hover:text-tealx-900 font-semibold py-1.5 px-2 rounded-lg hover:bg-tealx-50 transition">
-              Change User ID / PIN
-            </button>
-            <button type="button" id="btn-auth-reset-lock"
-              class="text-rose-600 hover:text-rose-800 font-semibold py-1.5 px-2 rounded-lg hover:bg-rose-50 transition">
-              Reset Local Lock
-            </button>
-          </div>
-
-          <!-- Inline Reset Confirmation -->
-          <div id="auth-reset-confirm-box" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3.5 space-y-2.5">
-            <p class="text-xs text-rose-900 font-medium">Resetting clears only your saved User ID &amp; PIN lock on this browser. Patient records remain completely safe.</p>
-            <div class="flex items-center gap-2">
-              <button type="button" id="btn-auth-confirm-reset"
-                class="flex-1 py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
-                Yes, Reset Lock
-              </button>
-              <button type="button" id="btn-auth-cancel-reset"
-                class="flex-1 py-2 px-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
-                Cancel
-              </button>
-            </div>
-          </div>
-        </form>
-
-        <!-- CHANGE USER ID / PIN FORM -->
-        <form id="auth-change-form" class="hidden space-y-3.5" autocomplete="off">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-slate-900">Change User ID / PIN</h2>
-            <button type="button" id="btn-auth-back-login" class="text-xs font-semibold text-tealx-700 hover:underline">
-              &larr; Back to Login
-            </button>
-          </div>
-
-          <div>
-            <label for="change-current-user-id" class="block text-xs font-bold text-slate-700 mb-1">Current User ID</label>
-            <input type="text" id="change-current-user-id" required minlength="3" maxlength="32"
-              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900" />
-          </div>
-
-          <div>
-            <label for="change-current-pin" class="block text-xs font-bold text-slate-700 mb-1">Current PIN</label>
-            <input type="password" id="change-current-pin" required inputmode="numeric" minlength="4" maxlength="6"
-              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
-          </div>
-
-          <div class="border-t border-slate-100 pt-2">
-            <label for="change-new-user-id" class="block text-xs font-bold text-slate-700 mb-1">New User ID</label>
-            <input type="text" id="change-new-user-id" required minlength="3" maxlength="32"
-              class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-900" />
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="change-new-pin" class="block text-xs font-bold text-slate-700 mb-1">New PIN (4&ndash;6)</label>
-              <input type="password" id="change-new-pin" required inputmode="numeric" minlength="4" maxlength="6"
-                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
-            </div>
-            <div>
-              <label for="change-confirm-pin" class="block text-xs font-bold text-slate-700 mb-1">Confirm PIN</label>
-              <input type="password" id="change-confirm-pin" required inputmode="numeric" minlength="4" maxlength="6"
-                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-mono tracking-widest text-slate-900" />
-            </div>
-          </div>
-
-          <button type="submit" id="btn-auth-change-submit"
-            class="w-full py-2.5 px-4 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-sm font-bold shadow-sm transition">
-            Update Credentials
-          </button>
-        </form>
-
-        <div id="cloud-login-gate-card" class="rounded-2xl border border-tealx-200 bg-tealx-50/50 p-4 space-y-2.5"></div>
-
-        <p class="text-[11px] text-center text-slate-500 pt-1">
-          PIN is stored locally as a salted cryptographic hash &mdash; never in plain text.
-        </p>
+        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- SEO & Clinic Overview Footer (visible & crawlable for Google Search) -->
-    <footer class="w-full max-w-md mx-auto mt-5 px-2 text-center text-tealx-100/85 space-y-2">
-      <h2 class="text-xs font-bold tracking-wide text-white/95">MediRx Pro &mdash; Digital Prescription, OPD Manager &amp; AI X-Ray Studio</h2>
-      <p class="text-[11px] leading-relaxed text-tealx-100/80">
-        Fast A4/A5 English &amp; Hindi prescription printing, AI X-Ray fracture analysis &amp; lightbox viewer, lab report scanning, pediatric dose calculator, diet charts, and daily OPD register for doctors on Web &amp; Android.
-      </p>
-      <div class="flex flex-wrap items-center justify-center gap-3 pt-1 text-[11px] font-semibold">
-        <a href="https://medirxpro.in/demo.html" class="underline decoration-tealx-200/60 hover:text-white transition">Try Live Demo</a>
-        <span class="opacity-40">&bull;</span>
-        <span>medirxpro.in</span>
+    <!-- TRUST & CLINIC COMPATIBILITY STRIP -->
+    <section class="bg-white border-b border-slate-200/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs font-semibold text-slate-700">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-tealx-50 text-tealx-700 flex items-center justify-center shrink-0">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+            </span>
+            <span>Pre-Printed Letterhead &amp; A4/A5 Ready</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-tealx-50 text-tealx-700 flex items-center justify-center shrink-0">
+              <i data-lucide="wifi-off" class="w-4 h-4"></i>
+            </span>
+            <span>Works Smoothly Even on Slow Clinic Wi-Fi</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-tealx-50 text-tealx-700 flex items-center justify-center shrink-0">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>
+            </span>
+            <span>Desktop, Tablet &amp; Android Companion App</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-tealx-50 text-tealx-700 flex items-center justify-center shrink-0">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </span>
+            <span>Private Clinic Data &amp; Encrypted Backup</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CORE FEATURES SECTION -->
+    <section id="landing-features" class="py-14 sm:py-16 scroll-mt-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-2xl mx-auto text-center space-y-2.5 mb-10">
+          <span class="inline-block px-3 py-1 rounded-full bg-tealx-100 text-tealx-700 text-[11px] font-extrabold uppercase tracking-wider">Complete OPD Suite</span>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900">Everything Your Clinic Needs in One Workspace</h2>
+          <p class="text-sm text-slate-600">
+            Designed with busy Indian clinics in mind &mdash; faster prescriptions, clearer radiology notes, and zero paperwork chaos.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <article class="bento-card rounded-2xl p-6 space-y-3 hover:shadow-md transition">
+            <div class="w-11 h-11 rounded-xl bg-tealx-50 border border-tealx-100 text-tealx-700 flex items-center justify-center">
+              <i data-lucide="file-text" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Smart English &amp; Hindi Prescriptions</h3>
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Type medicines with instant auto-suggestions, convert patient advice &amp; meal timings to Hindi in 1 click, add vitals, digital signature, QR code, and print on blank A4/A5 or pre-printed clinic letterheads.
+            </p>
+          </article>
+
+          <article class="bento-card rounded-2xl p-6 space-y-3 hover:shadow-md transition">
+            <div class="w-11 h-11 rounded-xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center">
+              <i data-lucide="scan-line" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">AI X-Ray Studio &amp; Fracture Circles</h3>
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Upload chest, limb, spine, or joint X-Rays. Zoom up to 5x, slide/pan across bone margins, view AI-detected red-circle fracture highlights, tap to mark custom circles, and print annotated A4 reports.
+            </p>
+          </article>
+
+          <article class="bento-card rounded-2xl p-6 space-y-3 hover:shadow-md transition">
+            <div class="w-11 h-11 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="microscope" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Lab Report &amp; Clinical Photo Scanner</h3>
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Upload CBC, LFT, KFT, Thyroid, or Urine PDFs and photos. Automatically extract abnormal parameters, highlight key clinical findings, and pre-fill diagnosis and follow-up tests into the Rx.
+            </p>
+          </article>
+
+          <article class="bento-card rounded-2xl p-6 space-y-3 hover:shadow-md transition">
+            <div class="w-11 h-11 rounded-xl bg-amber-50 border border-amber-100 text-amber-700 flex items-center justify-center">
+              <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">OPD Register &amp; Patient History</h3>
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Search returning patients by name or mobile number instantly, inspect last-visit prescriptions, repeat previous medicines in 1 tap, and maintain an organized daily OPD register with CSV/backup export.
+            </p>
+          </article>
+
+          <article class="bento-card rounded-2xl p-6 space-y-3 hover:shadow-md transition">
+            <div class="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center">
+              <i data-lucide="baby" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">Pediatric Dose Calculator &amp; Diet Charts</h3>
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Calculate accurate weight-based syrup &amp; drop dosages for children in seconds, and generate printable English/Hindi diet charts and care leaflets for diabetes, BP, fever, acidity, and thyroid.
+            </p>
+          </article>
+
+          <article class="bento-card rounded-2xl p-6 space-y-3 hover:shadow-md transition">
+            <div class="w-11 h-11 rounded-xl bg-sky-50 border border-sky-100 text-sky-700 flex items-center justify-center">
+              <i data-lucide="message-circle" class="w-5 h-5"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900">WhatsApp Rx &amp; Reusable Templates</h3>
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Save favorite treatment templates for common OPD conditions, dictate symptoms with Voice-to-Rx, and share neat prescription instructions directly with patients on WhatsApp.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI X-RAY STUDIO HIGHLIGHT BANNER -->
+    <section id="landing-xray" class="py-12 sm:py-16 bg-white border-y border-slate-200/80 scroll-mt-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="rounded-3xl bg-gradient-to-br from-[#06181c] via-[#0a262c] to-[#083536] text-white p-6 sm:p-10 shadow-xl overflow-hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-6 space-y-4">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/35 text-rose-200 text-[11px] font-bold">
+                <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+                <span>Radiology Lightbox Built-In</span>
+              </span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-tight">
+                Inspect X-Rays with 5x Zoom, Slide Pan &amp; Red Fracture Circles
+              </h2>
+              <p class="text-xs sm:text-sm text-tealx-100/85 leading-relaxed">
+                Upload any radiograph straight from your phone or clinic PC. Pan smoothly across cortical lines at up to 5x magnification, let AI circle suspected fracture zones in bright red, or tap anywhere to place your own markers &mdash; then push the summary directly into the patient's prescription or print an annotated A4 X-Ray report.
+              </p>
+
+              <ul class="space-y-2 text-xs sm:text-[13px] text-tealx-50/90 pt-1">
+                <li class="flex items-start gap-2">
+                  <i data-lucide="zoom-in" class="w-4 h-4 text-emerald-300 mt-0.5 shrink-0"></i>
+                  <span><strong>5x Smooth Zoom &amp; Drag/Slide Pan</strong> with full-screen clinical lightbox &amp; contrast controls</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <i data-lucide="target" class="w-4 h-4 text-rose-400 mt-0.5 shrink-0"></i>
+                  <span><strong>Auto + Manual Red Fracture Circles</strong> that stay locked onto exact bone coordinates while zooming</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <i data-lucide="file-check-2" class="w-4 h-4 text-emerald-300 mt-0.5 shrink-0"></i>
+                  <span><strong>Instant Offline Report Presets</strong> + 1-tap Add to Rx &amp; Annotated A4 PDF Print</span>
+                </li>
+              </ul>
+
+              <div class="pt-2">
+                <button type="button" data-landing-scroll-login
+                  class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#052b29] text-xs sm:text-sm font-extrabold transition">
+                  <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                  <span>Try X-Ray Studio in Free Trial</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Clean Interactive-Look PACS Preview Visual -->
+            <div class="lg:col-span-6">
+              <div class="rounded-2xl bg-[#040e11] border border-white/15 p-4 sm:p-5 shadow-2xl space-y-3">
+                <div class="flex items-center justify-between text-[11px] text-slate-300 border-b border-white/10 pb-2.5">
+                  <div class="flex items-center gap-2 font-mono font-semibold text-emerald-300">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span>X-RAY STUDIO &middot; AP WRIST / RADIUS</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 font-mono text-[10.5px]">
+                    <span class="px-2 py-0.5 rounded bg-white/10 text-white">Zoom 2.8x</span>
+                    <span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/30">1 Fracture Circle</span>
+                  </div>
+                </div>
+
+                <!-- Stylized Radiograph SVG with Crisp Red Fracture Marker -->
+                <div class="relative rounded-xl bg-gradient-to-b from-[#0b171b] via-[#102026] to-[#081215] border border-white/10 h-56 sm:h-64 flex items-center justify-center overflow-hidden">
+                  <svg viewBox="0 0 360 220" class="w-full h-full" role="img" aria-label="Sample X-Ray radiograph preview with red circle fracture highlight">
+                    <defs>
+                      <radialGradient id="xrayGlow" cx="50%" cy="50%" r="52%">
+                        <stop offset="0%" stop-color="#dbeafe" stop-opacity="0.28" />
+                        <stop offset="65%" stop-color="#94a3b8" stop-opacity="0.08" />
+                        <stop offset="100%" stop-color="#020617" stop-opacity="0" />
+                      </radialGradient>
+                    </defs>
+                    <rect width="360" height="220" fill="url(#xrayGlow)" />
+                    <!-- Subtle PACS measurement ticks -->
+                    <g stroke="#64748b" stroke-opacity="0.35" stroke-width="1">
+                      <line x1="20" y1="24" x2="20" y2="196" />
+                      <line x1="16" y1="44" x2="24" y2="44" />
+                      <line x1="16" y1="84" x2="24" y2="84" />
+                      <line x1="16" y1="124" x2="24" y2="124" />
+                      <line x1="16" y1="164" x2="24" y2="164" />
+                    </g>
+                    <!-- Stylized bone shafts (Radius & Ulna) -->
+                    <path d="M148 205 L154 128 C155 110 146 95 144 82 C143 72 153 66 164 68 C176 70 183 78 182 90 C180 104 176 116 177 132 L180 205 Z"
+                      fill="#e2e8f0" fill-opacity="0.24" stroke="#e2e8f0" stroke-opacity="0.65" stroke-width="2" />
+                    <path d="M196 205 L196 122 C196 105 192 92 195 82 C198 74 209 74 212 84 C215 95 212 110 212 126 L214 205 Z"
+                      fill="#cbd5e1" fill-opacity="0.18" stroke="#cbd5e1" stroke-opacity="0.55" stroke-width="1.8" />
+                    <!-- Carpals -->
+                    <ellipse cx="164" cy="52" rx="14" ry="9" fill="#e2e8f0" fill-opacity="0.2" stroke="#cbd5e1" stroke-opacity="0.5" />
+                    <ellipse cx="195" cy="55" rx="12" ry="8" fill="#e2e8f0" fill-opacity="0.18" stroke="#cbd5e1" stroke-opacity="0.45" />
+                    <!-- Hairline fracture line -->
+                    <path d="M149 98 L161 103 L170 99 L179 105" fill="none" stroke="#fca5a5" stroke-width="2" stroke-dasharray="3 2" />
+                    <!-- Bright Red Fracture Circle Marker -->
+                    <circle cx="164" cy="101" r="26" fill="#ef4444" fill-opacity="0.14" stroke="#ff2d2d" stroke-width="2.6" />
+                    <circle cx="164" cy="101" r="32" fill="none" stroke="#ff2d2d" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="4 4" />
+                    <rect x="196" y="79" width="136" height="24" rx="6" fill="#991b1b" fill-opacity="0.92" stroke="#f87171" stroke-width="1" />
+                    <text x="205" y="95" fill="#ffffff" font-size="10.5" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">F1 &middot; Distal Radius Fracture</text>
+                  </svg>
+                  <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10.5px] font-mono text-slate-300/90">
+                    <span>Drag to slide &middot; Pinch / Scroll to zoom</span>
+                    <span class="text-emerald-300 font-semibold">Annotated A4 Print Ready</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+                  <div class="rounded-lg bg-white/5 border border-white/10 py-2 px-2">
+                    <div class="font-bold text-white">5x Lightbox</div>
+                    <div class="text-slate-400 text-[10px]">Zoom + Slide</div>
+                  </div>
+                  <div class="rounded-lg bg-white/5 border border-white/10 py-2 px-2">
+                    <div class="font-bold text-rose-300">Red Circles</div>
+                    <div class="text-slate-400 text-[10px]">AI + Tap Mark</div>
+                  </div>
+                  <div class="rounded-lg bg-white/5 border border-white/10 py-2 px-2">
+                    <div class="font-bold text-emerald-300">1-Tap Rx</div>
+                    <div class="text-slate-400 text-[10px]">Add to Print</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW 7-DAY FREE TRIAL & PRO PLANS WORK -->
+    <section id="landing-plans" class="py-14 sm:py-16 scroll-mt-16">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        <div class="max-w-2xl mx-auto text-center space-y-2.5">
+          <span class="inline-block px-3 py-1 rounded-full bg-tealx-100 text-tealx-700 text-[11px] font-extrabold uppercase tracking-wider">Simple Onboarding</span>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900">Start Your 7-Day Free Trial in 30 Seconds</h2>
+          <p class="text-sm text-slate-600">
+            Test every clinic feature live on your own patients first, then upgrade seamlessly without losing a single prescription.
+          </p>
+        </div>
+
+        <!-- 3-Step Workflow -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="bento-card rounded-2xl p-6 space-y-2.5">
+            <div class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-tealx-600 text-white font-mono text-sm font-bold">01</div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Create Clinic ID &amp; PIN</h3>
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Set your Doctor User ID and 4&ndash;6 digit PIN in the login card above (or sign in via Customer Google Login). Your 7-day free trial activates immediately.
+            </p>
+          </div>
+          <div class="bento-card rounded-2xl p-6 space-y-2.5">
+            <div class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-tealx-600 text-white font-mono text-sm font-bold">02</div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Customize Letterhead &amp; Print</h3>
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Enter your clinic name, qualification, registration number, logo, and letterhead top/bottom margins &mdash; ready for A4/A5 English &amp; Hindi prescriptions.
+            </p>
+          </div>
+          <div class="bento-card rounded-2xl p-6 space-y-2.5">
+            <div class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-tealx-600 text-white font-mono text-sm font-bold">03</div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Upgrade Anytime with License Key</h3>
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              After your 7-day trial, activate a flexible Pro plan via License Key or your Customer Google account. All patient records remain 100% safe.
+            </p>
+          </div>
+        </div>
+
+        <!-- Plan Overview Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-bold">Free Trial</span>
+              <h3 class="text-lg font-extrabold text-slate-900">7-Day Free Trial</h3>
+              <p class="text-xs text-slate-600">Full access to Digital Rx, Hindi print, AI X-Ray Studio, Lab Scanner &amp; OPD Register.</p>
+            </div>
+            <button type="button" data-landing-scroll-login
+              class="w-full py-2.5 px-3 rounded-xl bg-tealx-50 hover:bg-tealx-100 text-tealx-800 text-xs font-extrabold transition">
+              Start Free Trial
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10.5px] font-bold">Flexible</span>
+              <h3 class="text-lg font-extrabold text-slate-900">1 Month / 3 Months</h3>
+              <p class="text-xs text-slate-600">Ideal for solo clinics starting digital prescriptions with unlimited patients &amp; printing.</p>
+            </div>
+            <button type="button" data-landing-scroll-login
+              class="w-full py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold transition">
+              Login / Activate Key
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-[#074341] text-white border-2 border-emerald-400/70 p-5 shadow-lg flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-400 text-[#052b29] text-[10.5px] font-extrabold">Most Popular</span>
+              <h3 class="text-lg font-extrabold text-white">1-Year Clinic Pro</h3>
+              <p class="text-xs text-tealx-100/90">Complete Web + Android clinic access, AI X-Ray &amp; Lab tools, templates &amp; cloud backup.</p>
+            </div>
+            <button type="button" data-landing-scroll-login
+              class="w-full py-2.5 px-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-[#052b29] text-xs font-extrabold transition">
+              Try Free First
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-2">
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10.5px] font-bold">Best Value</span>
+              <h3 class="text-lg font-extrabold text-slate-900">Lifetime Pro</h3>
+              <p class="text-xs text-slate-600">One-time clinic unlock with uninterrupted OPD records, printing &amp; multi-device sync.</p>
+            </div>
+            <button type="button" data-landing-scroll-login
+              class="w-full py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold transition">
+              Login / Activate Key
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ SECTION -->
+    <section id="landing-faq" class="py-14 sm:py-16 bg-white border-t border-slate-200/80 scroll-mt-16">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center space-y-2 mb-8">
+          <span class="inline-block px-3 py-1 rounded-full bg-tealx-100 text-tealx-700 text-[11px] font-extrabold uppercase tracking-wider">FAQ</span>
+          <h2 class="font-serif text-2xl sm:text-3xl font-bold text-slate-900">Frequently Asked Questions</h2>
+        </div>
+
+        <div class="space-y-3">
+          <details class="group rounded-2xl border border-slate-200 bg-[#f8fbfb] p-4 sm:p-5" open>
+            <summary class="flex items-center justify-between gap-3 cursor-pointer list-none font-bold text-sm text-slate-900">
+              <span>How do I start the 7-Day Free Trial on medirxpro.in?</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-tealx-700 shrink-0 transition group-open:rotate-180"></i>
+            </summary>
+            <p class="mt-2.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Simply enter a Doctor User ID and 4&ndash;6 digit PIN in the login card at the top of this page (or use Customer Login with Google). Your 7-day free trial starts immediately with full access to all clinic features.
+            </p>
+          </details>
+
+          <details class="group rounded-2xl border border-slate-200 bg-[#f8fbfb] p-4 sm:p-5">
+            <summary class="flex items-center justify-between gap-3 cursor-pointer list-none font-bold text-sm text-slate-900">
+              <span>Can I print on my existing pre-printed clinic letterhead pad?</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-tealx-700 shrink-0 transition group-open:rotate-180"></i>
+            </summary>
+            <p class="mt-2.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Yes! MediRx Pro lets you switch between Blank Paper (full digital clinic header) and Pre-Printed Letterhead mode with exact millimeter controls for top and bottom margins on A4 or A5 sheets.
+            </p>
+          </details>
+
+          <details class="group rounded-2xl border border-slate-200 bg-[#f8fbfb] p-4 sm:p-5">
+            <summary class="flex items-center justify-between gap-3 cursor-pointer list-none font-bold text-sm text-slate-900">
+              <span>Does MediRx Pro support Hindi prescriptions and dosage timings?</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-tealx-700 shrink-0 transition group-open:rotate-180"></i>
+            </summary>
+            <p class="mt-2.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Yes. With 1-click Hindi conversion, medicine instructions (subah-shaam, khane ke baad, etc.), chief complaints, and diet charts can be printed clearly in Devanagari Hindi so patients follow doses accurately.
+            </p>
+          </details>
+
+          <details class="group rounded-2xl border border-slate-200 bg-[#f8fbfb] p-4 sm:p-5">
+            <summary class="flex items-center justify-between gap-3 cursor-pointer list-none font-bold text-sm text-slate-900">
+              <span>How does the AI X-Ray Analysis Studio work?</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-tealx-700 shrink-0 transition group-open:rotate-180"></i>
+            </summary>
+            <p class="mt-2.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              Upload any X-Ray image inside the portal to zoom up to 5x, slide/pan across the radiograph, view AI-suggested red fracture circles or place manual red circles, use offline structured templates, and print an annotated A4 X-Ray report.
+            </p>
+          </details>
+
+          <details class="group rounded-2xl border border-slate-200 bg-[#f8fbfb] p-4 sm:p-5">
+            <summary class="flex items-center justify-between gap-3 cursor-pointer list-none font-bold text-sm text-slate-900">
+              <span>Is my patient data safe after the trial or on browser lock reset?</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-tealx-700 shrink-0 transition group-open:rotate-180"></i>
+            </summary>
+            <p class="mt-2.5 text-xs sm:text-[13px] text-slate-600 leading-relaxed">
+              100% safe. Your clinic PIN is stored as a salted cryptographic hash, patient history stays preserved even if the trial ends or local lock is reset, and you can also sync encrypted backups via Customer Google Login.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROFESSIONAL FOOTER -->
+    <footer class="bg-[#052b29] text-tealx-100/85 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-8 border-b border-white/10">
+          <div class="md:col-span-6 space-y-2.5">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center font-serif text-xl font-bold text-white">℞</span>
+              <div>
+                <div class="font-serif text-lg font-bold text-white">MediRx Pro</div>
+                <div class="text-[11px] text-tealx-200">https://medirxpro.in/</div>
+              </div>
+            </div>
+            <p class="text-xs leading-relaxed text-tealx-100/75 max-w-md">
+              Digital Prescription Builder, OPD Clinic Manager, Hindi &amp; English A4/A5 Printing, Lab Report Scanner, and AI X-Ray Analysis Studio built for modern medical practices on Web &amp; Android.
+            </p>
+          </div>
+
+          <div class="md:col-span-3 space-y-2 text-xs">
+            <div class="font-bold text-white uppercase tracking-wider text-[11px]">Product</div>
+            <ul class="space-y-1.5 text-tealx-100/80">
+              <li><a href="#landing-features" class="hover:text-white transition">Clinic Features</a></li>
+              <li><a href="#landing-xray" class="hover:text-white transition">AI X-Ray Studio</a></li>
+              <li><a href="#landing-plans" class="hover:text-white transition">7-Day Trial &amp; Plans</a></li>
+              <li><a href="#landing-faq" class="hover:text-white transition">FAQ</a></li>
+            </ul>
+          </div>
+
+          <div class="md:col-span-3 space-y-2 text-xs">
+            <div class="font-bold text-white uppercase tracking-wider text-[11px]">Quick Access</div>
+            <ul class="space-y-1.5 text-tealx-100/80">
+              <li><button type="button" data-landing-scroll-login class="hover:text-white transition">Start 7-Day Free Trial</button></li>
+              <li><button type="button" data-landing-scroll-login class="hover:text-white transition">Customer Portal Login</button></li>
+              <li><a href="https://medirxpro.in/demo.html" class="hover:text-white transition">Try Live Interactive Demo</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pt-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-tealx-100/65">
+          <div>&copy; 2026 MediRx Pro &middot; All rights reserved.</div>
+          <div>Clinical decision support tools are for assisting registered medical practitioners.</div>
+        </div>
       </div>
     </footer>
   </div>
@@ -8861,6 +9396,17 @@
 
       // Wire events
       function init() {
+        document.querySelectorAll('[data-landing-scroll-login]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const card = document.getElementById('portal-login-card');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const setupForm = document.getElementById('auth-setup-form');
+            const focusTarget = (setupForm && !setupForm.classList.contains('hidden'))
+              ? document.getElementById('setup-user-id')
+              : document.getElementById('login-pin');
+            if (focusTarget) setTimeout(() => focusTarget.focus(), 320);
+          });
+        });
         updateReportEngineBadge();
         document.getElementById('input-report-file').addEventListener('change', (e) => {
           const files = e.target.files;
@@ -13291,6 +13837,10 @@
         const pill2 = document.getElementById('sub-pill-label-mini');
         if (pill1) pill1.textContent = st.badgeLabel;
         if (pill2) pill2.textContent = st.badgeLabel;
+        const landingTrialPill = document.getElementById('landing-trial-status-pill');
+        if (landingTrialPill) {
+          landingTrialPill.textContent = st.badgeLabel ? `${st.badgeLabel} · Web + Android` : '7-Day Free Trial Included';
+        }
         const lockIdEl = document.getElementById('sub-lock-install-id');
         if (lockIdEl) lockIdEl.textContent = st.installId;
         const lockClinicEl = document.getElementById('sub-lock-clinic-name');
