@@ -69,14 +69,26 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.cloud.ClinicFeatureFlags
 import com.example.data.cloud.CloudAuthHelper
+import com.example.data.cloud.CloudBroadcastConfig
 import com.example.data.cloud.CloudCentralRepository
+import com.example.data.cloud.CloudRenewalConfig
 import com.example.data.cloud.CloudSeatSessionState
 import com.example.data.cloud.CustomerSuperAdminConfig
 import com.example.data.cloud.authStateFlow
+import com.example.ui.components.AutoRenewalUpiDialog
+import com.example.ui.components.CloudBroadcastBanner
+import com.example.ui.components.VisitPhotoTimelineDialog
 import com.example.ui.viewmodel.CloudCentralViewModel
 import com.example.util.ClinicBackupManager
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material.icons.filled.QrCode2
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -226,6 +238,8 @@ fun MediRxApp(
     var cloudVm by remember { mutableStateOf<CloudCentralViewModel?>(null) }
     var cloudSession by remember { mutableStateOf<CloudSeatSessionState>(CloudSeatSessionState.SignedOut) }
     var cloudSuperAdminConfig by remember { mutableStateOf<CustomerSuperAdminConfig?>(null) }
+    var cloudBroadcast by remember { mutableStateOf<CloudBroadcastConfig?>(null) }
+    var cloudRenewal by remember { mutableStateOf<CloudRenewalConfig?>(null) }
 
     val activeFirebaseUser = currentFirebaseUser
     if (activeFirebaseUser != null) {
@@ -246,10 +260,14 @@ fun MediRxApp(
             )
             val liveSession by vm.sessionState.collectAsStateWithLifecycle()
             val liveSuperAdmin by vm.customerSuperAdminConfig.collectAsStateWithLifecycle()
-            LaunchedEffect(vm, liveSession, liveSuperAdmin) {
+            val liveBroadcast by vm.broadcastConfig.collectAsStateWithLifecycle()
+            val liveRenewal by vm.renewalConfig.collectAsStateWithLifecycle()
+            LaunchedEffect(vm, liveSession, liveSuperAdmin, liveBroadcast, liveRenewal) {
                 cloudVm = vm
                 cloudSession = liveSession
                 cloudSuperAdminConfig = liveSuperAdmin
+                cloudBroadcast = liveBroadcast
+                cloudRenewal = liveRenewal
             }
         }
     } else {
@@ -257,12 +275,37 @@ fun MediRxApp(
             cloudVm = null
             cloudSession = CloudSeatSessionState.SignedOut
             cloudSuperAdminConfig = null
+            cloudBroadcast = null
+            cloudRenewal = null
+        }
+    }
+
+    val cloudUiPrefs = remember(context) {
+        context.getSharedPreferences("medirx_cloud_ui_prefs", Context.MODE_PRIVATE)
+    }
+    var dismissedBroadcastRev by remember {
+        mutableStateOf(cloudUiPrefs.getLong("dismissed_broadcast_rev", -1L))
+    }
+    var isRenewalUpiDialogOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(cloudRenewal, subStatus.isUnlocked, subStatus.isLifetime, subStatus.remainingDays) {
+        val rn = cloudRenewal ?: return@LaunchedEffect
+        if (!rn.enabled || rn.upiId.isBlank()) return@LaunchedEffect
+        if (!subStatus.isUnlocked || subStatus.isLifetime) return@LaunchedEffect
+        if (subStatus.remainingDays in 0..rn.daysBeforeExpiry) {
+            val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val lastShownDay = cloudUiPrefs.getString("renewal_popup_last_day", "")
+            if (lastShownDay != todayKey) {
+                cloudUiPrefs.edit().putString("renewal_popup_last_day", todayKey).apply()
+                isRenewalUpiDialogOpen = true
+            }
         }
     }
 
     var isClinicUnlocked by remember { mutableStateOf(false) }
     var isSuperAdminUnlocked by remember { mutableStateOf(false) }
     var isSubscriptionDialogOpen by remember { mutableStateOf(false) }
+    var visitPhotosTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var lastCloudAutoUnlockedUid by remember { mutableStateOf<String?>(null) }
     var lastAppliedOwnerSig by remember { mutableStateOf("") }
     var lastAppliedOwnerDataSig by remember { mutableStateOf("") }
@@ -291,6 +334,7 @@ fun MediRxApp(
         isJoinCodeDialogOpen,
         dietChartRequest,
         isPediatricCalculatorOpen,
+        visitPhotosTarget,
     ) {
         if (activeTab == MediRxTab.XRAY_ANALYSIS && !featureFlags.xrayAi) {
             viewModel.selectTab(MediRxTab.RX_BUILDER)
@@ -309,6 +353,9 @@ fun MediRxApp(
         }
         if (isPediatricCalculatorOpen && !featureFlags.pediatricCalc) {
             viewModel.closePediatricCalculator()
+        }
+        if (visitPhotosTarget != null && !featureFlags.visitPhotos) {
+            visitPhotosTarget = null
         }
     }
 
@@ -975,6 +1022,34 @@ fun MediRxApp(
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                         )
+                        val canShowQuickRenew = cloudRenewal?.let { it.enabled && it.upiId.isNotBlank() } == true && !subStatus.isLifetime
+                        if (canShowQuickRenew) {
+                            Surface(
+                                onClick = { isRenewalUpiDialogOpen = true },
+                                shape = RoundedCornerShape(8.dp),
+                                color = Color(0xFFD97706),
+                                modifier = Modifier.testTag("strip_renew_upi_button"),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.QrCode2,
+                                        contentDescription = "Renew via UPI",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(12.dp),
+                                    )
+                                    Text(
+                                        text = "Renew UPI",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                    )
+                                }
+                            }
+                        }
                         Surface(
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.primary,
@@ -999,6 +1074,39 @@ fun MediRxApp(
                             }
                         }
                     }
+                }
+                val activeBroadcast = cloudBroadcast
+                if (activeBroadcast != null &&
+                    activeBroadcast.appliesToEmail(activeFirebaseUser?.email) &&
+                    activeBroadcast.revision != dismissedBroadcastRev
+                ) {
+                    CloudBroadcastBanner(
+                        broadcast = activeBroadcast,
+                        onActionClick = { actionTarget ->
+                            if (actionTarget.equals("RENEWAL_POPUP", ignoreCase = true)) {
+                                if (cloudRenewal?.upiId?.isNotBlank() == true) {
+                                    isRenewalUpiDialogOpen = true
+                                } else {
+                                    isSubscriptionDialogOpen = true
+                                }
+                            } else {
+                                try {
+                                    val url = if (actionTarget.startsWith("http://") || actionTarget.startsWith("https://")) {
+                                        actionTarget
+                                    } else {
+                                        "https://$actionTarget"
+                                    }
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                } catch (_: Exception) {
+                                    viewModel.showAdminSnackbar("Unable to open link.")
+                                }
+                            }
+                        },
+                        onDismiss = {
+                            dismissedBroadcastRev = activeBroadcast.revision
+                            cloudUiPrefs.edit().putLong("dismissed_broadcast_rev", activeBroadcast.revision).apply()
+                        },
+                    )
                 }
                 if (backupStatus.isDue && featureFlags.backupExport) {
                     Surface(
@@ -1224,6 +1332,13 @@ fun MediRxApp(
                             onPregnantLactatingChange = viewModel::onPregnantLactatingChange,
                             onOpenPediatricCalculator = viewModel::openPediatricCalculator,
                             onOpenXRayAnalysis = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
+                            onOpenVisitPhotos = {
+                                if (formState.patientName.isBlank() && formState.phone.isBlank()) {
+                                    viewModel.showAdminSnackbar("Enter patient name or phone first to open Visit Photos.")
+                                } else {
+                                    visitPhotosTarget = formState.patientName to formState.phone
+                                }
+                            },
                             featureFlags = featureFlags,
                         )
                     }
@@ -1264,6 +1379,9 @@ fun MediRxApp(
                                         diagnosis = rec?.diagnosis.orEmpty(),
                                         complaintsText = rec?.diagnosis.orEmpty(),
                                     )
+                                },
+                                onOpenVisitPhotos = { rec ->
+                                    visitPhotosTarget = rec.patientName to rec.phone
                                 },
                                 featureFlags = featureFlags,
                             )
@@ -1345,6 +1463,13 @@ fun MediRxApp(
                                     onPregnantLactatingChange = viewModel::onPregnantLactatingChange,
                                     onOpenPediatricCalculator = viewModel::openPediatricCalculator,
                                     onOpenXRayAnalysis = { viewModel.selectTab(MediRxTab.XRAY_ANALYSIS) },
+                                    onOpenVisitPhotos = {
+                                        if (formState.patientName.isBlank() && formState.phone.isBlank()) {
+                                            viewModel.showAdminSnackbar("Enter patient name or phone first to open Visit Photos.")
+                                        } else {
+                                            visitPhotosTarget = formState.patientName to formState.phone
+                                        }
+                                    },
                                     featureFlags = featureFlags,
                                 )
                             }
@@ -1404,6 +1529,9 @@ fun MediRxApp(
                                             diagnosis = rec?.diagnosis.orEmpty(),
                                             complaintsText = rec?.diagnosis.orEmpty(),
                                         )
+                                    },
+                                    onOpenVisitPhotos = { rec ->
+                                        visitPhotosTarget = rec.patientName to rec.phone
                                     },
                                     featureFlags = featureFlags,
                                 )
@@ -1483,6 +1611,30 @@ fun MediRxApp(
             signedInEmail = activeFirebaseUser?.email,
             onPushWorkspaceToCloud = pushWorkspaceToCloud,
             onPullWorkspaceFromCloud = pullWorkspaceFromCloud,
+            onNotify = viewModel::showAdminSnackbar,
+        )
+    }
+
+    val activeRenewalCfg = cloudRenewal
+    if (isRenewalUpiDialogOpen && activeRenewalCfg != null && activeRenewalCfg.upiId.isNotBlank()) {
+        AutoRenewalUpiDialog(
+            renewalConfig = activeRenewalCfg,
+            remainingDays = subStatus.remainingDays,
+            currentPlanLabel = subStatus.plan.displayName,
+            clinicName = clinicProfile.clinicName,
+            customerEmail = activeFirebaseUser?.email.orEmpty(),
+            installId = subStatus.installId,
+            onDismiss = { isRenewalUpiDialogOpen = false },
+            onNotify = viewModel::showAdminSnackbar,
+        )
+    }
+
+    val activeVisitPhotos = visitPhotosTarget
+    if (activeVisitPhotos != null && featureFlags.visitPhotos) {
+        VisitPhotoTimelineDialog(
+            patientName = activeVisitPhotos.first,
+            patientPhone = activeVisitPhotos.second,
+            onDismiss = { visitPhotosTarget = null },
             onNotify = viewModel::showAdminSnackbar,
         )
     }

@@ -9,6 +9,8 @@ import com.example.admin.data.AdminNavTab
 import com.example.admin.data.AdminSeatFilter
 import com.example.admin.data.AdminSeatsUiState
 import com.example.admin.data.ClinicSeat
+import com.example.admin.data.CloudBroadcastConfig
+import com.example.admin.data.CloudRenewalConfig
 import com.example.admin.data.CustomerSuperAdminConfig
 import com.example.admin.data.LicensePlan
 import com.example.admin.data.OfflineLicenseKeyGenerator
@@ -136,6 +138,34 @@ class AdminViewModel(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
             initialValue = emptyList(),
+        )
+
+    val broadcastConfig: StateFlow<CloudBroadcastConfig> = _gateState
+        .flatMapLatest { gate ->
+            if (gate is AdminGateState.Authorized) {
+                repository.observeBroadcastConfig()
+            } else {
+                flowOf(CloudBroadcastConfig())
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = CloudBroadcastConfig(),
+        )
+
+    val renewalConfig: StateFlow<CloudRenewalConfig> = _gateState
+        .flatMapLatest { gate ->
+            if (gate is AdminGateState.Authorized) {
+                repository.observeRenewalConfig()
+            } else {
+                flowOf(CloudRenewalConfig())
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = CloudRenewalConfig(),
         )
 
     fun selectTab(tab: AdminNavTab) {
@@ -382,6 +412,39 @@ class AdminViewModel(
                 onResult("Deleted subscription code")
             } else {
                 onResult(res.exceptionOrNull()?.localizedMessage ?: "Failed to delete code")
+            }
+        }
+    }
+
+    fun saveBroadcastConfig(
+        config: CloudBroadcastConfig,
+        onResult: (Boolean, String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.saveBroadcastConfig(config)
+            if (res.isSuccess) {
+                val msg = if (config.active) {
+                    "Broadcast notice pushed live to ${if (config.targetMode == "selected") "${config.targetEmails.size} selected client(s)" else "all clients"}!"
+                } else {
+                    "Broadcast banner turned OFF for all clients."
+                }
+                onResult(true, msg)
+            } else {
+                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "Failed to save broadcast")
+            }
+        }
+    }
+
+    fun saveRenewalConfig(
+        config: CloudRenewalConfig,
+        onResult: (Boolean, String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.saveRenewalConfig(config)
+            if (res.isSuccess) {
+                onResult(true, "Auto-Renewal UPI settings saved & synced live!")
+            } else {
+                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "Failed to save renewal UPI settings")
             }
         }
     }

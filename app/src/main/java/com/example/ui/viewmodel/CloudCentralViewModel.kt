@@ -3,7 +3,9 @@ package com.example.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.cloud.CloudBroadcastConfig
 import com.example.data.cloud.CloudCentralRepository
+import com.example.data.cloud.CloudRenewalConfig
 import com.example.data.cloud.CloudSeatSessionState
 import com.example.data.cloud.CustomerSuperAdminConfig
 import com.example.data.cloud.OWNER_MASTER_EMAIL
@@ -103,6 +105,20 @@ class CloudCentralViewModel(
                 flowOf(null)
             }
         }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = null,
+        )
+
+    val broadcastConfig: StateFlow<CloudBroadcastConfig?> = repository.observeBroadcastConfig()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = null,
+        )
+
+    val renewalConfig: StateFlow<CloudRenewalConfig?> = repository.observeRenewalConfig()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

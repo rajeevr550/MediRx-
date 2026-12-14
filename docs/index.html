@@ -159,12 +159,13 @@
     .cf-disabled-feature { display: none !important; }
     body.cf-no-whatsapp [data-action="whatsapp"] { display: none !important; }
     body.cf-no-billing [data-action="receipt"] { display: none !important; }
+    body.cf-no-visit-photos [data-action="visit-photos"] { display: none !important; }
 
     /* Dedicated A4/A5 Print Layout */
     #print-sheet-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #clinic-login-gate, #landing-whatsapp-fab, #legal-info-modal, #upi-qr-modal, #dental-chart-modal, #body-map-modal, #backup-export-modal, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #xray-studio-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
+      #clinic-login-gate, #landing-whatsapp-fab, #legal-info-modal, #upi-qr-modal, #dental-chart-modal, #body-map-modal, #visit-photos-modal, #cloud-broadcast-banner, #auto-renewal-upi-modal, #backup-export-modal, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #xray-studio-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -1114,6 +1115,11 @@
             <i data-lucide="award" class="w-4 h-4"></i>
             <span id="sub-pill-label">Trial 7d</span>
           </button>
+          <button type="button" id="btn-header-renew-upi" title="Instant UPI Subscription Renewal"
+            class="hidden inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-amber-500 hover:bg-amber-600 border border-amber-300/60 text-xs font-bold text-white shadow-xs transition">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+            <span>Renew UPI</span>
+          </button>
           <button type="button" id="btn-open-super-admin" data-feature="super_admin" title="Super Admin Panel — Add/Edit/Delete All Modules"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/35 border border-amber-200/45 text-xs font-bold text-amber-50 transition">
             <i data-lucide="shield-check" class="w-4 h-4"></i>
@@ -1179,6 +1185,25 @@
           <button type="button" id="btn-lock-clinic-mini" title="Lock &amp; Logout"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition">
             <i data-lucide="lock" class="w-3.5 h-3.5"></i> Lock
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LIVE CLOUD BROADCAST BANNER (pushed by MediRx Central) -->
+    <div id="cloud-broadcast-banner" class="hidden w-full border-b px-3 sm:px-6 py-2.5 transition">
+      <div class="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+          <span id="cloud-bc-badge" class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-extrabold uppercase tracking-wide shrink-0 mt-0.5">NOTICE</span>
+          <div class="min-w-0">
+            <div id="cloud-bc-title" class="text-xs sm:text-sm font-bold leading-snug"></div>
+            <div id="cloud-bc-message" class="text-[11.5px] sm:text-xs opacity-90 leading-snug mt-0.5"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btn-cloud-bc-cta" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-2xs transition"></button>
+          <button type="button" id="btn-cloud-bc-dismiss" aria-label="Dismiss Notice" class="p-1.5 rounded-lg hover:bg-black/10 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
@@ -3005,6 +3030,47 @@
                 class="font-bold text-emerald-700 hover:underline">WhatsApp</a>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTO-RENEWAL UPI QR POPUP MODAL -->
+  <div id="auto-renewal-upi-modal" class="hidden fixed inset-0 z-[58] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-tealx-200/50 overflow-hidden max-h-[93dvh] flex flex-col">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <i data-lucide="qr-code" class="w-6 h-6 text-amber-300 shrink-0"></i>
+          <div class="min-w-0">
+            <h2 class="text-base font-bold truncate">Instant UPI Plan Renewal</h2>
+            <p id="renewal-upi-urgency" class="text-[11.5px] text-tealx-100 truncate">Renew your Pro plan without interruption</p>
+          </div>
+        </div>
+        <button type="button" id="btn-close-renewal-upi-modal" aria-label="Close Renewal Popup"
+          class="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 overflow-y-auto custom-scroll flex-1">
+        <div>
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">Choose Renewal Plan</div>
+          <div id="renewal-upi-plan-chips" class="grid grid-cols-2 gap-2"></div>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col items-center text-center space-y-2">
+          <div id="renewal-upi-qr-box" class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-2xs flex items-center justify-center min-w-[180px] min-h-[180px]"></div>
+          <div id="renewal-upi-amount-label" class="text-sm font-extrabold text-slate-900">Scan &amp; Pay via Any UPI App</div>
+          <div id="renewal-upi-vpa-label" class="font-mono text-xs font-bold text-tealx-700 bg-tealx-50 border border-tealx-200 px-2.5 py-1 rounded-lg"></div>
+          <p id="renewal-upi-custom-note" class="text-[11.5px] text-slate-600 leading-relaxed"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="btn-renewal-copy-upi"
+            class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold transition">
+            <i data-lucide="copy" class="w-4 h-4"></i> Copy UPI ID
+          </button>
+          <a id="btn-renewal-whatsapp-proof" href="#" target="_blank" rel="noopener noreferrer"
+            class="hidden inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+            <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp Proof
+          </a>
         </div>
       </div>
     </div>
@@ -16044,6 +16110,236 @@
         }
       }
 
+      let cloudBroadcastUnsub = null;
+      let cloudRenewalUnsub = null;
+      let cloudBroadcastConfig = null;
+      let cloudRenewalConfig = null;
+      let selectedRenewalPlanCode = '1Y';
+      const CLOUD_BC_DISMISS_KEY = 'medirx_dismissed_broadcast_rev_v1';
+      const CLOUD_RENEWAL_DAY_KEY = 'medirx_renewal_popup_last_day_v1';
+
+      function broadcastAppliesToEmail(cfg, email) {
+        if (!cfg || !cfg.active) return false;
+        if (!String(cfg.title || '').trim() && !String(cfg.message || '').trim()) return false;
+        if (String(cfg.targetMode || 'all').toLowerCase() !== 'selected') return true;
+        const clean = String(email || '').trim().toLowerCase();
+        if (!clean) return false;
+        const allowed = String(cfg.targetEmailsCsv || '')
+          .split(',')
+          .map(s => s.trim().toLowerCase())
+          .filter(Boolean);
+        return allowed.includes(clean);
+      }
+
+      function renderCloudBroadcastBanner() {
+        const banner = document.getElementById('cloud-broadcast-banner');
+        if (!banner) return;
+        const userEmail = (cloudCurrentUser && cloudCurrentUser.email) || '';
+        const cfg = cloudBroadcastConfig;
+        const dismissedRev = Number(localStorage.getItem(CLOUD_BC_DISMISS_KEY) || '-1');
+        if (!broadcastAppliesToEmail(cfg, userEmail) || Number(cfg.revision || 0) === dismissedRev) {
+          banner.classList.add('hidden');
+          return;
+        }
+        const type = String(cfg.type || 'info').toLowerCase();
+        const themeMap = {
+          offer: {
+            bar: 'bg-amber-50 border-amber-300 text-amber-950',
+            badge: 'bg-amber-200/80 text-amber-950',
+            badgeText: 'OFFER',
+            btn: 'bg-amber-600 hover:bg-amber-700'
+          },
+          update: {
+            bar: 'bg-sky-50 border-sky-300 text-sky-950',
+            badge: 'bg-sky-200/80 text-sky-950',
+            badgeText: 'UPDATE',
+            btn: 'bg-sky-600 hover:bg-sky-700'
+          },
+          urgent: {
+            bar: 'bg-rose-50 border-rose-300 text-rose-950',
+            badge: 'bg-rose-200/80 text-rose-950',
+            badgeText: 'IMPORTANT',
+            btn: 'bg-rose-600 hover:bg-rose-700'
+          },
+          info: {
+            bar: 'bg-tealx-50 border-tealx-300 text-tealx-950',
+            badge: 'bg-tealx-200/80 text-tealx-950',
+            badgeText: 'NOTICE',
+            btn: 'bg-tealx-600 hover:bg-tealx-700'
+          }
+        };
+        const t = themeMap[type] || themeMap.info;
+        banner.className = `w-full border-b px-3 sm:px-6 py-2.5 transition ${t.bar}`;
+        const badgeEl = document.getElementById('cloud-bc-badge');
+        const titleEl = document.getElementById('cloud-bc-title');
+        const msgEl = document.getElementById('cloud-bc-message');
+        const ctaBtn = document.getElementById('btn-cloud-bc-cta');
+        if (badgeEl) {
+          badgeEl.className = `inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-extrabold uppercase tracking-wide shrink-0 mt-0.5 ${t.badge}`;
+          badgeEl.textContent = t.badgeText;
+        }
+        if (titleEl) titleEl.textContent = cfg.title || 'MediRx Pro Notice';
+        if (msgEl) msgEl.textContent = cfg.message || '';
+        if (ctaBtn) {
+          const ctaText = String(cfg.ctaText || '').trim();
+          const ctaUrl = String(cfg.ctaUrl || '').trim();
+          if (ctaText && ctaUrl) {
+            ctaBtn.textContent = ctaText;
+            ctaBtn.className = `px-3 py-1.5 rounded-lg text-xs font-bold text-white shadow-2xs transition ${t.btn}`;
+            ctaBtn.onclick = () => {
+              if (ctaUrl.toUpperCase() === 'RENEWAL_POPUP') {
+                openAutoRenewalUpiModal();
+              } else {
+                const targetUrl = /^https?:\/\//i.test(ctaUrl) ? ctaUrl : ('https://' + ctaUrl);
+                window.open(targetUrl, '_blank', 'noopener,noreferrer');
+              }
+            };
+          } else {
+            ctaBtn.className = 'hidden';
+          }
+        }
+        const dismissBtn = document.getElementById('btn-cloud-bc-dismiss');
+        if (dismissBtn) {
+          dismissBtn.onclick = () => {
+            localStorage.setItem(CLOUD_BC_DISMISS_KEY, String(cfg.revision || 0));
+            banner.classList.add('hidden');
+          };
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderAutoRenewalUpiModal() {
+        const cfg = cloudRenewalConfig;
+        if (!cfg || !String(cfg.upiId || '').trim()) return;
+        const status = getSubscriptionStatus();
+        const urgEl = document.getElementById('renewal-upi-urgency');
+        if (urgEl) {
+          if (status.remainingDays <= 0) {
+            urgEl.textContent = 'Your plan has expired — renew now to continue seamlessly.';
+          } else if (status.remainingDays === 1) {
+            urgEl.textContent = 'Only 1 day remaining in your current plan!';
+          } else if (status.isLifetime) {
+            urgEl.textContent = 'Upgrade or renew subscription via UPI';
+          } else {
+            urgEl.textContent = `${status.remainingDays} days left in your current plan.`;
+          }
+        }
+
+        const plans = [
+          { code: '1M', label: '1 Month', amount: Number(cfg.monthlyAmount || 0) },
+          { code: '3M', label: '3 Months', amount: Number(cfg.quarterlyAmount || 0) },
+          { code: '1Y', label: '1 Year Pro', amount: Number(cfg.yearlyAmount || 0) },
+          { code: 'LT', label: 'Lifetime', amount: Number(cfg.lifetimeAmount || 0) }
+        ];
+        const sel = plans.find(p => p.code === selectedRenewalPlanCode) || plans[2];
+        const chipsBox = document.getElementById('renewal-upi-plan-chips');
+        if (chipsBox) {
+          chipsBox.innerHTML = plans.map(p => {
+            const active = p.code === sel.code;
+            return `
+              <button type="button" data-rn-plan="${p.code}"
+                class="px-3 py-2 rounded-xl border text-center transition ${
+                  active
+                    ? 'bg-tealx-50 border-tealx-500 text-tealx-900 shadow-2xs'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+                }">
+                <div class="text-[11.5px] font-bold">${p.label}</div>
+                ${p.amount > 0 ? `<div class="text-sm font-extrabold ${active ? 'text-tealx-700' : 'text-slate-900'}">₹${p.amount}</div>` : ''}
+              </button>
+            `;
+          }).join('');
+          chipsBox.querySelectorAll('[data-rn-plan]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              selectedRenewalPlanCode = btn.dataset.rnPlan;
+              renderAutoRenewalUpiModal();
+            });
+          });
+        }
+
+        const pa = encodeURIComponent(String(cfg.upiId || '').trim());
+        const pn = encodeURIComponent(String(cfg.upiPayeeName || 'MediRx Pro').trim());
+        const tn = encodeURIComponent(`MediRx Pro ${sel.label} Renewal ${(clinic.clinicName || '').slice(0, 22)}`.trim());
+        const amPart = sel.amount > 0 ? `&am=${sel.amount}` : '';
+        const upiUri = `upi://pay?pa=${pa}&pn=${pn}${amPart}&cu=INR&tn=${tn}`;
+
+        const qrBox = document.getElementById('renewal-upi-qr-box');
+        if (qrBox) {
+          qrBox.innerHTML = buildQrSvgFromText(upiUri, 4) || '<span class="text-xs text-slate-400">QR unavailable</span>';
+        }
+        const amtLbl = document.getElementById('renewal-upi-amount-label');
+        if (amtLbl) {
+          amtLbl.textContent = sel.amount > 0 ? `Scan & Pay ₹${sel.amount} (${sel.label})` : `Scan & Pay (${sel.label})`;
+        }
+        const vpaLbl = document.getElementById('renewal-upi-vpa-label');
+        if (vpaLbl) vpaLbl.textContent = String(cfg.upiId || '').trim();
+        const noteLbl = document.getElementById('renewal-upi-custom-note');
+        if (noteLbl) noteLbl.textContent = String(cfg.customNote || '').trim();
+
+        const copyBtn = document.getElementById('btn-renewal-copy-upi');
+        if (copyBtn) {
+          copyBtn.onclick = () => {
+            navigator.clipboard?.writeText(String(cfg.upiId || '').trim())
+              .then(() => showToast(`UPI ID copied: ${cfg.upiId}`))
+              .catch(() => showToast(`UPI ID: ${cfg.upiId}`));
+          };
+        }
+
+        const waBtn = document.getElementById('btn-renewal-whatsapp-proof');
+        if (waBtn) {
+          const waDigits = String(cfg.whatsappNumber || '').replace(/\D+/g, '');
+          if (waDigits.length >= 10) {
+            const msg = [
+              'Namaste! MediRx Pro renewal payment done.',
+              `Plan: ${sel.label}${sel.amount > 0 ? ` (₹${sel.amount})` : ''}`,
+              clinic.clinicName ? `Clinic: ${clinic.clinicName}` : '',
+              cloudCurrentUser?.email ? `Email: ${cloudCurrentUser.email}` : '',
+              status.installId ? `Install ID: ${status.installId}` : '',
+              'Please activate my subscription.'
+            ].filter(Boolean).join('\n');
+            waBtn.href = `https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`;
+            waBtn.classList.remove('hidden');
+          } else {
+            waBtn.classList.add('hidden');
+          }
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function openAutoRenewalUpiModal() {
+        const modal = document.getElementById('auto-renewal-upi-modal');
+        if (!modal) return;
+        if (!cloudRenewalConfig || !String(cloudRenewalConfig.upiId || '').trim()) {
+          showToast('Renewal UPI settings are not configured yet. Opening Subscription panel.', 'info');
+          openSubscriptionModal();
+          return;
+        }
+        renderAutoRenewalUpiModal();
+        modal.classList.remove('hidden');
+      }
+
+      function evaluateAutoRenewalPopup() {
+        const renewBtn = document.getElementById('btn-header-renew-upi');
+        const cfg = cloudRenewalConfig;
+        const status = getSubscriptionStatus();
+        const canRenew = Boolean(cfg && cfg.enabled && String(cfg.upiId || '').trim() && !status.isLifetime);
+        if (renewBtn) renewBtn.classList.toggle('hidden', !canRenew);
+        if (!canRenew || !status.unlocked) return;
+
+        const daysBefore = Math.max(1, Math.min(30, Number(cfg.daysBeforeExpiry || 3)));
+        if (status.remainingDays <= daysBefore) {
+          const todayKey = new Date().toISOString().slice(0, 10);
+          if (localStorage.getItem(CLOUD_RENEWAL_DAY_KEY) !== todayKey) {
+            localStorage.setItem(CLOUD_RENEWAL_DAY_KEY, todayKey);
+            openAutoRenewalUpiModal();
+          }
+        }
+      }
+
+      document.getElementById('btn-header-renew-upi')?.addEventListener('click', openAutoRenewalUpiModal);
+      document.getElementById('btn-close-renewal-upi-modal')?.addEventListener('click', () => {
+        document.getElementById('auto-renewal-upi-modal')?.classList.add('hidden');
+      });
+
       function initCloudCentralModule() {
         renderAllCloudCards();
         const start = () => {
@@ -16055,6 +16351,8 @@
           ctx.fb.onAuthStateChanged(ctx.auth, (user) => {
             if (cloudSeatUnsub) { try { cloudSeatUnsub(); } catch (_) {} cloudSeatUnsub = null; }
             if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
+            if (cloudBroadcastUnsub) { try { cloudBroadcastUnsub(); } catch (_) {} cloudBroadcastUnsub = null; }
+            if (cloudRenewalUnsub) { try { cloudRenewalUnsub(); } catch (_) {} cloudRenewalUnsub = null; }
             if (customerSuperAdminSyncTimer) { clearTimeout(customerSuperAdminSyncTimer); customerSuperAdminSyncTimer = null; }
 
             cloudCurrentUser = user || null;
@@ -16062,12 +16360,32 @@
             if (!user) {
               cloudHeartbeatSentSeatId = null;
               cloudLicenseOverride = null;
+              cloudBroadcastConfig = null;
+              cloudRenewalConfig = null;
               customerSuperAdminEnabled = true;
               applyClientFeatureFlags('');
+              renderCloudBroadcastBanner();
+              evaluateAutoRenewalPopup();
               cloudSession = { kind: 'signed_out', email: '', uid: '', reason: '', seat: null };
               applyCloudStateToUiAndSubscription();
               return;
             }
+
+            // Live Broadcast & Auto-Renewal UPI listeners for authenticated user
+            cloudBroadcastUnsub = ctx.fb.onSnapshot(ctx.fb.doc(ctx.db, 'cloudConfig', 'broadcast'), (snap) => {
+              cloudBroadcastConfig = snap.exists() ? snap.data() : null;
+              renderCloudBroadcastBanner();
+            }, () => {
+              cloudBroadcastConfig = null;
+              renderCloudBroadcastBanner();
+            });
+            cloudRenewalUnsub = ctx.fb.onSnapshot(ctx.fb.doc(ctx.db, 'cloudConfig', 'renewal'), (snap) => {
+              cloudRenewalConfig = snap.exists() ? snap.data() : null;
+              evaluateAutoRenewalPopup();
+            }, () => {
+              cloudRenewalConfig = null;
+              evaluateAutoRenewalPopup();
+            });
 
             const email = String(user.email || '').trim().toLowerCase();
             if (email === CLOUD_OWNER_MASTER_EMAIL && user.emailVerified) {
@@ -16086,6 +16404,7 @@
                 openClinicWorkspace();
               }
               applyCloudStateToUiAndSubscription();
+              evaluateAutoRenewalPopup();
             } else {
               cloudSession = { kind: 'checking', email: email, uid: user.uid, reason: '', seat: null };
               applyCloudStateToUiAndSubscription();
@@ -16103,6 +16422,7 @@
                   cloudLicenseOverride = null;
                   cloudSession = { kind: 'unregistered', email: email, uid: user.uid, reason: '', seat: null };
                   applyCloudStateToUiAndSubscription();
+                  evaluateAutoRenewalPopup();
                   claimOrRestoreWebTrialLedger(ctx, user).catch(() => {});
                   return;
                 }
@@ -16148,6 +16468,8 @@
                 }
                 attachCustomerSuperAdminListener(ctx, seat);
                 applyCloudStateToUiAndSubscription();
+                renderCloudBroadcastBanner();
+                evaluateAutoRenewalPopup();
               }, (err) => {
                 cloudSession = { kind: 'error', email: email, uid: user.uid, reason: (err && err.message) || 'Failed to verify cloud license', seat: null };
                 applyCloudStateToUiAndSubscription();

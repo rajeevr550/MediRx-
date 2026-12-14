@@ -296,6 +296,44 @@ class CloudCentralRepository(
             }
     }
 
+    fun observeBroadcastConfig(): Flow<CloudBroadcastConfig?> =
+        db.collection("cloudConfig").document("broadcast")
+            .snapshots()
+            .map { snapshot ->
+                if (!snapshot.exists()) null
+                else snapshot.toObject(
+                    CloudBroadcastConfig::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+                )
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                handleFirestoreError(firestoreError ?: error, OperationType.GET, "cloudConfig/broadcast")
+                emit(null)
+            }
+
+    fun observeRenewalConfig(): Flow<CloudRenewalConfig?> =
+        db.collection("cloudConfig").document("renewal")
+            .snapshots()
+            .map { snapshot ->
+                if (!snapshot.exists()) null
+                else snapshot.toObject(
+                    CloudRenewalConfig::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+                )
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                handleFirestoreError(firestoreError ?: error, OperationType.GET, "cloudConfig/renewal")
+                emit(null)
+            }
+
     suspend fun pushCustomerSuperAdmin(
         seatId: String,
         customerEmail: String,

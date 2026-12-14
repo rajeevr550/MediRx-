@@ -117,6 +117,7 @@ data class ClinicFeatureFlags(
 
     val xrayAi: Boolean get() = isEnabled("xray_ai")
     val reportOcr: Boolean get() = isEnabled("report_ocr")
+    val visitPhotos: Boolean get() = isEnabled("visit_photos")
     val labTests: Boolean get() = isEnabled("lab_tests")
     val pediatricCalc: Boolean get() = isEnabled("pediatric_calc")
     val safetyAlerts: Boolean get() = isEnabled("safety_alerts")
@@ -156,5 +157,49 @@ data class ClinicFeatureFlags(
         }
     }
 }
+
+@Keep
+@IgnoreExtraProperties
+data class CloudBroadcastConfig(
+    @DocumentId val id: String = "broadcast",
+    val active: Boolean = false,
+    val title: String = "",
+    val message: String = "",
+    val type: String = "info",
+    val targetMode: String = "all",
+    val targetEmails: List<String> = emptyList(),
+    val ctaText: String = "",
+    val ctaUrl: String = "",
+    val revision: Long = 0L,
+    val ownerUid: String = "",
+    val updatedAt: Timestamp? = null,
+) {
+    fun appliesToEmail(email: String?): Boolean {
+        if (!active || (title.isBlank() && message.isBlank())) return false
+        if (targetMode != "selected") return true
+        val normalized = email.orEmpty().trim().lowercase()
+        if (normalized.isBlank()) return false
+        return targetEmails.any { it.trim().lowercase() == normalized }
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class CloudRenewalConfig(
+    @DocumentId val id: String = "renewal",
+    val enabled: Boolean = true,
+    val daysBeforeExpiry: Int = 3,
+    val upiId: String = "",
+    val upiPayeeName: String = "MediRx Pro",
+    val whatsappNumber: String = "",
+    val monthlyAmount: Int = 499,
+    val quarterlyAmount: Int = 1299,
+    val yearlyAmount: Int = 3999,
+    val lifetimeAmount: Int = 9999,
+    val customNote: String = "Scan UPI QR to renew your MediRx Pro plan and share payment screenshot on WhatsApp for instant activation.",
+    val ownerUid: String = "",
+    val updatedAt: Timestamp? = null,
+)
+
 
 

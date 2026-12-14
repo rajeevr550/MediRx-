@@ -441,6 +441,102 @@ class AdminCloudRepository(
         Result.failure(e)
     }
 
+    fun observeBroadcastConfig(): Flow<CloudBroadcastConfig> =
+        db.collection("cloudConfig").document("broadcast")
+            .snapshots()
+            .map { snap ->
+                if (!snap.exists()) CloudBroadcastConfig()
+                else snap.toObject(CloudBroadcastConfig::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    ?: CloudBroadcastConfig()
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                logFirestoreError(firestoreError ?: error, "get", "cloudConfig/broadcast")
+                emit(CloudBroadcastConfig())
+            }
+
+    suspend fun saveBroadcastConfig(config: CloudBroadcastConfig): Result<Unit> = try {
+        val currentUser = auth.currentUser
+            ?: error("Sign in with Owner Google account ($OWNER_MASTER_EMAIL) first.")
+        val cleanType = if (config.type in listOf("info", "offer", "urgent", "update")) config.type else "info"
+        val cleanMode = if (config.targetMode == "selected") "selected" else "all"
+        val cleanTargets = config.targetEmails
+            .map { it.trim().lowercase(Locale.US) }
+            .filter { it.contains("@") }
+            .distinct()
+            .take(200)
+        db.collection("cloudConfig").document("broadcast").set(
+            mapOf(
+                "id" to "broadcast",
+                "active" to config.active,
+                "title" to config.title.trim().take(120),
+                "message" to config.message.trim().take(1000),
+                "type" to cleanType,
+                "targetMode" to cleanMode,
+                "targetEmails" to cleanTargets,
+                "ctaText" to config.ctaText.trim().take(40),
+                "ctaUrl" to config.ctaUrl.trim().take(300),
+                "revision" to System.currentTimeMillis(),
+                "ownerUid" to currentUser.uid,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "write", "cloudConfig/broadcast")
+        Result.failure(e)
+    }
+
+    fun observeRenewalConfig(): Flow<CloudRenewalConfig> =
+        db.collection("cloudConfig").document("renewal")
+            .snapshots()
+            .map { snap ->
+                if (!snap.exists()) CloudRenewalConfig()
+                else snap.toObject(CloudRenewalConfig::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                    ?: CloudRenewalConfig()
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                logFirestoreError(firestoreError ?: error, "get", "cloudConfig/renewal")
+                emit(CloudRenewalConfig())
+            }
+
+    suspend fun saveRenewalConfig(config: CloudRenewalConfig): Result<Unit> = try {
+        val currentUser = auth.currentUser
+            ?: error("Sign in with Owner Google account ($OWNER_MASTER_EMAIL) first.")
+        db.collection("cloudConfig").document("renewal").set(
+            mapOf(
+                "id" to "renewal",
+                "enabled" to config.enabled,
+                "daysBeforeExpiry" to config.daysBeforeExpiry.coerceIn(1, 30),
+                "upiId" to config.upiId.trim().take(100),
+                "upiPayeeName" to config.upiPayeeName.trim().ifBlank { "MediRx Pro" }.take(100),
+                "whatsappNumber" to config.whatsappNumber.trim().take(30),
+                "monthlyAmount" to config.monthlyAmount.coerceIn(0, 999_999),
+                "quarterlyAmount" to config.quarterlyAmount.coerceIn(0, 999_999),
+                "yearlyAmount" to config.yearlyAmount.coerceIn(0, 999_999),
+                "lifetimeAmount" to config.lifetimeAmount.coerceIn(0, 999_999),
+                "customNote" to config.customNote.trim().take(300),
+                "ownerUid" to currentUser.uid,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "write", "cloudConfig/renewal")
+        Result.failure(e)
+    }
+
     private fun logFirestoreError(exception: Throwable, operation: String, path: String) {
         val root = generateSequence(exception) { it.cause }
             .firstOrNull { it is FirebaseFirestoreException }

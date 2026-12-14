@@ -355,6 +355,70 @@ service cloud.firestore {
       );
     }
 
+    function isValidBroadcastConfig(data) {
+      return data.keys().hasOnly([
+          'id', 'active', 'title', 'message', 'type', 'targetMode',
+          'targetEmails', 'ctaText', 'ctaUrl', 'revision', 'ownerUid', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'active', 'title', 'message', 'type', 'targetMode',
+          'targetEmails', 'ctaText', 'ctaUrl', 'revision', 'ownerUid', 'updatedAt'
+        ]) &&
+        data.id == 'broadcast' &&
+        data.active is bool &&
+        data.title is string && data.title.size() <= 120 &&
+        data.message is string && data.message.size() <= 1000 &&
+        data.type in ['info', 'offer', 'urgent', 'update'] &&
+        data.targetMode in ['all', 'selected'] &&
+        data.targetEmails is list && data.targetEmails.size() <= 200 &&
+        data.ctaText is string && data.ctaText.size() <= 40 &&
+        data.ctaUrl is string && data.ctaUrl.size() <= 300 &&
+        data.revision is int && data.revision >= 0 &&
+        data.ownerUid is string &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRenewalConfig(data) {
+      return data.keys().hasOnly([
+          'id', 'enabled', 'daysBeforeExpiry', 'upiId', 'upiPayeeName',
+          'whatsappNumber', 'monthlyAmount', 'quarterlyAmount', 'yearlyAmount',
+          'lifetimeAmount', 'customNote', 'ownerUid', 'updatedAt'
+        ]) &&
+        data.keys().hasAll([
+          'id', 'enabled', 'daysBeforeExpiry', 'upiId', 'upiPayeeName',
+          'whatsappNumber', 'monthlyAmount', 'quarterlyAmount', 'yearlyAmount',
+          'lifetimeAmount', 'customNote', 'ownerUid', 'updatedAt'
+        ]) &&
+        data.id == 'renewal' &&
+        data.enabled is bool &&
+        data.daysBeforeExpiry is int && data.daysBeforeExpiry >= 1 && data.daysBeforeExpiry <= 30 &&
+        data.upiId is string && data.upiId.size() <= 100 &&
+        data.upiPayeeName is string && data.upiPayeeName.size() <= 100 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() <= 30 &&
+        data.monthlyAmount is int && data.monthlyAmount >= 0 && data.monthlyAmount <= 999999 &&
+        data.quarterlyAmount is int && data.quarterlyAmount >= 0 && data.quarterlyAmount <= 999999 &&
+        data.yearlyAmount is int && data.yearlyAmount >= 0 && data.yearlyAmount <= 999999 &&
+        data.lifetimeAmount is int && data.lifetimeAmount >= 0 && data.lifetimeAmount <= 999999 &&
+        data.customNote is string && data.customNote.size() <= 300 &&
+        data.ownerUid is string &&
+        data.updatedAt is timestamp;
+    }
+
+    match /cloudConfig/{configId} {
+      allow get: if isAuthenticated();
+      allow list: if isAdmin();
+
+      allow create, update: if isAdmin() &&
+        (
+          (configId == 'broadcast' && isValidBroadcastConfig(request.resource.data)) ||
+          (configId == 'renewal' && isValidRenewalConfig(request.resource.data))
+        ) &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        request.resource.data.updatedAt <= request.time;
+
+      allow delete: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

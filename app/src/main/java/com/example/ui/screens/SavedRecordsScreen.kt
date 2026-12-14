@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Print
@@ -94,6 +95,7 @@ fun SavedRecordsScreen(
     onOpenJoinCodeDialog: () -> Unit,
     onOpenMedicalCertificateDialog: () -> Unit,
     onOpenDietChart: (PrescriptionRecord?) -> Unit,
+    onOpenVisitPhotos: (PrescriptionRecord) -> Unit = {},
     featureFlags: ClinicFeatureFlags = ClinicFeatureFlags.ALL_ENABLED,
     modifier: Modifier = Modifier,
 ) {
@@ -402,6 +404,7 @@ fun SavedRecordsScreen(
                         onDelete = { pendingDeleteRecord = record },
                         onViewVitalsTrend = { selectedTrendPatient = record.patientName },
                         onOpenDietChart = { onOpenDietChart(record) },
+                        onOpenVisitPhotos = { onOpenVisitPhotos(record) },
                     )
                 }
             }
@@ -500,6 +503,7 @@ private fun PatientRecordCard(
     onDelete: () -> Unit,
     onViewVitalsTrend: () -> Unit,
     onOpenDietChart: () -> Unit,
+    onOpenVisitPhotos: () -> Unit = {},
 ) {
     Surface(
         modifier = Modifier
@@ -858,6 +862,30 @@ private fun PatientRecordCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "🥗 Auto Diet & Lifestyle Advice Chart",
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                    )
+                }
+            }
+
+            if (featureFlags.visitPhotos) {
+                FilledTonalButton(
+                    onClick = onOpenVisitPhotos,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .testTag("visit_photos_record_${record.rxId}"),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Compare,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "📸 Visit Photos & Before/After Compare",
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                     )

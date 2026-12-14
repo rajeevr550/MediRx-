@@ -324,6 +324,176 @@
           <div id="seats-list-container" class="space-y-3"></div>
         </div>
       </div>
+
+      <!-- CLOUD CENTRAL BROADCAST & AUTO-RENEWAL UPI POPUP CONTROLS -->
+      <section id="broadcast-renewal-section" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-2">
+        <!-- LIVE CLIENT BROADCAST CARD -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-tealx-50 border border-tealx-200 flex items-center justify-center text-tealx-700">
+                  <i data-lucide="megaphone" class="w-4 h-4"></i>
+                </span>
+                <div>
+                  <h2 class="text-base font-bold text-slate-900">Live Client Broadcast Notice</h2>
+                  <p class="text-[11px] text-slate-500">Push instant offers, announcements or renewal alerts to Web &amp; Android apps</p>
+                </div>
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer shrink-0 pt-1">
+              <input id="bc-active" type="checkbox" class="w-4 h-4 accent-tealx-600 rounded cursor-pointer" />
+              <span id="bc-active-label" class="text-xs font-bold text-slate-700">OFF</span>
+            </label>
+          </div>
+
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="bc-type">Banner Style</label>
+                <select id="bc-type" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold">
+                  <option value="info">Info / Notice (Teal)</option>
+                  <option value="offer">Festival / Offer (Amber)</option>
+                  <option value="update">App Update (Blue)</option>
+                  <option value="urgent">Urgent Alert (Red)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="bc-target-mode">Target Audience</label>
+                <select id="bc-target-mode" class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold">
+                  <option value="all">All Registered Clinics</option>
+                  <option value="selected">Selected Clinics Only</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1" for="bc-title">Broadcast Title *</label>
+              <input id="bc-title" type="text" maxlength="120" placeholder="e.g. Diwali Offer: 20% Off on 1-Year Pro Renewal!"
+                class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1" for="bc-message">Message *</label>
+              <textarea id="bc-message" rows="3" maxlength="800" placeholder="Write the live notice that appears on every targeted clinic's dashboard..."
+                class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="bc-cta-text">Action Button Label (Optional)</label>
+                <input id="bc-cta-text" type="text" maxlength="40" placeholder="e.g. Renew Now via UPI"
+                  class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-[11px] font-bold text-slate-700" for="bc-cta-url">Action Target / URL</label>
+                  <button type="button" id="btn-bc-fill-renewal" class="text-[10.5px] font-bold text-tealx-700 hover:underline">Use Renewal Popup</button>
+                </div>
+                <input id="bc-cta-url" type="text" maxlength="300" placeholder="RENEWAL_POPUP or https://..."
+                  class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono" />
+              </div>
+            </div>
+
+            <div id="bc-selected-wrap" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-700">Select Target Clinics</span>
+                <span id="bc-selected-count" class="text-[10.5px] font-bold text-tealx-700">0 selected</span>
+              </div>
+              <div id="bc-clients-list" class="max-h-40 overflow-y-auto space-y-1.5 pr-1"></div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span id="bc-meta-note" class="text-[11px] text-slate-500">Not published yet</span>
+              <button type="button" id="btn-save-broadcast" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
+                Publish Broadcast Live
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- AUTO-RENEWAL UPI POPUP SETTINGS CARD -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-700">
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Auto-Renewal UPI QR Popup</h2>
+                <p class="text-[11px] text-slate-500">Auto-remind clinics before expiry with live scannable UPI QR &amp; WhatsApp proof button</p>
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer shrink-0 pt-1">
+              <input id="rn-enabled" type="checkbox" class="w-4 h-4 accent-tealx-600 rounded cursor-pointer" />
+              <span id="rn-enabled-label" class="text-xs font-bold text-slate-700">ON</span>
+            </label>
+          </div>
+
+          <div class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="rn-upi-id">Owner UPI ID (VPA) *</label>
+                <input id="rn-upi-id" type="text" maxlength="100" placeholder="e.g. medirxpro@okaxis or 98XXXXXXXX@upi"
+                  class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="rn-days">Remind Before (Days)</label>
+                <input id="rn-days" type="number" min="1" max="30" value="3"
+                  class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="rn-payee">UPI Payee Name</label>
+                <input id="rn-payee" type="text" maxlength="80" placeholder="MediRx Pro"
+                  class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="rn-whatsapp">Owner WhatsApp Number (with 91)</label>
+                <input id="rn-whatsapp" type="text" maxlength="20" placeholder="e.g. 9198XXXXXXXX"
+                  class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-mono" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1.5">Renewal Plan Pricing (₹ INR)</label>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <span class="block text-[10px] font-semibold text-slate-500 mb-0.5">1 Month ₹</span>
+                  <input id="rn-amt-1m" type="number" min="0" max="500000" value="499" class="input-clean w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold" />
+                </div>
+                <div>
+                  <span class="block text-[10px] font-semibold text-slate-500 mb-0.5">3 Months ₹</span>
+                  <input id="rn-amt-3m" type="number" min="0" max="500000" value="1299" class="input-clean w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold" />
+                </div>
+                <div>
+                  <span class="block text-[10px] font-semibold text-slate-500 mb-0.5">1 Year ₹</span>
+                  <input id="rn-amt-1y" type="number" min="0" max="500000" value="3999" class="input-clean w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold" />
+                </div>
+                <div>
+                  <span class="block text-[10px] font-semibold text-slate-500 mb-0.5">Lifetime ₹</span>
+                  <input id="rn-amt-lt" type="number" min="0" max="500000" value="9999" class="input-clean w-full px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold" />
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1" for="rn-note">Custom Popup Note</label>
+              <input id="rn-note" type="text" maxlength="300" placeholder="Pay via UPI & share payment screenshot on WhatsApp for instant renewal!"
+                class="input-clean w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span id="rn-meta-note" class="text-[11px] text-slate-500">Popup shows automatically before expiry</span>
+              <button type="button" id="btn-save-renewal" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition">
+                Save Renewal UPI Settings
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -377,7 +547,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-300 shrink-0"></i>
             <h3 id="cf-modal-title" class="text-sm sm:text-base font-bold truncate">Client Feature Control</h3>
-            <span id="cf-modal-count-pill" class="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10.5px] font-bold text-emerald-100">23 / 23 ON</span>
+            <span id="cf-modal-count-pill" class="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10.5px] font-bold text-emerald-100">24 / 24 ON</span>
           </div>
           <p id="cf-modal-subtitle" class="text-[11px] text-tealx-100 font-mono truncate mt-0.5"></p>
         </div>
@@ -387,7 +557,7 @@
       </div>
       <div class="px-4 sm:px-5 py-3 bg-white border-b border-slate-200 space-y-2.5 shrink-0">
         <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="btn-cf-enable-all" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">Enable All (23)</button>
+          <button type="button" id="btn-cf-enable-all" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">Enable All (24)</button>
           <button type="button" id="btn-cf-preset-basic" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-900 text-[11px] font-bold transition">Basic OPD Preset</button>
           <button type="button" id="btn-cf-preset-dental" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[11px] font-bold transition">Dental Pro Preset</button>
           <button type="button" id="btn-cf-disable-all" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[11px] font-bold transition">Disable All (0)</button>
@@ -434,9 +604,14 @@
       let seatsUnsub = null;
       let superAdminUnsub = null;
       let codesUnsub = null;
+      let broadcastUnsub = null;
+      let renewalUnsub = null;
       let allSeats = [];
       let allCodes = [];
       let superAdminBySeatId = {};
+      let cloudBroadcast = null;
+      let cloudRenewal = null;
+      let broadcastSelectedEmails = new Set();
       let seatsLoading = false;
       let seatsError = '';
       let editingSeatId = null;
@@ -457,6 +632,7 @@
         { key: 'report_ocr', title: 'Report & Disease Photo OCR', subtitle: 'Lab report PDF/photo & skin/condition photo scan', category: 'Diagnostics & Visual' },
         { key: 'dental_chart', title: 'Dental Tooth Chart', subtitle: '32-teeth Adult/Pediatric FDI odontogram (Web)', category: 'Diagnostics & Visual' },
         { key: 'body_map', title: 'Body Pain & Skin Map', subtitle: 'Interactive anatomical pin & dermatology map (Web)', category: 'Diagnostics & Visual' },
+        { key: 'visit_photos', title: 'Visit Timeline & Before/After Photos', subtitle: 'Multi-visit skin/dental/ortho photo timeline & compare slider', category: 'Diagnostics & Visual' },
         { key: 'lab_tests', title: 'Lab Tests & Auto-Suggest', subtitle: 'Recommended lab chips & smart auto-suggest', category: 'Diagnostics & Visual' },
         { key: 'pediatric_calc', title: 'Pediatric ml Dose Calculator', subtitle: 'Weight-based syrup dose calculator', category: 'Diagnostics & Visual' },
         { key: 'safety_alerts', title: 'Safety, Allergy & Red-Flag Alerts', subtitle: 'Drug interaction, duplicate salt & emergency triage', category: 'Diagnostics & Visual' },
@@ -1422,6 +1598,217 @@
           CLINIC_FEATURE_CATALOG.forEach(f => { cfDraft[f.key] = !dentalOff.has(f.key); });
           renderClientFeaturesModal();
         });
+
+        // Broadcast & Auto-Renewal UPI UI controls
+        document.getElementById('bc-active')?.addEventListener('change', (e) => {
+          const lbl = document.getElementById('bc-active-label');
+          if (lbl) lbl.textContent = e.target.checked ? 'LIVE' : 'OFF';
+        });
+        document.getElementById('bc-target-mode')?.addEventListener('change', (e) => {
+          const wrap = document.getElementById('bc-selected-wrap');
+          if (wrap) wrap.classList.toggle('hidden', e.target.value !== 'selected');
+          renderBroadcastClientTargets();
+        });
+        document.getElementById('btn-bc-fill-renewal')?.addEventListener('click', () => {
+          const urlEl = document.getElementById('bc-cta-url');
+          const txtEl = document.getElementById('bc-cta-text');
+          if (urlEl) urlEl.value = 'RENEWAL_POPUP';
+          if (txtEl && !txtEl.value.trim()) txtEl.value = 'Renew Now via UPI';
+        });
+        document.getElementById('btn-save-broadcast')?.addEventListener('click', saveBroadcastConfig);
+
+        document.getElementById('rn-enabled')?.addEventListener('change', (e) => {
+          const lbl = document.getElementById('rn-enabled-label');
+          if (lbl) lbl.textContent = e.target.checked ? 'ON' : 'OFF';
+        });
+        document.getElementById('btn-save-renewal')?.addEventListener('click', saveRenewalConfig);
+      }
+
+      function renderBroadcastClientTargets() {
+        const listEl = document.getElementById('bc-clients-list');
+        const countEl = document.getElementById('bc-selected-count');
+        if (!listEl) return;
+        if (countEl) countEl.textContent = `${broadcastSelectedEmails.size} selected`;
+        if (!allSeats.length) {
+          listEl.innerHTML = '<div class="text-[11px] text-slate-400 py-1">No clinics registered yet.</div>';
+          return;
+        }
+        listEl.innerHTML = allSeats.map(seat => {
+          const email = String(seat.customerEmail || '').trim().toLowerCase();
+          if (!email) return '';
+          const checked = broadcastSelectedEmails.has(email);
+          return `
+            <label class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border ${checked ? 'border-tealx-300 bg-tealx-50/40' : 'border-slate-200'} cursor-pointer text-[11px]">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-800 truncate">${esc(seat.clinicName || email)}</div>
+                <div class="text-[10px] font-mono text-slate-500 truncate">${esc(email)}</div>
+              </div>
+              <input type="checkbox" data-bc-email="${esc(email)}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-tealx-600 rounded shrink-0 cursor-pointer" />
+            </label>
+          `;
+        }).join('');
+        listEl.querySelectorAll('[data-bc-email]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            const em = chk.dataset.bcEmail;
+            if (chk.checked) broadcastSelectedEmails.add(em);
+            else broadcastSelectedEmails.delete(em);
+            if (countEl) countEl.textContent = `${broadcastSelectedEmails.size} selected`;
+          });
+        });
+      }
+
+      function hydrateBroadcastForm(cfg) {
+        const activeEl = document.getElementById('bc-active');
+        const activeLbl = document.getElementById('bc-active-label');
+        const typeEl = document.getElementById('bc-type');
+        const modeEl = document.getElementById('bc-target-mode');
+        const titleEl = document.getElementById('bc-title');
+        const msgEl = document.getElementById('bc-message');
+        const ctaTextEl = document.getElementById('bc-cta-text');
+        const ctaUrlEl = document.getElementById('bc-cta-url');
+        const wrapEl = document.getElementById('bc-selected-wrap');
+        const metaEl = document.getElementById('bc-meta-note');
+
+        const isActive = Boolean(cfg && cfg.active);
+        if (activeEl) activeEl.checked = isActive;
+        if (activeLbl) activeLbl.textContent = isActive ? 'LIVE' : 'OFF';
+        if (typeEl) typeEl.value = (cfg && cfg.type) || 'info';
+        const mode = (cfg && cfg.targetMode === 'selected') ? 'selected' : 'all';
+        if (modeEl) modeEl.value = mode;
+        if (wrapEl) wrapEl.classList.toggle('hidden', mode !== 'selected');
+        if (titleEl) titleEl.value = (cfg && cfg.title) || '';
+        if (msgEl) msgEl.value = (cfg && cfg.message) || '';
+        if (ctaTextEl) ctaTextEl.value = (cfg && cfg.ctaText) || '';
+        if (ctaUrlEl) ctaUrlEl.value = (cfg && cfg.ctaUrl) || '';
+
+        broadcastSelectedEmails = new Set(
+          String((cfg && cfg.targetEmailsCsv) || '')
+            .split(',')
+            .map(s => s.trim().toLowerCase())
+            .filter(Boolean)
+        );
+        renderBroadcastClientTargets();
+        if (metaEl) {
+          if (cfg && cfg.revision) {
+            metaEl.textContent = `${isActive ? 'Live now' : 'Paused'} · Rev #${cfg.revision} · Target: ${mode === 'all' ? 'All Clinics' : `${broadcastSelectedEmails.size} selected`}`;
+          } else {
+            metaEl.textContent = 'Not published yet';
+          }
+        }
+      }
+
+      function hydrateRenewalForm(cfg) {
+        const enEl = document.getElementById('rn-enabled');
+        const enLbl = document.getElementById('rn-enabled-label');
+        const upiEl = document.getElementById('rn-upi-id');
+        const daysEl = document.getElementById('rn-days');
+        const payeeEl = document.getElementById('rn-payee');
+        const waEl = document.getElementById('rn-whatsapp');
+        const m1 = document.getElementById('rn-amt-1m');
+        const m3 = document.getElementById('rn-amt-3m');
+        const y1 = document.getElementById('rn-amt-1y');
+        const lt = document.getElementById('rn-amt-lt');
+        const noteEl = document.getElementById('rn-note');
+        const metaEl = document.getElementById('rn-meta-note');
+
+        const isEn = cfg ? cfg.enabled !== false : true;
+        if (enEl) enEl.checked = isEn;
+        if (enLbl) enLbl.textContent = isEn ? 'ON' : 'OFF';
+        if (upiEl) upiEl.value = (cfg && cfg.upiId) || '';
+        if (daysEl) daysEl.value = (cfg && Number(cfg.daysBeforeExpiry)) || 3;
+        if (payeeEl) payeeEl.value = (cfg && cfg.upiPayeeName) || 'MediRx Pro';
+        if (waEl) waEl.value = (cfg && cfg.whatsappNumber) || '';
+        if (m1) m1.value = (cfg && cfg.monthlyAmount != null) ? cfg.monthlyAmount : 499;
+        if (m3) m3.value = (cfg && cfg.quarterlyAmount != null) ? cfg.quarterlyAmount : 1299;
+        if (y1) y1.value = (cfg && cfg.yearlyAmount != null) ? cfg.yearlyAmount : 3999;
+        if (lt) lt.value = (cfg && cfg.lifetimeAmount != null) ? cfg.lifetimeAmount : 9999;
+        if (noteEl) noteEl.value = (cfg && cfg.customNote) || 'Pay via UPI & share payment screenshot on WhatsApp for instant renewal!';
+        if (metaEl) {
+          if (cfg && cfg.upiId) {
+            metaEl.textContent = `${isEn ? 'Auto-popup ON' : 'Paused'} · UPI: ${cfg.upiId} · ${cfg.daysBeforeExpiry || 3}d before expiry`;
+          } else {
+            metaEl.textContent = 'Enter your UPI ID to activate QR auto-renewal popups';
+          }
+        }
+      }
+
+      async function saveBroadcastConfig() {
+        const ctx = ensureFirebase();
+        if (!ctx || !ctx.auth.currentUser) return;
+        const active = Boolean(document.getElementById('bc-active')?.checked);
+        const type = (document.getElementById('bc-type')?.value || 'info').trim();
+        const targetMode = (document.getElementById('bc-target-mode')?.value || 'all').trim();
+        const title = (document.getElementById('bc-title')?.value || '').trim().slice(0, 120);
+        const message = (document.getElementById('bc-message')?.value || '').trim().slice(0, 800);
+        const ctaText = (document.getElementById('bc-cta-text')?.value || '').trim().slice(0, 40);
+        const ctaUrl = (document.getElementById('bc-cta-url')?.value || '').trim().slice(0, 300);
+
+        if (active && (!title || !message)) {
+          return showToast('Enter both Title and Message before publishing a live broadcast.', 'warn');
+        }
+        if (active && targetMode === 'selected' && broadcastSelectedEmails.size === 0) {
+          return showToast('Select at least one target clinic or switch audience to All.', 'warn');
+        }
+        const nextRev = Math.max(1, Number((cloudBroadcast && cloudBroadcast.revision) || 0) + 1);
+        const targetEmailsCsv = targetMode === 'selected'
+          ? [...broadcastSelectedEmails].join(',').slice(0, 4000)
+          : '';
+        try {
+          await ctx.fb.setDoc(ctx.fb.doc(ctx.db, 'cloudConfig', 'broadcast'), {
+            active,
+            title,
+            message,
+            type,
+            ctaText,
+            ctaUrl,
+            targetMode,
+            targetEmailsCsv,
+            revision: nextRev,
+            ownerUid: ctx.auth.currentUser.uid,
+            updatedAt: ctx.fb.serverTimestamp()
+          });
+          showToast(active ? `Broadcast Rev #${nextRev} pushed live to clients!` : 'Broadcast paused & hidden on client apps.');
+        } catch (err) {
+          showToast('Broadcast save failed: ' + (err?.message || 'Error'), 'error');
+        }
+      }
+
+      async function saveRenewalConfig() {
+        const ctx = ensureFirebase();
+        if (!ctx || !ctx.auth.currentUser) return;
+        const enabled = Boolean(document.getElementById('rn-enabled')?.checked);
+        const upiId = (document.getElementById('rn-upi-id')?.value || '').trim().slice(0, 100);
+        const upiPayeeName = ((document.getElementById('rn-payee')?.value || '').trim() || 'MediRx Pro').slice(0, 80);
+        const whatsappNumber = (document.getElementById('rn-whatsapp')?.value || '').replace(/[^0-9+]/g, '').slice(0, 20);
+        const daysBeforeExpiry = Math.max(1, Math.min(30, parseInt(document.getElementById('rn-days')?.value || '3', 10) || 3));
+        const monthlyAmount = Math.max(0, Math.min(500000, parseInt(document.getElementById('rn-amt-1m')?.value || '499', 10) || 0));
+        const quarterlyAmount = Math.max(0, Math.min(500000, parseInt(document.getElementById('rn-amt-3m')?.value || '1299', 10) || 0));
+        const yearlyAmount = Math.max(0, Math.min(500000, parseInt(document.getElementById('rn-amt-1y')?.value || '3999', 10) || 0));
+        const lifetimeAmount = Math.max(0, Math.min(500000, parseInt(document.getElementById('rn-amt-lt')?.value || '9999', 10) || 0));
+        const customNote = (document.getElementById('rn-note')?.value || '').trim().slice(0, 300);
+
+        if (enabled && !upiId) {
+          return showToast('Enter your Owner UPI ID (e.g. yourname@okaxis) to enable Auto-Renewal QR.', 'warn');
+        }
+        try {
+          await ctx.fb.setDoc(ctx.fb.doc(ctx.db, 'cloudConfig', 'renewal'), {
+            enabled,
+            daysBeforeExpiry,
+            upiId,
+            upiPayeeName,
+            whatsappNumber,
+            monthlyAmount,
+            quarterlyAmount,
+            yearlyAmount,
+            lifetimeAmount,
+            customNote,
+            ownerUid: ctx.auth.currentUser.uid,
+            updatedAt: ctx.fb.serverTimestamp()
+          });
+          showToast('Auto-Renewal UPI QR settings saved & synced live!');
+        } catch (err) {
+          showToast('Save renewal settings failed: ' + (err?.message || 'Error'), 'error');
+        }
       }
 
       function parseMastersFromConfig(sa, seat) {
@@ -1915,9 +2302,13 @@
           if (seatsUnsub) { try { seatsUnsub(); } catch (_) {} seatsUnsub = null; }
           if (superAdminUnsub) { try { superAdminUnsub(); } catch (_) {} superAdminUnsub = null; }
           if (codesUnsub) { try { codesUnsub(); } catch (_) {} codesUnsub = null; }
+          if (broadcastUnsub) { try { broadcastUnsub(); } catch (_) {} broadcastUnsub = null; }
+          if (renewalUnsub) { try { renewalUnsub(); } catch (_) {} renewalUnsub = null; }
           allSeats = [];
           allCodes = [];
           superAdminBySeatId = {};
+          cloudBroadcast = null;
+          cloudRenewal = null;
           seatsError = '';
 
           const authGate = document.getElementById('admin-auth-gate');
@@ -1974,6 +2365,7 @@
             seatsError = '';
             allSeats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
             renderSeatsList();
+            renderBroadcastClientTargets();
           }, (err) => {
             seatsLoading = false;
             seatsError = err?.message || 'Failed to sync cloud customer seats.';
@@ -1995,6 +2387,20 @@
             renderSubscriptionCodesList();
           }, (err) => {
             console.warn('subscriptionCodes listener error:', err);
+          });
+
+          broadcastUnsub = ctx.fb.onSnapshot(ctx.fb.doc(ctx.db, 'cloudConfig', 'broadcast'), (snap) => {
+            cloudBroadcast = snap.exists() ? snap.data() : null;
+            hydrateBroadcastForm(cloudBroadcast);
+          }, (err) => {
+            console.warn('cloudConfig/broadcast listener error:', err);
+          });
+
+          renewalUnsub = ctx.fb.onSnapshot(ctx.fb.doc(ctx.db, 'cloudConfig', 'renewal'), (snap) => {
+            cloudRenewal = snap.exists() ? snap.data() : null;
+            hydrateRenewalForm(cloudRenewal);
+          }, (err) => {
+            console.warn('cloudConfig/renewal listener error:', err);
           });
 
           lucide.createIcons();

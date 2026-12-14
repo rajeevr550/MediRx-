@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,9 +58,11 @@ import com.example.admin.data.AdminCloudRepository
 import com.example.admin.data.AdminGateState
 import com.example.admin.data.AdminNavTab
 import com.example.admin.data.authStateFlow
+import com.example.admin.data.AdminSeatsUiState
 import com.example.admin.theme.MediRxAdminTheme
 import com.example.admin.ui.AdminGateScreen
 import com.example.admin.ui.AdminViewModel
+import com.example.admin.ui.BroadcastRenewalScreen
 import com.example.admin.ui.ClientFeaturesDialog
 import com.example.admin.ui.CustomerSeatsScreen
 import com.example.admin.ui.CustomerSuperAdminDialog
@@ -148,6 +152,8 @@ fun MediRxCentralApp() {
             val selectedSuperAdminSeat by vm.selectedSuperAdminSeat.collectAsStateWithLifecycle()
             val selectedFeaturesSeat by vm.selectedFeaturesSeat.collectAsStateWithLifecycle()
             val subscriptionCodes by vm.subscriptionCodes.collectAsStateWithLifecycle()
+            val broadcastConfig by vm.broadcastConfig.collectAsStateWithLifecycle()
+            val renewalConfig by vm.renewalConfig.collectAsStateWithLifecycle()
             val searchQuery by vm.searchQuery.collectAsStateWithLifecycle()
             val selectedFilter by vm.seatFilter.collectAsStateWithLifecycle()
             val workspaceInspector by vm.workspaceInspector.collectAsStateWithLifecycle()
@@ -227,6 +233,18 @@ fun MediRxCentralApp() {
                                     label = { Text(stringResource(R.string.nav_keys)) },
                                     modifier = Modifier.testTag("admin_nav_keys"),
                                 )
+                                NavigationBarItem(
+                                    selected = activeTab == AdminNavTab.BROADCAST,
+                                    onClick = { vm.selectTab(AdminNavTab.BROADCAST) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (activeTab == AdminNavTab.BROADCAST) Icons.Filled.Campaign else Icons.Outlined.Campaign,
+                                            contentDescription = stringResource(R.string.nav_broadcast),
+                                        )
+                                    },
+                                    label = { Text(stringResource(R.string.nav_broadcast)) },
+                                    modifier = Modifier.testTag("admin_nav_broadcast"),
+                                )
                             }
                         }
                     },
@@ -259,6 +277,17 @@ fun MediRxCentralApp() {
                                         )
                                     },
                                     label = { Text(stringResource(R.string.nav_keys)) },
+                                )
+                                NavigationRailItem(
+                                    selected = activeTab == AdminNavTab.BROADCAST,
+                                    onClick = { vm.selectTab(AdminNavTab.BROADCAST) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (activeTab == AdminNavTab.BROADCAST) Icons.Filled.Campaign else Icons.Outlined.Campaign,
+                                            contentDescription = stringResource(R.string.nav_broadcast),
+                                        )
+                                    },
+                                    label = { Text(stringResource(R.string.nav_broadcast)) },
                                 )
                             }
                         }
@@ -332,6 +361,24 @@ fun MediRxCentralApp() {
                                         vm.deleteSubscriptionCode(code) { msg -> notify(msg) }
                                     },
                                     onNotify = notify,
+                                )
+
+                                AdminNavTab.BROADCAST -> BroadcastRenewalScreen(
+                                    seats = (seatsState as? AdminSeatsUiState.Success)?.seats.orEmpty(),
+                                    broadcastConfig = broadcastConfig,
+                                    renewalConfig = renewalConfig,
+                                    onSaveBroadcast = { cfg, onDone ->
+                                        vm.saveBroadcastConfig(cfg) { _, msg ->
+                                            onDone()
+                                            notify(msg)
+                                        }
+                                    },
+                                    onSaveRenewal = { cfg, onDone ->
+                                        vm.saveRenewalConfig(cfg) { _, msg ->
+                                            onDone()
+                                            notify(msg)
+                                        }
+                                    },
                                 )
                             }
                         }

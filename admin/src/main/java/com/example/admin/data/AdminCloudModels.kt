@@ -46,6 +46,7 @@ enum class AdminSeatFilter(val label: String) {
 enum class AdminNavTab {
     CUSTOMERS,
     KEYS,
+    BROADCAST,
 }
 
 @Keep
@@ -363,6 +364,7 @@ val CLINIC_FEATURE_CATALOG: List<ClinicFeatureDef> = listOf(
     ClinicFeatureDef("report_ocr", "Report & Disease Photo OCR", "Lab report PDF/photo & skin/condition photo scan", "Diagnostics & Visual"),
     ClinicFeatureDef("dental_chart", "Dental Tooth Chart", "32-teeth Adult/Pediatric FDI odontogram (Web)", "Diagnostics & Visual"),
     ClinicFeatureDef("body_map", "Body Pain & Skin Map", "Interactive anatomical pin & dermatology map (Web)", "Diagnostics & Visual"),
+    ClinicFeatureDef("visit_photos", "Visit Timeline & Before/After Photos", "Multi-visit skin/dental/ortho photo timeline & compare slider", "Diagnostics & Visual"),
     ClinicFeatureDef("lab_tests", "Lab Tests & Auto-Suggest", "Recommended lab chips & smart auto-suggest", "Diagnostics & Visual"),
     ClinicFeatureDef("pediatric_calc", "Pediatric ml Dose Calculator", "Weight-based syrup dose calculator", "Diagnostics & Visual"),
     ClinicFeatureDef("safety_alerts", "Safety, Allergy & Red-Flag Alerts", "Drug interaction, duplicate salt & emergency triage", "Diagnostics & Visual"),
@@ -413,5 +415,41 @@ fun countEnabledFeatures(featuresJson: String): Pair<Int, Int> {
     val enabled = CLINIC_FEATURE_CATALOG.count { map[it.key] != false }
     return enabled to CLINIC_FEATURE_CATALOG.size
 }
+
+@Keep
+@IgnoreExtraProperties
+data class CloudBroadcastConfig(
+    @DocumentId val id: String = "broadcast",
+    val active: Boolean = false,
+    val title: String = "",
+    val message: String = "",
+    val type: String = "info", // info, offer, urgent, update
+    val targetMode: String = "all", // all, selected
+    val targetEmails: List<String> = emptyList(),
+    val ctaText: String = "",
+    val ctaUrl: String = "",
+    val revision: Long = 0L,
+    val ownerUid: String = "",
+    val updatedAt: Timestamp? = null,
+)
+
+@Keep
+@IgnoreExtraProperties
+data class CloudRenewalConfig(
+    @DocumentId val id: String = "renewal",
+    val enabled: Boolean = true,
+    val daysBeforeExpiry: Int = 3,
+    val upiId: String = "",
+    val upiPayeeName: String = "MediRx Pro",
+    val whatsappNumber: String = "",
+    val monthlyAmount: Int = 499,
+    val quarterlyAmount: Int = 1299,
+    val yearlyAmount: Int = 3999,
+    val lifetimeAmount: Int = 9999,
+    val customNote: String = "Scan UPI QR to renew your MediRx Pro plan and share payment screenshot on WhatsApp for instant activation.",
+    val ownerUid: String = "",
+    val updatedAt: Timestamp? = null,
+)
+
 
 
