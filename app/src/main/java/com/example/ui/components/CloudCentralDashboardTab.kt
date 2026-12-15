@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -83,12 +83,12 @@ fun CloudSignInCard(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Customer Login (Google)",
+                        text = "Optional: Clinic Cloud Sync (Google)",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Customer Pro license & multi-device clinic backup",
+                        text = "Optional cloud backup · Trial & License Keys bina login aur bina SHA-1/SHA-256 ke bhi chalte hain",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -97,17 +97,52 @@ fun CloudSignInCard(
 
             if (signedInEmail.isNullOrBlank()) {
                 if (!localAuthMessage.isNullOrBlank()) {
+                    val errText = localAuthMessage!!
+                    val showShaCopy = errText.contains("SHA-1", ignoreCase = true) ||
+                        errText.contains("certificate hash", ignoreCase = true) ||
+                        errText.contains("signing", ignoreCase = true)
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.errorContainer,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(
-                            text = localAuthMessage!!,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        Column(
                             modifier = Modifier.padding(10.dp),
-                        )
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = errText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                            )
+                            if (showShaCopy) {
+                                TextButton(
+                                    onClick = {
+                                        val sha1 = CloudAuthHelper.getInstalledApkSha1Colon(context) ?: "Unavailable"
+                                        val sha256 = CloudAuthHelper.getInstalledApkSha256Colon(context) ?: "Unavailable"
+                                        val payload = "Package: ${context.packageName}\nSHA-1: $sha1\nSHA-256: $sha256"
+                                        clipboard.setText(AnnotatedString(payload))
+                                        onNotify("Copied SHA-1 & SHA-256 for ${context.packageName}")
+                                    },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("copy_auth_sha_button"),
+                                ) {
+                                    Icon(
+                                        Icons.Filled.ContentCopy,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        "Copy SHA-1 & SHA-256",
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -282,7 +317,7 @@ fun CloudSignInCard(
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("cloud_google_sign_out_button"),
                 ) {
-                    Icon(Icons.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Sign Out / Switch Google Account")
                 }

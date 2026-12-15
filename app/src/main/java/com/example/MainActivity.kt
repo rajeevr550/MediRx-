@@ -355,7 +355,9 @@ fun MediRxApp(
         }
     }
 
-    var isClinicUnlocked by remember { mutableStateOf(false) }
+    var isClinicUnlocked by remember {
+        mutableStateOf(!com.example.util.ClinicAuthManager.isConfigured(context))
+    }
     var isSuperAdminUnlocked by remember { mutableStateOf(false) }
     var isSubscriptionDialogOpen by remember { mutableStateOf(false) }
     var visitPhotosTarget by remember { mutableStateOf<Pair<String, String>?>(null) }

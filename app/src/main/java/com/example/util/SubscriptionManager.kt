@@ -232,18 +232,16 @@ object SubscriptionManager {
             editor.putString(KEY_INSTALL_ID, createInstallId(context))
             dirty = true
         }
-        // Brand-new OR uninstalled/cleared-data install: require cloud trial ledger verification
-        // (via Google Sign-In) or license key before unlocking 7-day trial, so reinstalling never resets trial.
-        if (!prefs.contains(KEY_TRIAL_STARTED_AT)) {
-            editor.putLong(KEY_TRIAL_STARTED_AT, 0L)
-            editor.putLong(KEY_EXPIRES_AT, 0L)
-            editor.putString(KEY_PLAN_CODE, SubscriptionPlan.EXPIRED.code)
-            editor.putLong(KEY_MAX_SEEN_TIME, now)
-            editor.putBoolean(KEY_TRIAL_CLAIM_REQUIRED, true)
-            editor.putString(
-                KEY_TRIAL_LEDGER_MSG,
-                "Sign in with Google to start your 1-time 7-Day Free Trial (or restore remaining trial days).",
-            )
+        val storedTrialStarted = prefs.getLong(KEY_TRIAL_STARTED_AT, 0L)
+        val wasClaimBlocked = prefs.getBoolean(KEY_TRIAL_CLAIM_REQUIRED, false) && storedTrialStarted <= 0L
+        // Grant 7-day free trial immediately without requiring Google Sign-In or SHA-1/SHA-256.
+        if (!prefs.contains(KEY_TRIAL_STARTED_AT) || wasClaimBlocked) {
+            editor.putLong(KEY_TRIAL_STARTED_AT, now)
+            editor.putLong(KEY_EXPIRES_AT, now + TRIAL_DURATION_MS)
+            editor.putString(KEY_PLAN_CODE, SubscriptionPlan.TRIAL.code)
+            editor.putLong(KEY_MAX_SEEN_TIME, maxOf(prefs.getLong(KEY_MAX_SEEN_TIME, 0L), now))
+            editor.putBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
+            editor.putString(KEY_TRIAL_LEDGER_MSG, "")
             dirty = true
         }
         if (dirty) editor.apply()
@@ -457,13 +455,6 @@ object SubscriptionManager {
             )
         }
         val parsed = parsedRes.getOrThrow()
-        if (parsed.requiresCloudDeviceCheck) {
-            return ActivationResult(
-                success = false,
-                message = "Ye code max ${parsed.maxDevices} device(s) ke liye hai. Device slot verify karne ke liye pehle Sign in with Google karein.",
-                status = preStatus,
-            )
-        }
         return commitValidatedKeyActivation(context, parsed)
     }
 

@@ -18,10 +18,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,9 +45,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,6 +65,7 @@ fun AdminGateScreen(
     onNotify: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var isSigningIn by remember { mutableStateOf(false) }
@@ -171,17 +176,52 @@ fun AdminGateScreen(
 
                         var inlineAuthError by remember { mutableStateOf<String?>(null) }
                         if (!inlineAuthError.isNullOrBlank()) {
+                            val errText = inlineAuthError!!
+                            val showShaCopy = errText.contains("SHA-1", ignoreCase = true) ||
+                                errText.contains("certificate hash", ignoreCase = true) ||
+                                errText.contains("signing", ignoreCase = true)
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.errorContainer,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(
-                                    text = inlineAuthError!!,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
+                                Column(
                                     modifier = Modifier.padding(12.dp),
-                                )
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = errText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                    )
+                                    if (showShaCopy) {
+                                        TextButton(
+                                            onClick = {
+                                                val sha1 = AdminCloudAuthHelper.getInstalledApkSha1Colon(context) ?: "Unavailable"
+                                                val sha256 = AdminCloudAuthHelper.getInstalledApkSha256Colon(context) ?: "Unavailable"
+                                                val payload = "Package: ${context.packageName}\nSHA-1: $sha1\nSHA-256: $sha256"
+                                                clipboard.setText(AnnotatedString(payload))
+                                                onNotify("Copied SHA-1 & SHA-256 for ${context.packageName}")
+                                            },
+                                            modifier = Modifier
+                                                .heightIn(min = 48.dp)
+                                                .testTag("admin_copy_auth_sha_button"),
+                                        ) {
+                                            Icon(
+                                                Icons.Filled.ContentCopy,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                "Copy SHA-1 & SHA-256",
+                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -304,7 +344,7 @@ fun AdminGateScreen(
                                 .heightIn(min = 48.dp)
                                 .testTag("admin_denied_sign_out_button"),
                         ) {
-                            Icon(Icons.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Switch Google Account")
                         }

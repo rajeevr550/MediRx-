@@ -102,15 +102,10 @@ private suspend fun activateSubscriptionCodeAsync(
             expectedMaxDevices = parsed.maxDevices,
         )
         if (claim.notSignedIn) {
-            if (parsed.requiresCloudDeviceCheck) {
-                return ActivationResult(
-                    success = false,
-                    message = "Ye code max ${parsed.maxDevices} device(s) ke liye hai. Device slot verify karne ke liye neeche 'Sign in with Google' karein, phir Activate dabayein.",
-                    status = preStatus,
-                )
-            }
+            // Allow direct offline/no-login activation without requiring Google Sign-In or SHA-1/SHA-256.
+            suffix = ""
         } else if (!claim.success) {
-            if (parsed.requiresCloudDeviceCheck || claim.hardReject) {
+            if (claim.hardReject) {
                 return ActivationResult(
                     success = false,
                     message = claim.message,
@@ -252,12 +247,10 @@ fun SubscriptionLockScreen(
                                     "${status.cloudLockedReason} (${status.cloudAccountEmail}). Patient records stay 100% safe."
                                 status.clockTampered ->
                                     "Device date/time piche ki gayi lagti hai. Sahi date set karein ya valid license key se unlock karein."
-                                status.trialClaimRequired ->
-                                    "Ek device ya Google account par sirf 1 baar 7-Day Free Trial milta hai. Trial shuru (ya bache hue din restore) karne ke liye neeche 'Sign in with Google' karein, ya License Key daalein. App uninstall karke dobara install karne par naya trial nahi milta."
                                 status.trialLedgerMessage.isNotBlank() ->
                                     status.trialLedgerMessage
                                 else ->
-                                    "Aapka 7-din ka free trial samapt ho gaya hai aur workspace auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — continue karne ke liye subscription key enter karein ya Customer Google Login karein."
+                                    "Aapka 7-din ka free trial samapt ho gaya hai aur workspace auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — bina Google login aur bina SHA-1/SHA-256 ke turant License Key daalkar unlock karein."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.92f),
