@@ -83,12 +83,12 @@ fun CloudSignInCard(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Optional: Clinic Cloud Sync (Google)",
+                        text = "Customer Login (Google)",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = "Optional cloud backup · Trial & License Keys bina login aur bina SHA-1/SHA-256 ke bhi chalte hain",
+                        text = "Customer Pro license, 1-time 7-day trial & multi-device clinic backup",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

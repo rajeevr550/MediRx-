@@ -436,20 +436,6 @@ fun ClinicLoginScreen(
                                     fontWeight = FontWeight.Bold,
                                 )
                             }
-
-                            androidx.compose.material3.OutlinedButton(
-                                onClick = onAuthenticated,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("skip_setup_login_button"),
-                                shape = RoundedCornerShape(14.dp),
-                            ) {
-                                Text(
-                                    text = "Direct Enter App (Bina Login)",
-                                    fontWeight = FontWeight.SemiBold,
-                                )
-                            }
                         }
 
                         AuthUiMode.LOGIN -> {

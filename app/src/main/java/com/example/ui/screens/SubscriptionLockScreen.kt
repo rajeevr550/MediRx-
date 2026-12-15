@@ -102,10 +102,15 @@ private suspend fun activateSubscriptionCodeAsync(
             expectedMaxDevices = parsed.maxDevices,
         )
         if (claim.notSignedIn) {
-            // Allow direct offline/no-login activation without requiring Google Sign-In or SHA-1/SHA-256.
-            suffix = ""
+            if (parsed.requiresCloudDeviceCheck) {
+                return ActivationResult(
+                    success = false,
+                    message = "Ye code max ${parsed.maxDevices} device(s) ke liye hai. Device slot verify karne ke liye neeche 'Sign in with Google' karein, phir Activate dabayein.",
+                    status = preStatus,
+                )
+            }
         } else if (!claim.success) {
-            if (claim.hardReject) {
+            if (parsed.requiresCloudDeviceCheck || claim.hardReject) {
                 return ActivationResult(
                     success = false,
                     message = claim.message,
@@ -249,8 +254,10 @@ fun SubscriptionLockScreen(
                                     "Device date/time piche ki gayi lagti hai. Sahi date set karein ya valid license key se unlock karein."
                                 status.trialLedgerMessage.isNotBlank() ->
                                     status.trialLedgerMessage
+                                status.trialClaimRequired ->
+                                    "Ek device ya Google account par sirf 1 baar 7-Day Free Trial milta hai. Neeche 'Sign in with Google' karke apna 7-Day Trial start ya restore karein, ya valid License Key daalein."
                                 else ->
-                                    "Aapka 7-din ka free trial samapt ho gaya hai aur workspace auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — bina Google login aur bina SHA-1/SHA-256 ke turant License Key daalkar unlock karein."
+                                    "Aapka 7-din ka free trial samapt ho gaya hai aur workspace auto-lock ho chuka hai. Aapke sabhi patient records aur prescriptions 100% safe hain — License Key daalkar ya Google Login karke turant unlock karein."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.92f),

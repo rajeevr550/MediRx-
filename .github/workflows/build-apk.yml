@@ -91,6 +91,10 @@ jobs:
             echo "::error::app/google-services.json does not contain com.aistudio.medirxpro.kqzmxv. Update your GOOGLE_SERVICES_JSON GitHub secret with the latest app/google-services.json from AI Studio."
             exit 1
           fi
+          KEYSTORE_SHA1_HEX=$(keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey 2>/dev/null | sed -n 's/.*SHA1: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          if [ -n "$KEYSTORE_SHA1_HEX" ] && ! grep -qi "$KEYSTORE_SHA1_HEX" app/google-services.json; then
+            echo "::warning::Signing keystore SHA-1 ($KEYSTORE_SHA1_HEX) is not in app/google-services.json. Add DEBUG_KEYSTORE_BASE64 & GOOGLE_SERVICES_JSON secrets from AI Studio (or register this SHA-1/SHA-256 in Firebase Console) so Google Sign-In works in GitHub APKs."
+          fi
 
       - name: Build Release APK (in-place update compatible)
         run: |

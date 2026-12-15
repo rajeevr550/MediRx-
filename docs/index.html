@@ -16870,31 +16870,20 @@
         const cookieParsed = readSubCookie();
         const combined = pickStricterSubState(localParsed, cookieParsed);
         if (combined && combined.installId) {
-          if (combined.trialClaimRequired && Number(combined.trialStartedAtMs || 0) <= 0) {
-            const now = Date.now();
-            combined.trialStartedAtMs = now;
-            combined.expiresAtMs = now + SUB_TRIAL_MS;
-            combined.maxSeenTimeMs = Math.max(Number(combined.maxSeenTimeMs || 0), now);
-            combined.planCode = 'TR';
-            combined.trialClaimRequired = false;
-            combined.trialLedgerMessage = '';
-            writeSubscriptionState(combined);
-            return combined;
-          }
           if (!localParsed && cookieParsed) writeSubscriptionState(combined);
           return combined;
         }
         const now = Date.now();
         const freshTrial = {
           installId: createInstallId(),
-          trialStartedAtMs: now,
-          expiresAtMs: now + SUB_TRIAL_MS,
+          trialStartedAtMs: 0,
+          expiresAtMs: 0,
           maxSeenTimeMs: now,
-          planCode: 'TR',
+          planCode: 'EX',
           activatedKeyMasked: '',
           redeemedKeys: [],
-          trialClaimRequired: false,
-          trialLedgerMessage: ''
+          trialClaimRequired: true,
+          trialLedgerMessage: 'Sign in with Google to start your 1-time 7-Day Free Trial (or restore remaining days).'
         };
         writeSubscriptionState(freshTrial);
         return freshTrial;
@@ -17367,17 +17356,28 @@
           try {
             const slotRes = await claimSubscriptionCodeSlotInCloud(codeHash, state.installId, maxDevices);
             if (slotRes.notSignedIn) {
-              // Allow direct no-login activation via signed key without forcing Google Sign-In.
-              cloudSlotSummary = '';
+              if (requiresCloudDeviceCheck) {
+                return {
+                  success: false,
+                  message: `Ye code max ${maxDevices} device(s) ke liye hai. Device slot verify karne ke liye pehle Google Sign-In karein.`,
+                  status: getSubscriptionStatus()
+                };
+              }
             } else if (!slotRes.ok) {
-              if (slotRes.revoked || slotRes.limitReached) {
+              if (requiresCloudDeviceCheck || slotRes.revoked || slotRes.limitReached) {
                 return { success: false, message: slotRes.message, status: getSubscriptionStatus() };
               }
             } else {
               cloudSlotSummary = ` (Device ${slotRes.usedCount} of ${slotRes.maxDevices})`;
             }
           } catch (_) {
-            // Proceed with local cryptographic key validation if offline or auth unavailable.
+            if (requiresCloudDeviceCheck) {
+              return {
+                success: false,
+                message: 'Multi-device slot verify karne ke liye active internet aur Google Sign-In zaroori hai.',
+                status: getSubscriptionStatus()
+              };
+            }
           }
         }
 
