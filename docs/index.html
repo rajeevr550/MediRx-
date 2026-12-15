@@ -9,9 +9,14 @@
   <meta name="author" content="MediRx Pro" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="theme-color" content="#074341" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MediRx Pro" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="canonical" href="https://medirxpro.in/" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="apple-touch-icon" href="/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./favicon.svg" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="MediRx Pro" />
   <meta property="og:title" content="MediRx Pro — Digital Prescription, OPD Clinic Manager &amp; AI X-Ray Studio" />
@@ -84,7 +89,8 @@
       getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
     } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
     import {
-      getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+      getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+      collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
       query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction
     } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
     let aiExports = {};
@@ -101,35 +107,41 @@
     window.MediRxCloudFirebase = {
       initializeApp, getApps,
       getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged,
-      getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+      getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+      collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
       query, where, orderBy, limit, onSnapshot, serverTimestamp, runTransaction,
       ...aiExports
     };
     window.dispatchEvent(new CustomEvent('medirx-cloud-firebase-ready'));
   </script>
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-            serif: ['"Source Serif 4"', 'Georgia', 'serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-          colors: {
-            tealx: {
-              50: '#eef8f7',
-              100: '#d4f1ec',
-              200: '#a8e2d9',
-              500: '#127a75',
-              600: '#0b5e5b',
-              700: '#074341',
-              900: '#052b29',
+    if (!window.lucide) {
+      window.lucide = { createIcons: function () {} };
+    }
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              serif: ['"Source Serif 4"', 'Georgia', 'serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+            colors: {
+              tealx: {
+                50: '#eef8f7',
+                100: '#d4f1ec',
+                200: '#a8e2d9',
+                500: '#127a75',
+                600: '#0b5e5b',
+                700: '#074341',
+                900: '#052b29',
+              }
             }
           }
         }
-      }
-    };
+      };
+    }
   </script>
   <style>
     html { scroll-behavior: smooth; overflow-x: clip; }
@@ -1110,6 +1122,16 @@
             <i data-lucide="eye-off" class="w-4 h-4"></i>
             <span class="hidden sm:inline">Hide Header</span>
           </button>
+          <button type="button" id="btn-offline-sync-pill" title="Offline Mode &amp; Auto Cloud Sync Status (Click to Sync Now)"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold text-white transition">
+            <span id="offline-sync-dot" class="w-2 h-2 rounded-full bg-emerald-300 shrink-0"></span>
+            <span id="offline-sync-label">Offline Ready</span>
+          </button>
+          <button type="button" id="btn-install-pwa" title="Install MediRx Pro for 1-Click Offline Desktop/Mobile App"
+            class="hidden inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-sky-500/30 hover:bg-sky-500/45 border border-sky-200/45 text-xs font-bold text-white transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Install Offline App</span>
+          </button>
           <button type="button" id="btn-sub-status-pill" title="7-Day Trial &amp; Pro Subscription Status"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/35 border border-emerald-200/45 text-xs font-bold text-emerald-50 transition">
             <i data-lucide="award" class="w-4 h-4"></i>
@@ -1164,6 +1186,11 @@
           <button type="button" id="btn-show-header"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-800 text-xs font-bold transition">
             <i data-lucide="eye" class="w-3.5 h-3.5"></i> Show Header
+          </button>
+          <button type="button" id="btn-offline-sync-pill-mini" title="Offline Mode &amp; Auto Cloud Sync Status"
+            class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold transition">
+            <span id="offline-sync-dot-mini" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <span id="offline-sync-label-mini">Offline Ready</span>
           </button>
           <button type="button" id="btn-sub-status-pill-mini" title="Subscription Status"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold transition">
@@ -5818,6 +5845,7 @@
       function saveClinicStorage() {
         appStorageSet(STORAGE_CLINIC, JSON.stringify(clinic));
         if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
+        if (typeof markOfflineDataDirty === 'function') markOfflineDataDirty('clinic');
       }
       function loadRecords() {
         try {
@@ -5831,6 +5859,7 @@
       function saveRecordsStorage() {
         appStorageSet(STORAGE_RECORDS, JSON.stringify(records));
         if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
+        if (typeof markOfflineDataDirty === 'function') markOfflineDataDirty('records');
       }
       function loadCustomTemplates() {
         try {
@@ -5848,6 +5877,7 @@
       function saveCustomTemplatesStorage() {
         appStorageSet(STORAGE_CUSTOM_TEMPLATES, JSON.stringify(customTemplates));
         if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
+        if (typeof markOfflineDataDirty === 'function') markOfflineDataDirty('templates');
       }
       function stripDosagePrefix(name) {
         const trimmed = (name || '').trim();
@@ -5907,6 +5937,7 @@
       function saveSavedMedsStorage() {
         appStorageSet(STORAGE_SAVED_MEDS, JSON.stringify(savedMeds));
         if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
+        if (typeof markOfflineDataDirty === 'function') markOfflineDataDirty('medicines');
       }
       function learnMedicines(medsList) {
         let changed = false;
@@ -14327,11 +14358,13 @@
         localStorage.setItem(STORAGE_ADMIN_FEES, JSON.stringify(FEE_PRESETS));
         localStorage.setItem(STORAGE_ADMIN_DIETS, JSON.stringify(DIET_PRESETS));
         if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
+        if (typeof markOfflineDataDirty === 'function') markOfflineDataDirty('admin_masters');
       }
 
       function saveAppBrandingStorage() {
         localStorage.setItem(STORAGE_ADMIN_BRANDING, JSON.stringify(appBranding));
         if (typeof scheduleCustomerSuperAdminSync === 'function') scheduleCustomerSuperAdminSync();
+        if (typeof markOfflineDataDirty === 'function') markOfflineDataDirty('branding');
       }
 
       function renderLogoIntoContainer(containerEl, fallbackHtml) {
@@ -15931,39 +15964,553 @@
         };
       }
 
+      let isApplyingCloudWorkspacePull = false;
+
       function applyWorkspaceSnapshotPayload(data) {
         if (!data || typeof data !== 'object') return;
-        const incomingClinic = data.clinic || data.clinicProfile;
-        if (incomingClinic && typeof incomingClinic === 'object') {
-          clinic = { ...DEFAULT_CLINIC, ...incomingClinic };
-          saveClinicStorage();
-          renderClinicHeader();
-          renderPrintModeControls();
+        isApplyingCloudWorkspacePull = true;
+        try {
+          const incomingClinic = data.clinic || data.clinicProfile;
+          if (incomingClinic && typeof incomingClinic === 'object') {
+            clinic = { ...DEFAULT_CLINIC, ...incomingClinic };
+            saveClinicStorage();
+            renderClinicHeader();
+            renderPrintModeControls();
+          }
+          if (Array.isArray(data.records)) {
+            const existingMap = new Map(records.map(r => [String(r.localId || r.id || ''), r]));
+            data.records.forEach(r => {
+              const k = String(r.localId || r.id || '');
+              if (k) existingMap.set(k, r);
+            });
+            records = Array.from(existingMap.values()).sort((a, b) => (Number(b.localId || 0) - Number(a.localId || 0)));
+            saveRecordsStorage();
+            renderRecords();
+          }
+          if (Array.isArray(data.savedMeds)) {
+            const medMap = new Map(savedMeds.map(m => [String(m.key || m.fullName || '').toLowerCase(), m]));
+            data.savedMeds.forEach(m => {
+              const k = String((m && (m.key || m.fullName)) || '').toLowerCase();
+              if (k && !medMap.has(k)) medMap.set(k, m);
+            });
+            savedMeds = Array.from(medMap.values());
+            saveSavedMedsStorage();
+          }
+          if (Array.isArray(data.customTemplates)) {
+            const tplMap = new Map(customTemplates.map(t => [String(t.id || t.name || ''), t]));
+            data.customTemplates.forEach(t => {
+              const k = String((t && (t.id || t.name)) || '');
+              if (k && !tplMap.has(k)) tplMap.set(k, t);
+            });
+            customTemplates = Array.from(tplMap.values());
+            saveCustomTemplatesStorage();
+            renderProtocolTemplates();
+          }
+          backfillSavedMedsFromRecords();
+          renderSavedMedsChips();
+          updateReturningPatientBanner();
+          const rxEl = document.getElementById('rx-id');
+          if (rxEl) rxEl.value = generateNextRxId();
+        } finally {
+          isApplyingCloudWorkspacePull = false;
         }
-        if (Array.isArray(data.records)) {
-          const existingMap = new Map(records.map(r => [String(r.localId || r.id || ''), r]));
-          data.records.forEach(r => {
-            const k = String(r.localId || r.id || '');
-            if (k) existingMap.set(k, r);
-          });
-          records = Array.from(existingMap.values()).sort((a, b) => (Number(b.localId || 0) - Number(a.localId || 0)));
-          saveRecordsStorage();
-          renderRecords();
+      }
+
+      // =========================================================================
+      // OFFLINE-FIRST PWA & AUTOMATIC CLOUD RECONNECT SYNC ENGINE
+      // =========================================================================
+      const OFFLINE_SYNC_META_KEY = 'medirx_offline_sync_meta_v1';
+      const OFFLINE_CLOUD_SESSION_CACHE_KEY = 'medirx_cloud_session_cache_v1';
+      const OFFLINE_IDB_NAME = 'medirx_offline_vault_v1';
+
+      let offlineSyncTimer = null;
+      let offlineRetryTimer = null;
+      let offlineRetryAttempt = 0;
+      let isOfflineSyncRunning = false;
+      let deferredPwaInstallPrompt = null;
+
+      function readOfflineSyncMeta() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(OFFLINE_SYNC_META_KEY) || 'null');
+          if (parsed && typeof parsed === 'object') {
+            return {
+              dirty: Boolean(parsed.dirty),
+              pendingChanges: Math.max(0, Number(parsed.pendingChanges) || 0),
+              lastLocalChangeAt: Number(parsed.lastLocalChangeAt) || 0,
+              lastSyncedAt: Number(parsed.lastSyncedAt) || 0,
+              lastError: String(parsed.lastError || '')
+            };
+          }
+        } catch (_) {}
+        return { dirty: false, pendingChanges: 0, lastLocalChangeAt: 0, lastSyncedAt: 0, lastError: '' };
+      }
+
+      function writeOfflineSyncMeta(meta) {
+        try {
+          localStorage.setItem(OFFLINE_SYNC_META_KEY, JSON.stringify(meta));
+        } catch (_) {}
+        renderOfflineSyncStatusUi();
+      }
+
+      function saveOfflineVaultMirrorIdb() {
+        if (isDemoMode || typeof indexedDB === 'undefined') return;
+        try {
+          const req = indexedDB.open(OFFLINE_IDB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains('snapshots')) {
+              db.createObjectStore('snapshots');
+            }
+          };
+          req.onsuccess = () => {
+            const db = req.result;
+            try {
+              const tx = db.transaction('snapshots', 'readwrite');
+              tx.objectStore('snapshots').put(buildWorkspaceSnapshotPayload(), 'latest_workspace');
+              tx.oncomplete = () => { try { db.close(); } catch (_) {} };
+            } catch (_) {
+              try { db.close(); } catch (_) {}
+            }
+          };
+        } catch (_) {}
+      }
+
+      function saveCachedCloudSession(sessionObj, licenseObj, featuresJsonStr) {
+        try {
+          localStorage.setItem(OFFLINE_CLOUD_SESSION_CACHE_KEY, JSON.stringify({
+            session: sessionObj,
+            license: licenseObj,
+            featuresJson: String(featuresJsonStr || ''),
+            savedAt: Date.now()
+          }));
+        } catch (_) {}
+      }
+
+      function clearCachedCloudSession() {
+        try { localStorage.removeItem(OFFLINE_CLOUD_SESSION_CACHE_KEY); } catch (_) {}
+      }
+
+      function restoreCachedCloudSessionIfAvailable() {
+        try {
+          const raw = localStorage.getItem(OFFLINE_CLOUD_SESSION_CACHE_KEY);
+          if (!raw) return false;
+          const cached = JSON.parse(raw);
+          if (!cached || !cached.session || !cached.license) return false;
+          const lic = cached.license;
+          if (!lic.isOwnerMaster && String(lic.planCode || '').toUpperCase() !== 'LT') {
+            if (Number(lic.expiresAtMs || 0) <= Date.now()) return false;
+          }
+          cloudSession = cached.session;
+          cloudLicenseOverride = lic;
+          seatFeatureFlagsJson = String(cached.featuresJson || '');
+          recomputeEffectiveClientFeatures();
+          applyCloudStateToUiAndSubscription();
+          return true;
+        } catch (_) {
+          return false;
         }
-        if (Array.isArray(data.savedMeds)) {
-          savedMeds = data.savedMeds;
-          saveSavedMedsStorage();
+      }
+
+      function getActiveCloudSyncTarget() {
+        const ctx = ensureCloudFirebaseReady();
+        if (!ctx || !ctx.auth || !ctx.auth.currentUser) return null;
+        if (cloudSession.kind === 'active' && cloudSession.seat && cloudSession.seat.id) {
+          return { mode: 'workspace', docId: cloudSession.seat.id };
         }
-        if (Array.isArray(data.customTemplates)) {
-          customTemplates = data.customTemplates;
-          saveCustomTemplatesStorage();
-          renderProtocolTemplates();
+        if (cloudSession.kind === 'owner_master') {
+          return { mode: 'workspace', docId: 'owner_' + ctx.auth.currentUser.uid };
         }
-        backfillSavedMedsFromRecords();
-        renderSavedMedsChips();
-        updateReturningPatientBanner();
-        const rxEl = document.getElementById('rx-id');
-        if (rxEl) rxEl.value = generateNextRxId();
+        if (cloudSession.kind === 'locked') return null;
+        const safeUid = String(ctx.auth.currentUser.uid || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+        if (safeUid.length < 4) return null;
+        return { mode: 'share', docId: 'USR_' + safeUid };
+      }
+
+      function formatSyncTimeShort(ts) {
+        if (!ts || ts <= 0) return 'Not synced yet';
+        try {
+          return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        } catch (_) {
+          return 'Synced';
+        }
+      }
+
+      function renderOfflineSyncStatusUi() {
+        const meta = readOfflineSyncMeta();
+        const online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+        const canCloudSync = Boolean(getActiveCloudSyncTarget());
+
+        let label = 'Offline Ready';
+        let dotClass = 'bg-emerald-300';
+        let miniDotClass = 'bg-emerald-500';
+        let btnExtra = 'bg-white/15 hover:bg-white/25 border-white/25 text-white';
+        let miniExtra = 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900';
+        let titleText = 'Works fully offline. Changes auto-sync to cloud when connected.';
+
+        if (isOfflineSyncRunning) {
+          label = 'Syncing...';
+          dotClass = 'bg-sky-300 animate-pulse';
+          miniDotClass = 'bg-sky-500 animate-pulse';
+          btnExtra = 'bg-sky-500/30 hover:bg-sky-500/40 border-sky-200/50 text-white';
+          miniExtra = 'bg-sky-50 hover:bg-sky-100 border-sky-300 text-sky-900';
+          titleText = 'Syncing offline clinic data to Cloud...';
+        } else if (!online) {
+          label = meta.pendingChanges > 0 ? `Offline · ${meta.pendingChanges} Pending` : 'Offline Mode';
+          dotClass = 'bg-amber-300';
+          miniDotClass = 'bg-amber-500';
+          btnExtra = 'bg-amber-500/30 hover:bg-amber-500/45 border-amber-200/55 text-amber-50';
+          miniExtra = 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900';
+          titleText = meta.pendingChanges > 0
+            ? `Offline: ${meta.pendingChanges} unsynced change(s) safely saved in browser. Will auto-sync when internet connects.`
+            : 'Offline mode active: you can create/print prescriptions normally; data saves locally and syncs when online.';
+        } else if (meta.dirty && meta.pendingChanges > 0) {
+          label = canCloudSync ? `Syncing (${meta.pendingChanges})` : `${meta.pendingChanges} Local · Login`;
+          dotClass = 'bg-amber-300';
+          miniDotClass = 'bg-amber-500';
+          btnExtra = 'bg-amber-500/25 hover:bg-amber-500/40 border-amber-200/50 text-amber-50';
+          miniExtra = 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900';
+          titleText = canCloudSync
+            ? `${meta.pendingChanges} pending change(s) ready to sync. Click to sync now.`
+            : `${meta.pendingChanges} local change(s) saved offline. Sign in with Google to auto-sync to cloud.`;
+        } else if (canCloudSync && meta.lastSyncedAt > 0) {
+          label = 'Synced';
+          dotClass = 'bg-emerald-300';
+          miniDotClass = 'bg-emerald-500';
+          btnExtra = 'bg-emerald-400/20 hover:bg-emerald-400/35 border-emerald-200/45 text-emerald-50';
+          miniExtra = 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300 text-emerald-900';
+          titleText = `All clinic data synced to Cloud at ${formatSyncTimeShort(meta.lastSyncedAt)}. Click to sync now.`;
+        } else {
+          label = 'Online · Offline Ready';
+          titleText = 'Online and cached for offline use. Click to sync or configure Google Cloud Backup.';
+        }
+
+        const pill = document.getElementById('btn-offline-sync-pill');
+        const dot = document.getElementById('offline-sync-dot');
+        const lbl = document.getElementById('offline-sync-label');
+        if (pill) {
+          pill.title = titleText;
+          pill.className = `inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border text-xs font-bold transition ${btnExtra}`;
+        }
+        if (dot) dot.className = `w-2 h-2 rounded-full shrink-0 ${dotClass}`;
+        if (lbl) lbl.textContent = label;
+
+        const miniPill = document.getElementById('btn-offline-sync-pill-mini');
+        const miniDot = document.getElementById('offline-sync-dot-mini');
+        const miniLbl = document.getElementById('offline-sync-label-mini');
+        if (miniPill) {
+          miniPill.title = titleText;
+          miniPill.className = `inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-bold transition ${miniExtra}`;
+        }
+        if (miniDot) miniDot.className = `w-2 h-2 rounded-full shrink-0 ${miniDotClass}`;
+        if (miniLbl) miniLbl.textContent = label;
+      }
+
+      function requestBackgroundSyncRegistration() {
+        if (!('serviceWorker' in navigator)) return;
+        navigator.serviceWorker.ready.then((reg) => {
+          if (reg && reg.sync && typeof reg.sync.register === 'function') {
+            reg.sync.register('medirx-offline-sync').catch(() => {});
+          }
+        }).catch(() => {});
+      }
+
+      function markOfflineDataDirty(source) {
+        if (isDemoMode || isApplyingCloudSuperAdminUpdate || isApplyingCloudWorkspacePull) return;
+        const meta = readOfflineSyncMeta();
+        meta.dirty = true;
+        meta.pendingChanges = Math.min(999, (meta.pendingChanges || 0) + 1);
+        meta.lastLocalChangeAt = Date.now();
+        writeOfflineSyncMeta(meta);
+        saveOfflineVaultMirrorIdb();
+
+        if (navigator.onLine === false) {
+          requestBackgroundSyncRegistration();
+          return;
+        }
+        if (getActiveCloudSyncTarget()) {
+          if (offlineSyncTimer) clearTimeout(offlineSyncTimer);
+          offlineSyncTimer = setTimeout(() => {
+            flushOfflineSyncQueue({ reason: 'auto_edit_' + (source || 'data'), silent: true });
+          }, 2400);
+        }
+      }
+
+      function mergeRemoteWorkspaceSnapshotBeforePush(remoteBackup) {
+        if (!remoteBackup || typeof remoteBackup !== 'object') return false;
+        let remoteAddedAnything = false;
+        isApplyingCloudWorkspacePull = true;
+        try {
+          if (Array.isArray(remoteBackup.records) && remoteBackup.records.length > 0) {
+            const localMap = new Map(records.map(r => [String(r.localId || r.id || ''), r]));
+            remoteBackup.records.forEach(rem => {
+              const key = String((rem && (rem.localId || rem.id)) || '');
+              if (!key) return;
+              if (!localMap.has(key)) {
+                localMap.set(key, rem);
+                remoteAddedAnything = true;
+              }
+            });
+            if (remoteAddedAnything) {
+              records = Array.from(localMap.values()).sort((a, b) => (Number(b.localId || 0) - Number(a.localId || 0)));
+              appStorageSet(STORAGE_RECORDS, JSON.stringify(records));
+              renderRecords();
+              updateReturningPatientBanner();
+            }
+          }
+          if (Array.isArray(remoteBackup.savedMeds) && remoteBackup.savedMeds.length > 0) {
+            const medMap = new Map(savedMeds.map(m => [String(m.key || m.fullName || '').toLowerCase(), m]));
+            let addedMeds = false;
+            remoteBackup.savedMeds.forEach(m => {
+              const k = String((m && (m.key || m.fullName)) || '').toLowerCase();
+              if (k && !medMap.has(k)) {
+                medMap.set(k, m);
+                addedMeds = true;
+              }
+            });
+            if (addedMeds) {
+              savedMeds = Array.from(medMap.values());
+              appStorageSet(STORAGE_SAVED_MEDS, JSON.stringify(savedMeds));
+              renderSavedMedsChips();
+            }
+          }
+          if (Array.isArray(remoteBackup.customTemplates) && remoteBackup.customTemplates.length > 0) {
+            const tplMap = new Map(customTemplates.map(t => [String(t.id || t.name || ''), t]));
+            let addedTpl = false;
+            remoteBackup.customTemplates.forEach(t => {
+              const k = String((t && (t.id || t.name)) || '');
+              if (k && !tplMap.has(k)) {
+                tplMap.set(k, t);
+                addedTpl = true;
+              }
+            });
+            if (addedTpl) {
+              customTemplates = Array.from(tplMap.values());
+              appStorageSet(STORAGE_CUSTOM_TEMPLATES, JSON.stringify(customTemplates));
+              renderProtocolTemplates();
+            }
+          }
+        } finally {
+          isApplyingCloudWorkspacePull = false;
+        }
+        return remoteAddedAnything;
+      }
+
+      async function flushOfflineSyncQueue(opts = {}) {
+        const { manual = false, silent = false, force = false, reason = 'auto' } = opts;
+        if (isDemoMode || isOfflineSyncRunning) return false;
+        if (navigator.onLine === false) {
+          renderOfflineSyncStatusUi();
+          if (manual) {
+            showToast('Offline mode active — saara data browser me safe hai. Internet connect hote hi auto-sync ho jayega.', 'warn');
+          }
+          return false;
+        }
+
+        const ctx = ensureCloudFirebaseReady();
+        const target = getActiveCloudSyncTarget();
+        if (!ctx || !ctx.auth || !ctx.auth.currentUser || !target) {
+          renderOfflineSyncStatusUi();
+          if (manual) {
+            showToast('Auto Cloud Sync ke liye Google Sign-In karein (Subscription card khol rahe hain).', 'warn');
+            openSubscriptionStatusModal();
+          }
+          return false;
+        }
+
+        const metaBefore = readOfflineSyncMeta();
+        if (!force && !manual && !metaBefore.dirty && metaBefore.pendingChanges <= 0) {
+          renderOfflineSyncStatusUi();
+          return true;
+        }
+
+        const pendingBefore = metaBefore.pendingChanges;
+        const changeAtStart = metaBefore.lastLocalChangeAt;
+        isOfflineSyncRunning = true;
+        renderOfflineSyncStatusUi();
+        if (manual) showToast('Syncing clinic workspace with Cloud...');
+
+        try {
+          const collectionName = target.mode === 'workspace' ? 'clinicWorkspaces' : 'clinic_shares';
+          const ref = ctx.fb.doc(ctx.db, collectionName, target.docId);
+          const existingSnap = await ctx.fb.getDoc(ref);
+          let mergedFromRemote = false;
+          if (existingSnap.exists()) {
+            try {
+              const existingData = existingSnap.data() || {};
+              if (existingData.backupJson) {
+                const parsedRemote = JSON.parse(existingData.backupJson);
+                mergedFromRemote = mergeRemoteWorkspaceSnapshotBeforePush(parsedRemote);
+              }
+            } catch (_) {}
+          }
+
+          const jsonStr = JSON.stringify(buildWorkspaceSnapshotPayload());
+          if (target.mode === 'workspace') {
+            if (existingSnap.exists()) {
+              await ctx.fb.updateDoc(ref, {
+                clinicName: String((clinic && clinic.clinicName) || 'MediRx Clinic').slice(0, 160),
+                backupJson: jsonStr,
+                recordCount: Math.max(0, Math.floor(records.length)),
+                updatedByUid: ctx.auth.currentUser.uid,
+                updatedAt: ctx.fb.serverTimestamp()
+              });
+            } else {
+              await ctx.fb.setDoc(ref, {
+                seatId: target.docId,
+                customerEmail: String(ctx.auth.currentUser.email || '').trim().toLowerCase(),
+                clinicName: String((clinic && clinic.clinicName) || 'MediRx Clinic').slice(0, 160),
+                backupJson: jsonStr,
+                recordCount: Math.max(0, Math.floor(records.length)),
+                updatedByUid: ctx.auth.currentUser.uid,
+                createdAt: ctx.fb.serverTimestamp(),
+                updatedAt: ctx.fb.serverTimestamp()
+              });
+            }
+          } else {
+            await ctx.fb.setDoc(ref, {
+              joinCode: target.docId,
+              updatedAtMillis: Date.now(),
+              backupJson: jsonStr,
+              ownerUid: ctx.auth.currentUser.uid
+            });
+          }
+
+          if (cloudSession.kind === 'active' && typeof syncCustomerSuperAdminToCloud === 'function') {
+            syncCustomerSuperAdminToCloud().catch(() => {});
+          }
+
+          const metaAfter = readOfflineSyncMeta();
+          const editedDuringSync = metaAfter.lastLocalChangeAt > changeAtStart;
+          metaAfter.lastSyncedAt = Date.now();
+          metaAfter.lastError = '';
+          if (!editedDuringSync) {
+            metaAfter.dirty = false;
+            metaAfter.pendingChanges = 0;
+          }
+          offlineRetryAttempt = 0;
+          if (offlineRetryTimer) { clearTimeout(offlineRetryTimer); offlineRetryTimer = null; }
+          writeOfflineSyncMeta(metaAfter);
+          saveOfflineVaultMirrorIdb();
+          renderAllCloudCards();
+
+          if (manual || (!silent && (pendingBefore > 0 || reason === 'online_reconnect'))) {
+            const extra = mergedFromRemote ? ' (remote records merged)' : '';
+            showToast(`Cloud Sync complete! ${records.length} Rx synced${extra}.`);
+          }
+          if (editedDuringSync) {
+            setTimeout(() => flushOfflineSyncQueue({ reason: 'post_edit_followup', silent: true }), 1500);
+          }
+          return true;
+        } catch (err) {
+          console.warn('Offline auto-sync failed:', err);
+          const metaErr = readOfflineSyncMeta();
+          metaErr.dirty = true;
+          metaErr.lastError = (err && err.message) || 'Sync retry pending';
+          writeOfflineSyncMeta(metaErr);
+          if (manual) {
+            showToast('Cloud sync failed (will auto-retry when network stabilizes): ' + metaErr.lastError, 'error');
+          }
+          if (navigator.onLine !== false) {
+            offlineRetryAttempt = Math.min(4, offlineRetryAttempt + 1);
+            const delayMs = [10000, 25000, 45000, 90000][offlineRetryAttempt - 1] || 60000;
+            if (offlineRetryTimer) clearTimeout(offlineRetryTimer);
+            offlineRetryTimer = setTimeout(() => {
+              flushOfflineSyncQueue({ reason: 'retry_' + offlineRetryAttempt, silent: true });
+            }, delayMs);
+          }
+          return false;
+        } finally {
+          isOfflineSyncRunning = false;
+          renderOfflineSyncStatusUi();
+        }
+      }
+
+      function initOfflineFirstPwaEngine() {
+        renderOfflineSyncStatusUi();
+        saveOfflineVaultMirrorIdb();
+
+        const handleSyncPillClick = () => {
+          flushOfflineSyncQueue({ manual: true, force: true, reason: 'pill_click' });
+        };
+        document.getElementById('btn-offline-sync-pill')?.addEventListener('click', handleSyncPillClick);
+        document.getElementById('btn-offline-sync-pill-mini')?.addEventListener('click', handleSyncPillClick);
+
+        window.addEventListener('online', () => {
+          renderOfflineSyncStatusUi();
+          const meta = readOfflineSyncMeta();
+          if (meta.dirty && meta.pendingChanges > 0) {
+            showToast(`Internet connected! Syncing ${meta.pendingChanges} offline change(s)...`);
+            setTimeout(() => {
+              flushOfflineSyncQueue({ reason: 'online_reconnect', silent: false });
+            }, 900);
+          } else {
+            showToast('Internet connected! Auto-sync active.');
+          }
+          if (cloudSession.kind === 'active' && typeof scheduleCustomerSuperAdminSync === 'function') {
+            scheduleCustomerSuperAdminSync(1200);
+          }
+        });
+
+        window.addEventListener('offline', () => {
+          renderOfflineSyncStatusUi();
+          showToast('Offline Mode ON — app bina internet chalega aur data safe save hoga.', 'warn');
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+            const meta = readOfflineSyncMeta();
+            if (meta.dirty && meta.pendingChanges > 0) {
+              flushOfflineSyncQueue({ reason: 'tab_resume', silent: true });
+            }
+          }
+        });
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredPwaInstallPrompt = e;
+          document.getElementById('btn-install-pwa')?.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-install-pwa')?.addEventListener('click', async () => {
+          if (!deferredPwaInstallPrompt) return;
+          try {
+            deferredPwaInstallPrompt.prompt();
+            const choice = await deferredPwaInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              showToast('MediRx Pro installed for 1-click offline use!');
+            }
+          } catch (_) {}
+          deferredPwaInstallPrompt = null;
+          document.getElementById('btn-install-pwa')?.classList.add('hidden');
+        });
+
+        window.addEventListener('appinstalled', () => {
+          deferredPwaInstallPrompt = null;
+          document.getElementById('btn-install-pwa')?.classList.add('hidden');
+        });
+
+        if ('serviceWorker' in navigator) {
+          const isLocalOrHttps = window.location.protocol === 'https:' ||
+            window.location.hostname === 'localhost' ||
+            window.location.hostname === '127.0.0.1';
+          if (isLocalOrHttps) {
+            navigator.serviceWorker.register('./sw.js', { scope: './' })
+              .then((reg) => {
+                if (reg && reg.waiting) {
+                  reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+              })
+              .catch((swErr) => {
+                console.warn('Service Worker registration skipped:', swErr);
+              });
+
+            navigator.serviceWorker.addEventListener('message', (event) => {
+              if (event.data && event.data.type === 'MEDIRX_TRIGGER_SYNC') {
+                flushOfflineSyncQueue({ reason: 'sw_background_sync', silent: true });
+              }
+            });
+          }
+        }
       }
 
       function ensureCloudFirebaseReady() {
@@ -15973,7 +16520,19 @@
         try {
           const app = fb.getApps().length ? fb.getApps()[0] : fb.initializeApp(CLOUD_FIREBASE_CONFIG);
           const auth = fb.getAuth(app);
-          const db = fb.getFirestore(app, CLOUD_FIRESTORE_DB_ID);
+          let db = null;
+          if (typeof fb.initializeFirestore === 'function' && typeof fb.persistentLocalCache === 'function') {
+            try {
+              const cacheOpt = typeof fb.persistentMultipleTabManager === 'function'
+                ? fb.persistentLocalCache({ tabManager: fb.persistentMultipleTabManager() })
+                : fb.persistentLocalCache({});
+              db = fb.initializeFirestore(app, { localCache: cacheOpt }, CLOUD_FIRESTORE_DB_ID);
+            } catch (_) {
+              db = fb.getFirestore(app, CLOUD_FIRESTORE_DB_ID);
+            }
+          } else {
+            db = fb.getFirestore(app, CLOUD_FIRESTORE_DB_ID);
+          }
           cloudFbContext = { fb, app, auth, db };
           return cloudFbContext;
         } catch (err) {
@@ -15998,6 +16557,10 @@
       }
 
       async function signInWithCloudGoogle() {
+        if (navigator.onLine === false) {
+          showToast('Google Sign-In ke liye internet chahiye. Abhi aap offline mode me kaam jari rakh sakte hain.', 'warn');
+          return;
+        }
         const ctx = ensureCloudFirebaseReady();
         if (!ctx) {
           showToast('Cloud SDK still loading, please try again in 1 second.', 'warn');
@@ -16028,6 +16591,7 @@
       }
 
       async function signOutCloudGoogle() {
+        clearCachedCloudSession();
         const ctx = ensureCloudFirebaseReady();
         if (!ctx) return;
         try {
@@ -16040,66 +16604,28 @@
       }
 
       async function pushWorkspaceToCloud() {
-        const ctx = ensureCloudFirebaseReady();
-        if (!ctx || !ctx.auth.currentUser) {
-          showToast('Sign in with Google first.', 'error');
-          return;
-        }
-        const seatId = cloudSession.kind === 'active' && cloudSession.seat
-          ? cloudSession.seat.id
-          : (cloudSession.kind === 'owner_master' ? 'owner_' + ctx.auth.currentUser.uid : '');
-        if (!seatId) {
-          showToast('Active cloud clinic seat required for workspace cloud backup.', 'error');
-          return;
-        }
-        try {
-          showToast('Saving clinic workspace to cloud...');
-          const ref = ctx.fb.doc(ctx.db, 'clinicWorkspaces', seatId);
-          const existingSnap = await ctx.fb.getDoc(ref);
-          const jsonStr = JSON.stringify(buildWorkspaceSnapshotPayload());
-          if (existingSnap.exists()) {
-            await ctx.fb.updateDoc(ref, {
-              clinicName: String((clinic && clinic.clinicName) || 'MediRx Clinic').slice(0, 160),
-              backupJson: jsonStr,
-              recordCount: Math.max(0, Math.floor(records.length)),
-              updatedByUid: ctx.auth.currentUser.uid,
-              updatedAt: ctx.fb.serverTimestamp()
-            });
-          } else {
-            await ctx.fb.setDoc(ref, {
-              seatId: seatId,
-              customerEmail: String(ctx.auth.currentUser.email || '').trim().toLowerCase(),
-              clinicName: String((clinic && clinic.clinicName) || 'MediRx Clinic').slice(0, 160),
-              backupJson: jsonStr,
-              recordCount: Math.max(0, Math.floor(records.length)),
-              updatedByUid: ctx.auth.currentUser.uid,
-              createdAt: ctx.fb.serverTimestamp(),
-              updatedAt: ctx.fb.serverTimestamp()
-            });
-          }
-          showToast('Clinic workspace saved to Cloud! (' + records.length + ' Rx)');
-        } catch (err) {
-          console.error('Cloud backup error:', err);
-          showToast('Cloud backup failed: ' + (err && err.message ? err.message : 'Error'), 'error');
-        }
+        await flushOfflineSyncQueue({ manual: true, force: true, reason: 'manual_push' });
       }
 
       async function pullWorkspaceFromCloud() {
+        if (navigator.onLine === false) {
+          showToast('Cloud se load karne ke liye internet connect karein.', 'warn');
+          return;
+        }
         const ctx = ensureCloudFirebaseReady();
         if (!ctx || !ctx.auth.currentUser) {
           showToast('Sign in with Google first.', 'error');
           return;
         }
-        const seatId = cloudSession.kind === 'active' && cloudSession.seat
-          ? cloudSession.seat.id
-          : (cloudSession.kind === 'owner_master' ? 'owner_' + ctx.auth.currentUser.uid : '');
-        if (!seatId) {
-          showToast('Active cloud clinic seat required.', 'error');
+        const target = getActiveCloudSyncTarget();
+        if (!target) {
+          showToast('Sign in with Google first.', 'error');
           return;
         }
         try {
           showToast('Loading clinic workspace from cloud...');
-          const snap = await ctx.fb.getDoc(ctx.fb.doc(ctx.db, 'clinicWorkspaces', seatId));
+          const collectionName = target.mode === 'workspace' ? 'clinicWorkspaces' : 'clinic_shares';
+          const snap = await ctx.fb.getDoc(ctx.fb.doc(ctx.db, collectionName, target.docId));
           if (!snap.exists()) {
             showToast('No cloud backup saved for this account yet.', 'warn');
             return;
@@ -16107,6 +16633,13 @@
           const data = snap.data();
           const backup = JSON.parse(data.backupJson || '{}');
           applyWorkspaceSnapshotPayload(backup);
+          const meta = readOfflineSyncMeta();
+          meta.dirty = false;
+          meta.pendingChanges = 0;
+          meta.lastSyncedAt = Date.now();
+          meta.lastError = '';
+          writeOfflineSyncMeta(meta);
+          saveOfflineVaultMirrorIdb();
           showToast('Restored clinic workspace from Cloud! (' + records.length + ' Rx)');
         } catch (err) {
           console.error('Cloud restore error:', err);
@@ -16116,12 +16649,15 @@
 
       function renderCloudCardInto(containerEl, showWorkspaceSync) {
         if (!containerEl) return;
-        if (!cloudCurrentUser) {
+        const offlineMeta = readOfflineSyncMeta();
+        const isOnlineNow = navigator.onLine !== false;
+        const hasCachedActive = !cloudCurrentUser && (cloudSession.kind === 'active' || cloudSession.kind === 'owner_master');
+        if (!cloudCurrentUser && !hasCachedActive) {
           containerEl.innerHTML = `
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-bold text-tealx-900">Customer Login (Google)</div>
-                <p class="text-[11px] text-slate-600 mt-0.5">Sign in with your registered customer Google account to unlock Pro &amp; sync Rx backup.</p>
+                <p class="text-[11px] text-slate-600 mt-0.5">Sign in with your registered customer Google account to unlock Pro &amp; enable automatic offline-to-cloud sync.</p>
               </div>
               <span class="px-2 py-0.5 rounded-full bg-tealx-100 text-tealx-800 text-[10px] font-bold">medirxpro.in</span>
             </div>
@@ -16132,14 +16668,14 @@
             </button>
           `;
         } else {
-          const email = cloudSession.email || cloudCurrentUser.email || '';
+          const email = cloudSession.email || (cloudCurrentUser && cloudCurrentUser.email) || '';
           let statusLine = 'Checking customer license...';
           let warn = false;
           if (cloudSession.kind === 'owner_master') {
-            statusLine = 'Verified Lifetime Pro · Sync Active';
+            statusLine = isOnlineNow ? 'Verified Lifetime Pro · Auto-Sync Active' : 'Offline Mode · Verified Lifetime Pro (Auto-Sync Ready)';
           } else if (cloudSession.kind === 'active' && cloudSession.seat) {
             const days = getCloudSeatRemainingDays(cloudSession.seat);
-            statusLine = `${cloudSession.seat.clinicName} · Active (${cloudSession.seat.planCode === 'LT' ? 'Lifetime' : days + 'd left'})`;
+            statusLine = `${cloudSession.seat.clinicName} · Active (${cloudSession.seat.planCode === 'LT' ? 'Lifetime' : days + 'd left'})${isOnlineNow ? '' : ' · Offline'}`;
           } else if (cloudSession.kind === 'locked') {
             statusLine = cloudSession.reason || 'Account locked. Contact your MediRx Pro provider.';
             warn = true;
@@ -16150,16 +16686,24 @@
             statusLine = cloudSession.reason || 'Unable to verify customer license';
             warn = true;
           }
+          const syncLine = !isOnlineNow
+            ? `Offline · ${offlineMeta.pendingChanges} pending change(s) will auto-sync when online`
+            : (offlineMeta.dirty && offlineMeta.pendingChanges > 0
+              ? `${offlineMeta.pendingChanges} pending change(s) · Last sync: ${formatSyncTimeShort(offlineMeta.lastSyncedAt)}`
+              : `Auto-Sync Active · Last sync: ${formatSyncTimeShort(offlineMeta.lastSyncedAt)}`);
           containerEl.innerHTML = `
             <div class="rounded-xl ${warn ? 'bg-rose-50 border-rose-200 text-rose-900' : 'bg-white border-tealx-200 text-tealx-950'} border p-2.5 space-y-1">
               <div class="text-xs font-bold truncate">${esc(email)}</div>
               <div class="text-[11px] font-semibold">${esc(statusLine)}</div>
+              ${(showWorkspaceSync && cloudSession.kind !== 'locked') ? `
+                <div class="text-[10.5px] font-medium text-tealx-700 pt-0.5">${esc(syncLine)}</div>
+              ` : ''}
             </div>
-            ${(showWorkspaceSync && (cloudSession.kind === 'active' || cloudSession.kind === 'owner_master')) ? `
+            ${(showWorkspaceSync && cloudSession.kind !== 'locked') ? `
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" data-cloud-action="push"
                   class="py-2 px-3 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
-                  Save to Cloud
+                  Sync Now to Cloud
                 </button>
                 <button type="button" data-cloud-action="pull"
                   class="py-2 px-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-bold transition">
@@ -16551,6 +17095,10 @@
       });
 
       function initCloudCentralModule() {
+        const hadCachedOfflineSession = restoreCachedCloudSessionIfAvailable();
+        if (hadCachedOfflineSession && navigator.onLine === false) {
+          openClinicWorkspace();
+        }
         renderAllCloudCards();
         const start = () => {
           const ctx = ensureCloudFirebaseReady();
@@ -16569,6 +17117,10 @@
             cloudCurrentUser = user || null;
 
             if (!user) {
+              if (navigator.onLine === false && restoreCachedCloudSessionIfAvailable()) {
+                renderOfflineSyncStatusUi();
+                return;
+              }
               cloudHeartbeatSentSeatId = null;
               cloudLicenseOverride = null;
               cloudCodeState = null;
@@ -16583,6 +17135,7 @@
               evaluateAutoRenewalPopup();
               cloudSession = { kind: 'signed_out', email: '', uid: '', reason: '', seat: null };
               applyCloudStateToUiAndSubscription();
+              renderOfflineSyncStatusUi();
               return;
             }
 
@@ -16618,12 +17171,17 @@
                 isOwnerMaster: true,
                 lockedReason: ''
               };
+              saveCachedCloudSession(cloudSession, cloudLicenseOverride, '');
               if (cloudLastAutoUnlockedUid !== user.uid) {
                 cloudLastAutoUnlockedUid = user.uid;
                 openClinicWorkspace();
               }
               applyCloudStateToUiAndSubscription();
               evaluateAutoRenewalPopup();
+              renderOfflineSyncStatusUi();
+              if (navigator.onLine !== false) {
+                flushOfflineSyncQueue({ reason: 'owner_session_ready', silent: true });
+              }
             } else {
               cloudSession = { kind: 'checking', email: email, uid: user.uid, reason: '', seat: null };
               attachSubscriptionCodeListener(ctx);
@@ -16636,7 +17194,12 @@
               );
               cloudSeatUnsub = ctx.fb.onSnapshot(qMySeat, (snap) => {
                 if (snap.empty) {
+                  if (navigator.onLine === false && restoreCachedCloudSessionIfAvailable()) {
+                    renderOfflineSyncStatusUi();
+                    return;
+                  }
                   if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
+                  clearCachedCloudSession();
                   customerSuperAdminEnabled = true;
                   seatFeatureFlagsJson = '';
                   recomputeEffectiveClientFeatures();
@@ -16644,7 +17207,11 @@
                   cloudSession = { kind: 'unregistered', email: email, uid: user.uid, reason: '', seat: null };
                   applyCloudStateToUiAndSubscription();
                   evaluateAutoRenewalPopup();
+                  renderOfflineSyncStatusUi();
                   claimOrRestoreWebTrialLedger(ctx, user).catch(() => {});
+                  if (navigator.onLine !== false) {
+                    flushOfflineSyncQueue({ reason: 'personal_session_ready', silent: true });
+                  }
                   return;
                 }
                 const docSnap = snap.docs[0];
@@ -16652,26 +17219,31 @@
                 const now = Date.now();
                 if (String(seat.status || '').toLowerCase() !== 'active') {
                   if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
+                  clearCachedCloudSession();
                   const reason = 'Account suspended by Provider. Contact MediRx Pro Support.';
                   cloudSession = { kind: 'locked', email: email, uid: user.uid, reason: reason, seat: seat };
                   cloudLicenseOverride = { email: email, planCode: seat.planCode || 'TR', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: reason };
                   applyCloudStateToUiAndSubscription();
+                  renderOfflineSyncStatusUi();
                   return;
                 }
                 if (String(seat.planCode || '').toUpperCase() !== 'LT' && Number(seat.expiresAtMillis || 0) <= now) {
                   if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
+                  clearCachedCloudSession();
                   const reason = 'Cloud subscription expired. Please renew your plan.';
                   cloudSession = { kind: 'locked', email: email, uid: user.uid, reason: reason, seat: seat };
                   cloudLicenseOverride = { email: email, planCode: seat.planCode || 'EX', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: reason };
                   applyCloudStateToUiAndSubscription();
+                  renderOfflineSyncStatusUi();
                   return;
                 }
 
                 cloudSession = { kind: 'active', email: email, uid: user.uid, reason: '', seat: seat };
                 cloudLicenseOverride = { email: email, planCode: seat.planCode || 'TR', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: '' };
                 seatFeatureFlagsJson = seat.featuresJson || '';
+                saveCachedCloudSession(cloudSession, cloudLicenseOverride, seatFeatureFlagsJson);
                 recomputeEffectiveClientFeatures();
-                if (cloudHeartbeatSentSeatId !== seat.id) {
+                if (cloudHeartbeatSentSeatId !== seat.id && navigator.onLine !== false) {
                   cloudHeartbeatSentSeatId = seat.id;
                   ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'clinicSeats', seat.id), {
                     lastLoginAtMillis: Date.now(),
@@ -16692,9 +17264,18 @@
                 applyCloudStateToUiAndSubscription();
                 renderCloudBroadcastBanner();
                 evaluateAutoRenewalPopup();
+                renderOfflineSyncStatusUi();
+                if (navigator.onLine !== false) {
+                  flushOfflineSyncQueue({ reason: 'customer_session_ready', silent: true });
+                }
               }, (err) => {
+                if ((navigator.onLine === false || (err && err.code === 'unavailable')) && restoreCachedCloudSessionIfAvailable()) {
+                  renderOfflineSyncStatusUi();
+                  return;
+                }
                 cloudSession = { kind: 'error', email: email, uid: user.uid, reason: (err && err.message) || 'Failed to verify cloud license', seat: null };
                 applyCloudStateToUiAndSubscription();
+                renderOfflineSyncStatusUi();
               });
             }
           });
@@ -18830,6 +19411,7 @@ Return STRICT JSON only (no markdown):
       initXRayStudioModule();
       initSubscriptionModule();
       initCloudCentralModule();
+      initOfflineFirstPwaEngine();
       applyAppBranding();
     })();
   </script>

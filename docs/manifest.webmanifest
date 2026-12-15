@@ -1,0 +1,20 @@
+{
+  "name": "MediRx Pro — Digital Prescription & OPD Clinic",
+  "short_name": "MediRx Pro",
+  "description": "Offline-ready digital prescription maker, OPD register, patient history & cloud-synced clinic manager for doctors.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#074341",
+  "categories": ["medical", "productivity"],
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
