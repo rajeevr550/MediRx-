@@ -116,6 +116,33 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "SubscriptionCode": {
+      "title": "SubscriptionCode",
+      "description": "Issued MRX2 subscription activation code with device slot tracking and per-code independent control panel configuration.",
+      "type": "object",
+      "properties": {
+        "codeHash": { "type": "string" },
+        "fullCode": { "type": "string" },
+        "codeMasked": { "type": "string" },
+        "label": { "type": "string" },
+        "planCode": { "type": "string", "enum": ["TR", "1M", "3M", "1Y", "LT"] },
+        "targetHex": { "type": "string" },
+        "maxDevices": { "type": "integer" },
+        "activeInstallIds": { "type": "array", "items": { "type": "string" } },
+        "devicesJson": { "type": "string" },
+        "featuresJson": { "type": "string" },
+        "controlJson": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "revoked"] },
+        "ownerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "codeHash", "fullCode", "codeMasked", "label", "planCode",
+        "targetHex", "maxDevices", "activeInstallIds", "devicesJson",
+        "status", "ownerUid", "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -138,6 +165,10 @@
     "trialClaims/{claimId}": {
       "schema": { "$ref": "#/entities/TrialClaim" },
       "description": "Write-once per-device and per-user trial ledger preventing uninstall/clear-data trial resets."
+    },
+    "subscriptionCodes/{codeId}": {
+      "schema": { "$ref": "#/entities/SubscriptionCode" },
+      "description": "Issued multi-device activation codes with device slot limits, feature toggles, and per-code control panel configuration."
     }
   }
 }

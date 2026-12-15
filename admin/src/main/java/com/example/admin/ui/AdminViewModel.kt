@@ -14,6 +14,7 @@ import com.example.admin.data.CloudRenewalConfig
 import com.example.admin.data.CustomerSuperAdminConfig
 import com.example.admin.data.LicensePlan
 import com.example.admin.data.OfflineLicenseKeyGenerator
+import com.example.admin.data.SubscriptionCodeControlConfig
 import com.example.admin.data.SubscriptionCodeRecord
 import com.example.admin.data.WorkspaceInspectorState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,6 +68,9 @@ class AdminViewModel(
 
     private val _selectedFeaturesSeat = MutableStateFlow<ClinicSeat?>(null)
     val selectedFeaturesSeat: StateFlow<ClinicSeat?> = _selectedFeaturesSeat.asStateFlow()
+
+    private val _selectedControlCodeId = MutableStateFlow<String?>(null)
+    val selectedControlCodeId: StateFlow<String?> = _selectedControlCodeId.asStateFlow()
 
     init {
         if (normalizedEmail.isNotBlank()) {
@@ -368,6 +372,71 @@ class AdminViewModel(
                 onResult(if (next == 0) "Already Unlimited Devices." else "Device limit increased to $next Devices.")
             } else {
                 onResult(res.exceptionOrNull()?.localizedMessage ?: "Failed to update device limit")
+            }
+        }
+    }
+
+    fun decrementSubscriptionCodeDevices(
+        record: SubscriptionCodeRecord,
+        onResult: (String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.decrementCodeMaxDevices(record)
+            if (res.isSuccess) {
+                val next = res.getOrThrow()
+                onResult("Device limit reduced to $next Device${if (next == 1) "" else "s"}.")
+            } else {
+                onResult(res.exceptionOrNull()?.localizedMessage ?: "Unable to reduce device limit")
+            }
+        }
+    }
+
+    fun openCodeControlPanel(record: SubscriptionCodeRecord) {
+        _selectedControlCodeId.value = record.id
+    }
+
+    fun closeCodeControlPanel() {
+        _selectedControlCodeId.value = null
+    }
+
+    fun saveSubscriptionCodeControlPanel(
+        record: SubscriptionCodeRecord,
+        label: String,
+        maxDevices: Int,
+        active: Boolean,
+        featureFlags: Map<String, Boolean>,
+        controlConfig: SubscriptionCodeControlConfig,
+        onResult: (Boolean, String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.saveSubscriptionCodeControlPanel(
+                record = record,
+                label = label,
+                maxDevices = maxDevices,
+                active = active,
+                featureFlags = featureFlags,
+                controlConfig = controlConfig,
+            )
+            if (res.isSuccess) {
+                _selectedControlCodeId.value = null
+                val onCount = featureFlags.values.count { it }
+                onResult(true, "Saved Code Control ($onCount/${featureFlags.size} features ON, max $maxDevices Dev)!")
+            } else {
+                onResult(false, res.exceptionOrNull()?.localizedMessage ?: "Failed to save Code Control")
+            }
+        }
+    }
+
+    fun freeAllSubscriptionCodeSlots(
+        record: SubscriptionCodeRecord,
+        onResult: (String) -> Unit,
+    ) {
+        viewModelScope.launch {
+            val res = repository.freeAllCodeDeviceSlots(record)
+            if (res.isSuccess) {
+                onResult("Freed all active device slots")
+            } else {
+                onResult(res.exceptionOrNull()?.localizedMessage ?: "Failed to free slots")
             }
         }
     }

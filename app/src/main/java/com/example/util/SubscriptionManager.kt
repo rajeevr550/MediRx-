@@ -53,6 +53,7 @@ data class SubscriptionStatus(
     val cloudAccountEmail: String = "",
     val trialClaimRequired: Boolean = false,
     val trialLedgerMessage: String = "",
+    val activeCodeHash: String = "",
 ) {
     val isLifetime: Boolean get() = plan == SubscriptionPlan.LIFETIME && isUnlocked
 
@@ -118,6 +119,12 @@ private data class CloudLicenseOverride(
     val lockedReason: String = "",
 )
 
+private data class CloudCodeControlOverride(
+    val codeHash: String = "",
+    val lockedReason: String = "",
+    val overrideExpiresAtMs: Long = 0L,
+)
+
 /**
  * Offline-first 7-day trial & signed license key manager for MediRx Pro,
  * with live Cloud Central Dashboard seat enforcement and anti-reinstall
@@ -131,6 +138,7 @@ object SubscriptionManager {
     private const val KEY_MAX_SEEN_TIME = "max_seen_time_ms"
     private const val KEY_PLAN_CODE = "active_plan_code"
     private const val KEY_ACTIVATED_KEY_MASKED = "activated_key_masked"
+    private const val KEY_ACTIVE_CODE_HASH = "active_code_hash"
     private const val KEY_REDEEMED_KEYS = "redeemed_keys_json"
     private const val KEY_TRIAL_CLAIM_REQUIRED = "trial_claim_required_v2"
     private const val KEY_TRIAL_LEDGER_MSG = "trial_ledger_msg_v2"
@@ -150,6 +158,9 @@ object SubscriptionManager {
 
     @Volatile
     private var cloudOverride: CloudLicenseOverride? = null
+
+    @Volatile
+    private var codeControlOverride: CloudCodeControlOverride? = null
 
     fun applyCloudLicenseOverride(
         context: Context,
@@ -171,6 +182,25 @@ object SubscriptionManager {
 
     fun clearCloudLicenseOverride(context: Context): SubscriptionStatus {
         cloudOverride = null
+        return evaluateAndPublish(context, System.currentTimeMillis())
+    }
+
+    fun applyCodeControlOverride(
+        context: Context,
+        codeHash: String,
+        lockedReason: String = "",
+        overrideExpiresAtMs: Long = 0L,
+    ): SubscriptionStatus {
+        codeControlOverride = CloudCodeControlOverride(
+            codeHash = codeHash,
+            lockedReason = lockedReason,
+            overrideExpiresAtMs = overrideExpiresAtMs,
+        )
+        return evaluateAndPublish(context, System.currentTimeMillis())
+    }
+
+    fun clearCodeControlOverride(context: Context): SubscriptionStatus {
+        codeControlOverride = null
         return evaluateAndPublish(context, System.currentTimeMillis())
     }
 
@@ -402,6 +432,7 @@ object SubscriptionManager {
             .putLong(KEY_EXPIRES_AT, updatedExpiresAt)
             .putLong(KEY_MAX_SEEN_TIME, now)
             .putString(KEY_ACTIVATED_KEY_MASKED, parsed.maskedKey)
+            .putString(KEY_ACTIVE_CODE_HASH, parsed.codeHash)
             .putString(KEY_REDEEMED_KEYS, JSONArray(redeemed.toList()).toString())
             .putBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
             .putString(KEY_TRIAL_LEDGER_MSG, "")
@@ -451,8 +482,10 @@ object SubscriptionManager {
             .putLong(KEY_EXPIRES_AT, expiredEnd)
             .putLong(KEY_MAX_SEEN_TIME, now)
             .putString(KEY_ACTIVATED_KEY_MASKED, "")
+            .putString(KEY_ACTIVE_CODE_HASH, "")
             .putBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
             .apply()
+        codeControlOverride = null
         return evaluateAndPublish(context, now)
     }
 
@@ -471,10 +504,12 @@ object SubscriptionManager {
             .putLong(KEY_EXPIRES_AT, now + TRIAL_DURATION_MS)
             .putLong(KEY_MAX_SEEN_TIME, now)
             .putString(KEY_ACTIVATED_KEY_MASKED, "")
+            .putString(KEY_ACTIVE_CODE_HASH, "")
             .putBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
             .putString(KEY_TRIAL_LEDGER_MSG, "")
             .remove(KEY_REDEEMED_KEYS)
             .apply()
+        codeControlOverride = null
         return evaluateAndPublish(context, now)
     }
 
@@ -484,6 +519,7 @@ object SubscriptionManager {
             ?: createInstallId(context).also { prefs.edit().putString(KEY_INSTALL_ID, it).apply() }
 
         val trialStarted = prefs.getLong(KEY_TRIAL_STARTED_AT, 0L)
+        val activeCodeHash = prefs.getString(KEY_ACTIVE_CODE_HASH, "") ?: ""
         val cloud = cloudOverride
         if (cloud != null) {
             if (cloud.lockedReason.isNotBlank()) {
@@ -502,6 +538,7 @@ object SubscriptionManager {
                     cloudSeatActive = false,
                     cloudLockedReason = cloud.lockedReason,
                     cloudAccountEmail = cloud.email,
+                    activeCodeHash = activeCodeHash,
                 )
                 _status.value = locked
                 return locked
@@ -540,21 +577,49 @@ object SubscriptionManager {
                 cloudSeatActive = unlocked,
                 cloudLockedReason = if (unlocked) "" else "Cloud license expired. Contact Owner.",
                 cloudAccountEmail = cloud.email,
+                activeCodeHash = activeCodeHash,
             )
             _status.value = evaluatedCloud
             return evaluatedCloud
         }
 
+        val maskedKey = prefs.getString(KEY_ACTIVATED_KEY_MASKED, "") ?: ""
+        val codeCtrl = codeControlOverride?.takeIf { it.codeHash.isBlank() || it.codeHash == activeCodeHash }
+        if (codeCtrl != null && codeCtrl.lockedReason.isNotBlank()) {
+            val lockedByCode = SubscriptionStatus(
+                installId = installId,
+                plan = SubscriptionPlan.EXPIRED,
+                isUnlocked = false,
+                isExpired = true,
+                clockTampered = false,
+                trialStartedAtMs = trialStarted,
+                expiresAtMs = 0L,
+                remainingMs = 0L,
+                remainingDays = 0,
+                remainingHours = 0,
+                activatedKeyMasked = maskedKey,
+                cloudSeatActive = false,
+                cloudLockedReason = codeCtrl.lockedReason,
+                activeCodeHash = activeCodeHash,
+            )
+            _status.value = lockedByCode
+            return lockedByCode
+        }
+
         val trialClaimRequired = prefs.getBoolean(KEY_TRIAL_CLAIM_REQUIRED, false)
         val ledgerMsg = prefs.getString(KEY_TRIAL_LEDGER_MSG, "") ?: ""
-        val storedExpiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
+        val baseExpiresAt = prefs.getLong(KEY_EXPIRES_AT, 0L)
         val maxSeenTime = prefs.getLong(KEY_MAX_SEEN_TIME, trialStarted)
         val storedPlanCode = prefs.getString(KEY_PLAN_CODE, SubscriptionPlan.EXPIRED.code) ?: SubscriptionPlan.EXPIRED.code
         val storedPlan = SubscriptionPlan.fromCode(storedPlanCode) ?: SubscriptionPlan.EXPIRED
-        val maskedKey = prefs.getString(KEY_ACTIVATED_KEY_MASKED, "") ?: ""
+
+        val hasOverrideExpiry = (codeCtrl?.overrideExpiresAtMs ?: 0L) > 0L
+        val storedExpiresAt = if (hasOverrideExpiry) codeCtrl!!.overrideExpiresAtMs else baseExpiresAt
+        val isOverrideLifetime = hasOverrideExpiry && storedExpiresAt >= now + 36_500L * DAY_MS
 
         val clockTampered = !trialClaimRequired &&
             storedPlan != SubscriptionPlan.LIFETIME &&
+            !isOverrideLifetime &&
             storedPlan != SubscriptionPlan.EXPIRED &&
             (now + CLOCK_BACKWARD_TOLERANCE_MS < maxSeenTime)
 
@@ -562,15 +627,20 @@ object SubscriptionManager {
             prefs.edit().putLong(KEY_MAX_SEEN_TIME, now).apply()
         }
 
-        val isLifetime = !trialClaimRequired && storedPlan == SubscriptionPlan.LIFETIME
+        val isLifetime = !trialClaimRequired && (storedPlan == SubscriptionPlan.LIFETIME || isOverrideLifetime)
         val remainingMs = when {
             trialClaimRequired || clockTampered -> 0L
             isLifetime -> Long.MAX_VALUE
             else -> (storedExpiresAt - now).coerceAtLeast(0L)
         }
 
-        val isUnlocked = !trialClaimRequired && !clockTampered && storedPlan != SubscriptionPlan.EXPIRED && (isLifetime || remainingMs > 0L)
-        val resolvedPlan = if (!isUnlocked) SubscriptionPlan.EXPIRED else storedPlan
+        val effectivePlan = when {
+            isOverrideLifetime -> SubscriptionPlan.LIFETIME
+            hasOverrideExpiry && remainingMs > 0L && storedPlan == SubscriptionPlan.EXPIRED -> SubscriptionPlan.MONTHLY_1M
+            else -> storedPlan
+        }
+        val isUnlocked = !trialClaimRequired && !clockTampered && effectivePlan != SubscriptionPlan.EXPIRED && (isLifetime || remainingMs > 0L)
+        val resolvedPlan = if (!isUnlocked) SubscriptionPlan.EXPIRED else effectivePlan
         val remainingDays = when {
             !isUnlocked -> 0
             isLifetime -> 365_000
@@ -594,8 +664,10 @@ object SubscriptionManager {
             remainingDays = remainingDays,
             remainingHours = remainingHours,
             activatedKeyMasked = maskedKey,
+            cloudLockedReason = if (hasOverrideExpiry && !isUnlocked && !clockTampered) "Validity override expired by Owner." else "",
             trialClaimRequired = trialClaimRequired,
             trialLedgerMessage = ledgerMsg,
+            activeCodeHash = activeCodeHash,
         )
         _status.value = evaluated
         return evaluated

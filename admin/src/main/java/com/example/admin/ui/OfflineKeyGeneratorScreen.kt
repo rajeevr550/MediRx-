@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +27,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Smartphone
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -59,6 +63,8 @@ import androidx.compose.ui.unit.dp
 import com.example.admin.data.LicensePlan
 import com.example.admin.data.OfflineLicenseKeyGenerator
 import com.example.admin.data.SubscriptionCodeRecord
+import com.example.admin.data.countEnabledFeatures
+import com.example.admin.data.parseSubscriptionCodeControlJson
 import com.example.admin.data.parseSubscriptionDeviceLogs
 
 private val DEVICE_LIMIT_PRESETS = listOf(
@@ -81,6 +87,8 @@ fun OfflineKeyGeneratorScreen(
         onComplete: (Boolean, String?) -> Unit,
     ) -> Unit,
     onIncrementMaxDevices: (SubscriptionCodeRecord) -> Unit,
+    onDecrementMaxDevices: (SubscriptionCodeRecord) -> Unit,
+    onOpenControlPanel: (SubscriptionCodeRecord) -> Unit,
     onToggleCodeStatus: (SubscriptionCodeRecord) -> Unit,
     onFreeDeviceSlot: (SubscriptionCodeRecord, String) -> Unit,
     onDeleteCode: (SubscriptionCodeRecord) -> Unit,
@@ -403,6 +411,8 @@ fun OfflineKeyGeneratorScreen(
                             onNotify("Copied subscription code!")
                         },
                         onIncrementMax = { onIncrementMaxDevices(code) },
+                        onDecrementMax = { onDecrementMaxDevices(code) },
+                        onOpenControlPanel = { onOpenControlPanel(code) },
                         onToggleStatus = { onToggleCodeStatus(code) },
                         onFreeSlot = { installId -> onFreeDeviceSlot(code, installId) },
                         onDelete = { onDeleteCode(code) },
@@ -413,11 +423,14 @@ fun OfflineKeyGeneratorScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SubscriptionCodeItemCard(
     record: SubscriptionCodeRecord,
     onCopy: () -> Unit,
     onIncrementMax: () -> Unit,
+    onDecrementMax: () -> Unit,
+    onOpenControlPanel: () -> Unit,
     onToggleStatus: () -> Unit,
     onFreeSlot: (String) -> Unit,
     onDelete: () -> Unit,
@@ -427,6 +440,14 @@ private fun SubscriptionCodeItemCard(
     val effectiveMax = record.maxDevices.coerceAtLeast(1)
     val limitText = "${record.activeInstallIds.size} / $effectiveMax Device${if (effectiveMax == 1) "" else "s"}"
     val planName = LicensePlan.fromCode(record.planCode)?.displayName ?: record.planCode
+    val (featOn, featTotal) = remember(record.featuresJson) { countEnabledFeatures(record.featuresJson) }
+    val ctrl = remember(record.controlJson) { parseSubscriptionCodeControlJson(record.controlJson) }
+    val hasCustomPanel = featOn < featTotal ||
+        ctrl.overrideExpiresAtMs > 0L ||
+        !ctrl.superAdminEnabled ||
+        ctrl.clinicName.isNotBlank() ||
+        ctrl.appName.isNotBlank() ||
+        ctrl.codeNoticeActive
 
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -472,6 +493,53 @@ private fun SubscriptionCodeItemCard(
                         color = if (record.isRevoked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )
+                }
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = if (featOn < featTotal) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Text(
+                        text = "$featOn/$featTotal Features",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+                if (!ctrl.superAdminEnabled) {
+                    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.errorContainer) {
+                        Text(
+                            text = "SuperAdmin OFF",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+                if (ctrl.codeNoticeActive) {
+                    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Text(
+                            text = "Notice ON",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
+                }
+                if (ctrl.overrideExpiresAtMs > 0L) {
+                    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text(
+                            text = if (ctrl.overrideExpiresAtMs <= System.currentTimeMillis()) "Override: Locked" else "Validity Override",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        )
+                    }
                 }
             }
 
@@ -532,10 +600,10 @@ private fun SubscriptionCodeItemCard(
                 }
             }
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 OutlinedButton(
                     onClick = onCopy,
@@ -548,13 +616,43 @@ private fun SubscriptionCodeItemCard(
                 }
                 if (record.maxDevices > 0) {
                     OutlinedButton(
-                        onClick = onIncrementMax,
+                        onClick = onDecrementMax,
                         contentPadding = PaddingValues(horizontal = 10.dp),
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("admin_code_dec_dev_${record.id}"),
                     ) {
-                        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Icon(Icons.Filled.Remove, contentDescription = "Reduce 1 Device", modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(2.dp))
                         Text("1 Dev", style = MaterialTheme.typography.labelMedium)
+                    }
+                    OutlinedButton(
+                        onClick = onIncrementMax,
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("admin_code_inc_dev_${record.id}"),
+                    ) {
+                        Icon(Icons.Filled.Add, contentDescription = "Add 1 Device", modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(2.dp))
+                        Text("1 Dev", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                if (hasCustomPanel) {
+                    Button(
+                        onClick = onOpenControlPanel,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("admin_code_control_panel_${record.id}"),
+                    ) {
+                        Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Control Panel", style = MaterialTheme.typography.labelMedium)
+                    }
+                } else {
+                    FilledTonalButton(
+                        onClick = onOpenControlPanel,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("admin_code_control_panel_${record.id}"),
+                    ) {
+                        Icon(Icons.Filled.Tune, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Control Panel", style = MaterialTheme.typography.labelMedium)
                     }
                 }
                 FilledTonalButton(
@@ -564,8 +662,7 @@ private fun SubscriptionCodeItemCard(
                 ) {
                     Text(if (record.isRevoked) "Activate" else "Revoke", style = MaterialTheme.typography.labelMedium)
                 }
-                Spacer(modifier = Modifier.weight(1f))
-                IconButton(onClick = onDelete) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.Delete, contentDescription = "Delete code", tint = MaterialTheme.colorScheme.error)
                 }
             }

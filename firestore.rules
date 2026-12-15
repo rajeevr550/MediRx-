@@ -226,6 +226,7 @@ service cloud.firestore {
       return data.keys().hasOnly([
           'codeHash', 'fullCode', 'codeMasked', 'label', 'planCode',
           'targetHex', 'maxDevices', 'activeInstallIds', 'devicesJson',
+          'featuresJson', 'controlJson',
           'status', 'ownerUid', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasAll([
@@ -242,6 +243,8 @@ service cloud.firestore {
         data.maxDevices is int && data.maxDevices >= 0 && data.maxDevices <= 999 &&
         data.activeInstallIds is list && data.activeInstallIds.size() <= 999 &&
         data.devicesJson is string && data.devicesJson.size() <= 50000 &&
+        (!('featuresJson' in data) || (data.featuresJson is string && data.featuresJson.size() <= 10000)) &&
+        (!('controlJson' in data) || (data.controlJson is string && data.controlJson.size() <= 20000)) &&
         data.status in ['active', 'revoked'] &&
         data.ownerUid is string &&
         data.createdAt is timestamp &&

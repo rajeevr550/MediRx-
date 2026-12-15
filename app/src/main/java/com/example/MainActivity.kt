@@ -67,12 +67,15 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.NotificationsActive
 import com.example.data.cloud.ClinicFeatureFlags
 import com.example.data.cloud.CloudAuthHelper
 import com.example.data.cloud.CloudBroadcastConfig
 import com.example.data.cloud.CloudCentralRepository
 import com.example.data.cloud.CloudRenewalConfig
 import com.example.data.cloud.CloudSeatSessionState
+import com.example.data.cloud.CloudSubscriptionCodeState
 import com.example.data.cloud.CustomerSuperAdminConfig
 import com.example.data.cloud.authStateFlow
 import com.example.ui.components.AutoRenewalUpiDialog
@@ -240,6 +243,7 @@ fun MediRxApp(
     var cloudSuperAdminConfig by remember { mutableStateOf<CustomerSuperAdminConfig?>(null) }
     var cloudBroadcast by remember { mutableStateOf<CloudBroadcastConfig?>(null) }
     var cloudRenewal by remember { mutableStateOf<CloudRenewalConfig?>(null) }
+    var cloudCodeState by remember { mutableStateOf<CloudSubscriptionCodeState?>(null) }
 
     val activeFirebaseUser = currentFirebaseUser
     if (activeFirebaseUser != null) {
@@ -262,12 +266,17 @@ fun MediRxApp(
             val liveSuperAdmin by vm.customerSuperAdminConfig.collectAsStateWithLifecycle()
             val liveBroadcast by vm.broadcastConfig.collectAsStateWithLifecycle()
             val liveRenewal by vm.renewalConfig.collectAsStateWithLifecycle()
-            LaunchedEffect(vm, liveSession, liveSuperAdmin, liveBroadcast, liveRenewal) {
+            val liveCodeState by vm.activeCodeState.collectAsStateWithLifecycle()
+            LaunchedEffect(vm, subStatus.activeCodeHash) {
+                vm.setActiveCodeHash(subStatus.activeCodeHash)
+            }
+            LaunchedEffect(vm, liveSession, liveSuperAdmin, liveBroadcast, liveRenewal, liveCodeState) {
                 cloudVm = vm
                 cloudSession = liveSession
                 cloudSuperAdminConfig = liveSuperAdmin
                 cloudBroadcast = liveBroadcast
                 cloudRenewal = liveRenewal
+                cloudCodeState = liveCodeState
             }
         }
     } else {
@@ -277,6 +286,8 @@ fun MediRxApp(
             cloudSuperAdminConfig = null
             cloudBroadcast = null
             cloudRenewal = null
+            cloudCodeState = null
+            SubscriptionManager.clearCodeControlOverride(context)
         }
     }
 
@@ -286,7 +297,49 @@ fun MediRxApp(
     var dismissedBroadcastRev by remember {
         mutableStateOf(cloudUiPrefs.getLong("dismissed_broadcast_rev", -1L))
     }
+    var dismissedCodeNoticeSig by remember {
+        mutableStateOf(cloudUiPrefs.getString("dismissed_code_notice_sig", "") ?: "")
+    }
+    var lastAppliedCodeBrandingSig by remember { mutableStateOf("") }
     var isRenewalUpiDialogOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(cloudCodeState, subStatus.installId, subStatus.activeCodeHash) {
+        val codeState = cloudCodeState
+        if (codeState == null || subStatus.activeCodeHash.isBlank()) {
+            SubscriptionManager.clearCodeControlOverride(context)
+            return@LaunchedEffect
+        }
+        val ctrl = codeState.parsedControl()
+        val lockedReason = when {
+            codeState.isRevoked -> "This subscription code has been revoked by Owner."
+            codeState.targetHex == SubscriptionManager.UNIVERSAL_TARGET &&
+                !codeState.activeInstallIds.contains(subStatus.installId) ->
+                "This device slot was removed by Owner. Activate a valid code."
+            else -> ""
+        }
+        SubscriptionManager.applyCodeControlOverride(
+            context = context,
+            codeHash = codeState.codeHash.ifBlank { codeState.id },
+            lockedReason = lockedReason,
+            overrideExpiresAtMs = ctrl.overrideExpiresAtMs,
+        )
+        val hasBranding = listOf(
+            ctrl.appName,
+            ctrl.clinicName,
+            ctrl.doctorName,
+            ctrl.qualification,
+            ctrl.registrationNo,
+            ctrl.contactNumber,
+            ctrl.address,
+        ).any { it.isNotBlank() }
+        if (hasBranding) {
+            val brandingSig = "${codeState.id}|${ctrl.appName}|${ctrl.clinicName}|${ctrl.doctorName}|${ctrl.qualification}|${ctrl.registrationNo}|${ctrl.contactNumber}|${ctrl.address}"
+            if (brandingSig != lastAppliedCodeBrandingSig) {
+                lastAppliedCodeBrandingSig = brandingSig
+                viewModel.applyCodeBrandingOverride(context, ctrl)
+            }
+        }
+    }
 
     LaunchedEffect(cloudRenewal, subStatus.isUnlocked, subStatus.isLifetime, subStatus.remainingDays) {
         val rn = cloudRenewal ?: return@LaunchedEffect
@@ -311,14 +364,19 @@ fun MediRxApp(
     var lastAppliedOwnerDataSig by remember { mutableStateOf("") }
     var lastPushedCustomerSig by remember { mutableStateOf("") }
 
-    val featureFlags = remember(cloudSession) {
+    val featureFlags = remember(cloudSession, cloudCodeState) {
         val activeSeat = (cloudSession as? CloudSeatSessionState.ActiveCustomer)?.seat
-        if (activeSeat != null) ClinicFeatureFlags.fromJson(activeSeat.featuresJson)
+        val seatFlags = if (activeSeat != null) ClinicFeatureFlags.fromJson(activeSeat.featuresJson)
         else ClinicFeatureFlags.ALL_ENABLED
+        val codeFlags = cloudCodeState?.let { ClinicFeatureFlags.fromJson(it.featuresJson) }
+            ?: ClinicFeatureFlags.ALL_ENABLED
+        seatFlags.mergedWith(codeFlags)
     }
 
     val isSuperAdminAllowed = ((cloudSession !is CloudSeatSessionState.ActiveCustomer) ||
-        (cloudSuperAdminConfig?.superAdminEnabled != false)) && featureFlags.superAdmin
+        (cloudSuperAdminConfig?.superAdminEnabled != false)) &&
+        (cloudCodeState?.parsedControl()?.superAdminEnabled != false) &&
+        featureFlags.superAdmin
 
     LaunchedEffect(isSuperAdminAllowed) {
         if (!isSuperAdminAllowed && (isSuperAdminOpen || isSuperAdminUnlocked)) {
@@ -1107,6 +1165,70 @@ fun MediRxApp(
                             cloudUiPrefs.edit().putLong("dismissed_broadcast_rev", activeBroadcast.revision).apply()
                         },
                     )
+                }
+                val activeCodeCtrl = cloudCodeState?.parsedControl()
+                val codeNoticeSig = if (activeCodeCtrl != null &&
+                    activeCodeCtrl.codeNoticeActive &&
+                    (activeCodeCtrl.codeNoticeTitle.isNotBlank() || activeCodeCtrl.codeNoticeMessage.isNotBlank())
+                ) {
+                    "${cloudCodeState?.id}|${activeCodeCtrl.codeNoticeTitle}|${activeCodeCtrl.codeNoticeMessage}"
+                } else {
+                    ""
+                }
+                if (activeCodeCtrl != null && codeNoticeSig.isNotEmpty() && codeNoticeSig != dismissedCodeNoticeSig) {
+                    Surface(
+                        color = Color(0xFFFFFBEB),
+                        border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.55f)),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                            .testTag("cloud_code_notice_banner"),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.NotificationsActive,
+                                contentDescription = "Code Notice",
+                                tint = Color(0xFFB45309),
+                                modifier = Modifier.size(20.dp).padding(top = 2.dp),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = activeCodeCtrl.codeNoticeTitle.ifBlank { "License Code Notice" },
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF0F172A),
+                                )
+                                if (activeCodeCtrl.codeNoticeMessage.isNotBlank()) {
+                                    Text(
+                                        text = activeCodeCtrl.codeNoticeMessage,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFF334155),
+                                    )
+                                }
+                            }
+                            IconButton(
+                                onClick = {
+                                    dismissedCodeNoticeSig = codeNoticeSig
+                                    cloudUiPrefs.edit().putString("dismissed_code_notice_sig", codeNoticeSig).apply()
+                                },
+                                modifier = Modifier.size(32.dp).testTag("code_notice_dismiss_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "Dismiss Code Notice",
+                                    tint = Color(0xFF64748B),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
                 }
                 if (backupStatus.isDue && featureFlags.backupExport) {
                     Surface(

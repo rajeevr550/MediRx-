@@ -139,6 +139,16 @@ data class ClinicFeatureFlags(
     val emergencyTriage: Boolean get() = isEnabled("emergency_triage")
     val cloudAutosyncVault: Boolean get() = isEnabled("cloud_autosync_vault")
 
+    fun mergedWith(other: ClinicFeatureFlags): ClinicFeatureFlags {
+        if (other.map.isEmpty()) return this
+        if (this.map.isEmpty()) return other
+        val merged = mutableMapOf<String, Boolean>()
+        (map.keys + other.map.keys).forEach { key ->
+            merged[key] = (map[key] != false) && (other.map[key] != false)
+        }
+        return ClinicFeatureFlags(merged)
+    }
+
     companion object {
         val ALL_ENABLED = ClinicFeatureFlags(emptyMap())
 
@@ -157,6 +167,64 @@ data class ClinicFeatureFlags(
             } catch (_: Exception) {
                 ALL_ENABLED
             }
+        }
+    }
+}
+
+@Keep
+data class SubscriptionCodeControlConfig(
+    val overrideExpiresAtMs: Long = 0L,
+    val superAdminEnabled: Boolean = true,
+    val appName: String = "",
+    val clinicName: String = "",
+    val doctorName: String = "",
+    val qualification: String = "",
+    val registrationNo: String = "",
+    val contactNumber: String = "",
+    val address: String = "",
+    val codeNoticeActive: Boolean = false,
+    val codeNoticeTitle: String = "",
+    val codeNoticeMessage: String = "",
+)
+
+@Keep
+@IgnoreExtraProperties
+data class CloudSubscriptionCodeState(
+    @DocumentId val id: String = "",
+    val codeHash: String = "",
+    val label: String = "",
+    val planCode: String = "",
+    val targetHex: String = "",
+    val maxDevices: Int = 1,
+    val activeInstallIds: List<String> = emptyList(),
+    val featuresJson: String = "",
+    val controlJson: String = "",
+    val status: String = "active",
+    val updatedAt: Timestamp? = null,
+) {
+    val isRevoked: Boolean
+        get() = status.equals("revoked", ignoreCase = true)
+
+    fun parsedControl(): SubscriptionCodeControlConfig {
+        if (controlJson.isBlank()) return SubscriptionCodeControlConfig()
+        return try {
+            val obj = org.json.JSONObject(controlJson)
+            SubscriptionCodeControlConfig(
+                overrideExpiresAtMs = obj.optLong("overrideExpiresAtMs", 0L).coerceAtLeast(0L),
+                superAdminEnabled = obj.optBoolean("superAdminEnabled", true),
+                appName = obj.optString("appName", "").trim(),
+                clinicName = obj.optString("clinicName", "").trim(),
+                doctorName = obj.optString("doctorName", "").trim(),
+                qualification = obj.optString("qualification", "").trim(),
+                registrationNo = obj.optString("registrationNo", "").trim(),
+                contactNumber = obj.optString("contactNumber", "").trim(),
+                address = obj.optString("address", "").trim(),
+                codeNoticeActive = obj.optBoolean("codeNoticeActive", false),
+                codeNoticeTitle = obj.optString("codeNoticeTitle", "").trim(),
+                codeNoticeMessage = obj.optString("codeNoticeMessage", "").trim(),
+            )
+        } catch (_: Exception) {
+            SubscriptionCodeControlConfig()
         }
     }
 }

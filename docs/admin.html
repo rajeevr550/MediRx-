@@ -579,6 +579,33 @@
     </div>
   </div>
 
+  <!-- PER-CODE INDEPENDENT CONTROL PANEL MODAL -->
+  <div id="code-control-modal" class="hidden fixed inset-0 z-[77] bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-4xl max-h-[92dvh] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+      <div class="glass-header px-5 py-4 text-white flex items-center justify-between shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-300 shrink-0"></i>
+            <h3 id="cc-modal-title" class="text-sm sm:text-base font-bold truncate">Code Control Panel</h3>
+            <span id="cc-modal-status-pill" class="px-2 py-0.5 rounded-full bg-white/15 border border-white/25 text-[10.5px] font-bold text-emerald-100">ACTIVE</span>
+          </div>
+          <p id="cc-modal-subtitle" class="text-[11px] text-tealx-100 font-mono truncate mt-0.5"></p>
+        </div>
+        <button type="button" id="btn-close-cc-modal" class="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="cc-modal-body" class="p-4 sm:p-5 space-y-4 text-xs text-slate-700 overflow-y-auto flex-1 bg-slate-50/70"></div>
+      <div class="px-5 py-3.5 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-slate-500">Har code ka alag control: live pushes to all active devices using this code</span>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-cancel-cc-modal" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold">Cancel</button>
+          <button type="button" id="btn-save-cc-modal" class="px-4 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs">Save Code Control Panel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       const OWNER_MASTER_EMAIL = 'rajeevr550@gmail.com';
@@ -627,6 +654,9 @@
       let cfSeatId = null;
       let cfDraft = null;
       let cfSearchQuery = '';
+      let ccCodeId = null;
+      let ccDraft = null;
+      let ccSearchQuery = '';
       const CLINIC_FEATURE_CATALOG = [
         { key: 'xray_ai', title: 'X-Ray & Radiology AI', subtitle: 'X-Ray upload, AI scan & Rx auto-fill', category: 'Diagnostics & Visual' },
         { key: 'report_ocr', title: 'Report & Disease Photo OCR', subtitle: 'Lab report PDF/photo & skin/condition photo scan', category: 'Diagnostics & Visual' },
@@ -921,6 +951,54 @@
         }
       }
 
+      function parseCodeControl(controlJson) {
+        const defaults = {
+          overrideExpiresAtMs: 0,
+          superAdminEnabled: true,
+          appName: '',
+          clinicName: '',
+          doctorName: '',
+          qualification: '',
+          registrationNo: '',
+          contactNumber: '',
+          address: '',
+          codeNoticeActive: false,
+          codeNoticeTitle: '',
+          codeNoticeMessage: ''
+        };
+        if (!controlJson) return defaults;
+        try {
+          const obj = JSON.parse(controlJson);
+          if (obj && typeof obj === 'object') {
+            return {
+              overrideExpiresAtMs: Math.max(0, Number(obj.overrideExpiresAtMs || 0)),
+              superAdminEnabled: obj.superAdminEnabled !== false,
+              appName: String(obj.appName || ''),
+              clinicName: String(obj.clinicName || ''),
+              doctorName: String(obj.doctorName || ''),
+              qualification: String(obj.qualification || ''),
+              registrationNo: String(obj.registrationNo || ''),
+              contactNumber: String(obj.contactNumber || ''),
+              address: String(obj.address || ''),
+              codeNoticeActive: Boolean(obj.codeNoticeActive),
+              codeNoticeTitle: String(obj.codeNoticeTitle || ''),
+              codeNoticeMessage: String(obj.codeNoticeMessage || '')
+            };
+          }
+        } catch (_) {}
+        return defaults;
+      }
+
+      function hasCustomCodeControl(c) {
+        const ctrl = parseCodeControl(c.controlJson);
+        const feat = countSeatFeatures(c.featuresJson);
+        return feat.on < feat.total ||
+          ctrl.overrideExpiresAtMs > 0 ||
+          ctrl.superAdminEnabled === false ||
+          Boolean(ctrl.appName.trim() || ctrl.clinicName.trim() || ctrl.doctorName.trim()) ||
+          ctrl.codeNoticeActive;
+      }
+
       function renderSubscriptionCodesList() {
         const listEl = document.getElementById('subscription-codes-list');
         const pillEl = document.getElementById('codes-total-pill');
@@ -939,6 +1017,18 @@
           const logs = parseDeviceLogs(c.devicesJson);
           const logByInstall = Object.fromEntries(logs.map(l => [l.installId, l]));
           const planLabel = (PLAN_BY_CODE[c.planCode] && PLAN_BY_CODE[c.planCode].label) || c.planCode;
+          const featCount = countSeatFeatures(c.featuresJson);
+          const ctrl = parseCodeControl(c.controlJson);
+          const panelCustom = hasCustomCodeControl(c);
+          const canDec = maxDev > 1 && activeIds.length < maxDev;
+
+          const badgesHtml = [
+            `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${featCount.on < featCount.total ? 'bg-amber-100 text-amber-900' : 'bg-slate-100 text-slate-700'}">${featCount.on}/${featCount.total} Features</span>`,
+            ctrl.superAdminEnabled === false ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-100 text-rose-800">SuperAdmin OFF</span>' : '',
+            ctrl.overrideExpiresAtMs > 0 ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-100 text-sky-900">${ctrl.overrideExpiresAtMs <= Date.now() ? 'Override: Locked' : (ctrl.overrideExpiresAtMs > Date.now() + 36500 * DAY_MS ? 'Override: Lifetime' : 'Valid till ' + new Date(ctrl.overrideExpiresAtMs).toLocaleDateString())}</span>` : '',
+            ctrl.codeNoticeActive ? '<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-100 text-violet-900">Notice ON</span>' : '',
+            (ctrl.clinicName.trim() || ctrl.appName.trim()) ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-tealx-100 text-tealx-900">${esc((ctrl.clinicName || ctrl.appName).trim().slice(0, 22))}</span>` : ''
+          ].filter(Boolean).join('');
 
           const devicesHtml = activeIds.length
             ? activeIds.map(instId => {
@@ -971,10 +1061,13 @@
                   <span class="text-[10px] font-semibold text-slate-500">${esc(planLabel)}</span>
                 </div>
               </div>
+              ${badgesHtml ? `<div class="flex flex-wrap gap-1">${badgesHtml}</div>` : ''}
               <div class="space-y-1">${devicesHtml}</div>
               <div class="flex flex-wrap items-center gap-1.5 pt-1">
                 <button type="button" data-code-copy="${esc(c.id)}" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[10.5px] font-bold hover:bg-slate-100">Copy</button>
+                <button type="button" data-code-dec="${esc(c.id)}" ${canDec ? '' : 'title="Min 1 device or free active slot first"'} class="px-2 py-1 rounded-lg ${canDec ? 'bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100' : 'bg-slate-100 border border-slate-200 text-slate-400'} text-[10.5px] font-bold">-1 Device</button>
                 <button type="button" data-code-inc="${esc(c.id)}" class="px-2 py-1 rounded-lg bg-tealx-50 border border-tealx-200 text-tealx-800 text-[10.5px] font-bold hover:bg-tealx-100">+1 Device</button>
+                <button type="button" data-code-panel="${esc(c.id)}" class="px-2.5 py-1 rounded-lg ${panelCustom ? 'bg-slate-900 text-white border border-slate-900' : 'bg-sky-50 border border-sky-200 text-sky-900 hover:bg-sky-100'} text-[10.5px] font-bold">Control Panel</button>
                 <button type="button" data-code-toggle="${esc(c.id)}" class="px-2 py-1 rounded-lg border ${isRevoked ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-rose-300 bg-rose-50 text-rose-700'} text-[10.5px] font-bold">
                   ${isRevoked ? 'Activate' : 'Revoke'}
                 </button>
@@ -988,6 +1081,31 @@
           btn.addEventListener('click', () => {
             const c = allCodes.find(x => x.id === btn.dataset.codeCopy);
             if (c) copyText(c.fullCode, 'Copied subscription code!');
+          });
+        });
+        listEl.querySelectorAll('[data-code-dec]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const ctx = ensureFirebase();
+            const c = allCodes.find(x => x.id === btn.dataset.codeDec);
+            if (!ctx || !c) return;
+            const currentMax = Math.max(1, Number(c.maxDevices || 1));
+            const activeCount = Array.isArray(c.activeInstallIds) ? c.activeInstallIds.length : 0;
+            if (currentMax <= 1) {
+              return showToast('Minimum 1 Device limit required.', 'warn');
+            }
+            const nextMax = currentMax - 1;
+            if (nextMax < activeCount) {
+              return showToast(`Already ${activeCount}/${currentMax} devices active. Pehle ek device slot Free karein.`, 'warn');
+            }
+            try {
+              await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', c.id), {
+                maxDevices: nextMax,
+                updatedAt: ctx.fb.serverTimestamp()
+              });
+              showToast(`Device limit reduced to ${nextMax} Device${nextMax === 1 ? '' : 's'}.`);
+            } catch (err) {
+              showToast('Update failed: ' + (err?.message || 'Error'), 'error');
+            }
           });
         });
         listEl.querySelectorAll('[data-code-inc]').forEach(btn => {
@@ -1007,6 +1125,11 @@
             } catch (err) {
               showToast('Update failed: ' + (err?.message || 'Error'), 'error');
             }
+          });
+        });
+        listEl.querySelectorAll('[data-code-panel]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openCodeControlModal(btn.dataset.codePanel);
           });
         });
         listEl.querySelectorAll('[data-code-toggle]').forEach(btn => {
@@ -1549,6 +1672,8 @@
               maxDevices: result.maxDevices,
               activeInstallIds: [],
               devicesJson: '[]',
+              featuresJson: '',
+              controlJson: '',
               status: 'active',
               ownerUid: ctx.auth.currentUser.uid,
               createdAt: ctx.fb.serverTimestamp(),
@@ -1575,6 +1700,9 @@
         document.getElementById('btn-close-cf-modal')?.addEventListener('click', closeClientFeaturesModal);
         document.getElementById('btn-cancel-cf-modal')?.addEventListener('click', closeClientFeaturesModal);
         document.getElementById('btn-save-cf-modal')?.addEventListener('click', saveClientFeaturesFromModal);
+        document.getElementById('btn-close-cc-modal')?.addEventListener('click', closeCodeControlModal);
+        document.getElementById('btn-cancel-cc-modal')?.addEventListener('click', closeCodeControlModal);
+        document.getElementById('btn-save-cc-modal')?.addEventListener('click', saveCodeControlFromModal);
         document.getElementById('inp-cf-search')?.addEventListener('input', (e) => {
           cfSearchQuery = e.target.value || '';
           renderClientFeaturesModal();
@@ -2298,6 +2426,417 @@
         }
       }
 
+      function openCodeControlModal(codeId) {
+        const code = allCodes.find(c => c.id === codeId);
+        if (!code) return;
+        ccCodeId = code.id;
+        ccSearchQuery = '';
+        const ctrl = parseCodeControl(code.controlJson);
+        ccDraft = {
+          label: String(code.label || ''),
+          status: String(code.status || 'active').toLowerCase() === 'revoked' ? 'revoked' : 'active',
+          maxDevices: Math.max(1, Number(code.maxDevices || 1)),
+          control: ctrl,
+          features: parseSeatFeatures(code.featuresJson)
+        };
+        document.getElementById('code-control-modal')?.classList.remove('hidden');
+        renderCodeControlModal();
+        lucide.createIcons();
+      }
+
+      function closeCodeControlModal() {
+        ccCodeId = null;
+        ccDraft = null;
+        document.getElementById('code-control-modal')?.classList.add('hidden');
+      }
+
+      function renderCodeControlModal() {
+        const body = document.getElementById('cc-modal-body');
+        const code = allCodes.find(c => c.id === ccCodeId);
+        if (!body || !ccDraft || !code) return;
+
+        const planLabel = (PLAN_BY_CODE[code.planCode] && PLAN_BY_CODE[code.planCode].label) || code.planCode;
+        const activeIds = Array.isArray(code.activeInstallIds) ? code.activeInstallIds : [];
+        const logs = parseDeviceLogs(code.devicesJson);
+        const logByInstall = Object.fromEntries(logs.map(l => [l.installId, l]));
+        const isRevoked = ccDraft.status === 'revoked';
+        const featOn = CLINIC_FEATURE_CATALOG.filter(f => ccDraft.features[f.key] !== false).length;
+
+        document.getElementById('cc-modal-title').textContent = `${ccDraft.label || planLabel} · Code Control Panel`;
+        document.getElementById('cc-modal-subtitle').textContent = `${code.fullCode} · ${activeIds.length}/${ccDraft.maxDevices} Devices · ${featOn}/${CLINIC_FEATURE_CATALOG.length} Features ON`;
+        const pill = document.getElementById('cc-modal-status-pill');
+        if (pill) {
+          pill.textContent = isRevoked ? 'REVOKED' : 'ACTIVE';
+          pill.className = `px-2 py-0.5 rounded-full border text-[10.5px] font-bold ${
+            isRevoked ? 'bg-rose-500/30 border-rose-200/40 text-rose-100' : 'bg-white/15 border-white/25 text-emerald-100'
+          }`;
+        }
+
+        const ctrl = ccDraft.control;
+        const now = Date.now();
+        const ovMs = Number(ctrl.overrideExpiresAtMs || 0);
+        const ovSummary = ovMs <= 0
+          ? `Default (${planLabel} duration from activation)`
+          : (ovMs <= now
+            ? `Force Locked / Expired (${new Date(ovMs).toLocaleString()})`
+            : (ovMs > now + 36500 * DAY_MS
+              ? 'Remote Override: Lifetime Unlimited'
+              : `Remote Override: Valid until ${new Date(ovMs).toLocaleString()}`));
+
+        const q = ccSearchQuery.trim().toLowerCase();
+        const filteredFeats = q
+          ? CLINIC_FEATURE_CATALOG.filter(f =>
+              f.title.toLowerCase().includes(q) ||
+              f.subtitle.toLowerCase().includes(q) ||
+              f.category.toLowerCase().includes(q)
+            )
+          : CLINIC_FEATURE_CATALOG;
+        const categories = [...new Set(filteredFeats.map(f => f.category))];
+
+        body.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-tealx-800 uppercase tracking-wide">1. Code Status, Label &amp; Device Limit</div>
+              <button type="button" id="btn-cc-toggle-status"
+                class="px-3 py-1.5 rounded-xl text-[11px] font-bold border transition ${
+                  isRevoked ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-rose-50 border-rose-300 text-rose-800'
+                }">${isRevoked ? 'Status: REVOKED (Click to Activate)' : 'Status: ACTIVE (Click to Revoke)'}</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1" for="cc-inp-label">Code Label / Clinic Name</label>
+                <input id="cc-inp-label" type="text" maxlength="120" value="${esc(ccDraft.label)}"
+                  placeholder="e.g. Dr. Verma 3-Device Clinic"
+                  class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Max Device Limit (${activeIds.length} active)</label>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="btn-cc-dev-minus" class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-extrabold hover:bg-amber-100">- 1</button>
+                  <input id="cc-inp-maxdev" type="number" min="${Math.max(1, activeIds.length)}" max="999" value="${ccDraft.maxDevices}"
+                    class="input-clean w-24 text-center px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-extrabold text-slate-900" />
+                  <button type="button" id="btn-cc-dev-plus" class="px-3 py-2 rounded-xl bg-tealx-50 border border-tealx-200 text-tealx-800 text-xs font-extrabold hover:bg-tealx-100">+ 1</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-tealx-800 uppercase tracking-wide">2. Active Device Slots (${activeIds.length} / ${ccDraft.maxDevices})</div>
+              ${activeIds.length ? `<button type="button" id="btn-cc-free-all" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[10.5px] font-bold">Free All Slots</button>` : ''}
+            </div>
+            ${activeIds.length
+              ? activeIds.map(instId => {
+                  const meta = logByInstall[instId] || {};
+                  const metaText = [meta.platform || 'device', meta.email || ''].filter(Boolean).join(' · ');
+                  return `
+                    <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px]">
+                      <div class="min-w-0">
+                        <span class="font-mono font-bold text-slate-900">${esc(instId)}</span>
+                        ${metaText ? `<span class="text-slate-500 ml-1.5">(${esc(metaText)})</span>` : ''}
+                      </div>
+                      <button type="button" data-cc-free-slot="${esc(instId)}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-[10.5px] font-bold shrink-0">Free Slot</button>
+                    </div>
+                  `;
+                }).join('')
+              : '<div class="text-[11px] text-slate-400">No devices currently occupying a slot on this code.</div>'}
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+            <div class="text-xs font-extrabold text-tealx-800 uppercase tracking-wide">3. Remote Validity Override</div>
+            <div class="text-[11px] font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">${esc(ovSummary)}</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-cc-ov="clear" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[10.5px] font-bold">Use Default Plan</button>
+              <button type="button" data-cc-ov="7" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-900 text-[10.5px] font-bold">Set +7 Days</button>
+              <button type="button" data-cc-ov="30" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-900 text-[10.5px] font-bold">Set +1 Month</button>
+              <button type="button" data-cc-ov="90" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-900 text-[10.5px] font-bold">Set +3 Months</button>
+              <button type="button" data-cc-ov="365" class="px-2.5 py-1.5 rounded-lg bg-tealx-50 hover:bg-tealx-100 border border-tealx-200 text-tealx-900 text-[10.5px] font-bold">Set +1 Year</button>
+              <button type="button" data-cc-ov="365000" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900 text-[10.5px] font-bold">Set Lifetime</button>
+              <button type="button" data-cc-ov="lock" class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-[10.5px] font-bold">Expire / Lock Now</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-tealx-800 uppercase tracking-wide">4. Branding, Header &amp; Customer Super Admin</div>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="cc-chk-superadmin" type="checkbox" ${ctrl.superAdminEnabled !== false ? 'checked' : ''} class="w-4 h-4 accent-tealx-600 rounded cursor-pointer" />
+                <span class="text-[11px] font-bold text-slate-800">Allow Super Admin Access</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="cc-inp-appname" type="text" maxlength="60" value="${esc(ctrl.appName)}" placeholder="Override App Name (optional)"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              <input id="cc-inp-clinic" type="text" maxlength="160" value="${esc(ctrl.clinicName)}" placeholder="Override Clinic Name (optional)"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              <input id="cc-inp-doctor" type="text" maxlength="120" value="${esc(ctrl.doctorName)}" placeholder="Override Doctor Name (optional)"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              <input id="cc-inp-qual" type="text" maxlength="160" value="${esc(ctrl.qualification)}" placeholder="Override Qualification (optional)"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              <input id="cc-inp-reg" type="text" maxlength="80" value="${esc(ctrl.registrationNo)}" placeholder="Override Reg No (optional)"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+              <input id="cc-inp-phone" type="text" maxlength="40" value="${esc(ctrl.contactNumber)}" placeholder="Override Phone (optional)"
+                class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+            </div>
+            <input id="cc-inp-addr" type="text" maxlength="300" value="${esc(ctrl.address)}" placeholder="Override Clinic Address (optional)"
+              class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-tealx-800 uppercase tracking-wide">5. Per-Code Notice Banner</div>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="cc-chk-notice" type="checkbox" ${ctrl.codeNoticeActive ? 'checked' : ''} class="w-4 h-4 accent-tealx-600 rounded cursor-pointer" />
+                <span class="text-[11px] font-bold text-slate-800">Show Notice Only on This Code</span>
+              </label>
+            </div>
+            <input id="cc-inp-notice-title" type="text" maxlength="120" value="${esc(ctrl.codeNoticeTitle)}" placeholder="Notice Title (e.g. Clinic Pro Update / Payment Reminder)"
+              class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold" />
+            <textarea id="cc-inp-notice-msg" rows="2" maxlength="600" placeholder="Message shown only to devices activated with this subscription code..."
+              class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs">${esc(ctrl.codeNoticeMessage)}</textarea>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-tealx-800 uppercase tracking-wide">6. Per-Code Feature Control (${featOn} / ${CLINIC_FEATURE_CATALOG.length} ON)</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="btn-cc-feat-all" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10.5px] font-bold">Enable All</button>
+                <button type="button" id="btn-cc-feat-basic" class="px-2.5 py-1 rounded-lg bg-tealx-50 border border-tealx-200 text-tealx-900 text-[10.5px] font-bold">Basic OPD</button>
+                <button type="button" id="btn-cc-feat-dental" class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-[10.5px] font-bold">Dental Pro</button>
+                <button type="button" id="btn-cc-feat-none" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[10.5px] font-bold">Disable All</button>
+              </div>
+            </div>
+            <input id="cc-inp-search" type="text" value="${esc(ccSearchQuery)}" placeholder="Search feature (X-Ray, Dental, WhatsApp, Voice, Diet...)"
+              class="input-clean w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs" />
+            <div class="space-y-3">
+              ${categories.map(cat => {
+                const items = filteredFeats.filter(f => f.category === cat);
+                const catOn = items.filter(f => ccDraft.features[f.key] !== false).length;
+                return `
+                  <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="text-[11px] font-extrabold text-tealx-800">${esc(cat)} (${catOn}/${items.length} ON)</div>
+                      <div class="flex gap-1.5">
+                        <button type="button" data-cc-cat-on="${esc(cat)}" class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 text-[10px] font-bold">All ON</button>
+                        <button type="button" data-cc-cat-off="${esc(cat)}" class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 text-[10px] font-bold">All OFF</button>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      ${items.map(f => {
+                        const checked = ccDraft.features[f.key] !== false;
+                        return `
+                          <label class="flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2 cursor-pointer transition ${
+                            checked ? 'border-tealx-200 bg-white' : 'border-rose-200 bg-rose-50/40'
+                          }">
+                            <div class="min-w-0">
+                              <div class="text-[11.5px] font-bold ${checked ? 'text-slate-900' : 'text-rose-900 line-through'}">${esc(f.title)}</div>
+                              <div class="text-[10px] text-slate-500 leading-snug">${esc(f.subtitle)}</div>
+                            </div>
+                            <input type="checkbox" data-cc-feat="${esc(f.key)}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-tealx-600 rounded shrink-0 cursor-pointer" />
+                          </label>
+                        `;
+                      }).join('')}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+
+        const syncCcInputsToDraft = () => {
+          if (!ccDraft) return;
+          ccDraft.label = (document.getElementById('cc-inp-label')?.value || '').slice(0, 120);
+          const rawMax = Math.floor(Number(document.getElementById('cc-inp-maxdev')?.value) || ccDraft.maxDevices);
+          ccDraft.maxDevices = Math.max(Math.max(1, activeIds.length), Math.min(999, rawMax));
+          ccDraft.control.superAdminEnabled = Boolean(document.getElementById('cc-chk-superadmin')?.checked);
+          ccDraft.control.appName = (document.getElementById('cc-inp-appname')?.value || '').slice(0, 60);
+          ccDraft.control.clinicName = (document.getElementById('cc-inp-clinic')?.value || '').slice(0, 160);
+          ccDraft.control.doctorName = (document.getElementById('cc-inp-doctor')?.value || '').slice(0, 120);
+          ccDraft.control.qualification = (document.getElementById('cc-inp-qual')?.value || '').slice(0, 160);
+          ccDraft.control.registrationNo = (document.getElementById('cc-inp-reg')?.value || '').slice(0, 80);
+          ccDraft.control.contactNumber = (document.getElementById('cc-inp-phone')?.value || '').slice(0, 40);
+          ccDraft.control.address = (document.getElementById('cc-inp-addr')?.value || '').slice(0, 300);
+          ccDraft.control.codeNoticeActive = Boolean(document.getElementById('cc-chk-notice')?.checked);
+          ccDraft.control.codeNoticeTitle = (document.getElementById('cc-inp-notice-title')?.value || '').slice(0, 120);
+          ccDraft.control.codeNoticeMessage = (document.getElementById('cc-inp-notice-msg')?.value || '').slice(0, 600);
+        };
+
+        document.getElementById('btn-cc-toggle-status')?.addEventListener('click', () => {
+          syncCcInputsToDraft();
+          ccDraft.status = ccDraft.status === 'revoked' ? 'active' : 'revoked';
+          renderCodeControlModal();
+        });
+        document.getElementById('btn-cc-dev-minus')?.addEventListener('click', () => {
+          syncCcInputsToDraft();
+          if (ccDraft.maxDevices <= 1) return showToast('Minimum 1 Device limit required.', 'warn');
+          if (ccDraft.maxDevices - 1 < activeIds.length) {
+            return showToast(`Already ${activeIds.length} active slots. Free a slot first.`, 'warn');
+          }
+          ccDraft.maxDevices -= 1;
+          renderCodeControlModal();
+        });
+        document.getElementById('btn-cc-dev-plus')?.addEventListener('click', () => {
+          syncCcInputsToDraft();
+          ccDraft.maxDevices = Math.min(999, ccDraft.maxDevices + 1);
+          renderCodeControlModal();
+        });
+        document.getElementById('btn-cc-free-all')?.addEventListener('click', async () => {
+          const ctx = ensureFirebase();
+          if (!ctx) return;
+          try {
+            await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', code.id), {
+              activeInstallIds: [],
+              devicesJson: '[]',
+              updatedAt: ctx.fb.serverTimestamp()
+            });
+            showToast('Freed all active device slots for this code!');
+            setTimeout(renderCodeControlModal, 150);
+          } catch (err) {
+            showToast('Failed to free slots: ' + (err?.message || 'Error'), 'error');
+          }
+        });
+        body.querySelectorAll('[data-cc-free-slot]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const ctx = ensureFirebase();
+            const instId = btn.dataset.ccFreeSlot;
+            if (!ctx || !instId) return;
+            const nextIds = activeIds.filter(id => id !== instId);
+            const nextLogs = logs.filter(l => l.installId !== instId);
+            try {
+              await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', code.id), {
+                activeInstallIds: nextIds,
+                devicesJson: JSON.stringify(nextLogs).slice(0, 48000),
+                updatedAt: ctx.fb.serverTimestamp()
+              });
+              showToast(`Freed slot ${instId}`);
+              setTimeout(renderCodeControlModal, 150);
+            } catch (err) {
+              showToast('Failed to free slot: ' + (err?.message || 'Error'), 'error');
+            }
+          });
+        });
+        body.querySelectorAll('[data-cc-ov]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            syncCcInputsToDraft();
+            const val = btn.dataset.ccOv;
+            if (val === 'clear') {
+              ccDraft.control.overrideExpiresAtMs = 0;
+            } else if (val === 'lock') {
+              ccDraft.control.overrideExpiresAtMs = Date.now() - 60000;
+            } else {
+              const days = Number(val) || 30;
+              ccDraft.control.overrideExpiresAtMs = Date.now() + days * DAY_MS;
+            }
+            renderCodeControlModal();
+          });
+        });
+        document.getElementById('btn-cc-feat-all')?.addEventListener('click', () => {
+          syncCcInputsToDraft();
+          CLINIC_FEATURE_CATALOG.forEach(f => { ccDraft.features[f.key] = true; });
+          renderCodeControlModal();
+        });
+        document.getElementById('btn-cc-feat-none')?.addEventListener('click', () => {
+          syncCcInputsToDraft();
+          CLINIC_FEATURE_CATALOG.forEach(f => { ccDraft.features[f.key] = false; });
+          renderCodeControlModal();
+        });
+        document.getElementById('btn-cc-feat-basic')?.addEventListener('click', () => {
+          syncCcInputsToDraft();
+          const basicOn = new Set(['lab_tests', 'safety_alerts', 'hindi_convert', 'protocol_templates', 'billing_fees', 'whatsapp_share', 'print_modes', 'saved_records', 'backup_export', 'clinic_settings']);
+          CLINIC_FEATURE_CATALOG.forEach(f => { ccDraft.features[f.key] = basicOn.has(f.key); });
+          renderCodeControlModal();
+        });
+        document.getElementById('btn-cc-feat-dental')?.addEventListener('click', () => {
+          syncCcInputsToDraft();
+          const dentalOff = new Set(['body_map', 'pediatric_calc', 'demo_link']);
+          CLINIC_FEATURE_CATALOG.forEach(f => { ccDraft.features[f.key] = !dentalOff.has(f.key); });
+          renderCodeControlModal();
+        });
+        const searchEl = document.getElementById('cc-inp-search');
+        searchEl?.addEventListener('input', (e) => {
+          syncCcInputsToDraft();
+          ccSearchQuery = e.target.value || '';
+          renderCodeControlModal();
+          const restored = document.getElementById('cc-inp-search');
+          if (restored) {
+            restored.focus();
+            restored.setSelectionRange(restored.value.length, restored.value.length);
+          }
+        });
+        body.querySelectorAll('[data-cc-cat-on]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            syncCcInputsToDraft();
+            const cat = btn.dataset.ccCatOn;
+            CLINIC_FEATURE_CATALOG.filter(f => f.category === cat).forEach(f => { ccDraft.features[f.key] = true; });
+            renderCodeControlModal();
+          });
+        });
+        body.querySelectorAll('[data-cc-cat-off]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            syncCcInputsToDraft();
+            const cat = btn.dataset.ccCatOff;
+            CLINIC_FEATURE_CATALOG.filter(f => f.category === cat).forEach(f => { ccDraft.features[f.key] = false; });
+            renderCodeControlModal();
+          });
+        });
+        body.querySelectorAll('[data-cc-feat]').forEach(chk => {
+          chk.addEventListener('change', () => {
+            syncCcInputsToDraft();
+            ccDraft.features[chk.dataset.ccFeat] = Boolean(chk.checked);
+            renderCodeControlModal();
+          });
+        });
+      }
+
+      async function saveCodeControlFromModal() {
+        const ctx = ensureFirebase();
+        const code = allCodes.find(c => c.id === ccCodeId);
+        if (!ctx || !ctx.auth.currentUser || !code || !ccDraft) return;
+        const activeIds = Array.isArray(code.activeInstallIds) ? code.activeInstallIds : [];
+
+        const cleanLabel = (document.getElementById('cc-inp-label')?.value || ccDraft.label || '').trim().slice(0, 120);
+        const rawMax = Math.floor(Number(document.getElementById('cc-inp-maxdev')?.value) || ccDraft.maxDevices || 1);
+        const cleanMax = Math.max(Math.max(1, activeIds.length), Math.min(999, rawMax));
+
+        const ctrlPayload = {
+          overrideExpiresAtMs: Math.max(0, Number(ccDraft.control.overrideExpiresAtMs || 0)),
+          superAdminEnabled: Boolean(document.getElementById('cc-chk-superadmin')?.checked ?? ccDraft.control.superAdminEnabled),
+          appName: (document.getElementById('cc-inp-appname')?.value || '').trim().slice(0, 60),
+          clinicName: (document.getElementById('cc-inp-clinic')?.value || '').trim().slice(0, 160),
+          doctorName: (document.getElementById('cc-inp-doctor')?.value || '').trim().slice(0, 120),
+          qualification: (document.getElementById('cc-inp-qual')?.value || '').trim().slice(0, 160),
+          registrationNo: (document.getElementById('cc-inp-reg')?.value || '').trim().slice(0, 80),
+          contactNumber: (document.getElementById('cc-inp-phone')?.value || '').trim().slice(0, 40),
+          address: (document.getElementById('cc-inp-addr')?.value || '').trim().slice(0, 300),
+          codeNoticeActive: Boolean(document.getElementById('cc-chk-notice')?.checked ?? ccDraft.control.codeNoticeActive),
+          codeNoticeTitle: (document.getElementById('cc-inp-notice-title')?.value || '').trim().slice(0, 120),
+          codeNoticeMessage: (document.getElementById('cc-inp-notice-msg')?.value || '').trim().slice(0, 600)
+        };
+
+        const featObj = {};
+        CLINIC_FEATURE_CATALOG.forEach(f => { featObj[f.key] = ccDraft.features[f.key] !== false; });
+        const featuresJson = JSON.stringify(featObj).slice(0, 9500);
+        const controlJson = JSON.stringify(ctrlPayload).slice(0, 19000);
+        const onTotal = CLINIC_FEATURE_CATALOG.filter(f => featObj[f.key]).length;
+
+        try {
+          await ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'subscriptionCodes', code.id), {
+            label: cleanLabel,
+            maxDevices: cleanMax,
+            status: ccDraft.status === 'revoked' ? 'revoked' : 'active',
+            featuresJson: featuresJson,
+            controlJson: controlJson,
+            updatedAt: ctx.fb.serverTimestamp()
+          });
+          showToast(`Code Control Panel saved (${onTotal}/${CLINIC_FEATURE_CATALOG.length} features ON, max ${cleanMax} devices)!`);
+          closeCodeControlModal();
+        } catch (err) {
+          showToast('Save Code Control failed: ' + (err?.message || 'Error'), 'error');
+        }
+      }
+
       function initAuthObserver() {
         const ctx = ensureFirebase();
         if (!ctx) return;
@@ -2388,6 +2927,12 @@
           codesUnsub = ctx.fb.onSnapshot(qCodes, (snap) => {
             allCodes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
             renderSubscriptionCodesList();
+            if (ccCodeId && ccDraft && !document.getElementById('code-control-modal')?.classList.contains('hidden')) {
+              const updatedCode = allCodes.find(x => x.id === ccCodeId);
+              if (updatedCode) {
+                renderCodeControlModal();
+              }
+            }
           }, (err) => {
             console.warn('subscriptionCodes listener error:', err);
           });

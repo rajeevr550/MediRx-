@@ -7,6 +7,7 @@ import com.example.data.cloud.CloudBroadcastConfig
 import com.example.data.cloud.CloudCentralRepository
 import com.example.data.cloud.CloudRenewalConfig
 import com.example.data.cloud.CloudSeatSessionState
+import com.example.data.cloud.CloudSubscriptionCodeState
 import com.example.data.cloud.CustomerSuperAdminConfig
 import com.example.data.cloud.OWNER_MASTER_EMAIL
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -119,6 +120,23 @@ class CloudCentralViewModel(
         )
 
     val renewalConfig: StateFlow<CloudRenewalConfig?> = repository.observeRenewalConfig()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+            initialValue = null,
+        )
+
+    private val _activeCodeHash = MutableStateFlow("")
+
+    fun setActiveCodeHash(codeHash: String) {
+        _activeCodeHash.value = codeHash.trim()
+    }
+
+    val activeCodeState: StateFlow<CloudSubscriptionCodeState?> = _activeCodeHash
+        .flatMapLatest { hash ->
+            if (isOwnerMaster || hash.isBlank()) flowOf(null)
+            else repository.observeSubscriptionCode(hash)
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),

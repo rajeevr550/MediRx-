@@ -273,3 +273,71 @@ test("Authenticated users can use clinic_shares without cross-owner overwrite or
     })
   );
 });
+
+test("Owner manages subscriptionCodes (+1/-1 device, featuresJson, controlJson) while customer can only claim slot", async () => {
+  const odb = ownerDb();
+  const c1 = customerDb(CUST1_UID, CUST1_EMAIL, true);
+  const now = new Date(Date.now() - 1000);
+  const codeHash = "A".repeat(64);
+
+  await assertSucceeds(
+    odb.collection("subscriptionCodes").doc(codeHash).set({
+      codeHash,
+      fullCode: "MRX2-1Y-ALL00000-D002-1234-ABCDEF12",
+      codeMasked: "MRX2-1Y-D002-1234••••",
+      label: "Dr. Sharma 2-Dev",
+      planCode: "1Y",
+      targetHex: "ALL00000",
+      maxDevices: 2,
+      activeInstallIds: [],
+      devicesJson: "[]",
+      featuresJson: "",
+      controlJson: "",
+      status: "active",
+      ownerUid: OWNER_UID,
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // Customer cannot create or delete or alter control panel / maxDevices
+  await assertFails(
+    c1.collection("subscriptionCodes").doc(codeHash).update({
+      maxDevices: 10,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertFails(
+    c1.collection("subscriptionCodes").doc(codeHash).update({
+      featuresJson: "{\"xray_ai\":false}",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Customer can read doc and claim 1 device slot
+  await assertSucceeds(c1.collection("subscriptionCodes").doc(codeHash).get());
+  await assertSucceeds(
+    c1.collection("subscriptionCodes").doc(codeHash).update({
+      activeInstallIds: ["MRX-1111-2222"],
+      devicesJson: JSON.stringify([{ installId: "MRX-1111-2222", platform: "android", email: CUST1_EMAIL }]),
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // Owner can increment/decrement maxDevices and push per-code featuresJson + controlJson
+  await assertSucceeds(
+    odb.collection("subscriptionCodes").doc(codeHash).update({
+      maxDevices: 3,
+      updatedAt: new Date(Date.now() - 400),
+    })
+  );
+  await assertSucceeds(
+    odb.collection("subscriptionCodes").doc(codeHash).update({
+      maxDevices: 2,
+      label: "Dr. Sharma Updated",
+      featuresJson: JSON.stringify({ xray_ai: false }),
+      controlJson: JSON.stringify({ superAdminEnabled: false, appName: "SharmaRx" }),
+      updatedAt: new Date(Date.now() - 300),
+    })
+  );
+});

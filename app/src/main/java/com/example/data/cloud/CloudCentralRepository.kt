@@ -334,6 +334,28 @@ class CloudCentralRepository(
                 emit(null)
             }
 
+    fun observeSubscriptionCode(codeHash: String): Flow<CloudSubscriptionCodeState?> {
+        val cleanHash = codeHash.trim().uppercase(Locale.US)
+        if (cleanHash.length < 16) return flow { emit(null) }
+        return db.collection("subscriptionCodes").document(cleanHash)
+            .snapshots()
+            .map { snapshot ->
+                if (!snapshot.exists()) null
+                else snapshot.toObject(
+                    CloudSubscriptionCodeState::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE,
+                )
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                handleFirestoreError(firestoreError ?: error, OperationType.GET, "subscriptionCodes/$cleanHash")
+                emit(null)
+            }
+    }
+
     suspend fun pushCustomerSuperAdmin(
         seatId: String,
         customerEmail: String,

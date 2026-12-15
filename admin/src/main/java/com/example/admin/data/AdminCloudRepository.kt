@@ -363,6 +363,8 @@ class AdminCloudRepository(
                 "maxDevices" to cleanMax,
                 "activeInstallIds" to emptyList<String>(),
                 "devicesJson" to "[]",
+                "featuresJson" to "",
+                "controlJson" to "",
                 "status" to "active",
                 "ownerUid" to currentUser.uid,
                 "createdAt" to FieldValue.serverTimestamp(),
@@ -381,6 +383,31 @@ class AdminCloudRepository(
         requireNotNull(auth.currentUser) { "Owner must be signed in." }
         if (record.maxDevices <= 0) return Result.success(0)
         val nextMax = (record.maxDevices + 1).coerceAtMost(999)
+        db.collection("subscriptionCodes").document(record.id).update(
+            mapOf(
+                "maxDevices" to nextMax,
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(nextMax)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "update", "subscriptionCodes/${record.id}")
+        Result.failure(e)
+    }
+
+    suspend fun decrementCodeMaxDevices(record: SubscriptionCodeRecord): Result<Int> = try {
+        requireNotNull(auth.currentUser) { "Owner must be signed in." }
+        val currentMax = record.maxDevices.coerceAtLeast(1)
+        if (currentMax <= 1) {
+            error("Minimum 1 Device limit required.")
+        }
+        val nextMax = (currentMax - 1).coerceAtLeast(1)
+        val activeCount = record.activeInstallIds.size
+        if (nextMax < activeCount) {
+            error("Already $activeCount/$currentMax devices active. Free an active device slot first.")
+        }
         db.collection("subscriptionCodes").document(record.id).update(
             mapOf(
                 "maxDevices" to nextMax,
@@ -419,6 +446,51 @@ class AdminCloudRepository(
             mapOf(
                 "activeInstallIds" to nextIds,
                 "devicesJson" to encodeSubscriptionDeviceLogs(nextLogs),
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "update", "subscriptionCodes/${record.id}")
+        Result.failure(e)
+    }
+
+    suspend fun freeAllCodeDeviceSlots(record: SubscriptionCodeRecord): Result<Unit> = try {
+        requireNotNull(auth.currentUser) { "Owner must be signed in." }
+        db.collection("subscriptionCodes").document(record.id).update(
+            mapOf(
+                "activeInstallIds" to emptyList<String>(),
+                "devicesJson" to "[]",
+                "updatedAt" to FieldValue.serverTimestamp(),
+            )
+        ).await()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logFirestoreError(e, "update", "subscriptionCodes/${record.id}")
+        Result.failure(e)
+    }
+
+    suspend fun saveSubscriptionCodeControlPanel(
+        record: SubscriptionCodeRecord,
+        label: String,
+        maxDevices: Int,
+        active: Boolean,
+        featureFlags: Map<String, Boolean>,
+        controlConfig: SubscriptionCodeControlConfig,
+    ): Result<Unit> = try {
+        requireNotNull(auth.currentUser) { "Owner must be signed in." }
+        val safeMax = maxDevices.coerceIn(record.activeInstallIds.size.coerceAtLeast(1), 999)
+        db.collection("subscriptionCodes").document(record.id).update(
+            mapOf(
+                "label" to label.trim().take(120),
+                "maxDevices" to safeMax,
+                "status" to if (active) "active" else "revoked",
+                "featuresJson" to encodeClinicFeatureFlags(featureFlags),
+                "controlJson" to encodeSubscriptionCodeControlJson(controlConfig),
                 "updatedAt" to FieldValue.serverTimestamp(),
             )
         ).await()

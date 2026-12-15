@@ -64,6 +64,7 @@ import com.example.admin.ui.AdminGateScreen
 import com.example.admin.ui.AdminViewModel
 import com.example.admin.ui.BroadcastRenewalScreen
 import com.example.admin.ui.ClientFeaturesDialog
+import com.example.admin.ui.CodeControlPanelDialog
 import com.example.admin.ui.CustomerSeatsScreen
 import com.example.admin.ui.CustomerSuperAdminDialog
 import com.example.admin.ui.OfflineKeyGeneratorScreen
@@ -151,6 +152,7 @@ fun MediRxCentralApp() {
             val superAdminBySeatId by vm.superAdminBySeatId.collectAsStateWithLifecycle()
             val selectedSuperAdminSeat by vm.selectedSuperAdminSeat.collectAsStateWithLifecycle()
             val selectedFeaturesSeat by vm.selectedFeaturesSeat.collectAsStateWithLifecycle()
+            val selectedControlCodeId by vm.selectedControlCodeId.collectAsStateWithLifecycle()
             val subscriptionCodes by vm.subscriptionCodes.collectAsStateWithLifecycle()
             val broadcastConfig by vm.broadcastConfig.collectAsStateWithLifecycle()
             val renewalConfig by vm.renewalConfig.collectAsStateWithLifecycle()
@@ -351,6 +353,10 @@ fun MediRxCentralApp() {
                                     onIncrementMaxDevices = { code ->
                                         vm.incrementSubscriptionCodeDevices(code) { msg -> notify(msg) }
                                     },
+                                    onDecrementMaxDevices = { code ->
+                                        vm.decrementSubscriptionCodeDevices(code) { msg -> notify(msg) }
+                                    },
+                                    onOpenControlPanel = vm::openCodeControlPanel,
                                     onToggleCodeStatus = { code ->
                                         vm.toggleSubscriptionCodeStatus(code) { msg -> notify(msg) }
                                     },
@@ -410,6 +416,36 @@ fun MediRxCentralApp() {
                                     notify(msg)
                                 }
                             },
+                        )
+                    }
+
+                    val activeControlCode = selectedControlCodeId?.let { targetId ->
+                        subscriptionCodes.firstOrNull { it.id == targetId }
+                    }
+                    if (activeControlCode != null) {
+                        CodeControlPanelDialog(
+                            record = activeControlCode,
+                            onDismiss = vm::closeCodeControlPanel,
+                            onFreeSlot = { installId ->
+                                vm.freeSubscriptionCodeSlot(activeControlCode, installId) { msg -> notify(msg) }
+                            },
+                            onFreeAllSlots = {
+                                vm.freeAllSubscriptionCodeSlots(activeControlCode) { msg -> notify(msg) }
+                            },
+                            onSave = { label, maxDevices, active, flags, ctrlCfg, onComplete ->
+                                vm.saveSubscriptionCodeControlPanel(
+                                    record = activeControlCode,
+                                    label = label,
+                                    maxDevices = maxDevices,
+                                    active = active,
+                                    featureFlags = flags,
+                                    controlConfig = ctrlCfg,
+                                ) { _, msg ->
+                                    onComplete()
+                                    notify(msg)
+                                }
+                            },
+                            onNotify = notify,
                         )
                     }
                 }

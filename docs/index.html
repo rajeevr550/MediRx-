@@ -165,7 +165,7 @@
     #print-sheet-container { display: none; }
     @media print {
       body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #clinic-login-gate, #landing-whatsapp-fab, #legal-info-modal, #upi-qr-modal, #dental-chart-modal, #body-map-modal, #visit-photos-modal, #cloud-broadcast-banner, #auto-renewal-upi-modal, #backup-export-modal, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #xray-studio-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
+      #clinic-login-gate, #landing-whatsapp-fab, #legal-info-modal, #upi-qr-modal, #dental-chart-modal, #body-map-modal, #visit-photos-modal, #cloud-broadcast-banner, #cloud-code-notice-banner, #auto-renewal-upi-modal, #backup-export-modal, #subscription-lock-gate, #subscription-status-modal, #app-shell, #clinic-modal, #xray-studio-modal, #print-preview-modal, #save-template-modal, #apply-template-modal, #last-visit-modal, #patient-history-modal, #opd-register-modal, #join-code-modal, #diet-chart-modal, #care-leaflets-modal, #pediatric-calc-modal, #super-admin-modal, #super-admin-pin-modal, #toast-container { display: none !important; }
       #print-sheet-container {
         display: block !important;
         width: 100% !important;
@@ -1206,6 +1206,22 @@
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- LIVE PER-CODE CONTROL NOTICE BANNER -->
+    <div id="cloud-code-notice-banner" class="hidden w-full border-b bg-amber-50 border-amber-300 text-amber-950 px-3 sm:px-6 py-2.5 transition">
+      <div class="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-extrabold uppercase tracking-wide shrink-0 mt-0.5 bg-amber-200/80 text-amber-950">CODE NOTICE</span>
+          <div class="min-w-0">
+            <div id="cloud-code-notice-title" class="text-xs sm:text-sm font-bold leading-snug"></div>
+            <div id="cloud-code-notice-message" class="text-[11.5px] sm:text-xs opacity-90 leading-snug mt-0.5"></div>
+          </div>
+        </div>
+        <button type="button" id="btn-cloud-code-notice-dismiss" aria-label="Dismiss Code Notice" class="p-1.5 rounded-lg hover:bg-black/10 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
     </div>
 
@@ -15489,16 +15505,88 @@
       let cloudSession = { kind: 'signed_out', email: '', uid: '', reason: '', seat: null };
       let cloudSeatUnsub = null;
       let cloudSuperAdminUnsub = null;
+      let cloudCodeUnsub = null;
       let cloudHeartbeatSentSeatId = null;
       let cloudLastAutoUnlockedUid = null;
       let cloudLicenseOverride = null;
+      let cloudCodeState = null;
+      let cloudCodeControlOverride = null;
+      let seatFeatureFlagsJson = '';
       let customerSuperAdminEnabled = true;
       let clientFeatureFlags = {};
       let isApplyingCloudSuperAdminUpdate = false;
       let lastAppliedOwnerSuperAdminSig = '';
       let lastAppliedOwnerSuperAdminDataSig = '';
+      let lastAppliedCodeBrandingSig = '';
       let lastPushedCustomerSuperAdminSig = '';
       let customerSuperAdminSyncTimer = null;
+      const CLOUD_CODE_NOTICE_DISMISS_KEY = 'medirx_dismissed_code_notice_sig_v1';
+
+      function parseCodeControlConfig(controlJson) {
+        const def = {
+          overrideExpiresAtMs: 0,
+          superAdminEnabled: true,
+          appName: '',
+          clinicName: '',
+          doctorName: '',
+          qualification: '',
+          registrationNo: '',
+          contactNumber: '',
+          address: '',
+          codeNoticeActive: false,
+          codeNoticeTitle: '',
+          codeNoticeMessage: ''
+        };
+        if (!controlJson || typeof controlJson !== 'string') return def;
+        try {
+          const parsed = JSON.parse(controlJson);
+          if (!parsed || typeof parsed !== 'object') return def;
+          return {
+            overrideExpiresAtMs: Math.max(0, Number(parsed.overrideExpiresAtMs || 0) || 0),
+            superAdminEnabled: parsed.superAdminEnabled !== false,
+            appName: String(parsed.appName || '').trim(),
+            clinicName: String(parsed.clinicName || '').trim(),
+            doctorName: String(parsed.doctorName || '').trim(),
+            qualification: String(parsed.qualification || '').trim(),
+            registrationNo: String(parsed.registrationNo || '').trim(),
+            contactNumber: String(parsed.contactNumber || '').trim(),
+            address: String(parsed.address || '').trim(),
+            codeNoticeActive: Boolean(parsed.codeNoticeActive),
+            codeNoticeTitle: String(parsed.codeNoticeTitle || '').trim(),
+            codeNoticeMessage: String(parsed.codeNoticeMessage || '').trim()
+          };
+        } catch (_) {
+          return def;
+        }
+      }
+
+      function mergeFeaturesJsonPair(seatJson, codeJson) {
+        const parseMap = (raw) => {
+          const map = {};
+          if (!raw || typeof raw !== 'string') return map;
+          try {
+            const obj = JSON.parse(raw);
+            if (obj && typeof obj === 'object') {
+              Object.keys(obj).forEach((k) => { map[k] = obj[k] !== false; });
+            }
+          } catch (_) {}
+          return map;
+        };
+        const seatMap = parseMap(seatJson);
+        const codeMap = parseMap(codeJson);
+        const allKeys = Array.from(new Set([...Object.keys(seatMap), ...Object.keys(codeMap)]));
+        if (!allKeys.length) return '';
+        const merged = {};
+        allKeys.forEach((k) => {
+          merged[k] = (seatMap[k] !== false) && (codeMap[k] !== false);
+        });
+        return JSON.stringify(merged);
+      }
+
+      function recomputeEffectiveClientFeatures() {
+        const codeJson = cloudCodeState ? (cloudCodeState.featuresJson || '') : '';
+        applyClientFeatureFlags(mergeFeaturesJsonPair(seatFeatureFlagsJson, codeJson));
+      }
 
       function isClientFeatureEnabled(key) {
         return clientFeatureFlags[key] !== false;
@@ -15585,7 +15673,8 @@
       }
 
       function applyCustomerSuperAdminVisibility() {
-        const allow = customerSuperAdminEnabled !== false && isClientFeatureEnabled('super_admin');
+        const codeSuperAdminOk = !cloudCodeControlOverride || cloudCodeControlOverride.superAdminEnabled !== false;
+        const allow = customerSuperAdminEnabled !== false && codeSuperAdminOk && isClientFeatureEnabled('super_admin');
         document.getElementById('btn-open-super-admin')?.classList.toggle('hidden', !allow);
         document.getElementById('btn-open-super-admin-mini')?.classList.toggle('hidden', !allow);
         if (!allow) {
@@ -16208,6 +16297,127 @@
         if (window.lucide) lucide.createIcons();
       }
 
+      function renderCloudCodeNoticeBanner() {
+        const banner = document.getElementById('cloud-code-notice-banner');
+        if (!banner) return;
+        const ctrl = cloudCodeState ? parseCodeControlConfig(cloudCodeState.controlJson) : null;
+        if (!ctrl || !ctrl.codeNoticeActive || (!ctrl.codeNoticeTitle && !ctrl.codeNoticeMessage)) {
+          banner.classList.add('hidden');
+          return;
+        }
+        const sig = `${cloudCodeState.id || cloudCodeState.codeHash || ''}|${ctrl.codeNoticeTitle}|${ctrl.codeNoticeMessage}`;
+        const dismissedSig = localStorage.getItem(CLOUD_CODE_NOTICE_DISMISS_KEY) || '';
+        if (sig === dismissedSig) {
+          banner.classList.add('hidden');
+          return;
+        }
+        const titleEl = document.getElementById('cloud-code-notice-title');
+        const msgEl = document.getElementById('cloud-code-notice-message');
+        if (titleEl) titleEl.textContent = ctrl.codeNoticeTitle || 'License Code Notice';
+        if (msgEl) msgEl.textContent = ctrl.codeNoticeMessage || '';
+        banner.classList.remove('hidden');
+        const dismissBtn = document.getElementById('btn-cloud-code-notice-dismiss');
+        if (dismissBtn) {
+          dismissBtn.onclick = () => {
+            localStorage.setItem(CLOUD_CODE_NOTICE_DISMISS_KEY, sig);
+            banner.classList.add('hidden');
+          };
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function applyIncomingCodeBranding(codeState) {
+        if (!codeState) return;
+        const ctrl = parseCodeControlConfig(codeState.controlJson);
+        const hasBranding = [
+          ctrl.appName,
+          ctrl.clinicName,
+          ctrl.doctorName,
+          ctrl.qualification,
+          ctrl.registrationNo,
+          ctrl.contactNumber,
+          ctrl.address
+        ].some(v => String(v || '').trim().length > 0);
+        if (!hasBranding) return;
+        const sig = `${codeState.id || codeState.codeHash || ''}|${ctrl.appName}|${ctrl.clinicName}|${ctrl.doctorName}|${ctrl.qualification}|${ctrl.registrationNo}|${ctrl.contactNumber}|${ctrl.address}`;
+        if (sig === lastAppliedCodeBrandingSig) return;
+        lastAppliedCodeBrandingSig = sig;
+        isApplyingCloudSuperAdminUpdate = true;
+        try {
+          if (ctrl.appName) {
+            appBranding.appName = ctrl.appName.slice(0, 30);
+            localStorage.setItem(STORAGE_ADMIN_BRANDING, JSON.stringify(appBranding));
+          }
+          if (ctrl.clinicName) clinic.clinicName = ctrl.clinicName;
+          if (ctrl.doctorName) clinic.doctorName = ctrl.doctorName;
+          if (ctrl.qualification) clinic.qualification = ctrl.qualification;
+          if (ctrl.registrationNo) clinic.registrationNo = ctrl.registrationNo;
+          if (ctrl.contactNumber) clinic.contactNumber = ctrl.contactNumber;
+          if (ctrl.address) clinic.address = ctrl.address;
+          appStorageSet(STORAGE_CLINIC, JSON.stringify(clinic));
+          refreshLiveWorkspaceFromAdmin();
+          showToast('Clinic settings synced from License Control Panel!');
+        } finally {
+          isApplyingCloudSuperAdminUpdate = false;
+        }
+      }
+
+      function attachSubscriptionCodeListener(ctx) {
+        if (cloudCodeUnsub) {
+          try { cloudCodeUnsub(); } catch (_) {}
+          cloudCodeUnsub = null;
+        }
+        const subState = readSubscriptionState();
+        const codeHash = String(subState.activeCodeHash || '').trim();
+        const email = String((cloudCurrentUser && cloudCurrentUser.email) || '').trim().toLowerCase();
+        const isOwner = Boolean(cloudCurrentUser && cloudCurrentUser.emailVerified && email === CLOUD_OWNER_MASTER_EMAIL);
+        if (!ctx || !cloudCurrentUser || !codeHash || isOwner) {
+          cloudCodeState = null;
+          cloudCodeControlOverride = null;
+          recomputeEffectiveClientFeatures();
+          renderCloudCodeNoticeBanner();
+          applyCloudStateToUiAndSubscription();
+          return;
+        }
+        const codeRef = ctx.fb.doc(ctx.db, 'subscriptionCodes', codeHash);
+        const unsub = ctx.fb.onSnapshot(codeRef, (snap) => {
+          if (!snap.exists()) {
+            cloudCodeState = null;
+            cloudCodeControlOverride = null;
+            recomputeEffectiveClientFeatures();
+            renderCloudCodeNoticeBanner();
+            applyCloudStateToUiAndSubscription();
+            return;
+          }
+          const data = snap.data() || {};
+          const codeDoc = { id: snap.id, ...data };
+          const ctrl = parseCodeControlConfig(codeDoc.controlJson);
+          const latestSub = readSubscriptionState();
+          const activeIds = Array.isArray(codeDoc.activeInstallIds) ? codeDoc.activeInstallIds : [];
+          let lockedReason = '';
+          if (String(codeDoc.status || '').toLowerCase() === 'revoked') {
+            lockedReason = 'This subscription code has been revoked by Owner.';
+          } else if (String(codeDoc.targetHex || '') === SUB_UNIVERSAL_TARGET && !activeIds.includes(latestSub.installId)) {
+            lockedReason = 'This device slot was removed by Owner. Activate a valid code.';
+          }
+          cloudCodeState = codeDoc;
+          cloudCodeControlOverride = {
+            codeHash: codeDoc.codeHash || snap.id,
+            lockedReason: lockedReason,
+            overrideExpiresAtMs: ctrl.overrideExpiresAtMs,
+            superAdminEnabled: ctrl.superAdminEnabled !== false
+          };
+          applyIncomingCodeBranding(codeDoc);
+          recomputeEffectiveClientFeatures();
+          renderCloudCodeNoticeBanner();
+          applyCloudStateToUiAndSubscription();
+        }, () => {
+          // Keep last cached state on transient offline read errors
+        });
+        unsub.__codeHash = codeHash;
+        cloudCodeUnsub = unsub;
+      }
+
       function renderAutoRenewalUpiModal() {
         const cfg = cloudRenewalConfig;
         if (!cfg || !String(cfg.upiId || '').trim()) return;
@@ -16351,6 +16561,7 @@
           ctx.fb.onAuthStateChanged(ctx.auth, (user) => {
             if (cloudSeatUnsub) { try { cloudSeatUnsub(); } catch (_) {} cloudSeatUnsub = null; }
             if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
+            if (cloudCodeUnsub) { try { cloudCodeUnsub(); } catch (_) {} cloudCodeUnsub = null; }
             if (cloudBroadcastUnsub) { try { cloudBroadcastUnsub(); } catch (_) {} cloudBroadcastUnsub = null; }
             if (cloudRenewalUnsub) { try { cloudRenewalUnsub(); } catch (_) {} cloudRenewalUnsub = null; }
             if (customerSuperAdminSyncTimer) { clearTimeout(customerSuperAdminSyncTimer); customerSuperAdminSyncTimer = null; }
@@ -16360,11 +16571,15 @@
             if (!user) {
               cloudHeartbeatSentSeatId = null;
               cloudLicenseOverride = null;
+              cloudCodeState = null;
+              cloudCodeControlOverride = null;
+              seatFeatureFlagsJson = '';
               cloudBroadcastConfig = null;
               cloudRenewalConfig = null;
               customerSuperAdminEnabled = true;
-              applyClientFeatureFlags('');
+              recomputeEffectiveClientFeatures();
               renderCloudBroadcastBanner();
+              renderCloudCodeNoticeBanner();
               evaluateAutoRenewalPopup();
               cloudSession = { kind: 'signed_out', email: '', uid: '', reason: '', seat: null };
               applyCloudStateToUiAndSubscription();
@@ -16390,7 +16605,11 @@
             const email = String(user.email || '').trim().toLowerCase();
             if (email === CLOUD_OWNER_MASTER_EMAIL && user.emailVerified) {
               customerSuperAdminEnabled = true;
-              applyClientFeatureFlags('');
+              seatFeatureFlagsJson = '';
+              cloudCodeState = null;
+              cloudCodeControlOverride = null;
+              recomputeEffectiveClientFeatures();
+              renderCloudCodeNoticeBanner();
               cloudSession = { kind: 'owner_master', email: email, uid: user.uid, reason: '', seat: null };
               cloudLicenseOverride = {
                 email: email,
@@ -16407,6 +16626,7 @@
               evaluateAutoRenewalPopup();
             } else {
               cloudSession = { kind: 'checking', email: email, uid: user.uid, reason: '', seat: null };
+              attachSubscriptionCodeListener(ctx);
               applyCloudStateToUiAndSubscription();
 
               const qMySeat = ctx.fb.query(
@@ -16418,7 +16638,8 @@
                 if (snap.empty) {
                   if (cloudSuperAdminUnsub) { try { cloudSuperAdminUnsub(); } catch (_) {} cloudSuperAdminUnsub = null; }
                   customerSuperAdminEnabled = true;
-                  applyClientFeatureFlags('');
+                  seatFeatureFlagsJson = '';
+                  recomputeEffectiveClientFeatures();
                   cloudLicenseOverride = null;
                   cloudSession = { kind: 'unregistered', email: email, uid: user.uid, reason: '', seat: null };
                   applyCloudStateToUiAndSubscription();
@@ -16448,7 +16669,8 @@
 
                 cloudSession = { kind: 'active', email: email, uid: user.uid, reason: '', seat: seat };
                 cloudLicenseOverride = { email: email, planCode: seat.planCode || 'TR', expiresAtMs: Number(seat.expiresAtMillis || 0), isOwnerMaster: false, lockedReason: '' };
-                applyClientFeatureFlags(seat.featuresJson || '');
+                seatFeatureFlagsJson = seat.featuresJson || '';
+                recomputeEffectiveClientFeatures();
                 if (cloudHeartbeatSentSeatId !== seat.id) {
                   cloudHeartbeatSentSeatId = seat.id;
                   ctx.fb.updateDoc(ctx.fb.doc(ctx.db, 'clinicSeats', seat.id), {
@@ -16618,17 +16840,19 @@
           ...(Array.isArray(primary.redeemedKeys) ? primary.redeemedKeys : []),
           ...(Array.isArray(recovered.redeemedKeys) ? recovered.redeemedKeys : [])
         ]));
+        const resolvedCodeHash = primary.activeCodeHash || recovered.activeCodeHash || '';
         if (rPaid && !pPaid) {
-          return { ...recovered, redeemedKeys: mergedRedeemed, maxSeenTimeMs: Math.max(Number(primary.maxSeenTimeMs || 0), Number(recovered.maxSeenTimeMs || 0)) };
+          return { ...recovered, activeCodeHash: recovered.activeCodeHash || primary.activeCodeHash || '', redeemedKeys: mergedRedeemed, maxSeenTimeMs: Math.max(Number(primary.maxSeenTimeMs || 0), Number(recovered.maxSeenTimeMs || 0)) };
         }
         if (pPaid && !rPaid) {
-          return { ...primary, redeemedKeys: mergedRedeemed, maxSeenTimeMs: Math.max(Number(primary.maxSeenTimeMs || 0), Number(recovered.maxSeenTimeMs || 0)) };
+          return { ...primary, activeCodeHash: primary.activeCodeHash || recovered.activeCodeHash || '', redeemedKeys: mergedRedeemed, maxSeenTimeMs: Math.max(Number(primary.maxSeenTimeMs || 0), Number(recovered.maxSeenTimeMs || 0)) };
         }
         const pStart = Number(primary.trialStartedAtMs || 0);
         const rStart = Number(recovered.trialStartedAtMs || 0);
         const chosen = (rStart > 0 && (pStart <= 0 || rStart < pStart)) ? recovered : primary;
         return {
           ...chosen,
+          activeCodeHash: resolvedCodeHash,
           redeemedKeys: mergedRedeemed,
           maxSeenTimeMs: Math.max(Number(primary.maxSeenTimeMs || 0), Number(recovered.maxSeenTimeMs || 0))
         };
@@ -16912,10 +17136,38 @@
           };
         }
 
+        const activeCodeCtrl = (cloudCodeControlOverride && (!cloudCodeControlOverride.codeHash || cloudCodeControlOverride.codeHash === (state.activeCodeHash || '')))
+          ? cloudCodeControlOverride
+          : null;
+        if (activeCodeCtrl && activeCodeCtrl.lockedReason) {
+          return {
+            installId: state.installId,
+            planCode: 'EX',
+            isLifetime: false,
+            clockTampered: false,
+            trialClaimRequired: false,
+            trialLedgerMessage: '',
+            unlocked: false,
+            expiresAtMs: 0,
+            remainingMs: 0,
+            remainingDays: 0,
+            remainingHours: 0,
+            activatedKeyMasked: state.activatedKeyMasked || '',
+            cloudLockedReason: activeCodeCtrl.lockedReason,
+            activeCodeHash: state.activeCodeHash || '',
+            badgeLabel: 'Code Locked',
+            statusTitle: activeCodeCtrl.lockedReason
+          };
+        }
+
         const trialClaimRequired = Boolean(state.trialClaimRequired);
         const trialLedgerMessage = String(state.trialLedgerMessage || '');
-        const planCode = SUB_PLAN_META[state.planCode] ? state.planCode : 'EX';
-        const isLifetime = !trialClaimRequired && planCode === 'LT';
+        const storedPlanCode = SUB_PLAN_META[state.planCode] ? state.planCode : 'EX';
+        const hasOverrideExpiry = Boolean(activeCodeCtrl && Number(activeCodeCtrl.overrideExpiresAtMs || 0) > 0);
+        const effectiveExpiresAtMs = hasOverrideExpiry ? Number(activeCodeCtrl.overrideExpiresAtMs) : (Number(state.expiresAtMs) || 0);
+        const isOverrideLifetime = hasOverrideExpiry && effectiveExpiresAtMs >= now + 36500 * SUB_DAY_MS;
+        const planCode = isOverrideLifetime ? 'LT' : ((hasOverrideExpiry && effectiveExpiresAtMs > now && storedPlanCode === 'EX') ? '1M' : storedPlanCode);
+        const isLifetime = !trialClaimRequired && (planCode === 'LT' || isOverrideLifetime);
         const clockTampered = !trialClaimRequired && !isLifetime && planCode !== 'EX' && (now + SUB_CLOCK_TOLERANCE_MS < (Number(state.maxSeenTimeMs) || 0));
 
         if (!clockTampered && now > (Number(state.maxSeenTimeMs) || 0)) {
@@ -16925,7 +17177,7 @@
 
         const remainingMs = (trialClaimRequired || clockTampered)
           ? 0
-          : (isLifetime ? Number.MAX_SAFE_INTEGER : Math.max(0, (Number(state.expiresAtMs) || 0) - now));
+          : (isLifetime ? Number.MAX_SAFE_INTEGER : Math.max(0, effectiveExpiresAtMs - now));
         const unlocked = !trialClaimRequired && !clockTampered && planCode !== 'EX' && (isLifetime || remainingMs > 0);
         const remainingDays = !unlocked ? 0 : (isLifetime ? 365000 : Math.max(1, Math.ceil(remainingMs / SUB_DAY_MS)));
         const remainingHours = !unlocked ? 0 : (isLifetime ? 8760000 : Math.max(1, Math.ceil(remainingMs / SUB_HOUR_MS)));
@@ -16948,7 +17200,7 @@
           : trialClaimRequired
             ? 'Verify 1-Time 7-Day Free Trial with Google'
             : !unlocked
-              ? '7-Day Free Trial Expired — Subscription Required'
+              ? (hasOverrideExpiry ? 'Validity override expired by Owner.' : '7-Day Free Trial Expired — Subscription Required')
               : isLifetime
                 ? 'Lifetime Pro Subscription Active'
                 : planCode === 'TR'
@@ -16963,12 +17215,13 @@
           trialClaimRequired,
           trialLedgerMessage,
           unlocked,
-          expiresAtMs: Number(state.expiresAtMs) || 0,
+          expiresAtMs: effectiveExpiresAtMs,
           remainingMs,
           remainingDays,
           remainingHours,
           activatedKeyMasked: state.activatedKeyMasked || '',
-          cloudLockedReason: '',
+          cloudLockedReason: (hasOverrideExpiry && !unlocked && !clockTampered) ? 'Validity override expired by Owner.' : '',
+          activeCodeHash: state.activeCodeHash || '',
           badgeLabel,
           statusTitle
         };
@@ -17137,13 +17390,20 @@
           const base = (!curStatus.clockTampered && curStatus.expiresAtMs > now) ? curStatus.expiresAtMs : now;
           state.expiresAtMs = base + days * SUB_DAY_MS;
         }
+        const fullCodeHash = sha256HexUpper(normalized);
         state.planCode = planCode;
         state.maxSeenTimeMs = now;
         state.trialClaimRequired = false;
         state.trialLedgerMessage = '';
         state.activatedKeyMasked = `${version}-${planCode}-${devToken || targetHex.slice(0, 4)}-${sig.slice(0, 4)}`;
+        state.activeCodeHash = fullCodeHash;
         state.redeemedKeys = [...redeemed, fingerprint];
         writeSubscriptionState(state);
+
+        const activeCtx = ensureCloudFirebaseReady();
+        if (activeCtx && cloudCurrentUser) {
+          attachSubscriptionCodeListener(activeCtx);
+        }
 
         const nextStatus = getSubscriptionStatus();
         updateSubscriptionUiBadges();

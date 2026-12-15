@@ -1603,6 +1603,33 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun applyCodeBrandingOverride(
+        context: android.content.Context,
+        ctrl: com.example.data.cloud.SubscriptionCodeControlConfig,
+    ) {
+        viewModelScope.launch {
+            if (ctrl.appName.isNotBlank()) {
+                com.example.util.AdminMasterStore.applyCloudUpdate(
+                    context = context,
+                    remoteAppName = ctrl.appName,
+                    mastersJson = "",
+                )
+            }
+            val current = clinicProfile.value
+            val updated = current.copy(
+                clinicName = ctrl.clinicName.ifBlank { current.clinicName },
+                doctorName = ctrl.doctorName.ifBlank { current.doctorName },
+                qualification = ctrl.qualification.ifBlank { current.qualification },
+                registrationNo = ctrl.registrationNo.ifBlank { current.registrationNo },
+                contactNumber = ctrl.contactNumber.ifBlank { current.contactNumber },
+                address = ctrl.address.ifBlank { current.address },
+            )
+            if (updated != current) {
+                repository.saveClinicProfile(updated)
+            }
+        }
+    }
+
     fun deleteRecord(localId: Long) {
         viewModelScope.launch {
             repository.deletePrescription(localId)

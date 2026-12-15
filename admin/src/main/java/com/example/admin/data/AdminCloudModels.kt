@@ -297,6 +297,8 @@ data class SubscriptionCodeRecord(
     val maxDevices: Int = 1,
     val activeInstallIds: List<String> = emptyList(),
     val devicesJson: String = "[]",
+    val featuresJson: String = "",
+    val controlJson: String = "",
     val status: String = "active",
     val ownerUid: String = "",
     val createdAt: Timestamp? = null,
@@ -304,6 +306,63 @@ data class SubscriptionCodeRecord(
 ) {
     val isRevoked: Boolean
         get() = status.equals("revoked", ignoreCase = true)
+}
+
+@Keep
+data class SubscriptionCodeControlConfig(
+    val overrideExpiresAtMs: Long = 0L,
+    val superAdminEnabled: Boolean = true,
+    val appName: String = "",
+    val clinicName: String = "",
+    val doctorName: String = "",
+    val qualification: String = "",
+    val registrationNo: String = "",
+    val contactNumber: String = "",
+    val address: String = "",
+    val codeNoticeActive: Boolean = false,
+    val codeNoticeTitle: String = "",
+    val codeNoticeMessage: String = "",
+)
+
+fun parseSubscriptionCodeControlJson(controlJson: String): SubscriptionCodeControlConfig {
+    if (controlJson.isBlank()) return SubscriptionCodeControlConfig()
+    return try {
+        val obj = JSONObject(controlJson)
+        SubscriptionCodeControlConfig(
+            overrideExpiresAtMs = obj.optLong("overrideExpiresAtMs", 0L).coerceAtLeast(0L),
+            superAdminEnabled = obj.optBoolean("superAdminEnabled", true),
+            appName = obj.optString("appName", "").trim(),
+            clinicName = obj.optString("clinicName", "").trim(),
+            doctorName = obj.optString("doctorName", "").trim(),
+            qualification = obj.optString("qualification", "").trim(),
+            registrationNo = obj.optString("registrationNo", "").trim(),
+            contactNumber = obj.optString("contactNumber", "").trim(),
+            address = obj.optString("address", "").trim(),
+            codeNoticeActive = obj.optBoolean("codeNoticeActive", false),
+            codeNoticeTitle = obj.optString("codeNoticeTitle", "").trim(),
+            codeNoticeMessage = obj.optString("codeNoticeMessage", "").trim(),
+        )
+    } catch (_: Exception) {
+        SubscriptionCodeControlConfig()
+    }
+}
+
+fun encodeSubscriptionCodeControlJson(config: SubscriptionCodeControlConfig): String {
+    return JSONObject()
+        .put("overrideExpiresAtMs", config.overrideExpiresAtMs.coerceAtLeast(0L))
+        .put("superAdminEnabled", config.superAdminEnabled)
+        .put("appName", config.appName.trim().take(60))
+        .put("clinicName", config.clinicName.trim().take(160))
+        .put("doctorName", config.doctorName.trim().take(120))
+        .put("qualification", config.qualification.trim().take(160))
+        .put("registrationNo", config.registrationNo.trim().take(80))
+        .put("contactNumber", config.contactNumber.trim().take(40))
+        .put("address", config.address.trim().take(300))
+        .put("codeNoticeActive", config.codeNoticeActive)
+        .put("codeNoticeTitle", config.codeNoticeTitle.trim().take(120))
+        .put("codeNoticeMessage", config.codeNoticeMessage.trim().take(600))
+        .toString()
+        .take(19_000)
 }
 
 data class SubscriptionCodeDeviceLog(
