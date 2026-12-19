@@ -13928,8 +13928,14 @@
 
             try {
               await saveAuthRecord(userId, pin);
+              await hydrateWebVaultMirrors().catch(() => {});
+              const trialRes = ensureAutoWeb7DayTrialOnLogin();
               openClinicWorkspace();
-              showToast('Clinic login setup complete. Welcome, ' + userId + '!');
+              if (trialRes.activatedNow) {
+                showToast('Welcome, ' + userId + '! Auto 7-Day Free Trial activated!');
+              } else {
+                showToast('Clinic login setup complete. Welcome, ' + userId + '!');
+              }
             } catch (err) {
               setAuthBanner('Could not save credentials securely on this browser.', 'error');
             }
@@ -13953,8 +13959,14 @@
 
             const ok = await verifyAuthInput(userId, pin);
             if (ok) {
+              await hydrateWebVaultMirrors().catch(() => {});
+              const trialRes = ensureAutoWeb7DayTrialOnLogin();
               openClinicWorkspace();
-              showToast('Login successful. Welcome back!');
+              if (trialRes.activatedNow) {
+                showToast('Login successful! Auto 7-Day Free Trial activated!');
+              } else {
+                showToast('Login successful. Welcome back!');
+              }
             } else {
               document.getElementById('login-pin').value = '';
               recordFailedAttempt();
@@ -17117,6 +17129,8 @@
             cloudCurrentUser = user || null;
 
             if (!user) {
+              webTrialLedgerLastUid = '';
+              cloudLastAutoUnlockedUid = null;
               if (navigator.onLine === false && restoreCachedCloudSessionIfAvailable()) {
                 renderOfflineSyncStatusUi();
                 return;
@@ -17272,6 +17286,11 @@
                 if ((navigator.onLine === false || (err && err.code === 'unavailable')) && restoreCachedCloudSessionIfAvailable()) {
                   renderOfflineSyncStatusUi();
                   return;
+                }
+                const autoTrial = ensureAutoWeb7DayTrialOnLogin();
+                if (autoTrial.unlocked && cloudLastAutoUnlockedUid !== user.uid) {
+                  cloudLastAutoUnlockedUid = user.uid;
+                  openClinicWorkspace();
                 }
                 cloudSession = { kind: 'error', email: email, uid: user.uid, reason: (err && err.message) || 'Failed to verify cloud license', seat: null };
                 applyCloudStateToUiAndSubscription();
@@ -17510,19 +17529,70 @@
         }
       }
 
+      function ensureAutoWeb7DayTrialOnLogin() {
+        const state = readSubscriptionState();
+        const now = Date.now();
+        const curPlan = String(state.planCode || 'EX').toUpperCase();
+        const alreadyStarted = Number(state.trialStartedAtMs || 0) > 0;
+
+        if (state.trialClaimRequired && !alreadyStarted) {
+          state.trialStartedAtMs = now;
+          state.expiresAtMs = now + SUB_TRIAL_MS;
+          state.maxSeenTimeMs = Math.max(Number(state.maxSeenTimeMs || 0), now);
+          state.planCode = 'TR';
+          state.trialClaimRequired = false;
+          state.trialLedgerMessage = '';
+          writeSubscriptionState(state);
+          updateSubscriptionUiBadges();
+          return { unlocked: true, activatedNow: true, status: getSubscriptionStatus() };
+        }
+
+        const status = getSubscriptionStatus();
+        const isPaid = ['1M', '3M', '1Y', 'LT'].includes(curPlan);
+        if (!isPaid && status.unlocked && state.trialClaimRequired) {
+          state.trialClaimRequired = false;
+          state.trialLedgerMessage = '';
+          writeSubscriptionState(state);
+          updateSubscriptionUiBadges();
+        }
+        return { unlocked: Boolean(status.unlocked), activatedNow: false, status };
+      }
+
       async function claimOrRestoreWebTrialLedger(ctx, user) {
-        if (!ctx || !user || !user.email || !user.emailVerified) return;
-        if (webTrialLedgerLastUid === user.uid) return;
+        if (!ctx || !user) return;
+        const cleanEmail = String(user.email || '').trim().toLowerCase();
+        if (!cleanEmail || !user.emailVerified) {
+          const fallbackRes = ensureAutoWeb7DayTrialOnLogin();
+          if (fallbackRes.unlocked && cloudLastAutoUnlockedUid !== user.uid) {
+            cloudLastAutoUnlockedUid = user.uid;
+            openClinicWorkspace();
+            if (fallbackRes.activatedNow) showToast('7-Day Free Trial activated! Welcome to MediRx Pro.');
+          }
+          return;
+        }
+        if (webTrialLedgerLastUid === user.uid) {
+          if (getSubscriptionStatus().unlocked && cloudLastAutoUnlockedUid !== user.uid) {
+            cloudLastAutoUnlockedUid = user.uid;
+            openClinicWorkspace();
+          }
+          return;
+        }
         webTrialLedgerLastUid = user.uid;
 
+        await hydrateWebVaultMirrors().catch(() => {});
         const state = readSubscriptionState();
         const curPlan = String(state.planCode || 'EX').toUpperCase();
         const now = Date.now();
         const hasActivePaidKey = ['1M', '3M', '1Y', 'LT'].includes(curPlan) &&
           (curPlan === 'LT' || Number(state.expiresAtMs || 0) > now);
-        if (hasActivePaidKey) return;
+        if (hasActivePaidKey) {
+          if (cloudLastAutoUnlockedUid !== user.uid) {
+            cloudLastAutoUnlockedUid = user.uid;
+            openClinicWorkspace();
+          }
+          return;
+        }
 
-        const cleanEmail = String(user.email || '').trim().toLowerCase();
         const devHash = getWebDeviceHash();
         const emailHash = sha256HexUpper('MEDIRX_USER_V1|' + cleanEmail).toLowerCase();
         const devClaimId = 'dev_' + devHash;
@@ -17645,20 +17715,39 @@
             writeSubscriptionState(latest);
             updateSubscriptionUiBadges();
             enforceSubscriptionGate();
-            if (stillActive) {
-              const remDays = Math.max(1, Math.ceil((finalEnd - evalNow) / SUB_DAY_MS));
-              showToast(`7-Day Free Trial verified (${remDays}d active)!`);
-            } else {
-              showToast(latest.trialLedgerMessage, 'error');
+          }
+
+          const latestStatus = getSubscriptionStatus();
+          if (latestStatus.unlocked) {
+            if (cloudLastAutoUnlockedUid !== user.uid) {
+              cloudLastAutoUnlockedUid = user.uid;
+              openClinicWorkspace();
             }
+            const remDays = Math.max(1, Math.ceil((finalEnd - evalNow) / SUB_DAY_MS));
+            showToast(`7-Day Free Trial active (${remDays}d remaining)!`);
+          } else if (latest.trialLedgerMessage) {
+            enforceSubscriptionGate(true);
+            showToast(latest.trialLedgerMessage, 'error');
           }
         } catch (err) {
           console.warn('Web trial ledger error:', err);
-          const latest = readSubscriptionState();
-          if (latest.trialClaimRequired) {
-            latest.trialLedgerMessage = (err && err.message) || 'Unable to verify trial online.';
-            writeSubscriptionState(latest);
-            updateSubscriptionUiBadges();
+          const fallbackRes = ensureAutoWeb7DayTrialOnLogin();
+          if (fallbackRes.unlocked) {
+            if (cloudLastAutoUnlockedUid !== user.uid) {
+              cloudLastAutoUnlockedUid = user.uid;
+              openClinicWorkspace();
+            }
+            if (fallbackRes.activatedNow) {
+              showToast('7-Day Free Trial auto-activated! Welcome to MediRx Pro.');
+            }
+          } else {
+            const latest = readSubscriptionState();
+            if (latest.trialClaimRequired) {
+              latest.trialLedgerMessage = (err && err.message) || 'Unable to verify trial online.';
+              writeSubscriptionState(latest);
+              updateSubscriptionUiBadges();
+            }
+            enforceSubscriptionGate(true);
           }
         }
       }
