@@ -767,4 +767,86 @@ class ExampleUnitTest {
         assertTrue(result.patientSimpleView.english.isNotBlank())
         assertTrue(result.disclaimer.contains("doctor", ignoreCase = true))
     }
+
+    @Test
+    fun reportAnalyzerExtractsAllMultiSystemProblemsWithUrgencySortAndNsaidScrub() {
+        val multiSystemReport = """
+            Name: Rajesh Kumar
+            Age: 46 Male
+            Date: 18/12/2026
+            Hb: 9.2 g/dL, WBC: 16500 /cumm, Platelets: 38000 /cumm
+            CRP: 48 mg/L, Uric Acid: 8.6 mg/dL, Potassium: 6.2 mEq/L
+            SGOT: 96 U/L, SGPT: 112 U/L
+            Pus Cells: 22 /HPF
+            Vitamin D3: 14 ng/mL, Vitamin B12: 145 pg/mL
+        """.trimIndent()
+
+        val result = com.example.data.ai.ReportAnalyzer.analyzeManualReportText(multiSystemReport)
+
+        // All problems must be extracted without stopping at 3-4 items
+        assertTrue("Expected at least 7 problem findings, got ${result.problemFindings.size}", result.problemFindings.size >= 7)
+        assertTrue("Expected non-truncated keyFindings (>4), got ${result.keyFindings.size}", result.keyFindings.size > 4)
+        assertTrue(result.problemFindings.any { it.title.contains("CRP", ignoreCase = true) })
+        assertTrue(result.problemFindings.any { it.title.contains("Uric Acid", ignoreCase = true) })
+        assertTrue(result.problemFindings.any { it.title.contains("Potassium", ignoreCase = true) || it.title.contains("Hyperkalemia", ignoreCase = true) })
+        assertTrue(result.problemFindings.any { it.title.contains("Urinary Tract", ignoreCase = true) || it.title.contains("Pus Cells", ignoreCase = true) })
+        assertTrue(result.problemFindings.any { it.title.contains("Vitamin D3", ignoreCase = true) })
+
+        // Critical findings sorted first
+        assertEquals(com.example.data.ai.ReportSeverity.CRITICAL, result.problemFindings.first().severity)
+        assertTrue(result.redFlags.any { it.contains("Platelets", ignoreCase = true) })
+        assertTrue(result.redFlags.any { it.contains("Potassium", ignoreCase = true) })
+
+        // NSAID safety scrub when thrombocytopenia exists
+        assertFalse(
+            "NSAIDs must be scrubbed when platelets are low",
+            result.medicines.any {
+                it.name.contains("Aceclofenac", ignoreCase = true) ||
+                    it.name.contains("Diclofenac", ignoreCase = true) ||
+                    it.name.contains("Ibuprofen", ignoreCase = true)
+            },
+        )
+    }
+
+    @Test
+    fun parseAnalysisJsonSynthesizesMissingFindingsForEveryAbnormalParameter() {
+        val sparseJson = """
+            {
+              "patientName": "Meera Nair",
+              "ageValue": "36",
+              "ageUnit": "Years",
+              "gender": "Female",
+              "parameters": [
+                {"testName": "Hemoglobin (Hb)", "observedValue": "9.0", "unit": "g/dL", "referenceRange": "12.0-15.5", "status": "Low"},
+                {"testName": "Serum Uric Acid", "observedValue": "7.8", "unit": "mg/dL", "referenceRange": "2.6-6.0", "status": "High"},
+                {"testName": "Vitamin D3", "observedValue": "15", "unit": "ng/mL", "referenceRange": "30-100", "status": "Low"},
+                {"testName": "Serum Sodium", "observedValue": "122", "unit": "mEq/L", "referenceRange": "135-145", "status": "Critical"},
+                {"testName": "Serum Albumin", "observedValue": "3.1", "unit": "g/dL", "referenceRange": "3.5-5.2", "status": "Low"}
+              ],
+              "problemFindings": [
+                {
+                  "title": "Low Hemoglobin / Anemia",
+                  "system": "Blood / CBC",
+                  "measuredValue": "9.0 g/dL",
+                  "severity": "Low",
+                  "causes": "Iron deficiency",
+                  "clinicalMeaning": "Reduced oxygen transport",
+                  "hindiExplanation": "खून की कमी है।",
+                  "precautions": "Iron rich diet"
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val parsed = com.example.data.ai.ReportAnalyzer.parseAnalysisJson(sparseJson)
+
+        // All 5 abnormal parameters must yield findings, ranked Critical first
+        assertEquals(5, parsed.problemFindings.size)
+        assertEquals(com.example.data.ai.ReportSeverity.CRITICAL, parsed.problemFindings.first().severity)
+        assertTrue(parsed.problemFindings.first().title.contains("Sodium", ignoreCase = true))
+        assertTrue(parsed.problemFindings.any { it.title.contains("Uric Acid", ignoreCase = true) })
+        assertTrue(parsed.problemFindings.any { it.title.contains("Vitamin D3", ignoreCase = true) })
+        assertTrue(parsed.problemFindings.any { it.title.contains("Albumin", ignoreCase = true) })
+        assertTrue(parsed.keyFindings.size >= 5)
+    }
 }

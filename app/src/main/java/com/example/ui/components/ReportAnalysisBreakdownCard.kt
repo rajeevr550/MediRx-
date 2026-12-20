@@ -94,6 +94,7 @@ fun ReportAnalysisBreakdownCard(
     var isDoctorView by rememberSaveable { mutableStateOf(true) }
     var patientLang by rememberSaveable { mutableStateOf("hindi") } // "hindi" | "hinglish" | "english"
     var abnormalOnly by rememberSaveable { mutableStateOf(false) }
+    var urgentFindingsOnly by rememberSaveable { mutableStateOf(false) }
 
     val effectiveFindings = if (result.problemFindings.isNotEmpty()) {
         result.problemFindings
@@ -106,6 +107,19 @@ fun ReportAnalysisBreakdownCard(
                 severity = ReportSeverity.MODERATE,
             )
         }
+    }
+    val abnormalFindings = effectiveFindings.filter { it.severity != ReportSeverity.NORMAL }
+    val criticalCount = effectiveFindings.count { it.severity == ReportSeverity.CRITICAL }
+    val highLowCount = effectiveFindings.count { it.severity == ReportSeverity.HIGH || it.severity == ReportSeverity.LOW }
+    val borderlineCount = effectiveFindings.count { it.severity == ReportSeverity.MODERATE }
+    val displayedFindings = if (urgentFindingsOnly) {
+        effectiveFindings.filter {
+            it.severity == ReportSeverity.CRITICAL ||
+                it.severity == ReportSeverity.HIGH ||
+                it.severity == ReportSeverity.LOW
+        }
+    } else {
+        effectiveFindings
     }
 
     val isCritical = result.redFlags.isNotEmpty() ||
@@ -269,6 +283,45 @@ fun ReportAnalysisBreakdownCard(
                         )
                     }
 
+                    if (abnormalFindings.isNotEmpty() || result.detectedPanels.isNotEmpty()) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("report_triage_summary_strip"),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                val summaryParts = buildList {
+                                    if (abnormalFindings.isNotEmpty()) {
+                                        add("${abnormalFindings.size} Problems Found")
+                                    } else {
+                                        add("No Critical Issues")
+                                    }
+                                    if (criticalCount > 0) add("$criticalCount Critical")
+                                    if (highLowCount > 0) add("$highLowCount High/Low")
+                                    if (borderlineCount > 0) add("$borderlineCount Borderline")
+                                }.joinToString(" • ")
+                                Text(
+                                    text = summaryParts,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                if (result.detectedPanels.isNotEmpty()) {
+                                    Text(
+                                        text = "Panels: ${result.detectedPanels.joinToString(" • ")}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     if (result.redFlags.isNotEmpty()) {
                         Surface(
                             color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
@@ -383,6 +436,13 @@ fun ReportAnalysisBreakdownCard(
                                             val exp = f.hindiExplanation.ifBlank { f.clinicalMeaning }
                                             if (exp.isNotBlank()) {
                                                 Text(text = exp, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            if (f.precautions.isNotBlank()) {
+                                                Text(
+                                                    text = "सावधानी / Precaution: ${f.precautions}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                )
                                             }
                                         }
                                     }
@@ -581,26 +641,50 @@ fun ReportAnalysisBreakdownCard(
                             }
                         }
 
-                        effectiveFindings.forEachIndexed { idx, finding ->
-                            ProblemFindingCard(
-                                finding = finding,
-                                index = idx,
-                                onAddToRx = { onAddFindingToRx(finding) },
-                            )
+                        if (effectiveFindings.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "Problem-by-Problem Deep Analysis (${displayedFindings.size})",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    FilterChip(
+                                        selected = urgentFindingsOnly,
+                                        onClick = { urgentFindingsOnly = !urgentFindingsOnly },
+                                        label = { Text(if (urgentFindingsOnly) "Critical & High" else "All (${effectiveFindings.size})") },
+                                        modifier = Modifier
+                                            .height(48.dp)
+                                            .testTag("filter_urgent_findings_chip"),
+                                    )
+                                }
+                                displayedFindings.forEachIndexed { idx, finding ->
+                                    ProblemFindingCard(
+                                        finding = finding,
+                                        index = idx,
+                                        onAddToRx = { onAddFindingToRx(finding) },
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    // 4 Structured Breakdown Cards
+                    // 4 Structured Breakdown Cards (Exhaustive — no truncation)
                     if (result.keyFindings.isNotEmpty()) {
                         BreakdownBulletSection(
-                            title = "1. Key Findings Summary",
-                            bullets = result.keyFindings.take(4),
+                            title = "1. Key Findings Summary (${result.keyFindings.size})",
+                            bullets = result.keyFindings,
                         )
                     }
                     if (result.possibleCauses.isNotEmpty()) {
                         BreakdownBulletSection(
                             title = "2. Possible Causes (Non-Diagnostic)",
-                            bullets = result.possibleCauses.take(4),
+                            bullets = result.possibleCauses,
                         )
                     }
                     if (result.recommendedLabTests.isNotEmpty()) {
@@ -651,7 +735,7 @@ fun ReportAnalysisBreakdownCard(
                                     )
                                 }
                                 val tips = result.dietTipsList.ifEmpty { listOf(result.dietAndLifestyleAdvice) }
-                                tips.take(4).forEach { tip ->
+                                tips.forEach { tip ->
                                     Text(
                                         text = "• $tip",
                                         style = MaterialTheme.typography.bodySmall,
@@ -740,6 +824,7 @@ fun ReportAnalysisBreakdownCard(
                                     context = context,
                                     clinic = clinicProfile,
                                     result = result,
+                                    findings = effectiveFindings,
                                 ) { err ->
                                     Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
                                 }
@@ -896,9 +981,16 @@ private fun ProblemFindingCard(
             }
             if (finding.clinicalMeaning.isNotBlank()) {
                 Text(
-                    text = "Impact: ${finding.clinicalMeaning}",
+                    text = "Clinical Impact: ${finding.clinicalMeaning}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (finding.precautions.isNotBlank()) {
+                Text(
+                    text = "Precautions: ${finding.precautions}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.primary,
                 )
             }
             if (finding.hindiExplanation.isNotBlank()) {
@@ -908,7 +1000,7 @@ private fun ProblemFindingCard(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
-                        text = "Hindi: ${finding.hindiExplanation}",
+                        text = "सरल हिंदी: ${finding.hindiExplanation}",
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
@@ -979,11 +1071,11 @@ private fun buildPatientReportShareText(
         result.redFlags.forEach { appendLine("• $it") }
     }
     if (result.keyFindings.isNotEmpty()) {
-        appendLine("\n🔍 *Key Findings:*")
-        result.keyFindings.take(4).forEach { appendLine("• $it") }
+        appendLine("\n🔍 *All Key Findings (${result.keyFindings.size}):*")
+        result.keyFindings.take(20).forEach { appendLine("• $it") }
     } else if (findings.isNotEmpty()) {
-        appendLine("\n🔍 *Detected Findings:*")
-        findings.take(4).forEach { f -> appendLine("• ${f.title} [${f.severity.label}]") }
+        appendLine("\n🔍 *Detected Problems (${findings.size}):*")
+        findings.take(20).forEach { f -> appendLine("• ${f.title} [${f.severity.label}]${if (f.measuredValue.isNotBlank()) " — ${f.measuredValue}" else ""}") }
     }
     val explanation = when (lang) {
         "hindi" -> result.patientSimpleView.hindi.ifBlank { result.hindiOverview }
@@ -997,7 +1089,7 @@ private fun buildPatientReportShareText(
     }
     if (result.dietTipsList.isNotEmpty()) {
         appendLine("\n🥗 *Diet & Lifestyle:*")
-        result.dietTipsList.take(3).forEach { appendLine("• $it") }
+        result.dietTipsList.take(6).forEach { appendLine("• $it") }
     }
     appendLine("\n_Informational support only — review with your doctor._")
     append("_Powered by MediRx Pro (medirxpro.in)_")
@@ -1007,6 +1099,7 @@ private fun printAnalysisPdf(
     context: Context,
     clinic: ClinicProfile,
     result: ReportAnalysisResult,
+    findings: List<ReportProblemFinding>,
     onError: (String) -> Unit,
 ) {
     try {
@@ -1056,9 +1149,10 @@ private fun printAnalysisPdf(
             &nbsp;|&nbsp; <strong>Status:</strong> <span style="color:#b91c1c;font-weight:800;">${esc(result.overallStatus)}</span>
           </div>
           <table><thead><tr><th>Test Name</th><th>Observed</th><th>Unit</th><th>Ref Range</th><th>Status</th></tr></thead><tbody>$rowsHtml</tbody></table>
+          ${if (findings.isNotEmpty()) """<div class="box"><strong>Problem-by-Problem Deep Findings (${findings.size}):</strong><br/>${findings.joinToString("<br/><br/>") { f -> "<strong>[${esc(f.severity.label)}] ${esc(f.title)}</strong> (${esc(f.system)}${if (f.measuredValue.isNotBlank()) " &bull; ${esc(f.measuredValue)}" else ""})<br/>${if (f.clinicalMeaning.isNotBlank()) "Impact: ${esc(f.clinicalMeaning)}<br/>" else ""}${if (f.causes.isNotBlank()) "Causes: ${esc(f.causes)}<br/>" else ""}${if (f.precautions.isNotBlank()) "Precautions: ${esc(f.precautions)}" else ""}" }}</div>""" else ""}
           ${if (result.calculatedRatios.isNotEmpty()) """<div class="box"><strong>Calculated Ratios &amp; eGFR:</strong><br/>${result.calculatedRatios.joinToString("<br/>") { "&bull; <strong>${esc(it.name)}:</strong> ${esc(it.value)} — ${esc(it.interpretation)}" }}</div>""" else ""}
           ${if (result.clinicalPatterns.isNotEmpty()) """<div class="box"><strong>Clinical Patterns:</strong><br/>${result.clinicalPatterns.joinToString("<br/>") { "&bull; <strong>${esc(it.pattern)}</strong> (${esc(it.evidence)})" }}</div>""" else ""}
-          <div class="box"><strong>1. Key Findings:</strong><br/>${result.keyFindings.joinToString("<br/>") { "&bull; ${esc(it)}" }}</div>
+          <div class="box"><strong>1. Key Findings (${result.keyFindings.size}):</strong><br/>${result.keyFindings.joinToString("<br/>") { "&bull; ${esc(it)}" }}</div>
           <div class="box"><strong>2. Possible Causes:</strong><br/>${result.possibleCauses.joinToString("<br/>") { "&bull; ${esc(it)}" }}</div>
           <div class="box"><strong>3. Follow-Up Tests:</strong> ${esc(result.recommendedLabTests.joinToString(", ").ifBlank { "As advised" })}</div>
           <div class="box"><strong>4. Diet &amp; Lifestyle:</strong><br/>${result.dietTipsList.joinToString("<br/>") { "&bull; ${esc(it)}" }}</div>

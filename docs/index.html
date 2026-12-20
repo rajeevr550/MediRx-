@@ -9104,7 +9104,7 @@
         window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         const arrayBuffer = await file.arrayBuffer();
         const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        const maxPages = Math.min(pdf.numPages, 6);
+        const maxPages = Math.min(pdf.numPages, 10);
         let combinedText = '';
         for (let p = 1; p <= maxPages; p++) {
           const page = await pdf.getPage(p);
@@ -9115,12 +9115,12 @@
         if (combinedText.trim().length >= 35) {
           return combinedText;
         }
-        // Scanned image PDF fallback -> render up to 4 pages to contrast-enhanced canvas and run OCR
+        // Scanned image PDF fallback -> render up to 6 pages to contrast-enhanced canvas and run OCR
         if (!window.Tesseract) {
           return combinedText;
         }
         let ocrText = '';
-        const scanPages = Math.min(pdf.numPages, 4);
+        const scanPages = Math.min(pdf.numPages, 6);
         for (let p = 1; p <= scanPages; p++) {
           setReportStatus('loading', `<span>Reading scanned PDF page ${p}/${scanPages} with OCR...</span>`);
           const page = await pdf.getPage(p);
@@ -9317,10 +9317,11 @@
 
       function buildReportGeminiPrompt(contextHeader) {
         return `${contextHeader}
-You are a senior clinical pathologist & physician assistant performing a thorough, age-and-gender-aware AI Lab Report Analysis.
+You are a senior clinical pathologist & physician assistant performing an EXHAUSTIVE, age-and-gender-aware Deep Lab & Diagnostic Report Analysis.
+CRITICAL RULE: Read EVERY page, EVERY panel, and EVERY line item in the uploaded report(s). NEVER summarize only the top 3-4 issues — report ALL abnormal, borderline, positive/reactive, and urgent findings across every organ system (CBC, LFT, KFT, Electrolytes, Blood Sugar/HbA1c, Thyroid, Lipid, Serology/Dengue/Widal/Malaria/CRP/ESR, Urine R/M, Vitamins D3/B12/Iron, Cardiac Markers, USG/X-Ray impressions, Vitals).
 1. Extract patient demographics: patientName, ageValue, ageUnit ("Years"|"Months"), gender ("Male"|"Female"|"Other"), sampleDate (collection/report date), phone, bp, weight, pulse, spo2.
-2. Adjust ALL reference ranges dynamically for the patient's Age and Gender (e.g. Hemoglobin: Adult Male 13.0–17.0, Adult Female 12.0–15.5, Child <12y 11.0–14.5; Creatinine: Male 0.7–1.3, Female 0.5–1.1, Child 0.3–0.7; HDL: Male >=40, Female >=50; Uric Acid: Male 3.5–7.2, Female 2.6–6.0).
-3. Extract EVERY visible test row into "parameters": Test Name | Observed Value | Unit | Reference Range | Status ("Normal" | "Borderline" | "Low" | "High" | "Critical").
+2. Adjust ALL reference ranges dynamically for the patient's Age and Gender (e.g. Hemoglobin: Adult Male 13.0–17.0, Adult Female 12.0–15.5, Child <12y 11.0–14.5; Creatinine: Male 0.7–1.3, Female 0.5–1.1, Child 0.3–0.7; HDL: Male >=40, Female >=50; Uric Acid: Male 3.5–7.2, Female 2.6–6.0; ESR: Male 0–15, Female 0–20).
+3. Extract EVERY test row into "parameters": Test Name | Observed Value | Unit | Reference Range | Status ("Normal" | "Borderline" | "Low" | "High" | "Critical").
 4. Auto-calculate clinical ratios when underlying values exist:
    - Mentzer Index (MCV / RBC)
    - NLR (Neutrophil / Lymphocyte Ratio)
@@ -9328,9 +9329,10 @@ You are a senior clinical pathologist & physician assistant performing a thoroug
    - AST/ALT (De Ritis) Ratio (SGOT / SGPT)
    - LDL/HDL Ratio, Total Cholesterol/HDL Ratio, Non-HDL Cholesterol (TC - HDL)
    - Estimated GFR (eGFR via CKD-EPI when adult Age, Gender & Serum Creatinine are available).
-5. Identify combined cross-parameter clinical patterns in "clinicalPatterns" (e.g. Low Hb + Low MCV + Low MCH -> "Suggests Microcytic Hypochromic Anemia", Elevated TSH + Low Free T4 -> "Pattern consistent with Primary Hypothyroidism").
-6. Provide clear, non-diagnostic "keyFindings" (3-4 bullets), "possibleCauses", "recommendedLabTests" (follow-up confirmatory tests), and Indian-context "dietTipsList" (palak, chana, beetroot, whole grains, hydration, limiting fried/refined carbs).
-7. Provide warm, easy-to-understand "patientSimpleView" in ALL THREE languages: "hindi" (proper Hindi Devanagari script), "hinglish", and "english".
+5. Identify ALL combined cross-parameter clinical patterns in "clinicalPatterns" (e.g. Low Hb + Low MCV + Low MCH -> "Suggests Microcytic Hypochromic Anemia", Elevated TSH + Low Free T4 -> "Pattern consistent with Primary Hypothyroidism", Elevated SGOT/SGPT + De Ritis).
+6. For EVERY SINGLE abnormal/borderline/positive finding detected, emit a dedicated detailed object in "problemFindings" ranked most urgent first (Critical -> High -> Low -> Borderline), each with causes, clinicalMeaning, hindiExplanation (Devanagari), and precautions.
+7. List ALL significant abnormalities in "keyFindings" (1 bullet per distinct abnormality, DO NOT stop at 3-4 if more problems exist), corresponding non-diagnostic reasons in "possibleCauses", follow-up confirmatory tests in "recommendedLabTests", and Indian-context "dietTipsList".
+8. Provide warm, thorough "patientSimpleView" covering EVERY detected problem in ALL THREE languages: "hindi" (proper Hindi Devanagari script), "hinglish", and "english".
 
 Return STRICT JSON only (no markdown):
 {
@@ -9370,13 +9372,13 @@ Return STRICT JSON only (no markdown):
       "significance": "Commonly due to iron deficiency or thalassemia trait; confirm with Serum Ferritin & Iron Profile."
     }
   ],
-  "keyFindings": ["3-4 concise bullet highlights"],
-  "possibleCauses": ["Non-diagnostic possible reasons behind abnormal values"],
+  "keyFindings": ["Comprehensive bullet list covering EVERY significant problem in the report"],
+  "possibleCauses": ["Non-diagnostic possible reasons covering all detected abnormalities"],
   "dietTipsList": ["Practical Indian-context dietary & lifestyle tips"],
   "patientSimpleView": {
-    "hindi": "सरल हिंदी (देवनागरी) में पूरी रिपोर्ट का आसान विवरण",
-    "hinglish": "Simple Hinglish explanation for the patient",
-    "english": "Simple, reassuring English explanation for the patient"
+    "hindi": "सरल हिंदी (देवनागरी) में रिपोर्ट की सभी समस्याओं का आसान विवरण",
+    "hinglish": "Simple Hinglish explanation covering all findings for the patient",
+    "english": "Simple, reassuring English explanation covering all findings"
   },
   "problemFindings": [
     {
@@ -9683,6 +9685,8 @@ Return STRICT JSON only (no markdown):
               : { min: 4.5, max: 5.9, unit: 'M/µL', ref: '4.5–5.9 (Male)' },
           mcv: { min: 80, max: 100, unit: 'fL', ref: '80–100' },
           mch: { min: 27, max: 33, unit: 'pg', ref: '27–33' },
+          mchc: { min: 32, max: 36, unit: 'g/dL', ref: '32–36' },
+          rdw: { min: 11.5, max: 14.5, unit: '%', ref: '11.5–14.5%' },
           wbc: { min: 4000, max: 11000, critLow: 2000, critHigh: 25000, unit: '/cumm', ref: '4,000–11,000' },
           neut: { min: 40, max: 75, unit: '%', ref: '40–75%' },
           lymph: { min: 20, max: 45, unit: '%', ref: '20–45%' },
@@ -9691,6 +9695,8 @@ Return STRICT JSON only (no markdown):
           bili: { min: 0.2, max: 1.2, critHigh: 5.0, unit: 'mg/dL', ref: '0.2–1.2' },
           ast: { min: 8, max: 40, critHigh: 250, unit: 'U/L', ref: '8–40' },
           alt: { min: 7, max: 45, critHigh: 250, unit: 'U/L', ref: '7–45' },
+          alp: { min: 40, max: 130, critHigh: 450, unit: 'U/L', ref: '40–130' },
+          ggt: { min: 8, max: 61, critHigh: 250, unit: 'U/L', ref: '8–61' },
           alb: { min: 3.5, max: 5.2, critLow: 2.2, unit: 'g/dL', ref: '3.5–5.2' },
           glob: { min: 2.0, max: 3.5, unit: 'g/dL', ref: '2.0–3.5' },
           creat: isPed
@@ -9704,6 +9710,7 @@ Return STRICT JSON only (no markdown):
             : { min: 3.5, max: 7.2, unit: 'mg/dL', ref: '3.5–7.2 (Male)' },
           na: { min: 135, max: 145, critLow: 125, critHigh: 155, unit: 'mEq/L', ref: '135–145' },
           k: { min: 3.5, max: 5.1, critLow: 2.8, critHigh: 6.0, unit: 'mEq/L', ref: '3.5–5.1' },
+          ca: { min: 8.5, max: 10.2, critLow: 7.0, critHigh: 12.5, unit: 'mg/dL', ref: '8.5–10.2' },
           fbs: { min: 70, max: 99, critLow: 60, critHigh: 280, unit: 'mg/dL', ref: '70–99 (Fasting)' },
           ppbs: { min: 70, max: 140, critLow: 60, critHigh: 320, unit: 'mg/dL', ref: '70–140 (PP)' },
           hba1c: { min: 4.0, max: 5.6, critHigh: 9.0, unit: '%', ref: '4.0–5.6 (Normal)' },
@@ -9742,6 +9749,8 @@ Return STRICT JSON only (no markdown):
           { key: 'rbc', testName: 'RBC Count', rx: /\brbc(?:\s+count)?\s*[:=\-]?\s*(\d(?:\.\d+)?)/i },
           { key: 'mcv', testName: 'MCV', rx: /\bmcv\b\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i },
           { key: 'mch', testName: 'MCH', rx: /\bmch\b\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'mchc', testName: 'MCHC', rx: /\bmchc\b\s*[:=\-]?\s*(\d{2}(?:\.\d+)?)/i },
+          { key: 'rdw', testName: 'RDW-CV', rx: /\brdw(?:-?cv)?\b\s*[:=\-]?\s*(\d{2}(?:\.\d+)?)/i },
           { key: 'wbc', testName: 'Total WBC / TLC', rx: /(?:tlc|wbc|total\s+leukocyte\s*count)\s*[:=\-]?\s*([0-9][0-9,\.]{1,8})(?:\s*(x\s*10\^?3|10\^?3|k\/ul|k\/cumm|thou|\/cumm|x\s*10\^?9\/l))?/i, isCount: true },
           { key: 'neut', testName: 'Neutrophils', rx: /neutrophil[s]?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
           { key: 'lymph', testName: 'Lymphocytes', rx: /lymphocyte[s]?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
@@ -9750,6 +9759,8 @@ Return STRICT JSON only (no markdown):
           { key: 'bili', testName: 'Total Bilirubin', rx: /(?:total\s+)?bilirubin\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
           { key: 'ast', testName: 'SGOT (AST)', rx: /(?:sgot|ast)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)/i },
           { key: 'alt', testName: 'SGPT (ALT)', rx: /(?:sgpt|alt)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)/i },
+          { key: 'alp', testName: 'Alkaline Phosphatase (ALP)', rx: /(?:alkaline\s+phosphatase|\balp\b)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)/i },
+          { key: 'ggt', testName: 'GGT', rx: /\bggt\b\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)/i },
           { key: 'alb', testName: 'Serum Albumin', rx: /(?:serum\s+)?albumin\s*[:=\-]?\s*(\d(?:\.\d+)?)/i },
           { key: 'glob', testName: 'Serum Globulin', rx: /(?:serum\s+)?globulin\s*[:=\-]?\s*(\d(?:\.\d+)?)/i },
           { key: 'creat', testName: 'Serum Creatinine', rx: /(?:serum\s+)?creatinine\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
@@ -9757,6 +9768,7 @@ Return STRICT JSON only (no markdown):
           { key: 'uric', testName: 'Serum Uric Acid', rx: /uric\s+acid\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
           { key: 'na', testName: 'Serum Sodium (Na+)', rx: /(?:serum\s+)?sodium(?:\s*\(?na\+?\)?)?\s*[:=\-]?\s*(\d{3}(?:\.\d+)?)/i },
           { key: 'k', testName: 'Serum Potassium (K+)', rx: /(?:serum\s+)?potassium(?:\s*\(?k\+?\)?)?\s*[:=\-]?\s*(\d(?:\.\d+)?)/i },
+          { key: 'ca', testName: 'Serum Calcium (Ca)', rx: /(?:serum\s+)?calcium(?:\s*\(?ca\)?)?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
           { key: 'fbs', testName: 'Fasting Blood Sugar (FBS)', rx: /(?:fasting\s+blood\s+sugar|glucose\s*-?\s*fasting|\bfbs\b)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i },
           { key: 'ppbs', testName: 'PP / Random Blood Sugar', rx: /(?:post\s*prandial|pp\s*blood\s*sugar|\bppbs\b|\brbs\b|random\s+blood\s+sugar|blood\s+glucose)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i },
           { key: 'hba1c', testName: 'HbA1c', rx: /\bhba1c\b\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
@@ -10141,6 +10153,19 @@ Return STRICT JSON only (no markdown):
             precautions: 'Maintain good oral hydration; avoid smoking & review hematocrit (PCV).'
           });
         }
+        const mcvMatch = extractLabNumericValue(text, /\bmcv\b\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i);
+        if (mcvMatch && mcvMatch.value > 100) {
+          addFinding({
+            title: 'Elevated MCV (Macrocytosis — B12 / Folate Check)',
+            system: 'Blood / CBC',
+            measuredValue: `${mcvMatch.value} fL (Ref: 80–100 fL)`,
+            severity: mcvMatch.value > 110 ? 'High' : 'Borderline',
+            causes: 'Vitamin B12 or Folate deficiency, chronic alcohol intake, hypothyroidism, or liver disease.',
+            clinicalMeaning: 'Enlarged red blood cells suggesting megaloblastic maturation changes.',
+            hindiExplanation: `MCV (${mcvMatch.value} fL) badha hua hai, jo Vitamin B12 ya Folate ki kami ke kaaran ho sakta hai.`,
+            precautions: 'Check Serum Vitamin B12 & Folate; reduce alcohol and include dairy/green vegetables.'
+          });
+        }
 
         // B. CBC — WBC / TLC & Differential
         const wbcRaw = text.match(/(?:tlc|wbc|total\s+leukocyte\s*count|white\s+blood\s*cell[s]?)\s*[:=\-]?\s*([0-9][0-9,\.]{1,8})(?:\s*(x\s*10\^?3|10\^?3|k\/ul|k\/cumm|thou|\/cumm|cells\/cumm|x\s*10\^?9\/l))?/i);
@@ -10220,6 +10245,17 @@ Return STRICT JSON only (no markdown):
             addMed({ name: 'Cap. Carica Papaya Leaf Extract', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' });
             addMed({ name: 'Sachet ORS Electrolyte', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' });
           }
+        } else if (pltCount !== null && pltCount > 450000) {
+          addFinding({
+            title: 'Elevated Platelets (Thrombocytosis)',
+            system: 'Blood / CBC',
+            measuredValue: `${Math.round(pltCount).toLocaleString()} /cumm (Ref: 1.5–4.5 Lakh)`,
+            severity: pltCount >= 800000 ? 'High' : 'Borderline',
+            causes: 'Reactive thrombocytosis (iron deficiency, post-infection recovery, inflammation) or myeloproliferative state.',
+            clinicalMeaning: 'Markedly elevated platelets merit peripheral smear, ferritin & inflammatory marker correlation.',
+            hindiExplanation: `Platelets (${Math.round(pltCount).toLocaleString()}) normal se zyada hain. Iron ki kami ya infection recovery ke baad aisa ho sakta hai.`,
+            precautions: 'Stay hydrated & check Iron profile + peripheral blood smear with physician.'
+          });
         }
 
         // D. Inflammatory Markers (CRP, ESR)
@@ -10334,6 +10370,19 @@ Return STRICT JSON only (no markdown):
           } else {
             addMed({ name: 'Syp. Hepatoprotective Pediatric', dose: '1-0-1 (BD)', timing: 'After Food', duration: '15 Days' });
           }
+        }
+        const albMatch = extractLabNumericValue(text, /(?:serum\s+)?albumin\s*[:=\-]?\s*(\d(?:\.\d+)?)/i);
+        if (albMatch && albMatch.value < 3.5) {
+          addFinding({
+            title: 'Low Serum Albumin (Hypoalbuminemia)',
+            system: 'Liver / Nutrition',
+            measuredValue: `${albMatch.value} g/dL (Ref: 3.5–5.2)`,
+            severity: albMatch.value < 2.5 ? 'Critical' : 'Low',
+            causes: 'Protein deficiency/malnutrition, chronic liver disease, or urinary protein loss (nephrotic syndrome).',
+            clinicalMeaning: 'Low blood oncotic protein can cause pedal swelling (edema) and slowed recovery.',
+            hindiExplanation: `Serum Albumin (${albMatch.value} g/dL) kam hai, jisse pairon me sujan aur kamzori aa sakti hai.`,
+            precautions: 'Increase dietary protein (dal, paneer, egg whites, milk/curd) & test urine protein + LFT.'
+          });
         }
 
         // G. Kidney Function (KFT) & Electrolytes
@@ -10710,6 +10759,64 @@ Return STRICT JSON only (no markdown):
         return enrichReportAnalysisResult(baseObj);
       }
 
+      function webSeverityRank(sev) {
+        const s = String(sev || '').toLowerCase();
+        if (s.includes('crit')) return 0;
+        if (s.includes('high')) return 1;
+        if (s.includes('low')) return 2;
+        if (s.includes('border') || s.includes('mod')) return 3;
+        return 4;
+      }
+
+      function classifyWebOrganSystem(testName) {
+        const n = String(testName || '').toLowerCase();
+        if (/(hb|hemoglobin|haemoglobin|rbc|wbc|tlc|platelet|mcv|mch|mchc|rdw|neutrophil|lymphocyte|eosinophil|hematocrit|pcv)/.test(n)) return 'Blood / CBC';
+        if (/(bilirubin|sgot|sgpt|ast|alt|alp|alkaline|ggt|albumin|globulin|liver)/.test(n)) return 'Liver (LFT)';
+        if (/(creatinine|urea|bun|uric|egfr|kidney|renal)/.test(n)) return 'Kidney (KFT)';
+        if (/(sodium|potassium|chloride|calcium|na\+|k\+|electrolyte)/.test(n)) return 'Electrolytes';
+        if (/(sugar|glucose|fbs|ppbs|rbs|hba1c)/.test(n)) return 'Blood Sugar';
+        if (/(tsh|t3|t4|thyroid)/.test(n)) return 'Thyroid';
+        if (/(cholesterol|ldl|hdl|vldl|triglyceride|lipid)/.test(n)) return 'Lipid Profile';
+        if (/(urine|pus\s*cell|ketone|proteinuria|albuminuria)/.test(n)) return 'Urine R/M';
+        if (/(crp|esr|ferritin|dengue|widal|typhoid|malaria|hbsag|hcv)/.test(n)) return 'Serology / Markers';
+        if (/(troponin|ck-?mb|bnp|d-?dimer)/.test(n)) return 'Cardiac';
+        if (/(vitamin|vit\s*d|b12|folate|iron|tibc)/.test(n)) return 'Vitamins / Nutrition';
+        return 'Lab Panel';
+      }
+
+      function synthesizeMissingWebFindingsFromParams(params, existingFindings) {
+        const merged = [...(Array.isArray(existingFindings) ? existingFindings : [])];
+        const abnormalParams = (Array.isArray(params) ? params : []).filter((p) => !/norm/i.test(p.status || 'Normal'));
+        for (const p of abnormalParams) {
+          const testName = String(p.testName || '').trim();
+          if (!testName) continue;
+          const tokens = testName.toLowerCase().split(/[\s(),/\-]+/).filter((t) => t.length >= 3 || t === 'hb' || t === 'k+' || t === 'na+');
+          const alreadyCovered = merged.some((f) => {
+            const hay = `${f.title || ''} ${f.measuredValue || ''}`.toLowerCase();
+            return hay.includes(testName.toLowerCase()) || tokens.some((tok) => hay.includes(tok));
+          });
+          if (alreadyCovered) continue;
+
+          const status = String(p.status || 'Borderline');
+          const isLow = /low/i.test(status);
+          const isCrit = /crit/i.test(status);
+          const dirLabel = isCrit ? 'Critical ' : (isLow ? 'Low ' : (/high/i.test(status) ? 'Elevated ' : 'Borderline '));
+          const sys = classifyWebOrganSystem(testName);
+          const valStr = `${p.observedValue || ''} ${p.unit || ''}`.trim() + (p.referenceRange ? ` (Ref: ${p.referenceRange})` : '');
+          merged.push({
+            title: `${dirLabel}${testName}`.trim(),
+            system: sys,
+            measuredValue: valStr,
+            severity: status,
+            causes: `${testName} is ${status.toLowerCase()} compared to reference range (${p.referenceRange || 'standard limits'}); can reflect metabolic, nutritional, infectious, or drug factors.`,
+            clinicalMeaning: `${status} ${testName} detected in ${sys}; correlate with associated markers and patient symptoms.`,
+            hindiExplanation: `${testName} (${p.observedValue || ''} ${p.unit || ''}) सामान्य सीमा से ${isLow ? 'कम' : 'अधिक'} है। कृपया डॉक्टर से परामर्श करें।`,
+            precautions: 'Review with clinician along with related organ panel & symptoms.',
+          });
+        }
+        return merged.sort((a, b) => webSeverityRank(a.severity) - webSeverityRank(b.severity));
+      }
+
       function enrichReportAnalysisResult(raw) {
         const res = { ...(raw || {}) };
         const ageNum = parseInt(res.ageValue || '', 10);
@@ -10720,7 +10827,11 @@ Return STRICT JSON only (no markdown):
         if (!Array.isArray(res.clinicalPatterns) || !res.clinicalPatterns.length) {
           res.clinicalPatterns = detectClinicalPatterns(params, res.calculatedRatios);
         }
-        const findings = Array.isArray(res.problemFindings) ? res.problemFindings : [];
+        const findings = synthesizeMissingWebFindingsFromParams(params, res.problemFindings);
+        res.problemFindings = findings;
+        if (!Array.isArray(res.detectedPanels) || !res.detectedPanels.length) {
+          res.detectedPanels = Array.from(new Set(findings.filter((f) => !/norm/i.test(f.severity || '') && f.system).map((f) => f.system)));
+        }
         const redFlags = Array.isArray(res.redFlags) ? res.redFlags : [];
         const hasCrit = redFlags.length > 0
           || findings.some((f) => /crit/i.test(f.severity || ''))
@@ -10737,11 +10848,11 @@ Return STRICT JSON only (no markdown):
 
         if (!Array.isArray(res.keyFindings) || !res.keyFindings.length) {
           const kList = [];
-          findings.filter((f) => !/norm/i.test(f.severity || '')).slice(0, 4).forEach((f) => {
+          findings.filter((f) => !/norm/i.test(f.severity || '')).forEach((f) => {
             kList.push(`${f.title}${f.measuredValue ? ` (${f.measuredValue})` : ''} — ${f.severity}`);
           });
           if (!kList.length && params.length) {
-            params.filter((p) => !/norm/i.test(p.status || '')).slice(0, 4).forEach((p) => {
+            params.filter((p) => !/norm/i.test(p.status || '')).forEach((p) => {
               kList.push(`${p.testName}: ${p.observedValue} ${p.unit} (Ref: ${p.referenceRange}) [${p.status}]`);
             });
           }
@@ -10750,10 +10861,7 @@ Return STRICT JSON only (no markdown):
         }
 
         if (!Array.isArray(res.possibleCauses) || !res.possibleCauses.length) {
-          res.possibleCauses = findings
-            .map((f) => f.causes)
-            .filter(Boolean)
-            .slice(0, 4);
+          res.possibleCauses = Array.from(new Set(findings.map((f) => f.causes).filter(Boolean)));
           if (!res.possibleCauses.length) {
             res.possibleCauses = ['Minor variations can reflect hydration, fasting status, recent viral illness, or ongoing medications; clinical correlation advised.'];
           }
@@ -10823,7 +10931,7 @@ Return STRICT JSON only (no markdown):
           lines.push(`Patterns: ${res.clinicalPatterns.map((p) => p.pattern).join('; ')}`);
         }
         if (res.keyFindings?.length) {
-          lines.push(`Lab Highlights: ${res.keyFindings.slice(0, 4).join(' | ')}`);
+          lines.push(`Lab Highlights (${res.keyFindings.length}): ${res.keyFindings.slice(0, 12).join(' | ')}`);
         }
         if (res.calculatedRatios?.length) {
           lines.push(`Ratios: ${res.calculatedRatios.map((r) => `${r.name}: ${r.value}`).join(', ')}`);
@@ -10831,7 +10939,7 @@ Return STRICT JSON only (no markdown):
         const summaryBlock = lines.join('\n');
         const diagEl = document.getElementById('rx-diagnosis');
         if (diagEl && summaryBlock) {
-          if (!diagEl.value.includes('Lab Highlights:')) {
+          if (!diagEl.value.includes('Lab Highlights')) {
             diagEl.value = diagEl.value.trim() ? `${diagEl.value.trim()}\n${summaryBlock}` : summaryBlock;
           }
         }
@@ -10859,15 +10967,15 @@ Return STRICT JSON only (no markdown):
           `Patient: *${ptLine}*`,
           `Status: *${res.overallStatus}*`,
           '',
-          '*Key Findings:*',
-          ...(res.keyFindings || []).map((k) => `• ${k}`),
-          ...(abnParams.length ? ['', '*Abnormal Values:*', ...abnParams.slice(0, 8).map((p) => `• ${p.testName}: ${p.observedValue} ${p.unit || ''} (Ref: ${p.referenceRange || '-'}) [${p.status}]`)] : []),
-          ...(res.clinicalPatterns?.length ? ['', '*Clinical Pattern:*', ...res.clinicalPatterns.map((c) => `• ${c.pattern}`)] : []),
+          `*All Key Findings (${(res.keyFindings || []).length}):*`,
+          ...(res.keyFindings || []).slice(0, 20).map((k) => `• ${k}`),
+          ...(abnParams.length ? ['', `*Abnormal Values (${abnParams.length}):*`, ...abnParams.slice(0, 20).map((p) => `• ${p.testName}: ${p.observedValue} ${p.unit || ''} (Ref: ${p.referenceRange || '-'}) [${p.status}]`)] : []),
+          ...(res.clinicalPatterns?.length ? ['', '*Clinical Patterns:*', ...res.clinicalPatterns.map((c) => `• ${c.pattern}`)] : []),
           '',
           `*Simple Summary (${lang === 'hindi' ? 'हिन्दी' : lang === 'english' ? 'English' : 'Hinglish'}):*`,
           explanation,
           ...(res.recommendedLabTests?.length ? ['', `*Follow-up Tests Suggested:* ${res.recommendedLabTests.join(', ')}`] : []),
-          ...(res.dietTipsList?.length ? ['', '*Diet & Lifestyle:*', ...res.dietTipsList.slice(0, 3).map((d) => `• ${d}`)] : []),
+          ...(res.dietTipsList?.length ? ['', '*Diet & Lifestyle:*', ...res.dietTipsList.slice(0, 6).map((d) => `• ${d}`)] : []),
           '',
           '_Note: Informational clinical decision support only — please review with your doctor._',
           '_Powered by MediRx Pro (medirxpro.in)_',
@@ -10932,9 +11040,10 @@ Return STRICT JSON only (no markdown):
           </div>
           <h3 style="margin:8px 0 4px;font-size:13px;">Extracted Lab Parameters</h3>
           <table><thead><tr><th>Test Name</th><th>Observed</th><th>Unit</th><th>Reference Range</th><th>Status</th></tr></thead><tbody>${rowHtml}</tbody></table>
+          ${(res.problemFindings || []).length ? `<div class="box" style="margin-top:10px;"><strong>Problem-by-Problem Deep Findings (${res.problemFindings.length}):</strong><br/>${res.problemFindings.map((f) => `<strong>[${esc(f.severity || '')}] ${esc(f.title || '')}</strong> (${esc(f.system || 'Panel')}${f.measuredValue ? ` &bull; ${esc(f.measuredValue)}` : ''})<br/>${f.clinicalMeaning ? `Impact: ${esc(f.clinicalMeaning)}<br/>` : ''}${f.causes ? `Causes: ${esc(f.causes)}<br/>` : ''}${f.precautions ? `Precautions: ${esc(f.precautions)}` : ''}`).join('<br/><br/>')}</div>` : ''}
           ${ratios.length ? `<div class="box" style="margin-top:10px;"><strong>Calculated Clinical Ratios &amp; eGFR:</strong><br/>${ratios.map((r) => `&bull; <strong>${esc(r.name)}:</strong> ${esc(r.value)} — ${esc(r.interpretation)}`).join('<br/>')}</div>` : ''}
           ${patterns.length ? `<div class="box"><strong>Clinical Patterns Identified:</strong><br/>${patterns.map((p) => `&bull; <strong>${esc(p.pattern)}</strong> (${esc(p.evidence)}): ${esc(p.significance)}`).join('<br/>')}</div>` : ''}
-          <div class="box"><strong>1. Key Findings Summary:</strong><br/>${(res.keyFindings || []).map((k) => `&bull; ${esc(k)}`).join('<br/>')}</div>
+          <div class="box"><strong>1. Key Findings Summary (${(res.keyFindings || []).length}):</strong><br/>${(res.keyFindings || []).map((k) => `&bull; ${esc(k)}`).join('<br/>')}</div>
           <div class="box"><strong>2. Possible Causes (Non-diagnostic):</strong><br/>${(res.possibleCauses || []).map((c) => `&bull; ${esc(c)}`).join('<br/>')}</div>
           <div class="box"><strong>3. Suggested Follow-Up Tests:</strong> ${esc((res.recommendedLabTests || []).join(', ') || 'Correlate clinically')}</div>
           <div class="box"><strong>4. Diet &amp; Lifestyle Guidance:</strong><br/>${(res.dietTipsList || []).map((d) => `&bull; ${esc(d)}`).join('<br/>')}</div>
@@ -10955,6 +11064,7 @@ Return STRICT JSON only (no markdown):
       let reportBreakdownViewMode = 'doctor'; // 'doctor' | 'patient'
       let reportBreakdownPatientLang = 'hindi'; // 'hindi' | 'hinglish' | 'english'
       let reportTableAbnormalOnly = false;
+      let reportFindingUrgentOnly = false;
 
       function renderWebReportBreakdown(rawResult, sourceLabel) {
         const box = document.getElementById('report-analysis-breakdown');
@@ -11025,6 +11135,19 @@ Return STRICT JSON only (no markdown):
         };
 
         const filteredParams = reportTableAbnormalOnly ? params.filter((p) => !/norm/i.test(p.status || '')) : params;
+        const abnormalFindings = findings.filter((f) => !/norm/i.test(f.severity || ''));
+        const critFindingsCount = findings.filter((f) => /crit/i.test(f.severity || '')).length;
+        const highLowFindingsCount = findings.filter((f) => /high|low/i.test(f.severity || '')).length;
+        const borderFindingsCount = findings.filter((f) => /border|mod/i.test(f.severity || '')).length;
+        const displayedFindings = reportFindingUrgentOnly
+          ? findings.filter((f) => /crit|high|low/i.test(f.severity || ''))
+          : findings;
+        const triageParts = [
+          abnormalFindings.length ? `${abnormalFindings.length} Problems Found` : 'No Critical Issues',
+          critFindingsCount ? `${critFindingsCount} Critical` : '',
+          highLowFindingsCount ? `${highLowFindingsCount} High/Low` : '',
+          borderFindingsCount ? `${borderFindingsCount} Borderline` : '',
+        ].filter(Boolean).join(' • ');
         const ptDemoParts = [
           result.patientName || document.getElementById('patient-name')?.value.trim(),
           result.ageValue ? `${result.ageValue} ${result.ageUnit || 'Yrs'}` : '',
@@ -11061,9 +11184,12 @@ Return STRICT JSON only (no markdown):
           </div>
 
           <div id="report-breakdown-body" class="p-4 space-y-3.5">
-            ${ptDemoParts.length ? `
+            ${(ptDemoParts.length || panels.length || abnormalFindings.length) ? `
               <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11.5px] text-slate-800">
-                <div class="font-bold">${esc(ptDemoParts.join('  •  '))}</div>
+                <div class="space-y-0.5">
+                  ${ptDemoParts.length ? `<div class="font-bold">${esc(ptDemoParts.join('  •  '))}</div>` : ''}
+                  <div class="text-[11px] font-extrabold text-tealx-900">${esc(triageParts)}</div>
+                </div>
                 ${panels.length ? `<div class="flex flex-wrap gap-1">${panels.map((p) => `<span class="px-2 py-0.5 rounded bg-tealx-50 border border-tealx-200 text-tealx-900 text-[10px] font-bold">${esc(p)}</span>`).join('')}</div>` : ''}
               </div>
             ` : ''}
@@ -11189,52 +11315,64 @@ Return STRICT JSON only (no markdown):
               ` : ''}
 
               ${findings.length ? `
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  ${findings.map((f, idx) => {
-                    const st = severityBadge(f.severity);
-                    return `
-                      <div class="rounded-xl border border-slate-200 ${st.border} bg-white p-3 space-y-1.5 flex flex-col justify-between">
-                        <div class="space-y-1">
-                          <div class="flex items-start justify-between gap-2">
-                            <div>
-                              <div class="text-xs font-extrabold text-slate-900">${esc(f.title || '')}</div>
-                              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                ${f.system ? `<span class="text-[10.5px] font-bold text-tealx-700">${esc(f.system)}</span>` : ''}
-                                ${f.measuredValue ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[10.5px] font-bold">${esc(f.measuredValue)}</span>` : ''}
+                <div class="space-y-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700">Problem-by-Problem Deep Analysis (${displayedFindings.length})</span>
+                    <button type="button" id="btn-filter-urgent-findings"
+                      class="px-2.5 py-1 rounded-lg border text-[11px] font-bold transition ${reportFindingUrgentOnly ? 'bg-rose-600 text-white border-rose-700' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'}">
+                      ${reportFindingUrgentOnly ? 'Showing Critical & High Only' : `All Problems (${findings.length})`}
+                    </button>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    ${displayedFindings.map((f, idx) => {
+                      const st = severityBadge(f.severity);
+                      const realIdx = findings.indexOf(f);
+                      return `
+                        <div class="rounded-xl border border-slate-200 ${st.border} bg-white p-3 space-y-1.5 flex flex-col justify-between">
+                          <div class="space-y-1">
+                            <div class="flex items-start justify-between gap-2">
+                              <div>
+                                <div class="text-xs font-extrabold text-slate-900">${esc(f.title || '')}</div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                  ${f.system ? `<span class="text-[10.5px] font-bold text-tealx-700">${esc(f.system)}</span>` : ''}
+                                  ${f.measuredValue ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[10.5px] font-bold">${esc(f.measuredValue)}</span>` : ''}
+                                </div>
                               </div>
+                              <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 ${st.badge}">${esc(f.severity || 'Borderline')}</span>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 ${st.badge}">${esc(f.severity || 'Borderline')}</span>
+                            ${f.clinicalMeaning ? `<p class="text-[11px] text-slate-600"><strong class="text-slate-800">Clinical Impact:</strong> ${esc(f.clinicalMeaning)}</p>` : ''}
+                            ${f.causes ? `<p class="text-[11px] text-slate-700"><strong class="text-slate-900">Possible Causes:</strong> ${esc(f.causes)}</p>` : ''}
+                            ${f.precautions ? `<p class="text-[11px] text-tealx-800 font-medium"><strong class="text-tealx-950">Precautions:</strong> ${esc(f.precautions)}</p>` : ''}
+                            ${f.hindiExplanation ? `<p class="text-[11px] text-slate-700 bg-tealx-50/70 rounded px-2 py-1"><strong>सरल हिंदी:</strong> ${esc(f.hindiExplanation)}</p>` : ''}
                           </div>
-                          ${f.clinicalMeaning ? `<p class="text-[11px] text-slate-600"><strong class="text-slate-800">Clinical Impact:</strong> ${esc(f.clinicalMeaning)}</p>` : ''}
-                          ${f.causes ? `<p class="text-[11px] text-slate-700"><strong class="text-slate-900">Possible Causes:</strong> ${esc(f.causes)}</p>` : ''}
+                          ${!/norm/i.test(f.severity || '') ? `
+                            <div class="pt-1 flex justify-end">
+                              <button type="button" data-add-finding-idx="${realIdx >= 0 ? realIdx : idx}"
+                                class="px-2 py-1 rounded-lg border border-tealx-200 bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-[10.5px] font-bold transition">
+                                + Add to Rx
+                              </button>
+                            </div>
+                          ` : ''}
                         </div>
-                        ${!/norm/i.test(f.severity || '') ? `
-                          <div class="pt-1 flex justify-end">
-                            <button type="button" data-add-finding-idx="${idx}"
-                              class="px-2 py-1 rounded-lg border border-tealx-200 bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-[10.5px] font-bold transition">
-                              + Add to Rx
-                            </button>
-                          </div>
-                        ` : ''}
-                      </div>
-                    `;
-                  }).join('')}
+                      `;
+                    }).join('')}
+                  </div>
                 </div>
               ` : ''}
             `}
 
-            <!-- 4 Structured Breakdown Cards -->
+            <!-- 4 Structured Breakdown Cards (Exhaustive — no truncation) -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               <div class="rounded-xl border border-slate-200 bg-slate-50/75 p-3 space-y-1">
-                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800">1. Key Findings Summary</div>
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800">1. Key Findings Summary (${(result.keyFindings || []).length})</div>
                 <ul class="list-disc list-inside text-[11.5px] text-slate-700 space-y-0.5">
-                  ${(result.keyFindings || []).slice(0, 4).map((k) => `<li>${esc(k)}</li>`).join('')}
+                  ${(result.keyFindings || []).map((k) => `<li>${esc(k)}</li>`).join('')}
                 </ul>
               </div>
               <div class="rounded-xl border border-slate-200 bg-slate-50/75 p-3 space-y-1">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800">2. Possible Causes (Non-Diagnostic)</div>
                 <ul class="list-disc list-inside text-[11.5px] text-slate-700 space-y-0.5">
-                  ${(result.possibleCauses || []).slice(0, 4).map((c) => `<li>${esc(c)}</li>`).join('')}
+                  ${(result.possibleCauses || []).map((c) => `<li>${esc(c)}</li>`).join('')}
                 </ul>
               </div>
               <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-3 space-y-1.5">
@@ -11248,7 +11386,7 @@ Return STRICT JSON only (no markdown):
               <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-1">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">4. Diet &amp; Lifestyle Guidance (Indian Context)</div>
                 <ul class="list-disc list-inside text-[11.5px] text-emerald-950 space-y-0.5">
-                  ${(result.dietTipsList || []).slice(0, 4).map((d) => `<li>${esc(d)}</li>`).join('')}
+                  ${(result.dietTipsList || []).map((d) => `<li>${esc(d)}</li>`).join('')}
                 </ul>
               </div>
             </div>
@@ -11298,6 +11436,10 @@ Return STRICT JSON only (no markdown):
         });
         document.getElementById('chk-lab-abnormal-only')?.addEventListener('change', (e) => {
           reportTableAbnormalOnly = Boolean(e.target.checked);
+          renderWebReportBreakdown(result, sourceLabel);
+        });
+        document.getElementById('btn-filter-urgent-findings')?.addEventListener('click', () => {
+          reportFindingUrgentOnly = !reportFindingUrgentOnly;
           renderWebReportBreakdown(result, sourceLabel);
         });
         document.getElementById('btn-toggle-report-breakdown')?.addEventListener('click', () => {

@@ -38,9 +38,9 @@ import kotlinx.coroutines.withTimeout
 private const val TAG = "ReportAnalyzer"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
-private const val MAX_IMAGE_DIM_PX = 1400
-private const val MAX_PDF_PAGES_PER_FILE = 6
-private const val MAX_TOTAL_IMAGES = 10
+private const val MAX_IMAGE_DIM_PX = 1280
+private const val MAX_PDF_PAGES_PER_FILE = 8
+private const val MAX_TOTAL_IMAGES = 12
 
 private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -229,12 +229,12 @@ class ReportAnalyzer {
                 description = "Cross-parameter clinical patterns identified across correlated markers",
             ),
             "keyFindings" to Schema.array(
-                items = Schema.string(description = "Concise bullet summary of key abnormal finding"),
-                description = "3-4 bullet points highlighting the most important abnormalities",
+                items = Schema.string(description = "Concise bullet summary of every abnormal finding and clinical pattern"),
+                description = "Bullet points highlighting ALL important abnormalities across all panels",
             ),
             "possibleCauses" to Schema.array(
                 items = Schema.string(description = "Non-diagnostic possible medical cause"),
-                description = "Common possible medical reasons behind the abnormal values",
+                description = "Common possible medical reasons behind each detected abnormality",
             ),
             "dietTipsList" to Schema.array(
                 items = Schema.string(description = "Indian-context practical diet or lifestyle tip"),
@@ -325,16 +325,17 @@ class ReportAnalyzer {
     private val systemPrompt = content {
         text(
             """
-            You are an expert clinical pathologist & physician assistant performing a structured, age-and-gender-aware AI Lab Report Analysis across uploaded reports or clinical photographs.
+            You are an expert clinical pathologist & physician assistant performing an EXHAUSTIVE, age-and-gender-aware AI Lab Report Analysis across ALL pages, panels, and clinical photographs.
             Follow this strict clinical protocol:
             1. Extract exact demographics (patientName, ageValue, ageUnit, gender, sampleDate, phone) & vitals. Never invent a fake patient name; use "" if absent.
-            2. Dynamically adjust reference ranges based on Age & Gender (e.g., Hemoglobin Male 13.0–17.0 vs Female 12.0–15.5 vs Child 11.0–14.5; Creatinine Male 0.7–1.3 vs Female 0.5–1.1 vs Child 0.3–0.7; HDL Male >=40 vs Female >=50).
-            3. Populate "parameters" for EVERY visible test row (Test Name | Observed Value | Unit | Reference Range | Status: Normal / Borderline / Low / High / Critical).
-            4. Populate "calculatedRatios" whenever component values exist: Mentzer Index (MCV/RBC), NLR (Neutrophils/Lymphocytes), A/G Ratio (Albumin/Globulin), AST/ALT (De Ritis) Ratio, LDL/HDL Ratio, Total Cholesterol/HDL Ratio, Non-HDL Cholesterol, and eGFR (CKD-EPI when age/gender/creatinine exist).
-            5. Identify cross-parameter "clinicalPatterns" (e.g., Low Hb + Low MCV + Low MCH -> "Suggests Microcytic Hypochromic Anemia", Elevated TSH + Low Free T4 -> "Pattern consistent with Primary Hypothyroidism").
-            6. Populate structured sections: "keyFindings" (3-4 bullets), "possibleCauses" (non-diagnostic phrasing), "recommendedLabTests" (follow-up confirmatory tests), and "dietTipsList" (practical Indian-context diet/lifestyle guidance).
-            7. Populate "patientSimpleView" in Hindi (Devanagari script), Hinglish, and simple English.
-            8. Populate "redFlags" for critical values, "problemFindings", "complaints", "clinicalSummary", and age-safe Rx "medicines" (avoiding NSAIDs when platelets/renal stress exists).
+            2. Dynamically adjust reference ranges based on Age & Gender (Hemoglobin Male 13.0–17.0 vs Female 12.0–15.5 vs Child 11.0–14.5; Creatinine Male 0.7–1.3 vs Female 0.5–1.1 vs Child 0.3–0.7; HDL Male >=40 vs Female >=50; Uric Acid Male 3.5–7.2 vs Female 2.6–6.0).
+            3. Extract EVERY SINGLE visible test row across ALL pages into "parameters" (Test Name | Observed Value | Unit | Reference Range | Status: Normal / Borderline / Low / High / Critical).
+            4. Populate "calculatedRatios" whenever component values exist: Mentzer Index (MCV/RBC), NLR (Neutrophils/Lymphocytes), A/G Ratio (Albumin/Globulin), AST/ALT (De Ritis) Ratio, LDL/HDL Ratio, Total Cholesterol/HDL Ratio, Non-HDL Cholesterol, and eGFR (CKD-EPI).
+            5. Identify combined cross-parameter "clinicalPatterns" (e.g., Microcytic Hypochromic Anemia, Primary Hypothyroidism, Diabetes Mellitus pattern, Acute Inflammatory/Bacterial pattern, Hepatic/Cholestatic pattern, Reduced Renal Filtration).
+            6. Do NOT stop at 3–4 items: generate a dedicated "problemFindings" entry for EVERY abnormal, borderline, reactive serology, urine, or imaging finding across ALL panels/pages, ranked Critical first, with root causes, clinicalMeaning, precautions, and simple Hindi/Hinglish explanation.
+            7. Populate "keyFindings" (covering every problem), "possibleCauses", "recommendedLabTests" (follow-up confirmatory tests), and "dietTipsList" (practical Indian-context diet/lifestyle guidance).
+            8. Populate "patientSimpleView" explaining ALL problems together warmly in Hindi (Devanagari script), Hinglish, and simple English.
+            9. Populate "redFlags" for critical/emergency values, "complaints", "clinicalSummary", and age-safe Rx "medicines" (strictly avoiding NSAIDs when platelets <1.5L, Dengue positive, or creatinine/urea elevated).
             """.trimIndent()
         )
     }
@@ -403,9 +404,10 @@ class ReportAnalyzer {
                 image(bmp)
             }
             text(
-                "Perform a complete, parameter-by-parameter clinical analysis across all ${attachments.size} attached report(s)/photo(s). " +
-                    "Identify EVERY problem/abnormal parameter with measured value, severity, causes, clinical meaning, Hindi explanation, " +
-                    "red flags, diet precautions, patient details, summary, and complete matching Rx medicines & confirmatory tests."
+                "Perform an EXHAUSTIVE, page-by-page, parameter-by-parameter clinical analysis across all ${attachments.size} attached file(s). " +
+                    "Do NOT skip any page or truncate abnormalities: extract ALL test rows into parameters and explain EVERY problem/abnormal/borderline marker, " +
+                    "serology, urine, or imaging finding with measured value, severity, causes, clinical meaning, Hindi explanation, " +
+                    "red flags, diet precautions, patient details, summary, and safe matching Rx medicines & confirmatory tests."
             )
         }
 
@@ -697,10 +699,22 @@ class ReportAnalyzer {
                 detectClinicalPatterns(parameters, resolvedRatios)
             }
 
+            val sortedFindings = synthesizeMissingFindingsFromParameters(
+                parameters = parameters,
+                existingFindings = problemFindings,
+            ).sortedBy { severityRank(it.severity) }
+
+            val resolvedPanels = detectedPanels.ifEmpty {
+                (sortedFindings.map { it.system } + parameters.map { classifyOrganSystem(it.testName) })
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() && !it.equals("General Lab", true) }
+                    .distinct()
+            }
+
             val resolvedComplaints = if (complaints.isNotEmpty()) {
                 complaints
             } else {
-                problemFindings
+                sortedFindings
                     .filter { it.severity != ReportSeverity.NORMAL }
                     .map { finding ->
                         ComplaintItem(
@@ -712,53 +726,54 @@ class ReportAnalyzer {
 
             val defaultStatus = when {
                 redFlags.isNotEmpty() ||
-                    problemFindings.any { it.severity == ReportSeverity.CRITICAL } ||
+                    sortedFindings.any { it.severity == ReportSeverity.CRITICAL } ||
                     parameters.any { it.status == ReportSeverity.CRITICAL } -> "Critical"
-                problemFindings.any { it.severity == ReportSeverity.HIGH || it.severity == ReportSeverity.LOW } ||
+                sortedFindings.any { it.severity == ReportSeverity.HIGH || it.severity == ReportSeverity.LOW } ||
                     parameters.any { it.status == ReportSeverity.HIGH || it.status == ReportSeverity.LOW } -> "High / Abnormal"
-                problemFindings.any { it.severity == ReportSeverity.MODERATE } ||
+                sortedFindings.any { it.severity == ReportSeverity.MODERATE } ||
                     parameters.any { it.status == ReportSeverity.MODERATE } -> "Mild / Borderline"
                 else -> "All Normal"
             }
 
             val rawHindiOverview = root.str("hindiOverview")
             val rawDietAdvice = root.str("dietAndLifestyleAdvice")
-            val resolvedDietTips = parsedDietTips.ifEmpty {
-                rawDietAdvice.split('|', '\n').map { it.trim() }.filter { it.isNotEmpty() }
-                    .ifEmpty {
-                        listOf(
-                            "Prefer balanced home-cooked Indian meals (dal, sabzi, whole grains, palak/chana) & stay well hydrated.",
-                            "Limit deep-fried items, excess sugar, maida, and packaged foods.",
-                        )
+            val resolvedDietTips = (parsedDietTips + rawDietAdvice.split('|', '\n').map { it.trim() }.filter { it.isNotEmpty() } + sortedFindings.mapNotNull { it.precautions.takeIf { p -> p.isNotBlank() } })
+                .distinct()
+                .ifEmpty {
+                    listOf(
+                        "Prefer balanced home-cooked Indian meals (dal, sabzi, whole grains, palak/chana) & stay well hydrated.",
+                        "Limit deep-fried items, excess sugar, maida, and packaged foods.",
+                    )
+                }
+            val resolvedKeyFindings = (
+                parsedKeyFindings +
+                    sortedFindings.filter { it.severity != ReportSeverity.NORMAL }.map { f ->
+                        "${f.title}${if (f.measuredValue.isNotBlank()) " (${f.measuredValue})" else ""} — ${f.severity.label}"
                     }
-            }
-            val resolvedKeyFindings = parsedKeyFindings.ifEmpty {
-                problemFindings.filter { it.severity != ReportSeverity.NORMAL }.take(4).map { f ->
-                    "${f.title}${if (f.measuredValue.isNotBlank()) " (${f.measuredValue})" else ""} — ${f.severity.label}"
-                }.ifEmpty {
-                    parameters.filter { it.status != ReportSeverity.NORMAL }.take(4).map { p ->
+                ).distinct().ifEmpty {
+                    parameters.filter { it.status != ReportSeverity.NORMAL }.map { p ->
                         "${p.testName}: ${p.observedValue} ${p.unit} [${p.status.label}]"
                     }
                 }
-            }
-            val resolvedCauses = parsedPossibleCauses.ifEmpty {
-                problemFindings.mapNotNull { it.causes.takeIf { c -> c.isNotBlank() } }.take(4)
-            }
+            val resolvedCauses = (
+                parsedPossibleCauses +
+                    sortedFindings.mapNotNull { it.causes.takeIf { c -> c.isNotBlank() } }
+                ).distinct()
             val summaryEng = root.str("clinicalSummary")
             val pHindi = pViewMap?.str("hindi").orEmpty().ifBlank {
                 if (resolvedKeyFindings.isEmpty()) {
                     "आपकी जांच रिपोर्ट के मुख्य मानक सामान्य सीमा में हैं। संतुलित घर का खाना व नियमित दिनचर्या बनाए रखें।"
                 } else {
-                    "आपकी रिपोर्ट में ${resolvedKeyFindings.take(2).joinToString("; ")} पाया गया है। कृपया नीचे दी गई सलाह का पालन करें और डॉक्टर से परामर्श लें।"
+                    "आपकी रिपोर्ट में कुल ${sortedFindings.count { it.severity != ReportSeverity.NORMAL }.coerceAtLeast(resolvedKeyFindings.size)} मुख्य बिंदु (${resolvedKeyFindings.take(4).joinToString("; ")}) पाए गए हैं। कृपया नीचे दी गई सलाह का पालन करें और डॉक्टर से परामर्श लें।"
                 }
             }
             val pHinglish = pViewMap?.str("hinglish").orEmpty().ifBlank {
                 rawHindiOverview.ifBlank {
-                    "Aapki report ka analysis complete ho gaya hai. Kripya doctor se milkar confirm karein."
+                    "Aapki report ka complete analysis ho gaya hai (${sortedFindings.size} finding(s)). Kripya doctor se milkar confirm karein."
                 }
             }
             val pEnglish = pViewMap?.str("english").orEmpty().ifBlank {
-                summaryEng.ifBlank { "Lab parameters reviewed. Please discuss follow-up tests and lifestyle steps with your physician." }
+                summaryEng.ifBlank { "All abnormal and borderline lab parameters have been analyzed. Please discuss follow-up tests and lifestyle steps with your physician." }
             }
 
             return ReportAnalysisResult(
@@ -776,8 +791,8 @@ class ReportAnalyzer {
                 medicines = medicines,
                 recommendedLabTests = rawLabs,
                 overallStatus = root.str("overallStatus").ifEmpty { defaultStatus },
-                detectedPanels = detectedPanels,
-                problemFindings = problemFindings,
+                detectedPanels = resolvedPanels,
+                problemFindings = sortedFindings,
                 redFlags = redFlags,
                 hindiOverview = rawHindiOverview.ifBlank { pHinglish },
                 dietAndLifestyleAdvice = rawDietAdvice.ifBlank { resolvedDietTips.joinToString(" | ") },
@@ -795,6 +810,82 @@ class ReportAnalyzer {
                 ),
                 disclaimer = DEFAULT_CLINICAL_DISCLAIMER,
             )
+        }
+
+        private fun severityRank(sev: ReportSeverity): Int = when (sev) {
+            ReportSeverity.CRITICAL -> 0
+            ReportSeverity.HIGH -> 1
+            ReportSeverity.LOW -> 2
+            ReportSeverity.MODERATE -> 3
+            ReportSeverity.NORMAL -> 4
+        }
+
+        private fun classifyOrganSystem(testName: String): String {
+            val t = testName.lowercase()
+            return when {
+                t.contains("hb") && !t.contains("hba1c") || t.contains("hemoglobin") || t.contains("haemoglobin") ||
+                    t.contains("rbc") || t.contains("mcv") || t.contains("mch") || t.contains("rdw") ||
+                    t.contains("wbc") || t.contains("tlc") || t.contains("platelet") || t.contains("neutro") ||
+                    t.contains("lymph") || t.contains("eosino") -> "Blood / CBC"
+                t.contains("bilirubin") || t.contains("sgot") || t.contains("ast") || t.contains("sgpt") ||
+                    t.contains("alt") || t.contains("alp") || t.contains("alkaline") || t.contains("ggt") ||
+                    t.contains("albumin") && !t.contains("urine") || t.contains("globulin") -> "Liver (LFT)"
+                t.contains("creatinine") || t.contains("urea") || t.contains("bun") || t.contains("egfr") -> "Kidney (KFT)"
+                t.contains("uric acid") -> "Kidney / Metabolic"
+                t.contains("sodium") || t.contains("potassium") || t.contains("calcium") || t.contains("chloride") -> "Electrolytes"
+                t.contains("sugar") || t.contains("glucose") || t.contains("fbs") || t.contains("ppbs") ||
+                    t.contains("rbs") || t.contains("hba1c") -> "Blood Sugar"
+                t.contains("tsh") || t.contains("t3") || t.contains("t4") -> "Thyroid"
+                t.contains("cholesterol") || t.contains("ldl") || t.contains("hdl") || t.contains("triglyceride") ||
+                    t.contains("vldl") || t.contains("troponin") -> "Lipid / Cardiac"
+                t.contains("vitamin") || t.contains("vit d") || t.contains("b12") || t.contains("ferritin") ||
+                    t.contains("iron") -> "Vitamins & Iron"
+                t.contains("crp") || t.contains("esr") || t.contains("dengue") || t.contains("widal") ||
+                    t.contains("typhoid") || t.contains("malaria") || t.contains("hbsag") || t.contains("d-dimer") -> "Infection / Inflammatory"
+                t.contains("urine") || t.contains("pus") -> "Urine R/M"
+                else -> "Clinical Panel"
+            }
+        }
+
+        private fun synthesizeMissingFindingsFromParameters(
+            parameters: List<LabParameterRow>,
+            existingFindings: List<ReportProblemFinding>,
+        ): List<ReportProblemFinding> {
+            val combined = existingFindings.toMutableList()
+            val coveredText = existingFindings.joinToString(" | ") { "${it.title} ${it.measuredValue} ${it.system}" }.lowercase()
+
+            for (row in parameters) {
+                if (row.status == ReportSeverity.NORMAL) continue
+                val tokens = row.testName.lowercase()
+                    .split(Regex("""[^a-z0-9]+"""))
+                    .filter { it.length >= 3 && it !in setOf("total", "serum", "blood", "count", "level", "test") }
+                val alreadyCovered = tokens.any { tok -> coveredText.contains(tok) } ||
+                    combined.any { it.title.contains(row.testName, ignoreCase = true) }
+                if (alreadyCovered) continue
+
+                val dirLabel = when (row.status) {
+                    ReportSeverity.CRITICAL -> "Critical ${row.testName}"
+                    ReportSeverity.HIGH -> "Elevated ${row.testName}"
+                    ReportSeverity.LOW -> "Low ${row.testName}"
+                    ReportSeverity.MODERATE -> "Borderline ${row.testName}"
+                    ReportSeverity.NORMAL -> row.testName
+                }
+                val sys = classifyOrganSystem(row.testName)
+                val valSummary = "${row.observedValue} ${row.unit}".trim() +
+                    if (row.referenceRange.isNotBlank()) " (Ref: ${row.referenceRange})" else ""
+
+                combined += ReportProblemFinding(
+                    title = dirLabel,
+                    system = sys,
+                    measuredValue = valSummary,
+                    severity = row.status,
+                    causes = "Deviation in $sys marker (${row.testName}); correlate with diet, hydration, ongoing medicines & clinical symptoms.",
+                    clinicalMeaning = "${row.status.label} reading outside reference limits (${row.referenceRange.ifBlank { "standard adult/pediatric cutoff" }}).",
+                    hindiExplanation = "${row.testName} (${row.observedValue} ${row.unit}) सामान्य सीमा से अलग (${row.status.label}) है — डॉक्टर से मिलान कराएं।",
+                    precautions = "Correlate with repeat confirmatory testing and clinical examination.",
+                )
+            }
+            return combined
         }
 
         fun computeClinicalRatios(
@@ -1123,157 +1214,413 @@ class ReportAnalyzer {
                 return sev
             }
 
+            var avoidNsaids = false
+
             val hb = numMatch("""(?:haemoglobin|hemoglobin|\bhb\b)\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
             val hbMin = if (isPed) 11.0 else if (isFem) 12.0 else 13.0
             val hbMax = if (isPed) 14.5 else if (isFem) 15.5 else 17.0
             val hbSev = checkParam("Hemoglobin (Hb)", hb, "g/dL", hbMin, hbMax, critLow = 7.0, critHigh = 19.0)
-            if (hb != null && hbSev != ReportSeverity.NORMAL) {
-                if (hbSev == ReportSeverity.CRITICAL) redFlags += "Critical Hb ($hb g/dL): Urgent medical review needed."
+            if ((hb != null && hbSev != ReportSeverity.NORMAL) || Regex("""\banemia\b|\banaemia\b|low\s+hb""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                val isLow = (hb == null || hb < hbMin)
+                if (hb != null && hb < 7.5) redFlags += "Severe Anemia (Hb $hb g/dL): Urgent medical review & iron/packed cell evaluation advised."
                 findings += ReportProblemFinding(
-                    title = if (hb < hbMin) "Low Hemoglobin (Anemia)" else "Elevated Hemoglobin",
+                    title = if (hb != null && hb < 7.5) "Severe Anemia (Critical Low Hemoglobin)" else if (isLow) "Low Hemoglobin (Anemia)" else "Elevated Hemoglobin (Polycythemia)",
                     system = "Blood / CBC",
-                    measuredValue = "$hb g/dL (Ref: $hbMin–$hbMax)",
-                    severity = hbSev,
-                    causes = "Iron deficiency, Vitamin B12/Folate deficiency, or chronic blood loss.",
-                    clinicalMeaning = "Reduced oxygen delivery causing fatigue and dizziness.",
-                    hindiExplanation = "हीमोग्लोबिन ($hb g/dL) सामान्य सीमा से बाहर है।",
-                    precautions = "Include palak, roasted chana, beetroot, dates & Vitamin C foods; avoid tea right after meals.",
+                    measuredValue = hb?.let { "$it g/dL (Ref: $hbMin–$hbMax)" } ?: "Low Hb noted",
+                    severity = if (hb == null) ReportSeverity.LOW else hbSev,
+                    causes = if (isLow) "Iron deficiency, Vitamin B12/Folate deficiency, chronic blood loss, or nutritional deficiency." else "Dehydration/hemoconcentration, smoking, or hypoxic stress.",
+                    clinicalMeaning = if (isLow) "Reduced oxygen-carrying capacity causing fatigue, weakness, dizziness & breathlessness." else "Raised blood viscosity elevating thrombotic or headache risk.",
+                    hindiExplanation = "हीमोग्लोबिन (${hb?.let { "$it g/dL" } ?: "कम"}) सामान्य सीमा से बाहर है, जिससे थकान व कमजोरी हो सकती है।",
+                    precautions = if (isLow) "Include palak, roasted chana, beetroot, dates & Vitamin C foods; avoid tea right after meals." else "Stay well hydrated & avoid smoking.",
                 )
-                dietTips += "Include palak, chana, beetroot, dates & citrus foods for iron absorption."
-                if (hb < hbMin) {
+                dietTips += if (isLow) "Include palak, chana, beetroot, dates & citrus foods for iron absorption." else "Maintain adequate oral hydration."
+                if (isLow) {
                     labs += listOf("Iron Profile / Serum Ferritin", "Peripheral Smear")
-                    meds += MedicineItem(name = if (isPed) "Syp. Iron + Folic Acid" else "Tab. Ferrous Ascorbate + Folic Acid", doseFrequency = "1-0-0 (OD)", timingInstructions = "After Food", duration = "1 Month")
+                    meds += MedicineItem(name = if (isPed) "Syp. Iron + Folic Acid Pediatric" else "Tab. Ferrous Ascorbate + Folic Acid", doseFrequency = "1-0-0 (OD)", timingInstructions = "After Food", duration = "1 Month")
                 }
             }
 
             val rbc = numMatch("""\brbc(?:\s+count)?\s*[:=\-]?\s*(\d(?:\.\d+)?)""")
             checkParam("RBC Count", rbc, "M/µL", if (isFem) 3.9 else 4.5, if (isFem) 5.2 else 5.9)
             val mcv = numMatch("""\bmcv\b\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)""")
-            checkParam("MCV", mcv, "fL", 80.0, 100.0)
+            val mcvSev = checkParam("MCV", mcv, "fL", 80.0, 100.0)
             val mch = numMatch("""\bmch\b\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
             checkParam("MCH", mch, "pg", 27.0, 33.0)
-
-            val wbc = numMatch("""(?:tlc|wbc|total\s+leukocyte\s*count)\s*[:=\-]?\s*(\d{3,6})""")
-            val wbcSev = checkParam("Total WBC / TLC", wbc, "/cumm", 4000.0, 11000.0, critLow = 2000.0, critHigh = 25000.0, formatInt = true)
-            if (wbc != null && wbcSev != ReportSeverity.NORMAL) {
+            val mchc = numMatch("""\bmchc\b\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
+            checkParam("MCHC", mchc, "g/dL", 31.5, 36.0)
+            val rdw = numMatch("""\brdw(?:-cv)?\b\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
+            checkParam("RDW-CV", rdw, "%", 11.5, 14.5)
+            if (mcv != null && mcv > 100.0 && hbSev == ReportSeverity.NORMAL) {
                 findings += ReportProblemFinding(
-                    title = if (wbc > 11000) "Elevated WBC / Leukocytosis" else "Low WBC (Leukopenia)",
+                    title = "High MCV (Macrocytosis)",
                     system = "Blood / CBC",
-                    measuredValue = "${wbc.toInt()} /cumm",
-                    severity = wbcSev,
-                    causes = if (wbc > 11000) "Acute bacterial infection or inflammation." else "Viral illness (Dengue/Typhoid) or bone marrow stress.",
-                    clinicalMeaning = "White cell immune response indicator.",
-                    hindiExplanation = "रिपोर्ट में WBC (${wbc.toInt()}) असामान्य है।",
+                    measuredValue = "$mcv fL (Ref: 80–100)",
+                    severity = mcvSev,
+                    causes = "Vitamin B12 or Folate deficiency, alcohol effect, hypothyroidism, or liver stress.",
+                    clinicalMeaning = "Enlarged red blood cells — early indicator of megaloblastic nutritional deficiency.",
+                    hindiExplanation = "MCV ($mcv fL) बढ़ा है — Vitamin B12 और Folate की जांच कराएं।",
+                    precautions = "Include dairy/sprouts/eggs (or B12 supplement) and check Serum B12.",
+                )
+                labs += "Vitamin B12 & Serum Folate"
+            }
+
+            val wbc = numMatch("""(?:tlc|wbc|total\s+leukocyte\s*count|white\s+blood\s*cell[s]?)\s*[:=\-]?\s*(\d{3,6})""")
+            val wbcSev = checkParam("Total WBC / TLC", wbc, "/cumm", 4000.0, 11000.0, critLow = 2000.0, critHigh = 25000.0, formatInt = true)
+            if ((wbc != null && wbcSev != ReportSeverity.NORMAL) || Regex("""leukocytosis|neutrophilia|leukopenia""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                val isHigh = (wbc == null && !Regex("""leukopenia""", RegexOption.IGNORE_CASE).containsMatchIn(text)) || (wbc ?: 0.0) > 11000.0
+                if (wbc != null && wbc >= 25000.0) redFlags += "Critical High WBC (${wbc.toInt()}/cumm): Screen immediately for severe bacterial infection/sepsis."
+                findings += ReportProblemFinding(
+                    title = if (isHigh) "Elevated WBC / Leukocytosis (Infection)" else "Low WBC (Leukopenia)",
+                    system = "Blood / CBC",
+                    measuredValue = wbc?.let { "${it.toInt()} /cumm (Ref: 4,000–11,000)" } ?: "Abnormal TLC noted",
+                    severity = if (wbc == null) ReportSeverity.HIGH else wbcSev,
+                    causes = if (isHigh) "Acute bacterial infection, fever/inflammation, or physical stress." else "Viral illness (Dengue/Typhoid/flu) or bone marrow suppression.",
+                    clinicalMeaning = "Immune white blood cell response indicating active infectious or inflammatory stress.",
+                    hindiExplanation = "रिपोर्ट में WBC (${wbc?.toInt() ?: "सफेद रक्त कण"}) असामान्य है — संक्रमण की पुष्टि आवश्यक है।",
+                    precautions = if (isHigh) "Complete prescribed antibiotic course & maintain hydration." else "Monitor temperature & repeat CBC in 48–72 hours.",
                 )
             }
             val neut = numMatch("""neutrophil[s]?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
             checkParam("Neutrophils", neut, "%", 40.0, 75.0)
             val lymph = numMatch("""lymphocyte[s]?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
             checkParam("Lymphocytes", lymph, "%", 20.0, 45.0)
+            val eos = numMatch("""eosinophil[s]?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
+            val eosSev = checkParam("Eosinophils", eos, "%", 1.0, 6.0)
+            if ((eos != null && eos > 6.5) || Regex("""eosinophilia""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                findings += ReportProblemFinding(
+                    title = "Elevated Eosinophils (Allergy / Parasitic)",
+                    system = "Blood / CBC",
+                    measuredValue = eos?.let { "$it% (Ref: 1–6%)" } ?: "Eosinophilia noted",
+                    severity = if (eos != null && eosSev != ReportSeverity.NORMAL) eosSev else ReportSeverity.HIGH,
+                    causes = "Allergic rhinitis, asthma, skin allergy, drug reaction, or intestinal worms.",
+                    clinicalMeaning = "Allergic hypersensitivity or parasitic immune response.",
+                    hindiExplanation = "Eosinophils (${eos?.let { "$it%" } ?: "high"}) बढ़े हैं — एलर्जी या पेट के कीड़ों के कारण हो सकता है।",
+                    precautions = "Avoid dust/smoke triggers & check for allergic/worm symptoms.",
+                )
+            }
 
             val pltRaw = Regex("""platelet[s]?\s*(?:count)?\s*[:=\-]?\s*([0-9]+(?:\.\d+)?)(?:\s*(lakh|lac))?""", RegexOption.IGNORE_CASE).find(text)
             val plt = pltRaw?.let { m ->
                 val v = m.groupValues[1].toDoubleOrNull() ?: return@let null
                 if (m.groupValues[2].isNotBlank() && v < 50.0) v * 100000.0 else if (v < 600.0) v * 1000.0 else v
             }
-            val pltSev = checkParam("Platelet Count", plt, "/cumm", 150000.0, 450000.0, critLow = 50000.0, refText = "1.5–4.5 Lakh", formatInt = true)
-            if (plt != null && pltSev != ReportSeverity.NORMAL) {
-                if (plt < 50000.0) redFlags += "Critical Low Platelets (${plt.toInt()}/cumm): Avoid NSAIDs & watch for bleeding."
-                findings += ReportProblemFinding(
-                    title = "Low Platelets (Thrombocytopenia)",
-                    system = "Blood / CBC",
-                    measuredValue = "${plt.toInt()} /cumm",
-                    severity = pltSev,
-                    causes = "Dengue, viral fever, malaria, or typhoid.",
-                    hindiExplanation = "प्लेटलेट्स (${plt.toInt()}) कम हैं — पर्याप्त ORS और तरल लें।",
-                    precautions = "Drink ORS, coconut water & fluids; avoid NSAID painkillers.",
-                )
-                dietTips += "Stay hydrated with ORS & coconut water; avoid NSAIDs."
+            val pltSev = checkParam("Platelet Count", plt, "/cumm", 150000.0, 450000.0, critLow = 50000.0, critHigh = 900000.0, refText = "1.5–4.5 Lakh", formatInt = true)
+            val denguePos = Regex("""dengue.*?(?:pos|react|detect)|ns1\s*(?:antigen)?\s*[:=\-]?\s*(?:pos|react)""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+            if (denguePos || (plt != null && pltSev != ReportSeverity.NORMAL) || Regex("""thrombocytopenia""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                val isHighPlt = plt != null && plt > 450000.0
+                if (!isHighPlt) {
+                    avoidNsaids = true
+                    if (plt != null && plt < 50000.0) redFlags += "Critical Low Platelets (${plt.toInt()}/cumm): Bleeding risk — strictly avoid NSAIDs & watch for red spots/bleeding."
+                    findings += ReportProblemFinding(
+                        title = if (denguePos) "Dengue Positive / Low Platelets" else "Low Platelets (Thrombocytopenia)",
+                        system = "Blood / Serology",
+                        measuredValue = plt?.let { "${it.toInt()} /cumm (Ref: 1.5–4.5 Lakh)" } ?: "Dengue Positive",
+                        severity = if (plt != null && plt < 50000.0) ReportSeverity.CRITICAL else ReportSeverity.HIGH,
+                        causes = "Dengue fever, viral infection, typhoid, malaria, or immune platelet destruction.",
+                        clinicalMeaning = "Reduced clotting platelets increases bleeding risk; avoid aspirin/NSAID painkillers.",
+                        hindiExplanation = "प्लेटलेट्स (${plt?.toInt() ?: "कम"}) कम हैं${if (denguePos) " और डेंगू पॉजिटिव है" else ""} — ORS, नारियल पानी व तरल लें और दर्द की तेज़ गोली न लें।",
+                        precautions = "Drink ORS, coconut water & fluids; monitor platelets daily and strictly avoid NSAIDs.",
+                    )
+                    dietTips += "Stay hydrated with ORS & coconut water; strictly avoid NSAID painkillers."
+                    labs += "Repeat CBC (Platelets) / Dengue NS1"
+                } else {
+                    findings += ReportProblemFinding(
+                        title = "Elevated Platelets (Thrombocytosis)",
+                        system = "Blood / CBC",
+                        measuredValue = "${plt.toInt()} /cumm (Ref: 1.5–4.5 Lakh)",
+                        severity = pltSev,
+                        causes = "Reactive inflammation, iron deficiency anemia, or post-infection recovery.",
+                        clinicalMeaning = "Elevated platelet count often secondary to inflammation or iron deficiency.",
+                        hindiExplanation = "प्लेटलेट्स (${plt.toInt()}) सामान्य से अधिक हैं — आयरन व सूजन के कारणों की जांच कराएं।",
+                        precautions = "Correlate with Ferritin, CRP & repeat CBC.",
+                    )
+                }
             }
 
+            // Inflammatory Markers: CRP & ESR
+            val crp = numMatch("""\bcrp\b(?:\s*quantitative)?\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)""")
+            val crpSev = checkParam("CRP (Quantitative)", crp, "mg/L", 0.0, 6.0, critHigh = 80.0, refText = "< 6.0")
+            if ((crp != null && crp > 6.0) || Regex("""\bcrp\b\s*[:=\-]?\s*(?:pos|react|high)""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                findings += ReportProblemFinding(
+                    title = "Elevated CRP (Active Inflammation / Infection)",
+                    system = "Inflammatory Marker",
+                    measuredValue = crp?.let { "$it mg/L (Ref: < 6)" } ?: "CRP Positive",
+                    severity = if (crp != null && crp > 50.0) ReportSeverity.HIGH else if (crp != null) crpSev else ReportSeverity.MODERATE,
+                    causes = "Acute bacterial/viral infection, tissue inflammation, or autoimmune flare.",
+                    clinicalMeaning = "Sensitive acute-phase marker confirming active inflammatory activity.",
+                    hindiExplanation = "CRP (${crp?.let { "$it mg/L" } ?: "high"}) बढ़ा है — यह शरीर में सक्रिय संक्रमण या सूजन दर्शाता है।",
+                    precautions = "Correlate with CBC, fever pattern & focal clinical signs.",
+                )
+            }
+            val esr = numMatch("""\besr\b\s*[:=\-]?\s*(\d{1,3})""")
+            val esrMax = if (isFem) 20.0 else 15.0
+            val esrSev = checkParam("ESR", esr, "mm/hr", 0.0, esrMax, formatInt = true)
+            if (esr != null && esr > esrMax) {
+                findings += ReportProblemFinding(
+                    title = "Elevated ESR",
+                    system = "Inflammatory Marker",
+                    measuredValue = "${esr.toInt()} mm/hr (Ref: 0–${esrMax.toInt()})",
+                    severity = if (esr > 60) ReportSeverity.HIGH else esrSev,
+                    causes = "Chronic/subacute infection, anemia, or joint/systemic inflammation.",
+                    clinicalMeaning = "Non-specific indicator of ongoing inflammation or reduced hemoglobin.",
+                    hindiExplanation = "ESR (${esr.toInt()} mm/hr) बढ़ा हुआ है — सूजन, संक्रमण या एनीमिया के कारण हो सकता है।",
+                    precautions = "Review alongside CBC & CRP.",
+                )
+            }
+
+            // Infectious Serology (Typhoid, Malaria, HBsAg/HCV)
+            if (Regex("""typhoid|enteric\s+fever|widal.*?(?:pos|1:160|1:320)|typhi\s*(?:igm|o|h).*?(?:pos|react)""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                findings += ReportProblemFinding(
+                    title = "Enteric Fever (Typhoid / Widal Positive)",
+                    system = "Infection / Serology",
+                    measuredValue = "Widal / TyphiDot Positive",
+                    severity = ReportSeverity.HIGH,
+                    causes = "Salmonella typhi infection from contaminated water or food.",
+                    clinicalMeaning = "Active enteric infection requiring complete targeted antibiotic course.",
+                    hindiExplanation = "टाइफाइड (आंतों का बुखार) पॉजिटिव आया है — दवा का पूरा कोर्स समय पर लें।",
+                    precautions = "Drink boiled/filtered water, eat light home-cooked khichdi/dalia & avoid street food.",
+                )
+                meds += if (isPed) {
+                    MedicineItem(name = "Syp. Cefixime 50mg/5ml", doseFrequency = "1-0-1 (BD)", timingInstructions = "After Food", duration = "7 Days")
+                } else {
+                    MedicineItem(name = "Tab. Cefixime 200mg", doseFrequency = "1-0-1 (BD)", timingInstructions = "After Food", duration = "7 Days")
+                }
+            }
+            if (Regex("""malaria.*?(?:pos|detect|vivax|falciparum)|\bp\.\s*(?:vivax|falciparum)|mp\s*(?:card|antigen)\s*[:=\-]?\s*pos""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                val isFalc = Regex("""falciparum""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+                if (isFalc) redFlags += "P. falciparum Malaria detected: Monitor for severe malaria warning signs promptly."
+                findings += ReportProblemFinding(
+                    title = if (isFalc) "Malaria Positive (P. falciparum)" else "Malaria Parasite Positive",
+                    system = "Infection / Serology",
+                    measuredValue = if (isFalc) "P. falciparum Positive" else "Malaria Positive",
+                    severity = if (isFalc) ReportSeverity.CRITICAL else ReportSeverity.HIGH,
+                    causes = "Plasmodium mosquito-borne parasitic blood infection.",
+                    clinicalMeaning = "Requires prompt complete ACT anti-malarial therapy and hydration.",
+                    hindiExplanation = "मलेरिया टेस्ट पॉजिटिव है — पूरा एंटी-मलेरियल कोर्स लें और मच्छरदानी का उपयोग करें।",
+                    precautions = "Complete full 3-day treatment course & hydrate well.",
+                )
+            }
+            if (Regex("""hbsag.*?(?:pos|react)|anti\s*-?\s*hcv.*?(?:pos|react)""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                redFlags += "Viral Hepatitis marker (HBsAg / Anti-HCV) Reactive: Requires quantitative PCR viral load & hepatology evaluation."
+                findings += ReportProblemFinding(
+                    title = "Viral Hepatitis Marker Reactive (HBsAg / HCV)",
+                    system = "Infection / Liver",
+                    measuredValue = "Reactive / Positive",
+                    severity = ReportSeverity.HIGH,
+                    causes = "Hepatitis B or C viral exposure.",
+                    clinicalMeaning = "Warrants confirmatory viral load (HBV DNA / HCV RNA) and liver enzyme monitoring.",
+                    hindiExplanation = "हेपेटाइटिस B/C मार्कर रिएक्टिव आया है — डॉक्टर से विस्तृत लिवर व वायरल जांच कराएं।",
+                    precautions = "Strictly avoid alcohol & hepatotoxic drugs; never share razors/needles.",
+                )
+            }
+
+            // Liver Function (LFT) + Fatty Liver text
             val bili = numMatch("""(?:total\s+)?bilirubin\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
-            checkParam("Total Bilirubin", bili, "mg/dL", 0.2, 1.2, critHigh = 5.0)
+            val biliSev = checkParam("Total Bilirubin", bili, "mg/dL", 0.2, 1.2, critHigh = 5.0)
             val ast = numMatch("""(?:sgot|ast)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)""")
             val astSev = checkParam("SGOT (AST)", ast, "U/L", 8.0, 40.0, critHigh = 250.0)
             val alt = numMatch("""(?:sgpt|alt)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)""")
             val altSev = checkParam("SGPT (ALT)", alt, "U/L", 7.0, 45.0, critHigh = 250.0)
+            val alp = numMatch("""(?:alkaline\s+phosphatase|\balp\b)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)""")
+            val alpSev = checkParam("Alkaline Phosphatase (ALP)", alp, "U/L", 35.0, 140.0, critHigh = 450.0)
+            val ggt = numMatch("""\bggt\b\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)""")
+            val ggtSev = checkParam("GGT", ggt, "U/L", 8.0, 60.0)
             val alb = numMatch("""(?:serum\s+)?albumin\s*[:=\-]?\s*(\d(?:\.\d+)?)""")
-            checkParam("Serum Albumin", alb, "g/dL", 3.5, 5.2)
+            val albSev = checkParam("Serum Albumin", alb, "g/dL", 3.5, 5.2, critLow = 2.2)
             val glob = numMatch("""(?:serum\s+)?globulin\s*[:=\-]?\s*(\d(?:\.\d+)?)""")
             checkParam("Serum Globulin", glob, "g/dL", 2.0, 3.5)
-            if (astSev != ReportSeverity.NORMAL || altSev != ReportSeverity.NORMAL || (bili ?: 0.0) > 1.3) {
+            val fattyLiver = Regex("""fatty\s+liver|hepatomegaly|jaundice|steatosis""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+            if (biliSev != ReportSeverity.NORMAL || astSev != ReportSeverity.NORMAL || altSev != ReportSeverity.NORMAL ||
+                alpSev != ReportSeverity.NORMAL || ggtSev != ReportSeverity.NORMAL || fattyLiver
+            ) {
+                val isSevLiver = astSev == ReportSeverity.CRITICAL || altSev == ReportSeverity.CRITICAL || biliSev == ReportSeverity.CRITICAL
+                if (isSevLiver) redFlags += "Markedly Elevated Liver Enzymes / Bilirubin: Screen for acute hepatitis & avoid hepatotoxic drugs/alcohol."
+                val measuredLft = listOfNotNull(
+                    bili?.takeIf { it > 1.2 }?.let { "Bili $it" },
+                    ast?.takeIf { it > 40 }?.let { "SGOT $it" },
+                    alt?.takeIf { it > 45 }?.let { "SGPT $it" },
+                    alp?.takeIf { it > 140 }?.let { "ALP $it" },
+                    ggt?.takeIf { it > 60 }?.let { "GGT $it" },
+                ).joinToString(", ").ifBlank { "Fatty Liver / Hepatic Abnormality" }
                 findings += ReportProblemFinding(
-                    title = "Elevated Liver Enzymes / Bilirubin (LFT)",
+                    title = if ((bili ?: 0.0) > 1.5) "Elevated Bilirubin / Liver Dysfunction" else "Elevated Liver Enzymes / Fatty Liver (LFT)",
                     system = "Liver (LFT)",
-                    measuredValue = listOfNotNull(bili?.let { "Bili $it" }, ast?.let { "SGOT $it" }, alt?.let { "SGPT $it" }).joinToString(", "),
-                    severity = if (astSev == ReportSeverity.CRITICAL || altSev == ReportSeverity.CRITICAL) ReportSeverity.CRITICAL else ReportSeverity.HIGH,
-                    causes = "Fatty liver, viral hepatitis, or medication stress.",
-                    hindiExplanation = "लिवर एंजाइम/बिलीरुबिन बढ़े हैं — तला-भुना व शराब बिल्कुल बंद करें।",
-                    precautions = "Low-oil home diet (moong dal, khichdi, papaya); strictly avoid alcohol.",
+                    measuredValue = measuredLft,
+                    severity = if (isSevLiver) ReportSeverity.CRITICAL else ReportSeverity.HIGH,
+                    causes = "Fatty liver (NAFLD), viral hepatitis, gallstone cholestasis, or medication/alcohol stress.",
+                    clinicalMeaning = "Hepatocellular inflammation or impaired bile flow requiring fat restriction and liver support.",
+                    hindiExplanation = "लिवर जांच ($measuredLft) में सूजन या फैटी लिवर के संकेत हैं — तला-भुना व शराब बिल्कुल बंद करें।",
+                    precautions = "Low-oil home diet (moong dal, khichdi, papaya); strictly avoid alcohol & excess paracetamol.",
                 )
                 labs += listOf("HBsAg / Anti-HCV", "USG Abdomen")
                 dietTips += "Strict low-oil bland Indian diet; avoid fried food & alcohol."
             }
+            if (alb != null && alb < 3.5) {
+                findings += ReportProblemFinding(
+                    title = "Low Serum Albumin (Hypoalbuminemia)",
+                    system = "Liver (LFT)",
+                    measuredValue = "$alb g/dL (Ref: 3.5–5.2)",
+                    severity = albSev,
+                    causes = "Protein undernutrition, chronic liver disease, or urinary protein leak (nephrotic loss).",
+                    clinicalMeaning = "Reduced blood oncotic protein can cause pedal edema or ascites.",
+                    hindiExplanation = "सीरम एल्ब्यूमिन ($alb g/dL) कम है — प्रोटीन युक्त आहार लें और यूरिन प्रोटीन जांच कराएं।",
+                    precautions = "Ensure adequate protein intake (unless kidney restricted) & check Urine ACR.",
+                )
+            }
 
+            // Kidney Function (KFT) & Electrolytes
             val creat = numMatch("""(?:serum\s+)?creatinine\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
             val creatMin = if (isPed) 0.3 else if (isFem) 0.5 else 0.7
             val creatMax = if (isPed) 0.7 else if (isFem) 1.1 else 1.3
             val creatSev = checkParam("Serum Creatinine", creat, "mg/dL", creatMin, creatMax, critHigh = 2.5)
-            val urea = numMatch("""(?:blood\s+)?urea\b\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)""")
-            checkParam("Blood Urea", urea, "mg/dL", 15.0, 42.0, critHigh = 90.0)
-            if (creatSev != ReportSeverity.NORMAL) {
-                if (creatSev == ReportSeverity.CRITICAL) redFlags += "High Creatinine ($creat mg/dL): Nephrology review needed."
+            val urea = numMatch("""(?:blood\s+)?urea\b(?!\s*nitrogen)\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)""")
+            val ureaSev = checkParam("Blood Urea", urea, "mg/dL", 15.0, 42.0, critHigh = 90.0)
+            if (creatSev != ReportSeverity.NORMAL || (urea != null && urea > 45.0)) {
+                avoidNsaids = true
+                if (creatSev == ReportSeverity.CRITICAL || ureaSev == ReportSeverity.CRITICAL) {
+                    redFlags += "High Creatinine/Urea (${creat ?: "-"} / ${urea ?: "-"} mg/dL): Nephrology review & strict NSAID avoidance needed."
+                }
                 findings += ReportProblemFinding(
-                    title = "Elevated Creatinine (Renal Stress)",
+                    title = "Elevated Creatinine / Urea (Renal Stress)",
                     system = "Kidney (KFT)",
-                    measuredValue = "$creat mg/dL (Ref: $creatMin–$creatMax)",
-                    severity = creatSev,
-                    causes = "Dehydration, diabetes, hypertension, or NSAID use.",
-                    hindiExplanation = "क्रिएटिनिन ($creat mg/dL) बढ़ा है। बिना डॉक्टर दर्द की गोली न लें।",
-                    precautions = "Avoid NSAIDs & excess salt; monitor BP & urine output.",
+                    measuredValue = listOfNotNull(
+                        creat?.let { "Creat $it mg/dL (Ref: $creatMin–$creatMax)" },
+                        urea?.takeIf { it > 42.0 }?.let { "Urea $it mg/dL" },
+                    ).joinToString(", "),
+                    severity = if (creatSev == ReportSeverity.CRITICAL || ureaSev == ReportSeverity.CRITICAL) ReportSeverity.CRITICAL else ReportSeverity.HIGH,
+                    causes = "Dehydration, diabetes, hypertension, urinary obstruction, or NSAID painkiller overuse.",
+                    clinicalMeaning = "Reduced kidney filtration capacity — adjust renally cleared doses & avoid nephrotoxic drugs.",
+                    hindiExplanation = "किडनी पैरामीटर (${creat ?: urea} mg/dL) बढ़ा है — बिना डॉक्टर दर्द की गोली (NSAIDs) बिल्कुल न लें।",
+                    precautions = "Strictly avoid NSAIDs, limit excess salt & monitor BP and urine output.",
                 )
                 labs += listOf("Urine R/M & ACR", "Serum Electrolytes")
             }
 
-            val fbs = numMatch("""(?:fasting\s+blood\s+sugar|\bfbs\b)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)""")
+            val uric = numMatch("""uric\s+acid\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
+            val uricMax = if (isFem) 6.0 else 7.2
+            val uricSev = checkParam("Serum Uric Acid", uric, "mg/dL", if (isFem) 2.6 else 3.5, uricMax)
+            if ((uric != null && uric > uricMax) || Regex("""hyperuricemia|\bgout\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                findings += ReportProblemFinding(
+                    title = "Elevated Uric Acid (Hyperuricemia / Gout Risk)",
+                    system = "Kidney / Metabolic",
+                    measuredValue = uric?.let { "$it mg/dL (Ref: < $uricMax)" } ?: "High Uric Acid",
+                    severity = if (uric != null && uricSev != ReportSeverity.NORMAL) uricSev else ReportSeverity.HIGH,
+                    causes = "High-purine diet (red meat, organ meats, alcohol, sugary colas) or reduced renal clearance.",
+                    clinicalMeaning = "Urate crystal deposition risk causing joint pain (gout) or uric acid kidney stones.",
+                    hindiExplanation = "यूरिक एसिड (${uric?.let { "$it mg/dL" } ?: "high"}) बढ़ा है — जोड़ों में दर्द या पथरी से बचाव के लिए पर्याप्त पानी पिएं।",
+                    precautions = "Drink 3 L water daily; limit red meat, alcohol, sugary drinks & excess purine foods.",
+                )
+                dietTips += "Drink 3 L water daily; reduce red meat, sugary colas & alcohol for Uric Acid."
+            }
+
+            val na = numMatch("""(?:serum\s+)?sodium(?:\s*\(?na\+?\)?)?\s*[:=\-]?\s*(\d{3}(?:\.\d+)?)""")
+            val naSev = checkParam("Serum Sodium (Na+)", na, "mEq/L", 135.0, 145.0, critLow = 125.0, critHigh = 155.0)
+            if (na != null && naSev != ReportSeverity.NORMAL) {
+                val isLowNa = na < 135.0
+                if (naSev == ReportSeverity.CRITICAL) redFlags += "Critical Sodium Imbalance ($na mEq/L): Monitor mental alertness & correct carefully."
+                findings += ReportProblemFinding(
+                    title = if (isLowNa) "Low Sodium (Hyponatremia)" else "High Sodium (Hypernatremia)",
+                    system = "Electrolytes",
+                    measuredValue = "$na mEq/L (Ref: 135–145)",
+                    severity = naSev,
+                    causes = if (isLowNa) "Vomiting/diarrhea, diuretic medicines, SIADH, or excess plain water intake." else "Dehydration or excessive free water loss.",
+                    clinicalMeaning = "Electrolyte imbalance affecting blood pressure, nerve function & alertness.",
+                    hindiExplanation = "सोडियम ($na mEq/L) असंतुलित है — चक्कर, सुस्ती या कमजोरी होने पर तुरंत डॉक्टर को दिखाएं।",
+                    precautions = if (isLowNa) "Take salted fluids/ORS as guided & review diuretic medicines." else "Rehydrate steadily with clean fluids.",
+                )
+            }
+
+            val k = numMatch("""(?:serum\s+)?potassium(?:\s*\(?k\+?\)?)?\s*[:=\-]?\s*(\d(?:\.\d+)?)""")
+            val kSev = checkParam("Serum Potassium (K+)", k, "mEq/L", 3.5, 5.1, critLow = 2.8, critHigh = 6.0)
+            if (k != null && kSev != ReportSeverity.NORMAL) {
+                val isLowK = k < 3.5
+                if (kSev == ReportSeverity.CRITICAL) redFlags += "Critical Potassium ($k mEq/L): High arrhythmia risk — urgent ECG & correction advised!"
+                findings += ReportProblemFinding(
+                    title = if (isLowK) "Low Potassium (Hypokalemia)" else "High Potassium (Hyperkalemia)",
+                    system = "Electrolytes",
+                    measuredValue = "$k mEq/L (Ref: 3.5–5.1)",
+                    severity = kSev,
+                    causes = if (isLowK) "Vomiting, loose motions, or diuretic therapy." else "Kidney impairment, potassium-sparing/ACEi/ARB drugs, or hemolyzed sample.",
+                    clinicalMeaning = "Potentially disrupts heart rhythm and skeletal muscle strength.",
+                    hindiExplanation = "पोटैशियम ($k mEq/L) सामान्य से अलग है — मांसपेशियों में कमजोरी या हृदय की धड़कन पर असर हो सकता है।",
+                    precautions = if (isLowK) "Include ORS, banana & coconut water if kidneys are normal." else "Avoid high-potassium foods & arrange urgent ECG + repeat K+.",
+                )
+            }
+
+            val ca = numMatch("""(?:serum\s+)?calcium\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
+            val caSev = checkParam("Serum Calcium", ca, "mg/dL", 8.5, 10.5, critLow = 7.0, critHigh = 12.5)
+            if (ca != null && caSev != ReportSeverity.NORMAL) {
+                findings += ReportProblemFinding(
+                    title = if (ca < 8.5) "Low Serum Calcium (Hypocalcemia)" else "Elevated Serum Calcium (Hypercalcemia)",
+                    system = "Electrolytes",
+                    measuredValue = "$ca mg/dL (Ref: 8.5–10.5)",
+                    severity = caSev,
+                    causes = if (ca < 8.5) "Vitamin D deficiency, low dietary calcium, or parathyroid imbalance." else "Hyperparathyroidism, excess Vitamin D/calcium supplementation, or dehydration.",
+                    clinicalMeaning = "Alters neuromuscular excitability, cramps & bone mineralization.",
+                    hindiExplanation = "सीरम कैल्शियम ($ca mg/dL) असामान्य है — हड्डियों व मांसपेशियों की ताकत के लिए विटामिन D की जांच कराएं।",
+                    precautions = "Correlate with Vitamin D3 & Serum Albumin.",
+                )
+            }
+
+            // Glycemic Profile (including Hypoglycemia Emergency)
+            val fbs = numMatch("""(?:fasting\s+blood\s+sugar|glucose\s*-?\s*fasting|\bfbs\b)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)""")
             val fbsSev = checkParam("Fasting Blood Sugar", fbs, "mg/dL", 70.0, 99.0, critLow = 60.0, critHigh = 280.0)
-            val ppbs = numMatch("""(?:\bppbs\b|\brbs\b)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)""")
+            val ppbs = numMatch("""(?:\bppbs\b|\brbs\b|post\s*prandial|random\s+blood\s+sugar)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)""")
             val ppbsSev = checkParam("PP / Random Blood Sugar", ppbs, "mg/dL", 70.0, 140.0, critLow = 60.0, critHigh = 320.0)
             val hba1c = numMatch("""\bhba1c\b\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
             val hba1cSev = checkParam("HbA1c", hba1c, "%", 4.0, 5.6, critHigh = 9.0)
-            if (fbsSev != ReportSeverity.NORMAL || ppbsSev != ReportSeverity.NORMAL || hba1cSev != ReportSeverity.NORMAL) {
+            val isHypo = (fbs != null && fbs < 70.0) || (ppbs != null && ppbs < 70.0)
+            if (isHypo) {
+                val lowVal = if (fbs != null && fbs < 70.0) fbs else ppbs
+                redFlags += "Hypoglycemia Alert (Blood Sugar $lowVal mg/dL): Give quick oral glucose/sugar immediately & adjust antidiabetic dose!"
                 findings += ReportProblemFinding(
-                    title = "Abnormal Blood Glucose / HbA1c",
+                    title = "Low Blood Sugar (Hypoglycemia Emergency)",
+                    system = "Blood Sugar",
+                    measuredValue = "$lowVal mg/dL (Ref: 70–140)",
+                    severity = ReportSeverity.CRITICAL,
+                    causes = "Excess diabetes medication/insulin, skipped meals, or prolonged fasting.",
+                    clinicalMeaning = "Acute neuroglycopenia causing sweating, palpitations, confusion or syncope.",
+                    hindiExplanation = "ब्लड शुगर ($lowVal mg/dL) खतरनाक रूप से कम है — तुरंत मीठा पानी/ग्लूकोज लें व दवा एडजस्ट कराएं।",
+                    precautions = "Never skip meals after diabetes medicines; always carry glucose tablets.",
+                )
+            } else if (fbsSev != ReportSeverity.NORMAL || ppbsSev != ReportSeverity.NORMAL || hba1cSev != ReportSeverity.NORMAL) {
+                val isUncontrolled = (hba1c ?: 0.0) >= 8.5 || (fbs ?: 0.0) >= 200.0 || (ppbs ?: 0.0) >= 280.0
+                if (isUncontrolled) redFlags += "Uncontrolled Hyperglycemia / High HbA1c: Screen for urine ketones & intensify sugar control."
+                findings += ReportProblemFinding(
+                    title = if (isUncontrolled) "Uncontrolled Blood Sugar / Diabetes" else "Abnormal Blood Glucose / HbA1c",
                     system = "Blood Sugar",
                     measuredValue = listOfNotNull(hba1c?.let { "HbA1c $it%" }, fbs?.let { "FBS $it" }, ppbs?.let { "PPBS $it" }).joinToString(", "),
-                    severity = listOf(fbsSev, ppbsSev, hba1cSev).firstOrNull { it == ReportSeverity.CRITICAL }
-                        ?: listOf(fbsSev, ppbsSev, hba1cSev).firstOrNull { it == ReportSeverity.HIGH || it == ReportSeverity.LOW }
-                        ?: ReportSeverity.MODERATE,
-                    causes = "Insulin resistance, refined carbs/sugar intake, or stress.",
-                    hindiExplanation = "ब्लड शुगर सामान्य से अलग है — मीठा, मैदा और जूस से परहेज करें।",
-                    precautions = "High-fiber low-GI meals (methi, sprouts, whole wheat/jowar roti) & 30 min walk daily.",
+                    severity = if (isUncontrolled) ReportSeverity.CRITICAL else listOf(fbsSev, ppbsSev, hba1cSev).firstOrNull { it == ReportSeverity.HIGH || it == ReportSeverity.LOW } ?: ReportSeverity.MODERATE,
+                    causes = "Insulin resistance, refined carbs/sugar excess, or physical stress.",
+                    clinicalMeaning = "Sustained high glucose risks progressive kidney, nerve, eye & vascular injury.",
+                    hindiExplanation = "ब्लड शुगर सामान्य से अधिक है — मीठा, मैदा, कोल्ड ड्रिंक व अधिक चावल बंद करें और रोज 30 मिनट टहलें।",
+                    precautions = "High-fiber low-GI meals (methi, sprouts, whole wheat/jowar roti) & 30 min brisk walk daily.",
                 )
                 labs += "HbA1c / Urine Microalbumin"
                 dietTips += "Replace white rice & sweets with high-fiber roti, dal, green vegetables & 30 min walk."
             }
 
+            // Thyroid Panel
             val tsh = numMatch("""\btsh\b\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)""")
             val tshSev = checkParam("TSH", tsh, "mIU/L", 0.4, 4.5, critLow = 0.05, critHigh = 20.0)
             val ft4 = numMatch("""(?:free\s*t4|\bft4\b)\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
-            checkParam("Free T4", ft4, "ng/dL", 0.8, 1.8)
-            if (tshSev != ReportSeverity.NORMAL && tsh != null) {
+            val ft4Sev = checkParam("Free T4", ft4, "ng/dL", 0.8, 1.8)
+            if ((tshSev != ReportSeverity.NORMAL && tsh != null) || ft4Sev != ReportSeverity.NORMAL) {
+                val isHighTsh = (tsh ?: 5.0) > 4.5
                 findings += ReportProblemFinding(
-                    title = if (tsh > 4.5) "Elevated TSH (Hypothyroidism)" else "Low TSH",
+                    title = if (isHighTsh) "Elevated TSH (Hypothyroidism)" else "Low TSH (Hyperthyroidism Suspect)",
                     system = "Thyroid",
-                    measuredValue = "$tsh mIU/L (Ref: 0.4–4.5)",
-                    severity = tshSev,
-                    causes = "Underactive or overactive thyroid gland.",
-                    hindiExplanation = "थायराइड TSH ($tsh mIU/L) असामान्य है।",
-                    precautions = "Take thyroid tablet empty stomach & repeat TSH + Free T4 in 6–8 weeks.",
+                    measuredValue = listOfNotNull(tsh?.let { "TSH $it mIU/L" }, ft4?.let { "FT4 $it ng/dL" }).joinToString(", "),
+                    severity = if (tshSev != ReportSeverity.NORMAL) tshSev else ft4Sev,
+                    causes = if (isHighTsh) "Underactive thyroid gland (autoimmune thyroiditis / iodine imbalance)." else "Overactive thyroid gland or excessive thyroid hormone replacement.",
+                    clinicalMeaning = if (isHighTsh) "Slowed metabolism causing fatigue, weight gain, hair fall & dry skin." else "Accelerated metabolism causing palpitations, tremors & weight loss.",
+                    hindiExplanation = if (isHighTsh) "थायराइड TSH ($tsh mIU/L) बढ़ा है — थायराइड की दवा खाली पेट सादे पानी से लें।" else "थायराइड TSH कम है — धड़कन तेज होने या घबराहट के लिए डॉक्टर से मिलें।",
+                    precautions = if (isHighTsh) "Take thyroid tablet empty stomach 45 min before tea/breakfast; repeat TSH in 6–8 weeks." else "Avoid excess caffeine & recheck Free T3/Free T4.",
                 )
                 labs += "Free T3, Free T4"
             }
 
+            // Lipid Profile
             val chol = numMatch("""(?:total\s+)?cholesterol\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)""")
             val ldl = numMatch("""\bldl\b(?:\s*cholesterol)?\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)""")
             val hdl = numMatch("""\bhdl\b(?:\s*cholesterol)?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)""")
@@ -1283,47 +1630,148 @@ class ReportAnalyzer {
             val hSev = checkParam("HDL Cholesterol", hdl, "mg/dL", if (isFem) 50.0 else 40.0, 90.0)
             val tSev = checkParam("Triglycerides", tg, "mg/dL", 0.0, 149.0, critHigh = 500.0)
             if (listOf(cSev, lSev, hSev, tSev).any { it != ReportSeverity.NORMAL }) {
+                if ((tg ?: 0.0) >= 500.0) redFlags += "Severe Hypertriglyceridemia ($tg mg/dL): Risk of acute pancreatitis — urgent dietary fat elimination required."
                 findings += ReportProblemFinding(
                     title = "Dyslipidemia (Lipid Profile Abnormality)",
                     system = "Lipid Profile",
                     measuredValue = listOfNotNull(chol?.let { "Chol $it" }, ldl?.let { "LDL $it" }, hdl?.let { "HDL $it" }, tg?.let { "TG $it" }).joinToString(", "),
                     severity = if (tSev == ReportSeverity.CRITICAL || lSev == ReportSeverity.CRITICAL) ReportSeverity.CRITICAL else ReportSeverity.HIGH,
-                    causes = "High saturated fat/fried food diet, sedentary routine, or genetic dyslipidemia.",
-                    hindiExplanation = "कोलेस्ट्रॉल/लिपिड प्रोफाइल बढ़ा है — घी, मक्खन और तला भोजन कम करें।",
+                    causes = "High saturated fat/fried food diet, refined sugars, hypothyroidism, or sedentary routine.",
+                    clinicalMeaning = "Increased atherogenic lipids elevate cardiovascular & arterial plaque risk over time.",
+                    hindiExplanation = "कोलेस्ट्रॉल/लिपिड प्रोफाइल बढ़ा है — घी, मक्खन, तला भोजन व मीठा कम करें।",
                     precautions = "Use minimal healthy oil, eat walnuts/flaxseed/oats & exercise 30–40 min daily.",
                 )
                 dietTips += "Limit ghee, butter, fried snacks & bakery fats; walk 30–40 min daily."
             }
 
+            // Cardiac Markers (Troponin / D-Dimer)
+            if (Regex("""troponin.*?(?:pos|elev|high|react|detect)""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                redFlags += "POSITIVE TROPONIN: Possible Acute Myocardial Injury — Immediate 12-lead ECG & Emergency Cardiac Care required!"
+                findings += ReportProblemFinding(
+                    title = "Positive Troponin (Cardiac Emergency Alert)",
+                    system = "Cardiac Marker",
+                    measuredValue = "Troponin Positive / Elevated",
+                    severity = ReportSeverity.CRITICAL,
+                    causes = "Acute coronary syndrome / myocardial injury or severe cardiac stress.",
+                    clinicalMeaning = "Immediate emergency ECG and cardiology intervention indicated.",
+                    hindiExplanation = "Troponin पॉजिटिव होना हृदय पर गंभीर दबाव का संकेत है — तुरंत ECG व इमरजेंसी डॉक्टर को दिखाएं।",
+                    precautions = "Strict rest & urgent hospital emergency transfer if chest pain/sweating present.",
+                )
+            }
+
+            // Urine R/M
+            val pusMatch = Regex("""pus\s+cells?\s*[:=\-]?\s*(\d{1,3}|plenty|numerous|full\s*field)""", RegexOption.IGNORE_CASE).find(text)
+            val pusRaw = pusMatch?.groupValues?.getOrNull(1).orEmpty()
+            val pusInt = pusRaw.toIntOrNull()
+            if ((pusInt != null && pusInt >= 5) || Regex("""plenty|numerous|full""", RegexOption.IGNORE_CASE).containsMatchIn(pusRaw) ||
+                Regex("""leukocyte\s+esterase.*pos|nitrite.*pos|urine\s+culture.*(?:e\.?\s*coli|klebsiella|growth)|\buti\b""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+            ) {
+                findings += ReportProblemFinding(
+                    title = "Urinary Tract Infection (Urine Pus Cells / Bacteria)",
+                    system = "Urine R/M",
+                    measuredValue = if (pusRaw.isNotBlank()) "Pus Cells: $pusRaw /HPF" else "Urine Infection Positive",
+                    severity = ReportSeverity.HIGH,
+                    causes = "Bacterial UTI (e.g., E. coli), low water intake, or urinary stasis.",
+                    clinicalMeaning = "Active urinary tract infection needing full antibiotic therapy and hydration.",
+                    hindiExplanation = "पेशाब में पस सेल्स (UTI संक्रमण) हैं — दिन भर में 3+ लीटर पानी पिएं।",
+                    precautions = "Drink 3+ L water daily & do not hold urine.",
+                )
+                meds += if (isPed) {
+                    MedicineItem(name = "Syp. Cefixime 50mg/5ml", doseFrequency = "1-0-1 (BD)", timingInstructions = "After Food", duration = "5 Days")
+                } else {
+                    MedicineItem(name = "Tab. Cefixime 200mg", doseFrequency = "1-0-1 (BD)", timingInstructions = "After Food", duration = "5 Days")
+                }
+            }
+            if (Regex("""urine.*?(?:albumin|protein)\s*[:=\-]?\s*(?:\+|1\+|2\+|3\+|4\+|trace|pos)|proteinuria|albuminuria""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                findings += ReportProblemFinding(
+                    title = "Urine Protein / Albuminuria",
+                    system = "Urine / Kidney",
+                    measuredValue = "Urine Protein/Albumin Positive",
+                    severity = ReportSeverity.HIGH,
+                    causes = "Early diabetic kidney stress, uncontrolled BP, nephrotic syndrome, or UTI.",
+                    clinicalMeaning = "Protein leakage across glomerular filter requires Urine ACR, KFT & BP control.",
+                    hindiExplanation = "पेशाब में प्रोटीन आ रहा है — BP, शुगर और किडनी की जांच नियमित कराएं।",
+                    precautions = "Control BP/Sugar, restrict excess dietary salt & avoid NSAIDs.",
+                )
+            }
+
+            // Vitamins & Iron Profile
+            val vitD = numMatch("""(?:vitamin\s*d3?|25-?oh\s*vit\w*)\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)""")
+            val vitDSev = checkParam("Vitamin D3 (25-OH)", vitD, "ng/mL", 30.0, 100.0)
+            val b12 = numMatch("""(?:vitamin\s*b\s*-?12|cyanocobalamin)\s*[:=\-]?\s*(\d{2,4}(?:\.\d+)?)""")
+            val b12Sev = checkParam("Vitamin B12", b12, "pg/mL", 211.0, 911.0)
+            if (vitDSev != ReportSeverity.NORMAL || b12Sev != ReportSeverity.NORMAL) {
+                findings += ReportProblemFinding(
+                    title = "Vitamin D3 / B12 Deficiency",
+                    system = "Vitamins & Nutrition",
+                    measuredValue = listOfNotNull(
+                        vitD?.takeIf { it < 30.0 }?.let { "Vit D3 $it ng/mL" },
+                        b12?.takeIf { it < 211.0 }?.let { "Vit B12 $it pg/mL" },
+                    ).joinToString(", ").ifBlank { "Vitamin Imbalance" },
+                    severity = if (vitDSev == ReportSeverity.LOW || b12Sev == ReportSeverity.LOW) ReportSeverity.LOW else ReportSeverity.MODERATE,
+                    causes = "Low sunlight exposure, vegetarian/low-dairy diet, malabsorption, or long-term Metformin/PPI use.",
+                    clinicalMeaning = "Leads to bone/muscle pain, tingling numbness in hands/feet & fatigue.",
+                    hindiExplanation = "विटामिन D3/B12 की कमी है — सुबह की धूप लें व डॉक्टर की सलाह से सप्लीमेंट लें।",
+                    precautions = "15–20 min morning sunlight & take supplements after meals.",
+                )
+            }
+
+            // Imaging / USG Stone Text
+            if (Regex("""(?:renal|kidney|ureteric|gall\s*bladder|gb)\s*(?:calculus|calculi|stone)|cholelithiasis|nephrolithiasis|hydronephrosis""", RegexOption.IGNORE_CASE).containsMatchIn(text)) {
+                val isGb = Regex("""gall\s*bladder|\bgb\b|cholelithiasis""", RegexOption.IGNORE_CASE).containsMatchIn(text)
+                findings += ReportProblemFinding(
+                    title = if (isGb) "Gallbladder Stone (Cholelithiasis)" else "Kidney / Urinary Stone (Calculus)",
+                    system = "Imaging / USG",
+                    measuredValue = "Detected on Ultrasound / Report",
+                    severity = ReportSeverity.HIGH,
+                    causes = if (isGb) "Cholesterol/bile stasis." else "Low water intake or urinary crystal excess.",
+                    clinicalMeaning = if (isGb) "May cause post-meal right upper abdominal pain; surgical review advised." else "Causes flank pain or urinary obstruction risk if large.",
+                    hindiExplanation = if (isGb) "पित्ते की थैली में पथरी है — तला-भुना बिल्कुल बंद करें।" else "किडनी/पेशाब की नली में पथरी है — दिन में 3–3.5 लीटर पानी पिएं।",
+                    precautions = if (isGb) "Strict low-fat diet & surgical consult." else "Drink 3–3.5 L water daily & reduce excess salt/oxalate foods.",
+                )
+            }
+
+            val safeMeds = if (avoidNsaids) {
+                meds.filterNot { Regex("""aceclofenac|diclofenac|ibuprofen|ketorolac|nimesulide""", RegexOption.IGNORE_CASE).containsMatchIn(it.name) }
+            } else {
+                meds
+            }
+
             val ratios = computeClinicalRatios(params, ageValue, ageUnit, gender)
             val patterns = detectClinicalPatterns(params, ratios)
+            val synthesizedFindings = synthesizeMissingFindingsFromParameters(params, findings)
+                .sortedBy { severityRank(it.severity) }
+
             val overallStatus = when {
-                redFlags.isNotEmpty() || findings.any { it.severity == ReportSeverity.CRITICAL } || params.any { it.status == ReportSeverity.CRITICAL } -> "Critical"
-                findings.any { it.severity == ReportSeverity.HIGH || it.severity == ReportSeverity.LOW } || params.any { it.status == ReportSeverity.HIGH || it.status == ReportSeverity.LOW } -> "High / Abnormal"
-                findings.any { it.severity == ReportSeverity.MODERATE } || params.any { it.status == ReportSeverity.MODERATE } -> "Mild / Borderline"
+                redFlags.isNotEmpty() || synthesizedFindings.any { it.severity == ReportSeverity.CRITICAL } || params.any { it.status == ReportSeverity.CRITICAL } -> "Critical"
+                synthesizedFindings.any { it.severity == ReportSeverity.HIGH || it.severity == ReportSeverity.LOW } || params.any { it.status == ReportSeverity.HIGH || it.status == ReportSeverity.LOW } -> "High / Abnormal"
+                synthesizedFindings.any { it.severity == ReportSeverity.MODERATE } || params.any { it.status == ReportSeverity.MODERATE } -> "Mild / Borderline"
                 else -> "All Normal"
             }
 
-            val keyBullets = findings.filter { it.severity != ReportSeverity.NORMAL }.take(4)
+            val keyBullets = synthesizedFindings.filter { it.severity != ReportSeverity.NORMAL }
                 .map { "${it.title} (${it.measuredValue}) — ${it.severity.label}" }
+                .distinct()
                 .ifEmpty { listOf("Screened laboratory parameters appear within reference bounds.") }
-            val dietResolved = dietTips.distinct().ifEmpty {
-                listOf("Eat balanced home-cooked Indian meals and stay well hydrated (2.5–3 L water daily).")
-            }
-            val hindiSummary = if (findings.isEmpty()) {
+            val dietResolved = (dietTips + synthesizedFindings.mapNotNull { it.precautions.takeIf { p -> p.isNotBlank() } })
+                .distinct()
+                .ifEmpty { listOf("Eat balanced home-cooked Indian meals and stay well hydrated (2.5–3 L water daily).") }
+            val nonNormalCount = synthesizedFindings.count { it.severity != ReportSeverity.NORMAL }
+            val hindiSummary = if (nonNormalCount == 0) {
                 "आपकी रिपोर्ट के दर्ज किए गए सभी प्रमुख मानक सामान्य सीमा में हैं। संतुलित आहार और नियमित दिनचर्या बनाए रखें।"
             } else {
-                "आपकी रिपोर्ट में ${findings.take(3).joinToString(", ") { it.title }} पाया गया है। कृपया नीचे दी गई आहार सलाह का पालन करें और डॉक्टर से परामर्श लें।"
+                "आपकी रिपोर्ट में कुल $nonNormalCount समस्याएं (${synthesizedFindings.filter { it.severity != ReportSeverity.NORMAL }.joinToString(", ") { it.title }}) पाई गई हैं। कृपया नीचे दी गई आहार व जांच सलाह का पालन करें और डॉक्टर से परामर्श लें।"
             }
-            val hinglishSummary = if (findings.isEmpty()) {
+            val hinglishSummary = if (nonNormalCount == 0) {
                 "Aapki lab report ke major values normal range me hain. Healthy diet aur hydration maintain karein."
             } else {
-                findings.joinToString(" ") { it.hindiExplanation.ifBlank { it.title } }
+                synthesizedFindings.filter { it.severity != ReportSeverity.NORMAL }
+                    .joinToString(" ") { it.hindiExplanation.ifBlank { it.title } }
             }
-            val englishSummary = if (findings.isEmpty()) {
+            val englishSummary = if (nonNormalCount == 0) {
                 "Entered laboratory markers fall within expected reference limits for age and gender."
             } else {
-                "Key abnormalities detected: ${keyBullets.joinToString("; ")}. Review confirmatory tests and lifestyle guidance with your doctor."
+                "Detected $nonNormalCount issue(s): ${keyBullets.joinToString("; ")}. Review confirmatory tests and lifestyle guidance with your doctor."
             }
 
             return ReportAnalysisResult(
@@ -1336,26 +1784,18 @@ class ReportAnalyzer {
                 weight = "",
                 pulse = "",
                 spo2 = "",
-                complaints = findings.filter { it.severity != ReportSeverity.NORMAL }
+                complaints = synthesizedFindings.filter { it.severity != ReportSeverity.NORMAL }
                     .map { ComplaintItem(text = it.title, duration = it.measuredValue) }
                     .ifEmpty { listOf(ComplaintItem(text = "Routine Lab Screening", duration = "Normal")) },
                 clinicalSummary = patterns.joinToString(" ") { "${it.pattern} (${it.evidence})." }
                     .ifBlank { englishSummary },
-                medicines = meds,
+                medicines = safeMeds.distinctBy { it.name.lowercase() },
                 recommendedLabTests = labs.toList(),
                 overallStatus = overallStatus,
-                detectedPanels = params.map {
-                    when {
-                        it.testName.contains("Hb", true) || it.testName.contains("WBC", true) || it.testName.contains("Platelet", true) -> "CBC"
-                        it.testName.contains("Bilirubin", true) || it.testName.contains("SGOT", true) || it.testName.contains("SGPT", true) -> "LFT"
-                        it.testName.contains("Creatinine", true) || it.testName.contains("Urea", true) -> "KFT"
-                        it.testName.contains("Sugar", true) || it.testName.contains("HbA1c", true) -> "Blood Sugar"
-                        it.testName.contains("TSH", true) || it.testName.contains("T4", true) -> "Thyroid"
-                        it.testName.contains("Cholesterol", true) || it.testName.contains("LDL", true) || it.testName.contains("HDL", true) -> "Lipid Profile"
-                        else -> "Lab Panel"
-                    }
-                }.distinct(),
-                problemFindings = findings,
+                detectedPanels = (synthesizedFindings.map { it.system } + params.map { classifyOrganSystem(it.testName) })
+                    .filter { it.isNotBlank() && !it.equals("General Lab", true) }
+                    .distinct(),
+                problemFindings = synthesizedFindings,
                 redFlags = redFlags,
                 hindiOverview = hinglishSummary,
                 dietAndLifestyleAdvice = dietResolved.joinToString(" | "),
@@ -1364,7 +1804,7 @@ class ReportAnalyzer {
                 calculatedRatios = ratios,
                 clinicalPatterns = patterns,
                 keyFindings = keyBullets,
-                possibleCauses = findings.mapNotNull { it.causes.takeIf { c -> c.isNotBlank() } }.distinct().take(4),
+                possibleCauses = synthesizedFindings.mapNotNull { it.causes.takeIf { c -> c.isNotBlank() } }.distinct(),
                 dietTipsList = dietResolved,
                 patientSimpleView = PatientSimpleExplanations(
                     hindi = hindiSummary,
