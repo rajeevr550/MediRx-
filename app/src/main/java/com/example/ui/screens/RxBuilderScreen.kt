@@ -144,6 +144,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.data.ai.AttachmentKind
 import com.example.data.ai.ReportAttachment
+import com.example.data.ai.ReportProblemFinding
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.example.ui.components.ApplyTemplateConfirmDialog
@@ -153,6 +154,7 @@ import com.example.ui.components.LastVisitPreviewDialog
 import com.example.ui.components.MedicineRowEditor
 import com.example.ui.components.PatientCareLeafletsDialog
 import com.example.ui.components.ProtocolTemplatesBar
+import com.example.ui.components.ReportAnalysisBreakdownCard
 import com.example.ui.components.ReturningPatientBannerCard
 import com.example.ui.components.SaveProtocolTemplateDialog
 import com.example.ui.components.findMatchingDietPreset
@@ -186,6 +188,10 @@ fun RxBuilderScreen(
     onReanalyzeAttachments: () -> Unit,
     onClearAttachments: () -> Unit,
     onDismissReportScan: () -> Unit,
+    onAddReportFindingToRx: (ReportProblemFinding) -> Unit = {},
+    onReapplyReportToRx: () -> Unit = {},
+    onAttachReportSummaryToRx: () -> Unit = {},
+    onAnalyzeManualReportText: (String) -> Unit = {},
     onEditClinicClick: () -> Unit,
     onToggleHideHeader: () -> Unit,
     onRxIdChange: (String) -> Unit,
@@ -254,6 +260,8 @@ fun RxBuilderScreen(
     var showSaveTemplateDialog by remember { mutableStateOf(false) }
     var pendingTemplateConfirm by remember { mutableStateOf<CustomProtocolTemplate?>(null) }
     var lastVisitPreviewRecord by remember { mutableStateOf<PrescriptionRecord?>(null) }
+    var showManualReportEntry by remember { mutableStateOf(false) }
+    var manualReportText by remember { mutableStateOf("") }
 
     val speechRecognitionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult(),
@@ -667,6 +675,79 @@ fun RxBuilderScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("+ PDFs / Files", maxLines = 1)
                             }
+
+                            OutlinedButton(
+                                onClick = { showManualReportEntry = !showManualReportEntry },
+                                enabled = reportScanState !is ReportScanUiState.Loading,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("toggle_manual_report_entry_button"),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.EditNote,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(if (showManualReportEntry) "Hide Manual Entry" else "Paste / Enter Values", maxLines = 1)
+                            }
+                        }
+                    }
+
+                    AnimatedVisibility(visible = featureFlags.reportOcr && showManualReportEntry) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = manualReportText,
+                                onValueChange = { manualReportText = it },
+                                label = { Text("Paste Lab Report Text or Enter Values") },
+                                placeholder = {
+                                    Text("e.g. Name: Anita Verma, Age: 32 Female, Hb 9.2, RBC 4.4, MCV 68, MCH 22, WBC 12500, Neutrophils 78%, Lymphocytes 18%, SGOT 62, SGPT 40, Creatinine 1.3, TSH 7.4")
+                                },
+                                minLines = 3,
+                                maxLines = 6,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("manual_report_text_input"),
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Button(
+                                    onClick = {
+                                        onAnalyzeManualReportText(manualReportText)
+                                        showManualReportEntry = false
+                                    },
+                                    enabled = manualReportText.isNotBlank(),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier
+                                        .height(48.dp)
+                                        .testTag("analyze_manual_report_button"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.AutoFixHigh,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Analyze Values", maxLines = 1)
+                                }
+                                TextButton(
+                                    onClick = {
+                                        manualReportText = "Name: Anita Verma, Age: 32 Female, Hb: 9.2 g/dL, RBC: 4.5, MCV: 68 fL, MCH: 22 pg, WBC: 12400, Neutrophils: 78%, Lymphocytes: 16%, Platelets: 1.9 Lakh, SGOT: 64, SGPT: 42, Albumin: 3.8, Globulin: 3.4, Creatinine: 1.1, FBS: 138, HbA1c: 6.9, TSH: 7.2, Free T4: 0.7"
+                                    },
+                                    modifier = Modifier.height(48.dp),
+                                ) {
+                                    Text("Sample Lab")
+                                }
+                            }
                         }
                     }
 
@@ -807,6 +888,17 @@ fun RxBuilderScreen(
                                         )
                                     }
                                 }
+                            }
+                            reportScanState.result?.let { analysisResult ->
+                                Spacer(modifier = Modifier.height(10.dp))
+                                ReportAnalysisBreakdownCard(
+                                    result = analysisResult,
+                                    onAddFindingToRx = onAddReportFindingToRx,
+                                    onReapplyAllToRx = onReapplyReportToRx,
+                                    clinicProfile = clinicProfile,
+                                    patientPhoneFallback = formState.phone,
+                                    onAttachSummaryToRx = onAttachReportSummaryToRx,
+                                )
                             }
                         }
 

@@ -717,4 +717,54 @@ class ExampleUnitTest {
         assertTrue("Auto mode should suggest medicines for acidity", autoRx.medicines.isNotEmpty())
         assertTrue(autoRx.medicines.any { it.name.contains("Rabeprazole", ignoreCase = true) || it.name.contains("Antacid", ignoreCase = true) })
     }
+
+    @Test
+    fun reportAnalyzerComputesClinicalRatiosPatternsAndAgeGenderRanges() {
+        val rawReport = """
+            Name: Sunita Devi
+            Age: 42 Female
+            Date: 14/12/2026
+            Hb: 8.9 g/dL, RBC: 4.5, MCV: 66 fL, MCH: 21 pg
+            WBC: 13200, Neutrophils: 78%, Lymphocytes: 16%
+            SGOT: 72 U/L, SGPT: 32 U/L, Albumin: 3.4, Globulin: 3.6
+            Creatinine: 1.6 mg/dL
+            TSH: 8.4 mIU/L, Free T4: 0.65 ng/dL
+            Cholesterol: 235, LDL: 148, HDL: 38
+        """.trimIndent()
+
+        val result = com.example.data.ai.ReportAnalyzer.analyzeManualReportText(rawReport)
+
+        assertEquals("Sunita Devi", result.patientName)
+        assertEquals("42", result.ageValue)
+        assertEquals(com.example.data.model.Gender.FEMALE, result.gender)
+        assertEquals("14/12/2026", result.sampleDate)
+
+        // Female dynamic Hb range 12.0–15.5 & Female Creatinine 0.5–1.1
+        val hbRow = result.parameters.firstOrNull { it.testName.contains("Hemoglobin") }
+        org.junit.Assert.assertNotNull(hbRow)
+        assertEquals("12.0–15.5", hbRow?.referenceRange)
+        assertEquals(com.example.data.ai.ReportSeverity.LOW, hbRow?.status)
+
+        val creatRow = result.parameters.firstOrNull { it.testName.contains("Creatinine") }
+        org.junit.Assert.assertNotNull(creatRow)
+        assertEquals("0.5–1.1", creatRow?.referenceRange)
+
+        // Auto-calculated clinical ratios
+        assertTrue(result.calculatedRatios.any { it.name.contains("Mentzer") })
+        assertTrue(result.calculatedRatios.any { it.name.contains("NLR") })
+        assertTrue(result.calculatedRatios.any { it.name.contains("A/G") })
+        assertTrue(result.calculatedRatios.any { it.name.contains("AST / ALT") })
+        assertTrue(result.calculatedRatios.any { it.name.contains("Non-HDL") })
+        assertTrue(result.calculatedRatios.any { it.name.contains("eGFR") })
+
+        // Cross-parameter pattern correlations
+        assertTrue(result.clinicalPatterns.any { it.pattern.contains("Microcytic Hypochromic Anemia", ignoreCase = true) })
+        assertTrue(result.clinicalPatterns.any { it.pattern.contains("Primary Hypothyroidism", ignoreCase = true) })
+
+        // Dual view Hindi / Hinglish / English summaries & disclaimer
+        assertTrue(result.patientSimpleView.hindi.isNotBlank())
+        assertTrue(result.patientSimpleView.hinglish.isNotBlank())
+        assertTrue(result.patientSimpleView.english.isNotBlank())
+        assertTrue(result.disclaimer.contains("doctor", ignoreCase = true))
+    }
 }

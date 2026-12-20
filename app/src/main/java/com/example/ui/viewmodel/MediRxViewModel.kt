@@ -6,8 +6,10 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.ai.AttachmentKind
+import com.example.data.ai.ReportAnalysisResult
 import com.example.data.ai.ReportAnalyzer
 import com.example.data.ai.ReportAttachment
+import com.example.data.ai.ReportProblemFinding
 import com.example.data.ai.XRayAnalysisResult
 import com.example.data.ai.XRayAnalyzer
 import com.example.data.ai.XRayRegion
@@ -108,7 +110,10 @@ data class RxFormState(
 sealed interface ReportScanUiState {
     data object Idle : ReportScanUiState
     data class Loading(val fileCount: Int, val label: String) : ReportScanUiState
-    data class Success(val summary: String) : ReportScanUiState
+    data class Success(
+        val summary: String,
+        val result: ReportAnalysisResult? = null,
+    ) : ReportScanUiState
     data class Error(
         val message: String,
         val canRetry: Boolean = true,
@@ -1128,10 +1133,11 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 }
 
+                val findingCount = result.problemFindings.size.coerceAtLeast(result.complaints.size)
                 val summaryParts = buildList {
                     if (result.patientName.isNotBlank()) add(result.patientName)
-                    if (result.complaints.isNotEmpty()) {
-                        add("${result.complaints.size} problem${if (result.complaints.size == 1) "" else "s"}")
+                    if (findingCount > 0) {
+                        add("$findingCount problem${if (findingCount == 1) "" else "s"}")
                     }
                     if (suggestedLabs.isNotEmpty()) {
                         add("${suggestedLabs.size} lab test${if (suggestedLabs.size == 1) "" else "s"}")
@@ -1143,7 +1149,10 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 val summaryText = summaryParts.joinToString(" · ").ifBlank {
                     "Analyzed $label and updated Rx."
                 }
-                _reportScanState.value = ReportScanUiState.Success(summaryText)
+                _reportScanState.value = ReportScanUiState.Success(
+                    summary = summaryText,
+                    result = result.copy(recommendedLabTests = suggestedLabs),
+                )
                 _snackbarEvents.tryEmit("Auto-filled: $summaryText")
             } catch (e: TimeoutCancellationException) {
                 Log.e("MediRxViewModel", "Report/photo AI analysis timed out", e)
@@ -1161,6 +1170,161 @@ class MediRxViewModel(application: Application) : AndroidViewModel(application) 
                 )
             }
         }
+    }
+
+    fun applyReportFindingToRx(finding: ReportProblemFinding) {
+        val label = finding.title.trim()
+        if (label.isEmpty()) return
+        val valNote = finding.measuredValue.trim().ifBlank { finding.severity.label }
+        _formState.update { state ->
+            val currentComplaints = state.complaints.filter { it.text.isNotBlank() }.toMutableList()
+            if (currentComplaints.none { it.text.equals(label, ignoreCase = true) }) {
+                currentComplaints.add(ComplaintItem(text = label, duration = valNote))
+            }
+            val noteLine = buildString {
+                append(label)
+                if (finding.measuredValue.isNotBlank()) append(" (${finding.measuredValue})")
+                if (finding.clinicalMeaning.isNotBlank()) append(": ${finding.clinicalMeaning}")
+            }
+            val updatedDiagnosis = if (state.diagnosis.contains(label, ignoreCase = true)) {
+                state.diagnosis
+            } else if (state.diagnosis.isBlank()) {
+                noteLine
+            } else {
+                "${state.diagnosis.trim()}\n$noteLine"
+            }
+            state.copy(
+                complaints = currentComplaints.ifEmpty { listOf(ComplaintItem()) },
+                diagnosis = updatedDiagnosis,
+            )
+        }
+        _snackbarEvents.tryEmit("Added '$label' to Rx")
+    }
+
+    fun reapplyLastReportToRx() {
+        val res = (_reportScanState.value as? ReportScanUiState.Success)?.result ?: return
+        _formState.update { state ->
+            val mergedLabs = state.labTests.toMutableList()
+            res.recommendedLabTests.forEach { test ->
+                if (mergedLabs.none { it.equals(test, ignoreCase = true) }) {
+                    mergedLabs.add(test)
+                }
+            }
+            state.copy(
+                patientName = res.patientName.ifBlank { state.patientName },
+                patientNameError = false,
+                ageValue = res.ageValue.ifBlank { state.ageValue },
+                ageUnit = if (res.ageValue.isNotBlank()) res.ageUnit else state.ageUnit,
+                gender = if (res.patientName.isNotBlank() || res.ageValue.isNotBlank()) res.gender else state.gender,
+                phone = res.phone.ifBlank { state.phone },
+                bloodPressure = res.bloodPressure.ifBlank { state.bloodPressure },
+                weight = res.weight.ifBlank { state.weight },
+                pulse = res.pulse.ifBlank { state.pulse },
+                spo2 = res.spo2.ifBlank { state.spo2 },
+                complaints = res.complaints.ifEmpty { state.complaints },
+                diagnosis = res.clinicalSummary.ifBlank { state.diagnosis },
+                labTests = mergedLabs,
+                medicines = res.medicines.ifEmpty { state.medicines },
+            )
+        }
+        _snackbarEvents.tryEmit("Re-applied complete report analysis to Rx")
+    }
+
+    fun attachReportSummaryToRx() {
+        val res = (_reportScanState.value as? ReportScanUiState.Success)?.result ?: return
+        val bullets = buildList {
+            if (res.clinicalPatterns.isNotEmpty()) {
+                add(
+                    "Patterns: " + res.clinicalPatterns.joinToString("; ") {
+                        "${it.pattern} (${it.evidence})"
+                    }
+                )
+            }
+            val keyPoints = res.keyFindings.ifEmpty {
+                res.problemFindings.map {
+                    "${it.title}${if (it.measuredValue.isNotBlank()) " (${it.measuredValue})" else ""}"
+                }
+            }
+            if (keyPoints.isNotEmpty()) {
+                add("Lab Findings: " + keyPoints.take(4).joinToString("; "))
+            }
+            if (res.calculatedRatios.isNotEmpty()) {
+                add(
+                    "Ratios: " + res.calculatedRatios.joinToString(", ") {
+                        "${it.name}: ${it.value}"
+                    }
+                )
+            }
+        }
+        val summaryBlock = bullets.joinToString("\n").ifBlank { res.clinicalSummary.trim() }
+        if (summaryBlock.isBlank()) return
+
+        _formState.update { state ->
+            val mergedLabs = state.labTests.toMutableList()
+            res.recommendedLabTests.forEach { test ->
+                if (mergedLabs.none { it.equals(test, ignoreCase = true) }) {
+                    mergedLabs.add(test)
+                }
+            }
+            val updatedDiagnosis = when {
+                state.diagnosis.contains(summaryBlock.take(36), ignoreCase = true) -> state.diagnosis
+                state.diagnosis.isBlank() -> summaryBlock
+                else -> "${state.diagnosis.trim()}\n$summaryBlock"
+            }
+            state.copy(
+                diagnosis = updatedDiagnosis,
+                labTests = mergedLabs,
+            )
+        }
+        _snackbarEvents.tryEmit("Attached lab analysis summary to Rx")
+    }
+
+    fun analyzeManualReportText(rawText: String) {
+        val cleaned = rawText.trim()
+        if (cleaned.isBlank()) {
+            _snackbarEvents.tryEmit("Paste lab report text or enter parameter values first.")
+            return
+        }
+        val current = _formState.value
+        val result = ReportAnalyzer.analyzeManualReportText(
+            rawText = cleaned,
+            fallbackGender = current.gender,
+        )
+        val mergedLabs = current.labTests.toMutableList()
+        result.recommendedLabTests.forEach { test ->
+            if (mergedLabs.none { it.equals(test, ignoreCase = true) }) {
+                mergedLabs.add(test)
+            }
+        }
+        _formState.update { state ->
+            state.copy(
+                patientName = result.patientName.ifBlank { state.patientName },
+                patientNameError = false,
+                ageValue = result.ageValue.ifBlank { state.ageValue },
+                ageUnit = if (result.ageValue.isNotBlank()) result.ageUnit else state.ageUnit,
+                gender = if (result.patientName.isNotBlank() || result.ageValue.isNotBlank()) {
+                    result.gender
+                } else {
+                    state.gender
+                },
+                complaints = result.complaints.ifEmpty { state.complaints },
+                diagnosis = result.clinicalSummary.ifBlank { state.diagnosis },
+                labTests = mergedLabs,
+                medicines = result.medicines.ifEmpty { state.medicines },
+            )
+        }
+        val abnormalCount = result.parameters.count { it.status != com.example.data.ai.ReportSeverity.NORMAL }
+        val summaryParts = buildList {
+            if (result.parameters.isNotEmpty()) add("${result.parameters.size} parameter(s)")
+            if (abnormalCount > 0) add("$abnormalCount abnormal")
+            if (result.calculatedRatios.isNotEmpty()) add("${result.calculatedRatios.size} ratio(s)")
+        }
+        val summaryText = summaryParts.joinToString(" · ").ifBlank { "Analyzed entered lab report" }
+        _reportScanState.value = ReportScanUiState.Success(
+            summary = summaryText,
+            result = result,
+        )
+        _snackbarEvents.tryEmit("Lab Report Analyzed: $summaryText")
     }
 
     fun selectXRayFile(uri: Uri, displayName: String) {

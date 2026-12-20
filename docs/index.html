@@ -1368,8 +1368,13 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <label data-feature="report_ocr" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
                   <i data-lucide="files" class="w-4 h-4"></i>
-                  <span>+ Reports (Photo / PDF)</span>
-                  <input type="file" id="input-report-file" accept="image/*,.pdf,.txt" multiple class="hidden" />
+                  <span>+ Reports (PDF / JPG / PNG)</span>
+                  <input type="file" id="input-report-file" accept=".pdf,.jpg,.jpeg,.png,image/*,application/pdf,.txt" multiple class="hidden" />
+                </label>
+                <label data-feature="report_ocr" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                  <i data-lucide="scan-line" class="w-4 h-4"></i>
+                  <span>Camera Scan</span>
+                  <input type="file" id="input-report-camera" accept="image/*" capture="environment" class="hidden" />
                 </label>
                 <button type="button" id="btn-open-xray-studio" data-feature="xray_ai"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition">
@@ -1393,7 +1398,7 @@
                 </label>
                 <button type="button" id="btn-toggle-paste-report" data-feature="report_ocr"
                   class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-tealx-200 bg-white hover:bg-tealx-50 text-tealx-800 text-xs font-semibold transition">
-                  <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Paste Text
+                  <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i> Paste / Manual Entry
                 </button>
               </div>
             </div>
@@ -1434,21 +1439,68 @@
             <!-- Status Banner -->
             <div id="report-scan-status" class="hidden mt-3 rounded-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-2"></div>
 
-            <!-- Collapsible Extracted / Pasted Report Text Panel -->
-            <div id="report-text-panel" class="hidden mt-3 pt-3 border-t border-tealx-200/70 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <label class="text-[11px] font-bold uppercase tracking-wider text-tealx-800">Extracted / Pasted Report Text</label>
+            <!-- Comprehensive AI Lab Report Breakdown Panel (Doctor & Patient Dual View) -->
+            <div id="report-analysis-breakdown" class="hidden mt-3 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden"></div>
+
+            <!-- Collapsible Extracted / Pasted Report Text & Manual Value Entry Panel -->
+            <div id="report-text-panel" class="hidden mt-3 pt-3 border-t border-tealx-200/70 space-y-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <label class="text-[11px] font-bold uppercase tracking-wider text-tealx-800">Paste Lab Text or Enter Manual Values</label>
                 <button type="button" id="btn-close-report-text" class="text-[11px] text-slate-500 hover:text-slate-800 font-semibold">Hide</button>
               </div>
               <textarea id="report-raw-text" rows="4"
-                placeholder="Paste report text here (e.g., Patient Name: Rohan Mehta, Age: 34 Y/M, Hb: 9.4 g/dL, Widal Positive) and click Analyze..."
+                placeholder="Paste report text here (e.g., Patient Name: Rohan Mehta, Age: 34 Y/Male, Sample Date: 18 Dec 2026, Hb: 9.4 g/dL, MCV: 68 fL, MCH: 21 pg, RBC: 5.5, Platelets: 1.25 Lakh, TSH: 8.4) and click Analyze..."
                 class="input-clean w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-mono leading-relaxed"></textarea>
               <div class="flex justify-end gap-2">
                 <button type="button" id="btn-analyze-raw-text"
                   class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold transition">
-                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Auto-Fill from Text
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Analyze Text &amp; Auto-Fill
                 </button>
               </div>
+
+              <details class="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
+                <summary class="cursor-pointer text-xs font-bold text-slate-800 select-none">Manual Lab Parameter Entry (CBC / LFT / KFT / Lipid / Thyroid / Sugar)</summary>
+                <div class="mt-2.5 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 text-[11px]">
+                  <input type="text" id="man-lab-name" placeholder="Patient Name" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" id="man-lab-age" placeholder="Age (Yrs)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <select id="man-lab-gender" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white">
+                    <option value="">Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                  <input type="date" id="man-lab-date" title="Sample Date" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-hb" placeholder="Hb (g/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.01" id="man-lab-rbc" placeholder="RBC (M/uL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-mcv" placeholder="MCV (fL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-mch" placeholder="MCH (pg)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" id="man-lab-wbc" placeholder="WBC (/cumm)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-neut" placeholder="Neutrophils %" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-lymph" placeholder="Lymphocytes %" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" id="man-lab-plt" placeholder="Platelets (/cumm)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-bili" placeholder="Total Bilirubin" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-ast" placeholder="SGOT / AST" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-alt" placeholder="SGPT / ALT" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-alb" placeholder="Albumin (g/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-glob" placeholder="Globulin (g/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.01" id="man-lab-creat" placeholder="Creatinine (mg/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-urea" placeholder="Urea (mg/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" id="man-lab-fbs" placeholder="FBS (mg/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" id="man-lab-ppbs" placeholder="PPBS (mg/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.1" id="man-lab-hba1c" placeholder="HbA1c (%)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.01" id="man-lab-tsh" placeholder="TSH (mIU/L)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" step="0.01" id="man-lab-ft4" placeholder="Free T4 (ng/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" id="man-lab-chol" placeholder="Total Chol (mg/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" id="man-lab-ldl" placeholder="LDL (mg/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" id="man-lab-hdl" placeholder="HDL (mg/dL)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                  <input type="number" id="man-lab-tg" placeholder="Triglycerides" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white" />
+                </div>
+                <div class="mt-2.5 flex justify-end">
+                  <button type="button" id="btn-analyze-manual-values"
+                    class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                    <i data-lucide="calculator" class="w-3.5 h-3.5"></i> Analyze Manual Values
+                  </button>
+                </div>
+              </details>
             </div>
           </div>
 
@@ -8958,7 +9010,7 @@
         const badge = document.getElementById('report-engine-badge');
         if (!badge) return;
         const hasKey = Boolean((localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim());
-        badge.textContent = hasKey ? 'Gemini Vision AI Active' : 'Built-in OCR & Clinical AI';
+        badge.textContent = hasKey ? 'Gemini Vision AI + Deep Analyzer' : 'Deep Lab Analyzer + OCR';
       }
 
       function fileToBase64(file) {
@@ -8974,6 +9026,77 @@
         });
       }
 
+      async function prepareReportImagePayloadForGemini(file) {
+        const isImg = (file.type || '').startsWith('image/');
+        if (!isImg) {
+          const data = await fileToBase64(file);
+          return {
+            mimeType: file.type || (file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'),
+            data,
+          };
+        }
+        try {
+          const url = URL.createObjectURL(file);
+          const img = await new Promise((resolve, reject) => {
+            const i = new Image();
+            i.onload = () => resolve(i);
+            i.onerror = reject;
+            i.src = url;
+          });
+          URL.revokeObjectURL(url);
+          const maxDim = 1400;
+          const nw = img.naturalWidth || 800;
+          const nh = img.naturalHeight || 800;
+          const scale = Math.min(maxDim / Math.max(nw, 1), maxDim / Math.max(nh, 1), 1);
+          const w = Math.max(1, Math.round(nw * scale));
+          const h = Math.max(1, Math.round(nh * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          return { mimeType: 'image/jpeg', data: dataUrl.split(',')[1] || '' };
+        } catch {
+          return { mimeType: file.type || 'image/jpeg', data: await fileToBase64(file) };
+        }
+      }
+
+      function preprocessCanvasForOcr(sourceEl, srcW, srcH) {
+        const minW = 1350;
+        const maxW = 2100;
+        const scale = srcW < minW
+          ? Math.min(2.4, minW / Math.max(srcW, 1))
+          : (srcW > maxW ? maxW / srcW : 1);
+        const w = Math.max(1, Math.round(srcW * scale));
+        const h = Math.max(1, Math.round(srcH * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(sourceEl, 0, 0, w, h);
+        try {
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          const contrast = 1.32;
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const adj = Math.max(0, Math.min(255, ((lum - 128) * contrast) + 132));
+            d[i] = adj;
+            d[i + 1] = adj;
+            d[i + 2] = adj;
+          }
+          ctx.putImageData(imgData, 0, 0);
+        } catch {
+          // ignore pixel manipulation error on tainted canvas
+        }
+        return canvas;
+      }
+
       async function extractPdfContent(file) {
         if (!window.pdfjsLib) {
           throw new Error('PDF reader library could not load. Check internet connection or paste report text.');
@@ -8981,7 +9104,7 @@
         window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         const arrayBuffer = await file.arrayBuffer();
         const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        const maxPages = Math.min(pdf.numPages, 3);
+        const maxPages = Math.min(pdf.numPages, 6);
         let combinedText = '';
         for (let p = 1; p <= maxPages; p++) {
           const page = await pdf.getPage(p);
@@ -8989,24 +9112,25 @@
           const pageStr = textContent.items.map((it) => it.str || '').join(' ').replace(/\s+/g, ' ').trim();
           if (pageStr) combinedText += (combinedText ? '\n' : '') + pageStr;
         }
-        if (combinedText.trim().length >= 30) {
+        if (combinedText.trim().length >= 35) {
           return combinedText;
         }
-        // Scanned image PDF fallback -> render page 1 & 2 to canvas and run OCR
+        // Scanned image PDF fallback -> render up to 4 pages to contrast-enhanced canvas and run OCR
         if (!window.Tesseract) {
           return combinedText;
         }
         let ocrText = '';
-        const scanPages = Math.min(pdf.numPages, 2);
+        const scanPages = Math.min(pdf.numPages, 4);
         for (let p = 1; p <= scanPages; p++) {
           setReportStatus('loading', `<span>Reading scanned PDF page ${p}/${scanPages} with OCR...</span>`);
           const page = await pdf.getPage(p);
-          const viewport = page.getViewport({ scale: 1.8 });
-          const canvas = document.createElement('canvas');
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-          const res = await window.Tesseract.recognize(canvas, 'eng');
+          const viewport = page.getViewport({ scale: 2.0 });
+          const rawCanvas = document.createElement('canvas');
+          rawCanvas.width = viewport.width;
+          rawCanvas.height = viewport.height;
+          await page.render({ canvasContext: rawCanvas.getContext('2d'), viewport }).promise;
+          const ocrCanvas = preprocessCanvasForOcr(rawCanvas, rawCanvas.width, rawCanvas.height);
+          const res = await window.Tesseract.recognize(ocrCanvas, 'eng');
           if (res?.data?.text) ocrText += '\n' + res.data.text;
         }
         return ocrText.trim();
@@ -9016,7 +9140,23 @@
         if (!window.Tesseract) {
           throw new Error('OCR library could not load. Check internet connection or paste report text.');
         }
-        const res = await window.Tesseract.recognize(file, 'eng', {
+        let sourceTarget = file;
+        let objUrl = '';
+        try {
+          objUrl = URL.createObjectURL(file);
+          const img = await new Promise((resolve, reject) => {
+            const i = new Image();
+            i.onload = () => resolve(i);
+            i.onerror = reject;
+            i.src = objUrl;
+          });
+          sourceTarget = preprocessCanvasForOcr(img, img.naturalWidth || img.width || 1000, img.naturalHeight || img.height || 1000);
+        } catch {
+          sourceTarget = file;
+        } finally {
+          if (objUrl) URL.revokeObjectURL(objUrl);
+        }
+        const res = await window.Tesseract.recognize(sourceTarget, 'eng', {
           logger: (m) => {
             if (m.status === 'recognizing text' && typeof m.progress === 'number') {
               const pct = Math.round(m.progress * 100);
@@ -9028,6 +9168,7 @@
       }
 
       let attachedFiles = []; // { id, file, kind: 'report'|'disease', previewUrl }
+      let lastAnalyzedReportResult = null;
 
       const DISEASE_PHOTO_PRESETS = [
         {
@@ -9035,6 +9176,8 @@
           label: 'Ringworm / Fungal Rash',
           keywords: ['fungal', 'ringworm', 'tinea', 'daad', 'dad', 'itch', 'groin'],
           diagnosis: 'Superficial dermatophytosis (Tinea / fungal skin infection). Keep area dry & avoid tight synthetic clothing.',
+          hindiExplanation: 'Twacha par fungal infection (daad/ringworm) ke lakshan hain. Jagah ko sukha aur saaf rakhein.',
+          precautions: 'Keep area dry, wash clothes/towels separately in hot water, avoid steroid creams.',
           adult: [
             { name: 'Tab. Terbinafine 250mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
             { name: 'Oint. Clotrimazole 1% Cream', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '15 Days' },
@@ -9050,6 +9193,8 @@
           label: 'Skin Allergy / Eczema',
           keywords: ['rash', 'eczema', 'allergy', 'hives', 'urticaria', 'redness', 'dermatitis', 'skin'],
           diagnosis: 'Allergic dermatitis / eczematous skin eruption. Avoid harsh soaps & allergens.',
+          hindiExplanation: 'Twacha me allergy ya sujan (eczema/dermatitis) hai, jisme khujli aur lalipan hota hai.',
+          precautions: 'Use mild fragrance-free cleanser, cotton clothes & moisturize regularly.',
           adult: [
             { name: 'Oint. Betamethasone + Neomycin', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
             { name: 'Tab. Montelukast + Levocetirizine', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '7 Days' },
@@ -9064,6 +9209,8 @@
           label: 'Wound / Boil / Pus',
           keywords: ['wound', 'boil', 'abscess', 'cut', 'pus', 'ulcer', 'injury', 'cellulitis', 'phoda'],
           diagnosis: 'Localized bacterial skin / soft tissue infection. Clean daily with antiseptic dressing.',
+          hindiExplanation: 'Twacha par ghav ya bacterial infection (phoda/pus) hai. Rozana antiseptic patti aur safai zaroori hai.',
+          precautions: 'Do not squeeze pus; keep clean and dry with sterile dressing.',
           adult: [
             { name: 'Tab. Amoxicillin + Clavulanate 625mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' },
             { name: 'Oint. Mupirocin 2%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
@@ -9079,6 +9226,8 @@
           label: 'Red Eye / Conjunctivitis',
           keywords: ['eye', 'conjunctivitis', 'red eye', 'stye', 'aankh', 'discharge'],
           diagnosis: 'Acute infective conjunctivitis / ocular irritation. Maintain strict hand hygiene; avoid rubbing eye.',
+          hindiExplanation: 'Aankhon me lalipan ya conjunctivitis infection hai. Aankh ko maslein nahi aur haath saaf rakhein.',
+          precautions: 'Do not share towels or pillow covers; wear protective dark glasses outdoors.',
           adult: [
             { name: 'Drops Moxifloxacin Eye 0.5%', dose: '1-1-1-1 (QID)', timing: 'Apply Locally', duration: '5 Days' },
             { name: 'Drops Carboxymethylcellulose 0.5%', dose: '1-1-1 (TDS)', timing: 'Apply Locally', duration: '7 Days' },
@@ -9092,6 +9241,8 @@
           label: 'Throat / Tonsil Infection',
           keywords: ['throat', 'tonsil', 'tonsillitis', 'gala', 'pharyngitis'],
           diagnosis: 'Acute pharyngotonsillitis. Advise warm saline gargles 3 times daily.',
+          hindiExplanation: 'Gale ya tonsil me infection aur sujan hai. Din me 3 baar gungune namak ke paani se garare karein.',
+          precautions: 'Avoid cold drinks, ice cream & sour/fried food; take warm fluids.',
           adult: [
             { name: 'Tab. Azithromycin 500mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '3 Days' },
             { name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' },
@@ -9107,6 +9258,8 @@
           label: 'Mouth Ulcer / Chhale',
           keywords: ['mouth', 'oral', 'ulcer', 'tongue', 'chhale', 'gums'],
           diagnosis: 'Aphthous stomatitis / oral mucosal ulceration. Avoid spicy & hot foods.',
+          hindiExplanation: 'Muh ke andar chhale (mouth ulcers) hain, jo vitamin kami, garmi ya pet ki kharabi se ho sakte hain.',
+          precautions: 'Avoid spicy/acidic foods and stay well hydrated.',
           adult: [
             { name: 'Gel Choline Salicylate + Lidocaine', dose: '1-1-1 (TDS)', timing: 'Before Food', duration: '5 Days' },
             { name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' },
@@ -9121,6 +9274,8 @@
           label: 'Acne / Pimples',
           keywords: ['acne', 'pimple', 'muhase', 'comedone'],
           diagnosis: 'Acne vulgaris. Use gentle non-comedogenic cleanser; avoid squeezing lesions.',
+          hindiExplanation: 'Chehre par muhase (acne) hain. Inhe dabayein ya phodein nahi.',
+          precautions: 'Use oil-free non-comedogenic skincare & avoid oily junk food.',
           adult: [
             { name: 'Gel Clindamycin + Adapalene', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '1 Month' },
             { name: 'Cap. Doxycycline 100mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '10 Days' },
@@ -9132,6 +9287,8 @@
           label: 'Burn / Blister',
           keywords: ['burn', 'blister', 'scald', 'jalna'],
           diagnosis: 'Superficial thermal burn / blister. Keep clean, do not puncture intact blisters.',
+          hindiExplanation: 'Jalane ke kaaran chhala (burn/blister) hua hai. Chhale ko phodein nahi aur dawai lagayein.',
+          precautions: 'Keep burn covered lightly; seek immediate review if redness spreads or pus appears.',
           adult: [
             { name: 'Oint. Silver Sulfadiazine 1%', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
             { name: 'Tab. Aceclofenac + Paracetamol', dose: '1-0-1 (BD)', timing: 'After Food', duration: '3 Days' },
@@ -9146,6 +9303,8 @@
           label: 'Herpes / Shingles',
           keywords: ['herpes', 'zoster', 'shingles', 'vesicles'],
           diagnosis: 'Herpes zoster / viral vesicular eruption.',
+          hindiExplanation: 'Viral nerve rash (Herpes/Shingles) ke chhale hain. Samay par antiviral dawai lena zaroori hai.',
+          precautions: 'Avoid contact with pregnant women, infants, or immunocompromised individuals until crusted.',
           adult: [
             { name: 'Tab. Acyclovir 800mg', dose: '1-1-1-1 (QID)', timing: 'After Food', duration: '7 Days' },
             { name: 'Oint. Calamine + Aloe', dose: '1-0-1 (BD)', timing: 'Apply Locally', duration: '7 Days' },
@@ -9156,46 +9315,106 @@
         },
       ];
 
-      async function analyzeReportWithGeminiWeb(items, apiKey) {
-        const parts = [];
-        for (let i = 0; i < items.length; i++) {
-          const item = items[i];
-          const base64Data = await fileToBase64(item.file);
-          const mimeType = item.file.type || (item.file.name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
-          const tag = item.kind === 'disease'
-            ? `Attachment ${i + 1} [Visible Disease/Symptom Photo: ${item.file.name}]`
-            : `Attachment ${i + 1} [Medical/Lab Report: ${item.file.name}]`;
-          parts.push({ text: tag });
-          parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
-        }
-        parts.push({
-          text: `Analyze ALL ${items.length} attached file(s) together (lab reports and/or photos of visible diseases such as skin rash, fungal infection, wound, eye redness, throat, mouth ulcer, burn, acne, swelling). Return STRICT JSON only (no markdown):
+      function buildReportGeminiPrompt(contextHeader) {
+        return `${contextHeader}
+You are a senior clinical pathologist & physician assistant performing a thorough, age-and-gender-aware AI Lab Report Analysis.
+1. Extract patient demographics: patientName, ageValue, ageUnit ("Years"|"Months"), gender ("Male"|"Female"|"Other"), sampleDate (collection/report date), phone, bp, weight, pulse, spo2.
+2. Adjust ALL reference ranges dynamically for the patient's Age and Gender (e.g. Hemoglobin: Adult Male 13.0–17.0, Adult Female 12.0–15.5, Child <12y 11.0–14.5; Creatinine: Male 0.7–1.3, Female 0.5–1.1, Child 0.3–0.7; HDL: Male >=40, Female >=50; Uric Acid: Male 3.5–7.2, Female 2.6–6.0).
+3. Extract EVERY visible test row into "parameters": Test Name | Observed Value | Unit | Reference Range | Status ("Normal" | "Borderline" | "Low" | "High" | "Critical").
+4. Auto-calculate clinical ratios when underlying values exist:
+   - Mentzer Index (MCV / RBC)
+   - NLR (Neutrophil / Lymphocyte Ratio)
+   - A/G Ratio (Albumin / Globulin)
+   - AST/ALT (De Ritis) Ratio (SGOT / SGPT)
+   - LDL/HDL Ratio, Total Cholesterol/HDL Ratio, Non-HDL Cholesterol (TC - HDL)
+   - Estimated GFR (eGFR via CKD-EPI when adult Age, Gender & Serum Creatinine are available).
+5. Identify combined cross-parameter clinical patterns in "clinicalPatterns" (e.g. Low Hb + Low MCV + Low MCH -> "Suggests Microcytic Hypochromic Anemia", Elevated TSH + Low Free T4 -> "Pattern consistent with Primary Hypothyroidism").
+6. Provide clear, non-diagnostic "keyFindings" (3-4 bullets), "possibleCauses", "recommendedLabTests" (follow-up confirmatory tests), and Indian-context "dietTipsList" (palak, chana, beetroot, whole grains, hydration, limiting fried/refined carbs).
+7. Provide warm, easy-to-understand "patientSimpleView" in ALL THREE languages: "hindi" (proper Hindi Devanagari script), "hinglish", and "english".
+
+Return STRICT JSON only (no markdown):
 {
-  "patientName": "full name from any report or empty string",
-  "ageValue": "digits only or empty string",
-  "ageUnit": "Years" or "Months",
-  "gender": "Male" or "Female" or "Other",
+  "patientName": "",
+  "ageValue": "",
+  "ageUnit": "Years",
+  "gender": "Male",
+  "sampleDate": "",
   "phone": "",
   "bp": "",
   "weight": "",
   "pulse": "",
   "spo2": "",
-  "complaints": [{"text": "clinical problem, abnormal test, or visible disease identified", "duration": "abnormal lab value or 'Visible on photo'"}],
-  "diagnosis": "combined clinical interpretation, diagnosis & care precautions",
-  "recommendedLabTests": ["list relevant confirmatory/follow-up lab tests from CBC, ESR, BT, CT, ABO RH Typing (H/W), RPR (H/W), MP Kit, Typhoid Kit, Dengue Test, B. Sugar (R), B. Sugar (F) & (PP), HbA1c, B. Urea, S. Creat., Serum Electrolyte, S. Uric Acid, T3, T4, TSH, HIV I/II, HBsAg, Anti HCV, Total Lipid Profile, Total IgE levels, RA Factor, ASO Titer, Serum Bilirubin, SGPT, Tropo Kit, R/E of Urine/Stool, C/S of Urine/Stool, Chest X-Ray"],
-  "medicines": [{"name": "Tab./Cap./Syp./Oint./Drops/Gel Drug Name", "dose": "1-0-1 (BD)", "timing": "After Food / Apply Locally", "duration": "5 Days"}]
-}`
-        });
-        const candidateModels = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-2.5-flash'];
+  "overallStatus": "Critical" | "High / Abnormal" | "Mild / Borderline" | "All Normal",
+  "detectedPanels": ["e.g. CBC", "LFT", "KFT", "Lipid Profile", "Thyroid", "Blood Sugar"],
+  "parameters": [
+    {
+      "testName": "Hemoglobin (Hb)",
+      "observedValue": "9.4",
+      "unit": "g/dL",
+      "referenceRange": "13.0–17.0",
+      "status": "Low"
+    }
+  ],
+  "calculatedRatios": [
+    {
+      "name": "Mentzer Index (MCV/RBC)",
+      "value": "12.4",
+      "interpretation": "<13 suggests possible Thalassemia trait / mixed iron state",
+      "status": "Borderline"
+    }
+  ],
+  "clinicalPatterns": [
+    {
+      "pattern": "Suggests Microcytic Hypochromic Anemia",
+      "evidence": "Low Hb (9.4) + Low MCV (68 fL) + Low MCH (21 pg)",
+      "significance": "Commonly due to iron deficiency or thalassemia trait; confirm with Serum Ferritin & Iron Profile."
+    }
+  ],
+  "keyFindings": ["3-4 concise bullet highlights"],
+  "possibleCauses": ["Non-diagnostic possible reasons behind abnormal values"],
+  "dietTipsList": ["Practical Indian-context dietary & lifestyle tips"],
+  "patientSimpleView": {
+    "hindi": "सरल हिंदी (देवनागरी) में पूरी रिपोर्ट का आसान विवरण",
+    "hinglish": "Simple Hinglish explanation for the patient",
+    "english": "Simple, reassuring English explanation for the patient"
+  },
+  "problemFindings": [
+    {
+      "title": "Clear problem name",
+      "system": "Organ/Panel",
+      "measuredValue": "Observed reading with ref",
+      "severity": "Critical" | "High" | "Low" | "Borderline" | "Normal",
+      "causes": "Common possible causes (non-diagnostic phrasing)",
+      "clinicalMeaning": "Clinical meaning & organ correlation",
+      "hindiExplanation": "सरल हिंदी में 1-2 वाक्य",
+      "precautions": "Indian-context diet & safety precautions"
+    }
+  ],
+  "redFlags": ["Critical emergency alerts if any, else empty array"],
+  "complaints": [{"text": "Concise finding or diagnosis", "duration": "Observed reading"}],
+  "diagnosis": "Concise Doctor Clinical summary covering abnormalities, correlations & plan",
+  "hindiOverview": "Simple Hindi/Hinglish overview",
+  "dietAndLifestyleAdvice": "Practical Indian-context diet & lifestyle advice",
+  "recommendedLabTests": ["Relevant confirmatory / follow-up tests"],
+  "medicines": [{"name": "Tab./Cap./Syp./Oint. Drug Name", "dose": "1-0-1 (BD)", "timing": "After Food", "duration": "5 Days"}]
+}`;
+      }
+
+      async function callGeminiReportModels(parts, apiKey) {
+        const candidateModels = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
         let lastErr = null;
-        for (const modelId of candidateModels) {
+        let sawNotFound = false;
+        const tried = new Set();
+
+        async function tryModel(modelId) {
+          tried.add(modelId);
           const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
           const resp = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ parts }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.2, maxOutputTokens: 8192 }
             })
           });
           if (resp.ok) {
@@ -9209,12 +9428,61 @@
             return JSON.parse(rawJson);
           }
           const errBody = await resp.text();
+          if (resp.status === 404) sawNotFound = true;
           lastErr = new Error(`Gemini API ${resp.status}: ${errBody.slice(0, 140)}`);
           if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
             throw lastErr;
           }
+          return null;
+        }
+
+        for (const modelId of candidateModels) {
+          const parsed = await tryModel(modelId);
+          if (parsed) return parsed;
+        }
+
+        if (sawNotFound) {
+          try {
+            const listResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+            if (listResp.ok) {
+              const data = await listResp.json();
+              const models = Array.isArray(data?.models) ? data.models : [];
+              const fallback = models
+                .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                .map((m) => String(m.name || '').replace(/^models\//, ''))
+                .find((id) => id && !tried.has(id) && /gemini/i.test(id) && /flash/i.test(id) && !/embedding|imagen|veo|tts|aqa/i.test(id));
+              if (fallback) {
+                const parsed = await tryModel(fallback);
+                if (parsed) return parsed;
+              }
+            }
+          } catch {
+            // ignore discovery failure
+          }
         }
         throw (lastErr || new Error('Gemini API request failed.'));
+      }
+
+      async function analyzeReportWithGeminiWeb(items, apiKey) {
+        const parts = [];
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          const payload = await prepareReportImagePayloadForGemini(item.file);
+          const tag = item.kind === 'disease'
+            ? `Attachment ${i + 1} [Visible Disease/Symptom Photo: ${item.file.name}]`
+            : `Attachment ${i + 1} [Medical/Lab Report: ${item.file.name}]`;
+          parts.push({ text: tag });
+          parts.push({ inline_data: { mime_type: payload.mimeType, data: payload.data } });
+        }
+        parts.push({ text: buildReportGeminiPrompt(`Analyze ALL ${items.length} attached file(s) together.`) });
+        return callGeminiReportModels(parts, apiKey);
+      }
+
+      async function analyzeReportTextWithGeminiWeb(rawText, apiKey) {
+        const parts = [{
+          text: buildReportGeminiPrompt(`Analyze the following pasted / extracted medical report text thoroughly:\n\n${rawText.slice(0, 14000)}`)
+        }];
+        return callGeminiReportModels(parts, apiKey);
       }
 
       async function detectDiseasePhotoHeuristics(file) {
@@ -9222,7 +9490,6 @@
         for (const p of DISEASE_PHOTO_PRESETS) {
           if (p.keywords.some((kw) => lowerName.includes(kw))) return p;
         }
-        // Lightweight pixel inflammation/redness inspection in browser canvas
         try {
           const url = URL.createObjectURL(file);
           const img = await new Promise((res, rej) => {
@@ -9246,12 +9513,12 @@
             if (r < 75 && g < 65 && b < 65) darkSpots++;
           }
           const total = 64 * 64;
-          if (redDominant / total > 0.22) return DISEASE_PHOTO_PRESETS[1]; // Skin Allergy / Redness
-          if (darkSpots / total > 0.25) return DISEASE_PHOTO_PRESETS[2]; // Wound / Boil
+          if (redDominant / total > 0.22) return DISEASE_PHOTO_PRESETS[1];
+          if (darkSpots / total > 0.25) return DISEASE_PHOTO_PRESETS[2];
         } catch {
           // ignore pixel errors
         }
-        return DISEASE_PHOTO_PRESETS[0]; // Default common skin/fungal rash starter
+        return DISEASE_PHOTO_PRESETS[0];
       }
 
       function applyDiseasePresetToForm(preset, appendMode = true) {
@@ -9370,13 +9637,354 @@
           if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
         });
         attachedFiles = [];
+        lastAnalyzedReportResult = null;
         renderAttachedFiles();
         setReportStatus(null, '');
+        const breakdownEl = document.getElementById('report-analysis-breakdown');
+        if (breakdownEl) {
+          breakdownEl.classList.add('hidden');
+          breakdownEl.innerHTML = '';
+        }
         const rawReportEl = document.getElementById('report-raw-text');
         if (rawReportEl) rawReportEl.value = '';
         const reportPanelEl = document.getElementById('report-text-panel');
         if (reportPanelEl) reportPanelEl.classList.add('hidden');
         if (!silent) showToast('Cleared uploaded reports & photos');
+      }
+
+      function extractLabNumericValue(text, regex) {
+        const m = String(text || '').match(regex);
+        if (!m || !m[1]) return null;
+        const cleaned = String(m[1]).replace(/,/g, '').trim();
+        const num = parseFloat(cleaned);
+        return Number.isFinite(num) ? { value: num, raw: m[1].trim() } : null;
+      }
+
+      function normalizeCountValue(num, contextSlice) {
+        if (/lakh|lac/i.test(contextSlice || '') && num < 50) return num * 100000;
+        if (/\b(?:x\s*10\^?3|10\^3|k\/ul|k\/cumm|thou)\b/i.test(contextSlice || '') && num < 1000) return num * 1000;
+        if (/\b(?:x\s*10\^?9\/l)\b/i.test(contextSlice || '') && num < 1000) return num * 1000;
+        return num;
+      }
+
+      function getDynamicLabRefRanges(ageNum, ageUnit, gender) {
+        const isPed = !isNaN(ageNum) && (ageUnit === 'Months' || ageNum < 12);
+        const isFemale = String(gender || '').toLowerCase() === 'female';
+        return {
+          hb: isPed
+            ? { min: 11.0, max: 14.5, critLow: 7.0, critHigh: 19.0, unit: 'g/dL', ref: '11.0–14.5 (Child)' }
+            : isFemale
+              ? { min: 12.0, max: 15.5, critLow: 7.0, critHigh: 18.5, unit: 'g/dL', ref: '12.0–15.5 (Female)' }
+              : { min: 13.0, max: 17.0, critLow: 7.0, critHigh: 19.0, unit: 'g/dL', ref: '13.0–17.0 (Male)' },
+          rbc: isPed
+            ? { min: 4.0, max: 5.2, unit: 'M/µL', ref: '4.0–5.2 (Child)' }
+            : isFemale
+              ? { min: 3.9, max: 5.2, unit: 'M/µL', ref: '3.9–5.2 (Female)' }
+              : { min: 4.5, max: 5.9, unit: 'M/µL', ref: '4.5–5.9 (Male)' },
+          mcv: { min: 80, max: 100, unit: 'fL', ref: '80–100' },
+          mch: { min: 27, max: 33, unit: 'pg', ref: '27–33' },
+          wbc: { min: 4000, max: 11000, critLow: 2000, critHigh: 25000, unit: '/cumm', ref: '4,000–11,000' },
+          neut: { min: 40, max: 75, unit: '%', ref: '40–75%' },
+          lymph: { min: 20, max: 45, unit: '%', ref: '20–45%' },
+          eos: { min: 1, max: 6, unit: '%', ref: '1–6%' },
+          plt: { min: 150000, max: 450000, critLow: 50000, critHigh: 1000000, unit: '/cumm', ref: '1.5–4.5 Lakh' },
+          bili: { min: 0.2, max: 1.2, critHigh: 5.0, unit: 'mg/dL', ref: '0.2–1.2' },
+          ast: { min: 8, max: 40, critHigh: 250, unit: 'U/L', ref: '8–40' },
+          alt: { min: 7, max: 45, critHigh: 250, unit: 'U/L', ref: '7–45' },
+          alb: { min: 3.5, max: 5.2, critLow: 2.2, unit: 'g/dL', ref: '3.5–5.2' },
+          glob: { min: 2.0, max: 3.5, unit: 'g/dL', ref: '2.0–3.5' },
+          creat: isPed
+            ? { min: 0.3, max: 0.7, critHigh: 1.8, unit: 'mg/dL', ref: '0.3–0.7 (Child)' }
+            : isFemale
+              ? { min: 0.5, max: 1.1, critHigh: 2.5, unit: 'mg/dL', ref: '0.5–1.1 (Female)' }
+              : { min: 0.7, max: 1.3, critHigh: 2.5, unit: 'mg/dL', ref: '0.7–1.3 (Male)' },
+          urea: { min: 15, max: 42, critHigh: 90, unit: 'mg/dL', ref: '15–42' },
+          uric: isFemale
+            ? { min: 2.6, max: 6.0, unit: 'mg/dL', ref: '2.6–6.0 (Female)' }
+            : { min: 3.5, max: 7.2, unit: 'mg/dL', ref: '3.5–7.2 (Male)' },
+          na: { min: 135, max: 145, critLow: 125, critHigh: 155, unit: 'mEq/L', ref: '135–145' },
+          k: { min: 3.5, max: 5.1, critLow: 2.8, critHigh: 6.0, unit: 'mEq/L', ref: '3.5–5.1' },
+          fbs: { min: 70, max: 99, critLow: 60, critHigh: 280, unit: 'mg/dL', ref: '70–99 (Fasting)' },
+          ppbs: { min: 70, max: 140, critLow: 60, critHigh: 320, unit: 'mg/dL', ref: '70–140 (PP)' },
+          hba1c: { min: 4.0, max: 5.6, critHigh: 9.0, unit: '%', ref: '4.0–5.6 (Normal)' },
+          tsh: { min: 0.4, max: 4.5, critLow: 0.05, critHigh: 20.0, unit: 'mIU/L', ref: '0.4–4.5' },
+          ft4: { min: 0.8, max: 1.8, unit: 'ng/dL', ref: '0.8–1.8' },
+          chol: { min: 120, max: 199, unit: 'mg/dL', ref: '< 200' },
+          ldl: { min: 0, max: 99, critHigh: 190, unit: 'mg/dL', ref: '< 100' },
+          hdl: isFemale
+            ? { min: 50, max: 90, unit: 'mg/dL', ref: '>= 50 (Female)' }
+            : { min: 40, max: 90, unit: 'mg/dL', ref: '>= 40 (Male)' },
+          tg: { min: 0, max: 149, critHigh: 500, unit: 'mg/dL', ref: '< 150' },
+          crp: { min: 0, max: 6, critHigh: 80, unit: 'mg/L', ref: '< 6.0' },
+          esr: isFemale ? { min: 0, max: 20, unit: 'mm/hr', ref: '0–20 (Female)' } : { min: 0, max: 15, unit: 'mm/hr', ref: '0–15 (Male)' },
+          vitd: { min: 30, max: 100, unit: 'ng/mL', ref: '30–100' },
+          b12: { min: 211, max: 911, unit: 'pg/mL', ref: '211–911' },
+        };
+      }
+
+      function evaluateParamStatus(val, range) {
+        if (val === null || !Number.isFinite(val) || !range) return 'Normal';
+        if (typeof range.critLow === 'number' && val <= range.critLow) return 'Critical';
+        if (typeof range.critHigh === 'number' && val >= range.critHigh) return 'Critical';
+        if (typeof range.min === 'number' && val < range.min) {
+          return (range.min - val) <= Math.max(0.4, range.min * 0.06) ? 'Borderline' : 'Low';
+        }
+        if (typeof range.max === 'number' && val > range.max) {
+          return (val - range.max) <= Math.max(0.5, range.max * 0.12) ? 'Borderline' : 'High';
+        }
+        return 'Normal';
+      }
+
+      function extractAllLabParametersFromText(text, ageNum, ageUnit, gender) {
+        const refs = getDynamicLabRefRanges(ageNum, ageUnit, gender);
+        const defs = [
+          { key: 'hb', testName: 'Hemoglobin (Hb)', rx: /(?:haemoglobin|hemoglobin|\bhb\b)\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'rbc', testName: 'RBC Count', rx: /\brbc(?:\s+count)?\s*[:=\-]?\s*(\d(?:\.\d+)?)/i },
+          { key: 'mcv', testName: 'MCV', rx: /\bmcv\b\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i },
+          { key: 'mch', testName: 'MCH', rx: /\bmch\b\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'wbc', testName: 'Total WBC / TLC', rx: /(?:tlc|wbc|total\s+leukocyte\s*count)\s*[:=\-]?\s*([0-9][0-9,\.]{1,8})(?:\s*(x\s*10\^?3|10\^?3|k\/ul|k\/cumm|thou|\/cumm|x\s*10\^?9\/l))?/i, isCount: true },
+          { key: 'neut', testName: 'Neutrophils', rx: /neutrophil[s]?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'lymph', testName: 'Lymphocytes', rx: /lymphocyte[s]?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'eos', testName: 'Eosinophils', rx: /eosinophil[s]?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'plt', testName: 'Platelet Count', rx: /platelet[s]?\s*(?:count)?\s*[:=\-]?\s*([0-9][0-9,\.]{1,8})(?:\s*(lakh|lac|x\s*10\^?3|10\^?3|k\/ul|k\/cumm|thou|\/cumm|x\s*10\^?9\/l))?/i, isCount: true },
+          { key: 'bili', testName: 'Total Bilirubin', rx: /(?:total\s+)?bilirubin\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'ast', testName: 'SGOT (AST)', rx: /(?:sgot|ast)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)/i },
+          { key: 'alt', testName: 'SGPT (ALT)', rx: /(?:sgpt|alt)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)/i },
+          { key: 'alb', testName: 'Serum Albumin', rx: /(?:serum\s+)?albumin\s*[:=\-]?\s*(\d(?:\.\d+)?)/i },
+          { key: 'glob', testName: 'Serum Globulin', rx: /(?:serum\s+)?globulin\s*[:=\-]?\s*(\d(?:\.\d+)?)/i },
+          { key: 'creat', testName: 'Serum Creatinine', rx: /(?:serum\s+)?creatinine\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'urea', testName: 'Blood Urea', rx: /(?:blood\s+)?urea\b(?!\s*nitrogen)\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)/i },
+          { key: 'uric', testName: 'Serum Uric Acid', rx: /uric\s+acid\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'na', testName: 'Serum Sodium (Na+)', rx: /(?:serum\s+)?sodium(?:\s*\(?na\+?\)?)?\s*[:=\-]?\s*(\d{3}(?:\.\d+)?)/i },
+          { key: 'k', testName: 'Serum Potassium (K+)', rx: /(?:serum\s+)?potassium(?:\s*\(?k\+?\)?)?\s*[:=\-]?\s*(\d(?:\.\d+)?)/i },
+          { key: 'fbs', testName: 'Fasting Blood Sugar (FBS)', rx: /(?:fasting\s+blood\s+sugar|glucose\s*-?\s*fasting|\bfbs\b)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i },
+          { key: 'ppbs', testName: 'PP / Random Blood Sugar', rx: /(?:post\s*prandial|pp\s*blood\s*sugar|\bppbs\b|\brbs\b|random\s+blood\s+sugar|blood\s+glucose)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i },
+          { key: 'hba1c', testName: 'HbA1c', rx: /\bhba1c\b\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'tsh', testName: 'TSH', rx: /\btsh\b(?:\s*\(?ultrasensitive\)?)?\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)/i },
+          { key: 'ft4', testName: 'Free T4 (FT4)', rx: /(?:free\s*t4|\bft4\b)\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'chol', testName: 'Total Cholesterol', rx: /(?:total\s+)?cholesterol\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i },
+          { key: 'ldl', testName: 'LDL Cholesterol', rx: /\bldl\b(?:\s*cholesterol)?\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i },
+          { key: 'hdl', testName: 'HDL Cholesterol', rx: /\bhdl\b(?:\s*cholesterol)?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i },
+          { key: 'tg', testName: 'Triglycerides', rx: /triglyceride[s]?\s*[:=\-]?\s*(\d{2,4}(?:\.\d+)?)/i },
+          { key: 'crp', testName: 'CRP (Quantitative)', rx: /\bcrp\b(?:\s*quantitative)?\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)/i },
+          { key: 'esr', testName: 'ESR', rx: /\besr\b\s*[:=\-]?\s*(\d{1,3})/i },
+          { key: 'vitd', testName: 'Vitamin D3 (25-OH)', rx: /(?:vitamin\s*d3?|25-?oh\s*vit\w*)\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)/i },
+          { key: 'b12', testName: 'Vitamin B12', rx: /(?:vitamin\s*b\s*-?12|cyanocobalamin)\s*[:=\-]?\s*(\d{2,4}(?:\.\d+)?)/i },
+        ];
+        const rows = [];
+        for (const d of defs) {
+          const m = String(text || '').match(d.rx);
+          if (!m || !m[1]) continue;
+          let num = parseFloat(String(m[1]).replace(/,/g, ''));
+          if (!Number.isFinite(num)) continue;
+          if (d.isCount) num = normalizeCountValue(num, m[2] || m[0]);
+          const r = refs[d.key];
+          rows.push({
+            key: d.key,
+            testName: d.testName,
+            observedValue: d.isCount ? Math.round(num).toLocaleString() : String(Number(num.toFixed(2))),
+            numericValue: num,
+            unit: r.unit,
+            referenceRange: r.ref,
+            status: evaluateParamStatus(num, r),
+          });
+        }
+        return rows;
+      }
+
+      function computeClinicalRatios(params, ageNum, ageUnit, gender) {
+        const getVal = (matchFn) => {
+          const found = (params || []).find((p) => matchFn(String(p.testName || '').toLowerCase(), String(p.key || '').toLowerCase()));
+          if (!found) return null;
+          if (typeof found.numericValue === 'number' && Number.isFinite(found.numericValue)) return found.numericValue;
+          const n = parseFloat(String(found.observedValue || '').replace(/,/g, ''));
+          return Number.isFinite(n) ? n : null;
+        };
+
+        const ratios = [];
+        const mcv = getVal((t, k) => k === 'mcv' || /\bmcv\b/.test(t));
+        const rbc = getVal((t, k) => k === 'rbc' || /\brbc\b/.test(t));
+        const hb = getVal((t, k) => k === 'hb' || /hemoglobin|haemoglobin|\bhb\b/.test(t));
+        if (mcv && rbc && rbc > 0) {
+          const mi = mcv / rbc;
+          ratios.push({
+            name: 'Mentzer Index (MCV/RBC)',
+            value: mi.toFixed(1),
+            interpretation: mi < 13
+              ? '< 13: Suggests Beta-Thalassemia Trait (if microcytic)'
+              : '> 13: Suggests Iron Deficiency Anemia (correlate Ferritin)',
+            status: (hb !== null && hb < 12) ? 'Borderline' : 'Normal',
+          });
+        }
+
+        const neut = getVal((t, k) => k === 'neut' || /neutrophil/.test(t));
+        const lymph = getVal((t, k) => k === 'lymph' || /lymphocyte/.test(t));
+        if (neut && lymph && lymph > 0) {
+          const nlr = neut / lymph;
+          ratios.push({
+            name: 'NLR (Neutrophil / Lymphocyte)',
+            value: nlr.toFixed(2),
+            interpretation: nlr > 3.5 ? 'Elevated (> 3.5): Inflammatory / bacterial stress' : 'Normal (0.8–3.5)',
+            status: nlr > 6.0 ? 'High' : (nlr > 3.5 ? 'Borderline' : 'Normal'),
+          });
+        }
+
+        const alb = getVal((t, k) => k === 'alb' || /albumin/.test(t) && !/urine/.test(t));
+        const glob = getVal((t, k) => k === 'glob' || /globulin/.test(t));
+        if (alb && glob && glob > 0) {
+          const ag = alb / glob;
+          ratios.push({
+            name: 'A/G Ratio (Albumin / Globulin)',
+            value: ag.toFixed(2),
+            interpretation: ag < 1.0 ? '< 1.0: Low A/G (chronic liver/inflammation hint)' : (ag > 2.2 ? '> 2.2: Elevated A/G' : 'Normal (1.1–2.2)'),
+            status: (ag < 1.0 || ag > 2.2) ? 'Borderline' : 'Normal',
+          });
+        }
+
+        const ast = getVal((t, k) => k === 'ast' || /\bsgot\b|\bast\b/.test(t));
+        const alt = getVal((t, k) => k === 'alt' || /\bsgpt\b|\balt\b/.test(t));
+        if (ast && alt && alt > 0) {
+          const deritis = ast / alt;
+          ratios.push({
+            name: 'AST / ALT (De Ritis) Ratio',
+            value: deritis.toFixed(2),
+            interpretation: deritis > 2.0 ? '> 2.0: Consider alcoholic liver / muscle etiology' : (deritis < 1.0 ? '< 1.0: Typical NAFLD / viral hepatitis pattern' : 'Balanced (0.8–1.5)'),
+            status: deritis > 2.0 ? 'High' : 'Normal',
+          });
+        }
+
+        const tc = getVal((t, k) => k === 'chol' || /total\s*cholesterol|^cholesterol$/.test(t));
+        const ldl = getVal((t, k) => k === 'ldl' || /\bldl\b/.test(t));
+        const hdl = getVal((t, k) => k === 'hdl' || /\bhdl\b/.test(t));
+        if (ldl && hdl && hdl > 0) {
+          const r = ldl / hdl;
+          ratios.push({
+            name: 'LDL / HDL Ratio',
+            value: r.toFixed(2),
+            interpretation: r > 3.5 ? '> 3.5: Elevated cardiovascular risk' : 'Optimal (< 3.0)',
+            status: r > 3.5 ? 'High' : (r > 3.0 ? 'Borderline' : 'Normal'),
+          });
+        }
+        if (tc && hdl && hdl > 0) {
+          const tcHdl = tc / hdl;
+          const nonHdl = tc - hdl;
+          ratios.push({
+            name: 'Total Chol / HDL Ratio',
+            value: tcHdl.toFixed(2),
+            interpretation: tcHdl > 5.0 ? '> 5.0: Elevated atherogenic ratio' : 'Desirable (< 4.5)',
+            status: tcHdl > 5.0 ? 'High' : (tcHdl > 4.5 ? 'Borderline' : 'Normal'),
+          });
+          ratios.push({
+            name: 'Non-HDL Cholesterol',
+            value: `${Math.round(nonHdl)} mg/dL`,
+            interpretation: nonHdl >= 160 ? '>= 160: Elevated atherogenic burden' : (nonHdl >= 130 ? '130–159: Borderline' : 'Optimal (< 130 mg/dL)'),
+            status: nonHdl >= 160 ? 'High' : (nonHdl >= 130 ? 'Borderline' : 'Normal'),
+          });
+        }
+
+        const creat = getVal((t, k) => k === 'creat' || /creatinine/.test(t));
+        const yrs = ageUnit === 'Months' ? (ageNum / 12) : ageNum;
+        if (creat && creat > 0 && Number.isFinite(yrs) && yrs >= 18 && yrs <= 110) {
+          const isFem = String(gender || '').toLowerCase() === 'female';
+          const kappa = isFem ? 0.7 : 0.9;
+          const alpha = isFem ? -0.241 : -0.302;
+          const ratio = creat / kappa;
+          const egfr = Math.round(
+            142 * Math.pow(Math.min(ratio, 1), alpha) * Math.pow(Math.max(ratio, 1), -1.200) * Math.pow(0.9938, yrs) * (isFem ? 1.012 : 1)
+          );
+          ratios.push({
+            name: 'Estimated GFR (CKD-EPI)',
+            value: `${egfr} mL/min/1.73m²`,
+            interpretation: egfr >= 90 ? 'G1 Normal filtration (>= 90)' : egfr >= 60 ? 'G2 Mildly reduced (60–89)' : egfr >= 30 ? 'G3 Reduced kidney filtration — nephrology review' : '< 30 Severe CKD alert',
+            status: egfr < 30 ? 'Critical' : (egfr < 60 ? 'High' : (egfr < 90 ? 'Borderline' : 'Normal')),
+          });
+        }
+        return ratios;
+      }
+
+      function detectClinicalPatterns(params, ratios) {
+        const patterns = [];
+        const getNum = (k) => {
+          const row = (params || []).find((p) => p.key === k);
+          return row ? row.numericValue : null;
+        };
+        const hb = getNum('hb');
+        const mcv = getNum('mcv');
+        const mch = getNum('mch');
+        const tsh = getNum('tsh');
+        const ft4 = getNum('ft4');
+        const fbs = getNum('fbs');
+        const ppbs = getNum('ppbs');
+        const hba1c = getNum('hba1c');
+        const wbc = getNum('wbc');
+        const crp = getNum('crp');
+        const ast = getNum('ast');
+        const alt = getNum('alt');
+        const bili = getNum('bili');
+        const creat = getNum('creat');
+        const nlrRow = (ratios || []).find((r) => r.name.includes('NLR'));
+        const egfrRow = (ratios || []).find((r) => r.name.includes('GFR'));
+
+        if (hb !== null && hb < 12.0 && mcv !== null && mcv < 80) {
+          patterns.push({
+            pattern: 'Suggests Microcytic Hypochromic Anemia',
+            evidence: `Low Hb (${hb}) + Low MCV (${mcv} fL)${mch !== null && mch < 27 ? ` + Low MCH (${mch} pg)` : ''}`,
+            significance: 'Evaluate Serum Ferritin, TIBC & Mentzer Index to distinguish iron deficiency from thalassemia trait.',
+          });
+        } else if (hb !== null && hb < 12.0 && mcv !== null && mcv > 100) {
+          patterns.push({
+            pattern: 'Suggests Macrocytic Anemia',
+            evidence: `Low Hb (${hb}) + High MCV (${mcv} fL)`,
+            significance: 'Commonly linked with Vitamin B12 or Folate deficiency; advise Serum B12 & Folate.',
+          });
+        }
+
+        if (tsh !== null && tsh > 4.6 && (ft4 === null || ft4 < 0.85)) {
+          patterns.push({
+            pattern: ft4 !== null && ft4 < 0.85 ? 'Pattern consistent with Primary Hypothyroidism' : 'Elevated TSH (Evaluate Free T4 for Primary vs Subclinical Hypothyroidism)',
+            evidence: `TSH ${tsh} mIU/L${ft4 !== null ? ` + Free T4 ${ft4} ng/dL` : ''}`,
+            significance: 'Indicates underactive thyroid hormone axis; review symptoms (fatigue, weight gain) & anti-TPO if needed.',
+          });
+        } else if (tsh !== null && tsh < 0.35 && ft4 !== null && ft4 > 1.8) {
+          patterns.push({
+            pattern: 'Pattern consistent with Primary Hyperthyroidism',
+            evidence: `Low TSH (${tsh}) + High Free T4 (${ft4})`,
+            significance: 'Suggests excess thyroid hormone activity; correlate for palpitations/tremors.',
+          });
+        }
+
+        if ((hba1c !== null && hba1c >= 6.5) || ((fbs !== null && fbs >= 126) && (ppbs !== null && ppbs >= 200))) {
+          patterns.push({
+            pattern: 'Sustained Hyperglycemia — Diabetes Mellitus Pattern',
+            evidence: [hba1c ? `HbA1c ${hba1c}%` : '', fbs ? `FBS ${fbs}` : '', ppbs ? `PPBS ${ppbs}` : ''].filter(Boolean).join(' + '),
+            significance: 'Indicates elevated average & post-meal blood glucose; screen kidney (Urine ACR) & lipids.',
+          });
+        }
+
+        if (wbc !== null && wbc > 11000 && ((nlrRow && parseFloat(nlrRow.value) > 3.5) || (crp !== null && crp > 6))) {
+          patterns.push({
+            pattern: 'Acute Bacterial / Inflammatory Response Pattern',
+            evidence: `Elevated WBC (${Math.round(wbc).toLocaleString()})${nlrRow ? ` + NLR ${nlrRow.value}` : ''}${crp ? ` + CRP ${crp}` : ''}`,
+            significance: 'Supports active infectious/inflammatory process; correlate with fever source & cultures.',
+          });
+        }
+
+        if (((ast !== null && ast > 45) || (alt !== null && alt > 45)) && bili !== null && bili > 1.3) {
+          patterns.push({
+            pattern: 'Mixed Hepatocellular / Cholestatic Liver Pattern',
+            evidence: `SGOT ${ast || '-'} / SGPT ${alt || '-'} + Bilirubin ${bili}`,
+            significance: 'Evaluate viral hepatitis markers (HBsAg, HAV/HEV), drug exposure & USG Abdomen.',
+          });
+        }
+
+        if ((creat !== null && creat > 1.3) || (egfrRow && parseInt(egfrRow.value, 10) < 60)) {
+          patterns.push({
+            pattern: 'Reduced Renal Filtration Pattern',
+            evidence: `${creat ? `Creatinine ${creat} mg/dL` : ''}${egfrRow ? ` · eGFR ${egfrRow.value}` : ''}`,
+            significance: 'Avoid nephrotoxic NSAIDs; check Urine Routine/ACR, Serum Electrolytes & renal USG.',
+          });
+        }
+        return patterns;
       }
 
       function parseReportTextToRx(rawText) {
@@ -9405,7 +10013,10 @@
           }
         }
 
-        // 2. Age & Gender extraction
+        // 2. Age, Gender & Sample Date extraction
+        const sampleDateMatch = text.match(/(?:sample\s*(?:date|collected)|collected\s*on|report\s*date|reg\.?\s*date|date)\s*[:\-]?\s*(\d{1,2}[\/\-][A-Za-z0-9]{2,3}[\/\-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+        const sampleDate = sampleDateMatch ? sampleDateMatch[1].trim() : '';
+
         let ageValue = '';
         let ageUnit = 'Years';
         let gender = '';
@@ -9449,83 +10060,1298 @@
         const ageNum = parseInt(ageValue, 10);
         const isPed = !isNaN(ageNum) && (ageUnit === 'Months' || ageNum < 12);
 
-        // 4. Match lab & clinical rules
+        // 4. Deep multi-panel clinical analysis across all organ systems
+        const problemFindings = [];
         const complaints = [];
         const diagnoses = [];
+        const redFlags = [];
+        const panelsSet = new Set();
+        const dietTips = [];
         const meds = [];
         const seenMedKeys = new Set();
+        const seenFindingTitles = new Set();
+        let avoidNsaids = false;
+
         const addMed = (m) => {
-          const k = m.name.toLowerCase();
-          if (!seenMedKeys.has(k)) {
-            seenMedKeys.add(k);
-            meds.push({ ...m });
+          const k = String(m.name || '').toLowerCase();
+          if (!k || seenMedKeys.has(k)) return;
+          seenMedKeys.add(k);
+          meds.push({ ...m });
+        };
+
+        const addFinding = (f) => {
+          const key = f.title.toLowerCase();
+          if (seenFindingTitles.has(key)) return;
+          seenFindingTitles.add(key);
+          problemFindings.push(f);
+          if (f.system) panelsSet.add(f.system);
+          if (f.precautions && !dietTips.includes(f.precautions)) dietTips.push(f.precautions);
+          if (f.severity !== 'Normal') {
+            complaints.push({ text: f.title, duration: f.measuredValue || f.severity });
+          }
+          if (f.clinicalMeaning && !diagnoses.includes(f.clinicalMeaning)) {
+            diagnoses.push(f.clinicalMeaning);
           }
         };
 
-        for (const rule of REPORT_CLINICAL_RULES) {
-          if (rule.detect(text)) {
-            complaints.push({ text: rule.complaint, duration: 'From Report' });
-            diagnoses.push(rule.diagnosis);
-            const list = (isPed && rule.pediatric.length) ? rule.pediatric : rule.adult;
-            list.forEach(addMed);
+        // --- Panel Detection Tags ---
+        if (/\b(hb|haemoglobin|hemoglobin|cbc|wbc|tlc|platelet|rbc|mcv)\b/i.test(text)) panelsSet.add('CBC');
+        if (/\b(lft|bilirubin|sgot|sgpt|ast|alt|alp|albumin|liver)\b/i.test(text)) panelsSet.add('LFT');
+        if (/\b(kft|rft|creatinine|urea|uric\s*acid|egfr|bun)\b/i.test(text)) panelsSet.add('KFT');
+        if (/\b(sodium|potassium|electrolyte|calcium|\bna\+?\b|\bk\+?\b)\b/i.test(text)) panelsSet.add('Electrolytes');
+        if (/\b(fbs|ppbs|rbs|hba1c|glucose|sugar)\b/i.test(text)) panelsSet.add('Blood Sugar');
+        if (/\b(tsh|t3|t4|thyroid)\b/i.test(text)) panelsSet.add('Thyroid');
+        if (/\b(cholesterol|ldl|hdl|triglyceride|lipid)\b/i.test(text)) panelsSet.add('Lipid Profile');
+        if (/\b(urine|pus\s+cell|albuminuria|ketone)\b/i.test(text)) panelsSet.add('Urine R/M');
+        if (/\b(dengue|widal|typhoid|malaria|crp|esr|troponin|d-?dimer)\b/i.test(text)) panelsSet.add('Serology / Markers');
+
+        // A. CBC — Hemoglobin
+        const hbMatch = extractLabNumericValue(text, /(?:haemoglobin|hemoglobin|\bhb\b)\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i);
+        if ((hbMatch && hbMatch.value < 11.8) || /\banemia\b|\banaemia\b|microcytic|low\s+hb/i.test(text)) {
+          const val = hbMatch ? hbMatch.value : null;
+          const isCritical = val !== null && val < 7.5;
+          if (isCritical) redFlags.push(`Severe Anemia (Hb ${val} g/dL): Urgent physician evaluation & packed cell/IV iron check advised.`);
+          addFinding({
+            title: isCritical ? 'Severe Anemia (Very Low Hemoglobin)' : 'Low Hemoglobin / Anemia',
+            system: 'Blood / CBC',
+            measuredValue: val !== null ? `${val} g/dL (Ref: 12.0–16.5)` : 'Low Hb noted',
+            severity: isCritical ? 'Critical' : 'Low',
+            causes: 'Iron deficiency, chronic blood loss, Vitamin B12/Folate deficiency, worm infestation, or nutritional anemia.',
+            clinicalMeaning: 'Reduced oxygen-carrying capacity causing fatigue, weakness, dizziness, palpitations & shortness of breath.',
+            hindiExplanation: val !== null
+              ? `Khoon (Hemoglobin: ${val} g/dL) kam hai, jisse sharir me kamzori, thakan, chakkar aur saans phoolne ki samasya ho sakti hai.`
+              : 'Report me khoon ki kami (Anemia) dikh rahi hai, jisse thakan aur kamzori ho sakti hai.',
+            precautions: 'Take iron-rich foods (palak, chana, beetroot, dates, jaggery) + Vitamin C; avoid tea/coffee right after iron tablets.'
+          });
+          if (isPed) {
+            addMed({ name: 'Syp. Iron + Folic Acid Pediatric', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' });
+          } else {
+            addMed({ name: 'Tab. Ferrous Ascorbate + Folic Acid', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' });
+            addMed({ name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' });
+          }
+        } else if (hbMatch && hbMatch.value > 17.5) {
+          addFinding({
+            title: 'Elevated Hemoglobin (Polycythemia)',
+            system: 'Blood / CBC',
+            measuredValue: `${hbMatch.value} g/dL (Ref: 13.0–17.0)`,
+            severity: 'High',
+            causes: 'Dehydration/hemoconcentration, smoking, chronic hypoxia, or primary polycythemia.',
+            clinicalMeaning: 'Increased blood viscosity which can raise clotting or headache risk if persistent.',
+            hindiExplanation: `Hemoglobin (${hbMatch.value} g/dL) normal se zyada hai. Paani ki kami ya smoking iska kaaran ho sakta hai.`,
+            precautions: 'Maintain good oral hydration; avoid smoking & review hematocrit (PCV).'
+          });
+        }
+
+        // B. CBC — WBC / TLC & Differential
+        const wbcRaw = text.match(/(?:tlc|wbc|total\s+leukocyte\s*count|white\s+blood\s*cell[s]?)\s*[:=\-]?\s*([0-9][0-9,\.]{1,8})(?:\s*(x\s*10\^?3|10\^?3|k\/ul|k\/cumm|thou|\/cumm|cells\/cumm|x\s*10\^?9\/l))?/i);
+        const wbcNum = wbcRaw ? normalizeCountValue(parseFloat(wbcRaw[1].replace(/,/g, '')), wbcRaw[2] || wbcRaw[0]) : null;
+        if ((wbcNum !== null && wbcNum > 11000) || /leukocytosis|neutrophilia/i.test(text)) {
+          const isSepsisRange = wbcNum !== null && wbcNum >= 25000;
+          if (isSepsisRange) redFlags.push(`Markedly Elevated WBC (${Math.round(wbcNum).toLocaleString()}/cumm): Screen closely for severe systemic infection.`);
+          addFinding({
+            title: 'Elevated WBC / Leukocytosis (Infection)',
+            system: 'Blood / CBC',
+            measuredValue: wbcNum !== null ? `${Math.round(wbcNum).toLocaleString()} /cumm (Ref: 4,000–11,000)` : 'Elevated TLC / Neutrophilia',
+            severity: isSepsisRange ? 'Critical' : 'High',
+            causes: 'Acute bacterial infection, tissue inflammation, fever/sepsis, or stress response.',
+            clinicalMeaning: 'Immune system white blood cells are elevated fighting an active infection or inflammation.',
+            hindiExplanation: 'Report me white blood cells (TLC/WBC) badhe hue hain, jo sharir me bacterial infection ya sujan ka sanket hai.',
+            precautions: 'Complete the prescribed antibiotic course; monitor temperature & hydration.'
+          });
+          if (isPed) {
+            addMed({ name: 'Syp. Amoxicillin + Clavulanate 228.5mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' });
+          } else {
+            addMed({ name: 'Tab. Amoxicillin + Clavulanate 625mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' });
+            addMed({ name: 'Tab. Pantoprazole 40mg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '5 Days' });
+          }
+        } else if ((wbcNum !== null && wbcNum > 200 && wbcNum < 3800) || /leukopenia|leucopenia/i.test(text)) {
+          addFinding({
+            title: 'Low WBC Count (Leukopenia)',
+            system: 'Blood / CBC',
+            measuredValue: wbcNum !== null ? `${Math.round(wbcNum).toLocaleString()} /cumm (Ref: 4,000–11,000)` : 'Low WBC noted',
+            severity: 'Low',
+            causes: 'Viral fever (Dengue/Typhoid/flu), bone marrow suppression, or post-medication effect.',
+            clinicalMeaning: 'Lower white cell immunity increases susceptibility to secondary infections.',
+            hindiExplanation: 'White blood cells (TLC) kam ho gaye hain, jo aam taur par viral bukhar (jaise dengue ya typhoid) me dekha jata hai.',
+            precautions: 'Avoid crowded places, wash hands often & repeat CBC in 48–72 hours.'
+          });
+        }
+
+        const eosMatch = extractLabNumericValue(text, /eosinophil[s]?\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)\s*%?/i);
+        if ((eosMatch && eosMatch.value > 6.5) || /eosinophilia/i.test(text)) {
+          addFinding({
+            title: 'Elevated Eosinophils (Allergy / Parasitic)',
+            system: 'Blood / CBC',
+            measuredValue: eosMatch ? `${eosMatch.value}% (Ref: 1–6%)` : 'High Eosinophils',
+            severity: 'High',
+            causes: 'Allergic rhinitis/asthma, skin allergy, drug reaction, or intestinal worm infestation.',
+            clinicalMeaning: 'Indicates allergic hypersensitivity or parasitic trigger.',
+            hindiExplanation: 'Eosinophils badhe hue hain, jo dhool-mitti ki allergy, khansi-khujli ya pet ke keede ke kaaran ho sakte hain.',
+            precautions: 'Avoid dust/smoke triggers; consider deworming if clinically indicated.'
+          });
+        }
+
+        // C. CBC — Platelets & Dengue
+        const pltRaw = text.match(/platelet[s]?\s*(?:count)?\s*[:=\-]?\s*([0-9][0-9,\.]{1,8})(?:\s*(lakh|lac|x\s*10\^?3|10\^?3|k\/ul|k\/cumm|thou|\/cumm|x\s*10\^?9\/l))?/i);
+        const pltCount = pltRaw ? normalizeCountValue(parseFloat(pltRaw[1].replace(/,/g, '')), pltRaw[2] || pltRaw[0]) : null;
+        const denguePos = /dengue.*?(?:pos|react|detect)|ns1\s*(?:antigen)?\s*[:=\-]?\s*(?:pos|react)/i.test(text);
+        if (denguePos || (pltCount !== null && pltCount > 1000 && pltCount < 145000) || /thrombocytopenia/i.test(text)) {
+          const isCritPlt = pltCount !== null && pltCount < 50000;
+          avoidNsaids = true;
+          if (isCritPlt) redFlags.push(`Critical Low Platelets (${Math.round(pltCount).toLocaleString()}/cumm): High bleeding risk — avoid NSAIDs/Aspirin & monitor daily.`);
+          addFinding({
+            title: denguePos ? 'Dengue Positive / Low Platelets' : 'Low Platelets (Thrombocytopenia)',
+            system: 'Blood / Serology',
+            measuredValue: pltCount !== null ? `${Math.round(pltCount).toLocaleString()} /cumm (Ref: 1.5–4.5 Lakh)` : 'Dengue Reactive / Low Platelets',
+            severity: isCritPlt ? 'Critical' : 'High',
+            causes: 'Dengue fever, acute viral illness, typhoid, malaria, or immune platelet destruction.',
+            clinicalMeaning: 'Low platelets impair clotting; avoid NSAID painkillers (ibuprofen/diclofenac/aspirin) & monitor warning signs.',
+            hindiExplanation: pltCount !== null
+              ? `Platelets (${Math.round(pltCount).toLocaleString()}) kam hain${denguePos ? ' aur Dengue test positive hai' : ''}. Khoob paani/ORS piyein aur dard ki tez goliya (NSAIDs) bilkul na lein.`
+              : 'Dengue ya platelets kam hone ke sanket hain. Taral padarth (ORS, nariyal paani) badhayein aur roz platelets check karwayein.',
+            precautions: 'Strict hydration (ORS, coconut water, fluids); watch for gum/nose bleeding, dark stools, or severe abdominal pain.'
+          });
+          if (isPed) {
+            addMed({ name: 'Syp. Paracetamol 250mg/5ml', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' });
+            addMed({ name: 'Syp. Carica Papaya Extract', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' });
+            addMed({ name: 'Sachet ORS Electrolyte', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' });
+          } else {
+            addMed({ name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' });
+            addMed({ name: 'Cap. Carica Papaya Leaf Extract', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' });
+            addMed({ name: 'Sachet ORS Electrolyte', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' });
           }
         }
 
-        // Also check general symptom rules (fever, cough, gastritis, BP, UTI, etc.)
+        // D. Inflammatory Markers (CRP, ESR)
+        const crpMatch = extractLabNumericValue(text, /\bcrp\b(?:\s*quantitative)?\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)/i);
+        if ((crpMatch && crpMatch.value > 6) || /\bcrp\b\s*[:=\-]?\s*(?:pos|react|high|elevated)/i.test(text)) {
+          addFinding({
+            title: 'Elevated CRP (Active Inflammation / Infection)',
+            system: 'Inflammatory Marker',
+            measuredValue: crpMatch ? `${crpMatch.value} mg/L (Ref: < 6)` : 'CRP Positive / High',
+            severity: crpMatch && crpMatch.value > 50 ? 'High' : 'Borderline',
+            causes: 'Acute bacterial/viral infection, tissue injury, autoimmune flare, or systemic inflammation.',
+            clinicalMeaning: 'Indicates active inflammation in the body requiring clinical source localization.',
+            hindiExplanation: 'CRP badha hua hai, jo sharir me kisi active infection ya sujan (inflammation) ko darshata hai.',
+            precautions: 'Correlate with CBC, fever pattern & focal symptoms.'
+          });
+        }
+        const esrMatch = extractLabNumericValue(text, /\besr\b\s*[:=\-]?\s*(\d{1,3})/i);
+        if (esrMatch && esrMatch.value > 22) {
+          addFinding({
+            title: 'Elevated ESR',
+            system: 'Blood / Inflammatory',
+            measuredValue: `${esrMatch.value} mm/1st hr (Ref: 0–20)`,
+            severity: esrMatch.value > 60 ? 'High' : 'Borderline',
+            causes: 'Subacute/chronic infection, anemia, joint/autoimmune inflammation, or TB workup if persistent.',
+            clinicalMeaning: 'Non-specific marker of chronic inflammation or elevated acute-phase proteins.',
+            hindiExplanation: `ESR (${esrMatch.value} mm/hr) badha hua hai, jo lagatar sujan, infection ya khoon ki kami ke kaaran ho sakta hai.`,
+            precautions: 'Review along with CBC, CRP, or chronic cough/joint symptoms.'
+          });
+        }
+
+        // E. Infectious Serology (Typhoid, Malaria, HBsAg, HCV)
+        if (/typhoid|enteric\s+fever|typhi\s*(?:igm|o|h).*?(?:pos|react|1:160|1:320)|widal.*?(?:pos|1:160|1:320)/i.test(text)) {
+          addFinding({
+            title: 'Enteric Fever (Typhoid / Widal Positive)',
+            system: 'Infection / Serology',
+            measuredValue: 'Widal / TyphiDot Positive',
+            severity: 'High',
+            causes: 'Salmonella typhi bacterial infection transmitted via contaminated food or water.',
+            clinicalMeaning: 'Active enteric fever requiring full antibiotic course to prevent relapse or complications.',
+            hindiExplanation: 'Report me Typhoid (antariyon ka bukhar) positive hai. Dawai ka poora course zaroor karein.',
+            precautions: 'Drink boiled/filtered water, eat light soft home food (khichdi/dalia) & avoid outside street food.'
+          });
+          if (isPed) {
+            addMed({ name: 'Syp. Cefixime 50mg/5ml', dose: '1-0-1 (BD)', timing: 'After Food', duration: '7 Days' });
+            addMed({ name: 'Syp. Paracetamol 250mg/5ml', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' });
+          } else {
+            addMed({ name: 'Tab. Cefixime 200mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '7 Days' });
+            addMed({ name: 'Tab. Paracetamol 650mg', dose: '1-1-1 (TDS)', timing: 'After Food', duration: '3 Days' });
+          }
+        }
+        if (/malaria.*?(?:pos|detect|vivax|falciparum)|\bp\.\s*(?:vivax|falciparum)|mp\s*(?:card|antigen|smear)\s*[:=\-]?\s*pos/i.test(text)) {
+          const isFalc = /falciparum/i.test(text);
+          if (isFalc) redFlags.push('P. falciparum Malaria detected: Monitor for severe malaria signs (drowsiness, jaundice, dark urine).');
+          addFinding({
+            title: isFalc ? 'Malaria Positive (P. falciparum)' : 'Malaria Parasite Positive',
+            system: 'Infection / Serology',
+            measuredValue: isFalc ? 'P. falciparum Positive' : 'Malaria Positive',
+            severity: isFalc ? 'Critical' : 'High',
+            causes: 'Plasmodium parasite infection spread by Anopheles mosquito bite.',
+            clinicalMeaning: 'Requires prompt complete ACT anti-malarial therapy and hydration.',
+            hindiExplanation: 'Malaria test positive aaya hai. Poora anti-malarial course samay par lein aur machhar se bachav karein.',
+            precautions: 'Complete 3-day full course, hydrate well & use mosquito nets/repellents.'
+          });
+          if (isPed) {
+            addMed({ name: 'Syp. Artemether + Lumefantrine', dose: '1-0-1 (BD)', timing: 'After Food', duration: '3 Days' });
+          } else {
+            addMed({ name: 'Tab. Artemether + Lumefantrine 80/480', dose: '1-0-1 (BD)', timing: 'After Food', duration: '3 Days' });
+          }
+        }
+        if (/hbsag.*?(?:pos|react)|anti\s*-?\s*hcv.*?(?:pos|react)/i.test(text)) {
+          redFlags.push('Viral Hepatitis marker (HBsAg / Anti-HCV) Reactive: Requires quantitative viral load & hepatology follow-up.');
+          addFinding({
+            title: 'Viral Hepatitis Marker Reactive (HBsAg / HCV)',
+            system: 'Infection / Liver',
+            measuredValue: 'Reactive / Positive',
+            severity: 'High',
+            causes: 'Hepatitis B or Hepatitis C viral exposure.',
+            clinicalMeaning: 'Requires confirmatory PCR viral load testing, liver enzyme monitoring & household vaccination/precautions.',
+            hindiExplanation: 'Hepatitis B ya C ka marker reactive aaya hai. Liver tests aur specialist doctor se confirmatory jaanch zaroori hai.',
+            precautions: 'Avoid alcohol, hepatotoxic drugs & share personal hygiene items (razors/needles) with no one.'
+          });
+        }
+
+        // F. Liver Function (LFT) & USG Abdomen
+        const biliMatch = extractLabNumericValue(text, /(?:total\s+)?bilirubin\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i);
+        const sgptMatch = extractLabNumericValue(text, /(?:sgpt|alt)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)/i);
+        const sgotMatch = extractLabNumericValue(text, /(?:sgot|ast)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)/i);
+        const alpMatch = extractLabNumericValue(text, /(?:alkaline\s+phosphatase|\balp\b)\s*[:=\-]?\s*(\d{1,4}(?:\.\d+)?)/i);
+        const fattyLiver = /fatty\s+liver|hepatomegaly|jaundice|steatosis/i.test(text);
+        if ((biliMatch && biliMatch.value > 1.3) || (sgptMatch && sgptMatch.value > 45) || (sgotMatch && sgotMatch.value > 45) || (alpMatch && alpMatch.value > 140) || fattyLiver) {
+          const isSevLiver = (biliMatch && biliMatch.value > 5) || (sgptMatch && sgptMatch.value > 250) || (sgotMatch && sgotMatch.value > 250);
+          if (isSevLiver) redFlags.push('Markedly Elevated Liver Enzymes / Bilirubin: Check for acute viral/drug hepatitis & avoid paracetamol overload/alcohol.');
+          const measuredStr = [
+            biliMatch && biliMatch.value > 1.3 ? `Bilirubin ${biliMatch.value} mg/dL` : '',
+            sgptMatch && sgptMatch.value > 45 ? `SGPT ${sgptMatch.value} U/L` : '',
+            sgotMatch && sgotMatch.value > 45 ? `SGOT ${sgotMatch.value} U/L` : '',
+            alpMatch && alpMatch.value > 140 ? `ALP ${alpMatch.value} U/L` : '',
+          ].filter(Boolean).join(', ') || 'Fatty Liver / Hepatic Abnormality';
+          addFinding({
+            title: (biliMatch && biliMatch.value > 1.5) ? 'Elevated Bilirubin / Liver Dysfunction (Jaundice)' : 'Elevated Liver Enzymes / Fatty Liver (LFT)',
+            system: 'Liver (LFT)',
+            measuredValue: measuredStr,
+            severity: isSevLiver ? 'Critical' : 'High',
+            causes: 'Fatty liver (NAFLD), viral hepatitis (A/E/B), alcohol intake, gallstones, or medication-induced liver stress.',
+            clinicalMeaning: 'Indicates hepatocellular inflammation or impaired bile flow requiring dietary fat restriction & hepatoprotection.',
+            hindiExplanation: `Liver report (${measuredStr}) me garmi/sujan ya fatty liver ke sanket hain. Tala-bhuna khana, meetha aur alcohol bilkul band karein.`,
+            precautions: 'Strict low-oil, non-spicy diet; completely avoid alcohol & unnecessary painkillers.'
+          });
+          if (!isPed) {
+            addMed({ name: 'Tab. Ursodeoxycholic Acid 300mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '15 Days' });
+            addMed({ name: 'Tab. Silymarin + B-Complex', dose: '1-0-1 (BD)', timing: 'After Food', duration: '15 Days' });
+          } else {
+            addMed({ name: 'Syp. Hepatoprotective Pediatric', dose: '1-0-1 (BD)', timing: 'After Food', duration: '15 Days' });
+          }
+        }
+
+        // G. Kidney Function (KFT) & Electrolytes
+        const creatMatch = extractLabNumericValue(text, /(?:serum\s+)?creatinine\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i);
+        const ureaMatch = extractLabNumericValue(text, /(?:blood\s+)?urea\b(?!\s*nitrogen)\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)/i);
+        if ((creatMatch && creatMatch.value > 1.35) || (ureaMatch && ureaMatch.value > 45) || /renal\s+(?:impairment|failure|disease)|azotemia|ckd/i.test(text)) {
+          const isCritCreat = creatMatch && creatMatch.value >= 2.5;
+          avoidNsaids = true;
+          if (isCritCreat) redFlags.push(`High Creatinine (${creatMatch.value} mg/dL): Avoid nephrotoxic NSAIDs & arrange urgent renal/nephrology review.`);
+          const mStr = [
+            creatMatch ? `Creatinine ${creatMatch.value} mg/dL` : '',
+            ureaMatch && ureaMatch.value > 45 ? `Urea ${ureaMatch.value} mg/dL` : '',
+          ].filter(Boolean).join(', ') || 'Renal Dysfunction';
+          addFinding({
+            title: 'Elevated Creatinine / Urea (Renal Stress)',
+            system: 'Kidney (KFT)',
+            measuredValue: mStr,
+            severity: isCritCreat ? 'Critical' : 'High',
+            causes: 'Dehydration, uncontrolled BP/diabetes, kidney stone/obstruction, UTI/sepsis, or NSAID painkiller overuse.',
+            clinicalMeaning: 'Kidneys are filtering waste more slowly; avoid kidney-stressing NSAIDs and adjust drug doses.',
+            hindiExplanation: `Kidney report (${mStr}) badha hua hai. Dard ki goliya (NSAIDs) bina doctor ke na lein aur BP/Sugar control me rakhein.`,
+            precautions: 'Avoid NSAIDs (Ibuprofen/Diclofenac/Aceclofenac); monitor urine output & restrict excess salt.'
+          });
+        }
+
+        const uricMatch = extractLabNumericValue(text, /uric\s+acid\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)/i);
+        if ((uricMatch && uricMatch.value > 7.2) || /hyperuricemia|\bgout\b/i.test(text)) {
+          addFinding({
+            title: 'Elevated Uric Acid (Hyperuricemia / Gout Risk)',
+            system: 'Kidney / Metabolic',
+            measuredValue: uricMatch ? `${uricMatch.value} mg/dL (Ref: 3.4–7.0)` : 'High Uric Acid',
+            severity: 'High',
+            causes: 'High purine diet (red meat, organ meat, seafood, beer, high-fructose drinks), obesity, or kidney under-excretion.',
+            clinicalMeaning: 'Excess uric acid crystals can trigger painful joint flares (gout) or kidney stones.',
+            hindiExplanation: `Uric Acid (${uricMatch ? uricMatch.value + ' mg/dL' : 'high'}) badha hua hai, jisse jodon/angoothe me dard (gathiya) ya pathri ho sakti hai.`,
+            precautions: 'Drink 3L water daily; limit red meat, rajma/urad dal excess, alcohol & sugary colas.'
+          });
+          if (!isPed) {
+            addMed({ name: 'Tab. Febuxostat 40mg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' });
+          }
+        }
+
+        const naMatch = extractLabNumericValue(text, /(?:serum\s+)?sodium(?:\s*\(?na\+?\)?)?\s*[:=\-]?\s*(\d{3}(?:\.\d+)?)/i);
+        if (naMatch && (naMatch.value < 135 || naMatch.value > 146)) {
+          const isLow = naMatch.value < 135;
+          const isCrit = naMatch.value < 125 || naMatch.value > 155;
+          if (isCrit) redFlags.push(`Critical Sodium Imbalance (${naMatch.value} mEq/L): Monitor sensorium & correct carefully.`);
+          addFinding({
+            title: isLow ? 'Low Sodium (Hyponatremia)' : 'High Sodium (Hypernatremia)',
+            system: 'Electrolytes',
+            measuredValue: `${naMatch.value} mEq/L (Ref: 135–145)`,
+            severity: isCrit ? 'Critical' : (isLow ? 'Low' : 'High'),
+            causes: isLow ? 'Vomiting/diarrhea, diuretic medicines, SIADH, or excess plain water.' : 'Severe dehydration or fluid loss.',
+            clinicalMeaning: 'Electrolyte imbalance affecting nerve signaling, blood pressure, and mental alertness.',
+            hindiExplanation: `Sharir me Sodium namak (${naMatch.value} mEq/L) asantulit hai, jisse susti, chakkar ya kamzori aa sakti hai.`,
+            precautions: isLow ? 'Take ORS/salted fluids as advised by doctor; review diuretic medicines.' : 'Rehydrate carefully with clean fluids.'
+          });
+        }
+
+        const kMatch = extractLabNumericValue(text, /(?:serum\s+)?potassium(?:\s*\(?k\+?\)?)?\s*[:=\-]?\s*(\d(?:\.\d+)?)/i);
+        if (kMatch && (kMatch.value < 3.5 || kMatch.value > 5.2)) {
+          const isLow = kMatch.value < 3.5;
+          const isCrit = kMatch.value < 2.8 || kMatch.value > 6.0;
+          if (isCrit) redFlags.push(`Critical Potassium (${kMatch.value} mEq/L): Risk of cardiac arrhythmia — immediate ECG & correction needed!`);
+          addFinding({
+            title: isLow ? 'Low Potassium (Hypokalemia)' : 'High Potassium (Hyperkalemia)',
+            system: 'Electrolytes',
+            measuredValue: `${kMatch.value} mEq/L (Ref: 3.5–5.1)`,
+            severity: isCrit ? 'Critical' : (isLow ? 'Low' : 'High'),
+            causes: isLow ? 'Vomiting, loose motions, diuretics, or poor intake.' : 'Kidney dysfunction, ACE-i/ARB/spironolactone drugs, or hemolyzed sample.',
+            clinicalMeaning: 'Abnormal potassium affects muscle strength and heart rhythm stability.',
+            hindiExplanation: `Potassium (${kMatch.value} mEq/L) normal range se bahar hai. Isse maanspeshiyon me kamzori ya dhadkan par asar pad sakta hai.`,
+            precautions: isLow ? 'Include coconut water, banana & ORS if kidneys are normal.' : 'Restrict high-potassium fruits/juices until repeat test & ECG check.'
+          });
+        }
+
+        // H. Diabetes / Blood Sugar & HbA1c
+        const hba1cMatch = extractLabNumericValue(text, /\bhba1c\b\s*[:=\-]?\s*(\d{1,2}(?:\.\d+)?)\s*%?/i);
+        const fbsMatch = extractLabNumericValue(text, /(?:fasting\s+blood\s+sugar|glucose\s*-?\s*fasting|\bfbs\b)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i);
+        const ppbsMatch = extractLabNumericValue(text, /(?:post\s*prandial|pp\s*blood\s*sugar|\bppbs\b|\brbs\b|random\s+blood\s+sugar|blood\s+glucose)\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i);
+        const hypoSugar = (fbsMatch && fbsMatch.value < 70) || (ppbsMatch && ppbsMatch.value < 70);
+        if (hypoSugar) {
+          const val = fbsMatch && fbsMatch.value < 70 ? fbsMatch.value : ppbsMatch.value;
+          redFlags.push(`Hypoglycemia Alert (Blood Sugar ${val} mg/dL): Give quick oral glucose/sugar immediately if symptomatic!`);
+          addFinding({
+            title: 'Low Blood Sugar (Hypoglycemia)',
+            system: 'Blood Sugar',
+            measuredValue: `${val} mg/dL (Ref: 70–140)`,
+            severity: 'Critical',
+            causes: 'Excess diabetes medicine/insulin, skipped meals, or prolonged fasting.',
+            clinicalMeaning: 'Dangerously low brain fuel causing sweating, tremors, confusion or fainting.',
+            hindiExplanation: `Blood sugar (${val} mg/dL) bahut kam ho gayi hai. Turant meetha paani/glucose lein aur sugar ki dawai doctor se adjust karwayein.`,
+            precautions: 'Never skip meals after diabetes medicines; always carry glucose biscuits/candy.'
+          });
+        } else if ((hba1cMatch && hba1cMatch.value >= 5.7) || (fbsMatch && fbsMatch.value >= 100) || (ppbsMatch && ppbsMatch.value >= 160) || /\bdiabetes\b|diabetic/i.test(text)) {
+          const isDiabetes = (hba1cMatch && hba1cMatch.value >= 6.5) || (fbsMatch && fbsMatch.value >= 126) || (ppbsMatch && ppbsMatch.value >= 200) || /\bdiabetes\b|diabetic/i.test(text);
+          const isUncontrolled = (hba1cMatch && hba1cMatch.value >= 8.5) || (fbsMatch && fbsMatch.value >= 200) || (ppbsMatch && ppbsMatch.value >= 280);
+          if (isUncontrolled) redFlags.push('Uncontrolled Blood Sugar / High HbA1c: Evaluate for ketonuria & intensify glycemic control.');
+          const sugarDesc = [
+            hba1cMatch ? `HbA1c ${hba1cMatch.value}%` : '',
+            fbsMatch ? `FBS ${fbsMatch.value} mg/dL` : '',
+            ppbsMatch ? `PP/RBS ${ppbsMatch.value} mg/dL` : '',
+          ].filter(Boolean).join(', ') || 'Hyperglycemia';
+          addFinding({
+            title: isDiabetes ? (isUncontrolled ? 'Uncontrolled Diabetes Mellitus' : 'Elevated Blood Sugar / Diabetes') : 'Borderline Sugar (Prediabetes)',
+            system: 'Blood Sugar',
+            measuredValue: sugarDesc,
+            severity: isUncontrolled ? 'Critical' : (isDiabetes ? 'High' : 'Borderline'),
+            causes: 'Insulin resistance, dietary refined carbs/sugar excess, obesity, sedentary lifestyle, or stress.',
+            clinicalMeaning: isDiabetes ? 'Persistent hyperglycemia risks kidney, nerve, eye & heart complications over time.' : 'Early impaired glucose tolerance reversible with lifestyle discipline.',
+            hindiExplanation: `Sugar report (${sugarDesc}) normal se zyada hai. Meetha, maida, cold drinks aur zyada chawal/aloo band karein aur rozana 30 minute walk karein.`,
+            precautions: 'Low-glycemic high-fiber diet (sprouts, green veggies, whole grains), 30 min brisk walk & periodic HbA1c.'
+          });
+          if (isDiabetes && !isPed) {
+            addMed({ name: 'Tab. Metformin 500mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '1 Month' });
+            addMed({ name: 'Cap. B-Complex + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' });
+          }
+        }
+
+        // I. Thyroid (TSH High & Low)
+        const tshMatch = extractLabNumericValue(text, /\btsh\b(?:\s*\(?ultrasensitive\)?)?\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)/i);
+        if ((tshMatch && tshMatch.value > 4.6) || /hypothyroid/i.test(text)) {
+          const val = tshMatch ? tshMatch.value : null;
+          addFinding({
+            title: 'Elevated TSH (Hypothyroidism)',
+            system: 'Thyroid / Endocrine',
+            measuredValue: val !== null ? `${val} mIU/L (Ref: 0.4–4.5)` : 'Hypothyroidism noted',
+            severity: val !== null && val > 10 ? 'High' : 'Borderline',
+            causes: 'Underactive thyroid gland (autoimmune thyroiditis / iodine imbalance).',
+            clinicalMeaning: 'Slowed metabolism causing weight gain, lethargy, hair fall, dry skin, constipation, or irregular periods.',
+            hindiExplanation: `Thyroid TSH (${val !== null ? val : 'high'}) badha hua hai (Hypothyroidism), jisse thakan, wazan badhna aur baal jhadne ki dikkat hoti hai.`,
+            precautions: 'Take thyroid tablet strictly empty stomach with plain water; wait 45 min before tea/breakfast. Repeat TSH in 6–8 weeks.'
+          });
+          if (!isPed) {
+            addMed({ name: 'Tab. Levothyroxine 50mcg', dose: '1-0-0 (OD)', timing: 'Empty Stomach', duration: '1 Month' });
+          }
+        } else if ((tshMatch && tshMatch.value < 0.35 && tshMatch.value >= 0) || /hyperthyroid|thyrotoxicosis/i.test(text)) {
+          addFinding({
+            title: 'Low TSH (Hyperthyroidism Suspect)',
+            system: 'Thyroid / Endocrine',
+            measuredValue: tshMatch ? `${tshMatch.value} mIU/L (Ref: 0.4–4.5)` : 'Low TSH noted',
+            severity: 'Low',
+            causes: 'Overactive thyroid gland (Graves disease, toxic nodule) or excess thyroid tablet dose.',
+            clinicalMeaning: 'Accelerated metabolism causing palpitations, weight loss, tremors, heat intolerance & anxiety.',
+            hindiExplanation: `Thyroid TSH (${tshMatch ? tshMatch.value : 'low'}) kam hai, jisse dhadkan tez hona, ghabrahat aur wazan kam hona ho sakta hai.`,
+            precautions: 'Check Free T3 & Free T4; avoid excess caffeine & consult physician before adjusting thyroid dose.'
+          });
+        }
+
+        // J. Lipid Profile
+        const cholMatch = extractLabNumericValue(text, /(?:total\s+)?cholesterol\s*[:=\-]?\s*(\d{3}(?:\.\d+)?)/i);
+        const trigMatch = extractLabNumericValue(text, /triglyceride[s]?\s*[:=\-]?\s*(\d{3}(?:\.\d+)?)/i);
+        const ldlMatch = extractLabNumericValue(text, /\bldl\b(?:\s*cholesterol)?\s*[:=\-]?\s*(\d{2,3}(?:\.\d+)?)/i);
+        const hdlMatch = extractLabNumericValue(text, /\bhdl\b(?:\s*cholesterol)?\s*[:=\-]?\s*(\d{2}(?:\.\d+)?)/i);
+        if ((cholMatch && cholMatch.value >= 200) || (trigMatch && trigMatch.value >= 155) || (ldlMatch && ldlMatch.value >= 130) || (hdlMatch && hdlMatch.value < 40) || /dyslipidemia|hyperlipidemia/i.test(text)) {
+          const isVeryHighTg = trigMatch && trigMatch.value >= 500;
+          if (isVeryHighTg) redFlags.push(`Severe Hypertriglyceridemia (${trigMatch.value} mg/dL): Risk of acute pancreatitis — urgent dietary fat elimination & fibrate/statin review.`);
+          const lipStr = [
+            cholMatch && cholMatch.value >= 200 ? `Chol ${cholMatch.value}` : '',
+            ldlMatch && ldlMatch.value >= 130 ? `LDL ${ldlMatch.value}` : '',
+            trigMatch && trigMatch.value >= 155 ? `TG ${trigMatch.value}` : '',
+            hdlMatch && hdlMatch.value < 40 ? `HDL ${hdlMatch.value} (Low)` : '',
+          ].filter(Boolean).join(', ') || 'Dyslipidemia';
+          addFinding({
+            title: 'Abnormal Lipid Profile (Dyslipidemia)',
+            system: 'Lipid / Cardiac',
+            measuredValue: lipStr,
+            severity: isVeryHighTg ? 'Critical' : 'High',
+            causes: 'High saturated/trans fat & refined sugar diet, sedentary habits, genetic hyperlipidemia, hypothyroidism, or diabetes.',
+            clinicalMeaning: 'Elevated atherogenic fats gradually increase heart & arterial plaque risk.',
+            hindiExplanation: `Cholesterol/Triglycerides (${lipStr}) badhe hue hain. Ghee, makkhan, tala hua khana aur meetha kam karein.`,
+            precautions: 'Switch to healthy oils in moderation, eat walnuts/flaxseeds/oats & exercise 30–40 min daily.'
+          });
+          if (!isPed) {
+            addMed({ name: 'Tab. Atorvastatin 10mg', dose: '0-0-1 (HS)', timing: 'At Bedtime', duration: '1 Month' });
+          }
+        }
+
+        // K. Cardiac Markers (Troponin / D-Dimer)
+        if (/troponin.*?(?:pos|elev|high|react|detect)/i.test(text)) {
+          redFlags.push('POSITIVE TROPONIN: Possible Acute Coronary Syndrome / Heart Muscle Injury — Immediate ECG & Emergency Cardiac Care required!');
+          addFinding({
+            title: 'Positive Troponin (Cardiac Emergency Alert)',
+            system: 'Cardiac Marker',
+            measuredValue: 'Troponin Positive / Elevated',
+            severity: 'Critical',
+            causes: 'Acute myocardial injury/heart attack, severe myocarditis, or acute cardiac stress.',
+            clinicalMeaning: 'Requires urgent 12-lead ECG, emergency stabilization, and cardiology referral immediately.',
+            hindiExplanation: 'Troponin positive hona dil ki maanspeshiyon par gambhir dabav (heart emergency) ka sanket hai. Turant ECG aur emergency doctor ko dikhayein.',
+            precautions: 'Strict bed rest; immediate emergency hospital transfer if chest pain, sweating, or breathlessness exists.'
+          });
+        }
+
+        // L. Urine R/M
+        const pusMatch = text.match(/pus\s+cells?\s*[:=\-]?\s*(\d{1,3}|plenty|numerous|full\s*field)/i);
+        const utiHit = (pusMatch && (/plenty|numerous|full/i.test(pusMatch[1]) || parseInt(pusMatch[1], 10) >= 5)) || /leukocyte\s+esterase.*pos|nitrite.*pos|urine\s+culture.*(?:e\.?\s*coli|klebsiella|growth)|\buti\b|cystitis/i.test(text);
+        if (utiHit) {
+          addFinding({
+            title: 'Urinary Tract Infection (Urine Pus Cells / Bacteria)',
+            system: 'Urine / UTI',
+            measuredValue: pusMatch ? `Pus Cells: ${pusMatch[1]} /HPF` : 'Urine Infection Positive',
+            severity: 'High',
+            causes: 'Bacterial urinary infection (commonly E. coli), inadequate water intake, or urinary retention.',
+            clinicalMeaning: 'Active infection in urinary bladder/tract causing burning, frequency, or fever.',
+            hindiExplanation: 'Peshab ki jaanch me pus cells (UTI infection) dikh rahe hain. Din bhar khoob paani piyein aur dawai poori lein.',
+            precautions: 'Drink 3+ liters water daily, do not hold urine & maintain intimate hygiene.'
+          });
+          if (isPed) {
+            addMed({ name: 'Syp. Cefixime 50mg/5ml', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' });
+          } else {
+            addMed({ name: 'Tab. Cefixime 200mg', dose: '1-0-1 (BD)', timing: 'After Food', duration: '5 Days' });
+            addMed({ name: 'Syp. Disodium Hydrogen Citrate', dose: '1-1-1 (TDS)', timing: 'With Warm Water', duration: '5 Days' });
+          }
+        }
+        if (/urine.*(?:albumin|protein)\s*[:=\-]?\s*(?:\+|1\+|2\+|3\+|4\+|trace|pos)/i.test(text) || /proteinuria|albuminuria/i.test(text)) {
+          addFinding({
+            title: 'Protein / Albumin in Urine (Proteinuria)',
+            system: 'Urine / Kidney',
+            measuredValue: 'Urine Protein/Albumin Positive',
+            severity: 'High',
+            causes: 'Early diabetic kidney stress, uncontrolled BP, nephrotic syndrome, fever, or UTI.',
+            clinicalMeaning: 'Protein leaking through kidney filters warrants KFT, BP & Urine ACR check.',
+            hindiExplanation: 'Peshab me protein/albumin aa raha hai, jo kidney par dabav, BP ya sugar ke kaaran ho sakta hai.',
+            precautions: 'Check BP, Blood Sugar & Serum Creatinine; reduce dietary salt.'
+          });
+        }
+
+        // M. Vitamins & Iron
+        const vitDMatch = extractLabNumericValue(text, /(?:vitamin\s*d3?|25-?oh\s*vit\w*)\s*[:=\-]?\s*(\d{1,3}(?:\.\d+)?)/i);
+        const b12Match = extractLabNumericValue(text, /(?:vitamin\s*b\s*-?12|cyanocobalamin)\s*[:=\-]?\s*(\d{2,4}(?:\.\d+)?)/i);
+        if ((vitDMatch && vitDMatch.value < 29) || (b12Match && b12Match.value < 205) || /vitamin\s+deficiency/i.test(text)) {
+          const vStr = [
+            vitDMatch && vitDMatch.value < 29 ? `Vit D3 ${vitDMatch.value} ng/mL` : '',
+            b12Match && b12Match.value < 205 ? `Vit B12 ${b12Match.value} pg/mL` : '',
+          ].filter(Boolean).join(', ') || 'Vitamin Deficiency';
+          addFinding({
+            title: 'Vitamin D3 / B12 Deficiency',
+            system: 'Vitamins / Nutrition',
+            measuredValue: vStr,
+            severity: 'Low',
+            causes: 'Limited morning sunlight exposure, vegetarian/low-dairy diet, poor gut absorption, or long-term Metformin/PPI use.',
+            clinicalMeaning: 'Causes bone/body ache, tingling numbness in hands/feet, fatigue & low mood.',
+            hindiExplanation: `${vStr} ki kami hai, jisse haddiyon me dard, haath-pair me jhunjhuni aur lagatar thakan rehti hai.`,
+            precautions: 'Get 15–20 min morning sunlight & take supplements after a fatty/main meal.'
+          });
+          if (!isPed) {
+            addMed({ name: 'Tab. Vitamin D3 60,000 IU', dose: '1-0-0 (Once Weekly)', timing: 'After Food', duration: '8 Weeks' });
+            addMed({ name: 'Tab. Methylcobalamin 1500mcg', dose: '1-0-0 (OD)', timing: 'After Food', duration: '1 Month' });
+          } else {
+            addMed({ name: 'Syp. Multivitamin + Zinc', dose: '1-0-0 (OD)', timing: 'After Food', duration: '15 Days' });
+          }
+        }
+
+        // N. USG Stones / Radiographic text
+        if (/(?:renal|kidney|ureteric|gall\s*bladder|gb)\s*(?:calculus|calculi|stone)|cholelithiasis|nephrolithiasis|hydronephrosis/i.test(text)) {
+          const isGb = /gall\s*bladder|\bgb\b|cholelithiasis/i.test(text);
+          addFinding({
+            title: isGb ? 'Gallbladder Stone (Cholelithiasis)' : 'Kidney / Urinary Stone (Calculus)',
+            system: 'Imaging / USG',
+            measuredValue: 'Detected on Ultrasound / Report',
+            severity: 'High',
+            causes: isGb ? 'Cholesterol/bile stasis.' : 'Low water intake, high oxalate/uric acid/calcium excretion.',
+            clinicalMeaning: isGb ? 'May trigger post-meal right upper abdominal pain; evaluate surgically if recurrent.' : 'Causes flank pain, burning urine or obstruction if large.',
+            hindiExplanation: isGb ? 'Pitte ki thaili me pathri (gallbladder stone) dikh rahi hai. Tala-bhuna khana band karein.' : 'Gurde ya peshab ki nali me pathri (stone) hai. Khoob paani piyein.',
+            precautions: isGb ? 'Strict zero-fat/fried food diet & surgical consult.' : 'Drink 3–3.5L water daily; limit spinach, tomato seeds & excess salt.'
+          });
+        }
+
+        // O. General Symptom Rules (if any symptoms are pasted/extracted and not yet covered)
         const lower = text.toLowerCase();
         for (const rule of AUTO_RX_RULES) {
           if (rule.keywords.some((kw) => lower.includes(kw))) {
-            if (!complaints.some((c) => c.text.toLowerCase().includes(rule.label.split('/')[0].trim().toLowerCase()))) {
-              complaints.push({ text: rule.label, duration: 'From Report' });
+            const shortTitle = rule.label.split('/')[0].trim().toLowerCase();
+            if (!complaints.some((c) => c.text.toLowerCase().includes(shortTitle))) {
+              addFinding({
+                title: rule.label,
+                system: 'Symptom / Clinical Note',
+                measuredValue: 'Noted in Report Text',
+                severity: 'Borderline',
+                causes: rule.diagnosis,
+                clinicalMeaning: rule.diagnosis,
+                hindiExplanation: `Report/notes me ${rule.label} darj hai.`,
+                precautions: ''
+              });
             }
-            if (!diagnoses.includes(rule.diagnosis)) diagnoses.push(rule.diagnosis);
             const list = (isPed && rule.pediatric.length) ? rule.pediatric : rule.adult;
-            list.forEach(addMed);
+            list.forEach((m) => {
+              if (avoidNsaids && /aceclofenac|diclofenac|ibuprofen/i.test(m.name)) return;
+              addMed(m);
+            });
           }
         }
 
         // High BP vital trigger
         if (!isPed && bpMatch) {
           const sys = Number(bpMatch[1].split('/')[0]);
-          if (sys >= 145) {
+          const dia = Number(bpMatch[1].split('/')[1]);
+          if (sys >= 145 || dia >= 95) {
+            const isCritBp = sys >= 180 || dia >= 115;
+            if (isCritBp) redFlags.push(`Hypertensive Urgency (BP ${bp}): Urgent BP stabilization required.`);
+            addFinding({
+              title: `Elevated Blood Pressure (${bp})`,
+              system: 'Vitals / Cardiovascular',
+              measuredValue: `${bp} (Target < 130/80)`,
+              severity: isCritBp ? 'Critical' : 'High',
+              causes: 'Essential hypertension, stress, excess salt intake, or missed BP doses.',
+              clinicalMeaning: 'Increases workload on heart, kidneys & brain arteries.',
+              hindiExplanation: `Blood Pressure (${bp}) badha hua hai. Namak kam karein aur BP roz check karwayein.`,
+              precautions: 'Low-salt DASH diet, stress control & regular BP monitoring.'
+            });
             const htn = AUTO_RX_RULES.find((r) => r.label.startsWith('Hypertension'));
-            if (htn) {
-              complaints.push({ text: `Elevated BP (${bp})`, duration: 'Vital' });
-              htn.adult.forEach(addMed);
-            }
+            if (htn) htn.adult.forEach(addMed);
           }
         }
 
-        if (complaints.length === 0 && cleanLines.length > 0) {
+        // Safety scrub: remove NSAIDs if thrombocytopenia or renal stress detected
+        const safeMeds = avoidNsaids
+          ? meds.filter((m) => !/aceclofenac|diclofenac|ibuprofen|ketorolac|nimesulide/i.test(m.name))
+          : meds;
+
+        if (problemFindings.length === 0 && cleanLines.length > 0) {
+          problemFindings.push({
+            title: 'No Major Critical Abnormality Auto-Detected',
+            system: 'General Lab Screening',
+            measuredValue: 'Values reviewed',
+            severity: 'Normal',
+            causes: 'Major screened lab thresholds appear within standard bounds or image text was partial.',
+            clinicalMeaning: 'Correlate printed reference ranges directly with patient symptoms.',
+            hindiExplanation: 'Mukhya parameters me koi bada khatra auto-detect nahi hua hai. Kripya doctor se report ki poori pushti karein.',
+            precautions: 'Keep hydrated & save a clear Gemini Vision scan for handwritten/complex tabular reports.'
+          });
           complaints.push({ text: 'General Medical Report Review', duration: 'Today' });
           diagnoses.push('Report reviewed clinically. Correlate with symptoms.');
         }
 
+        const ageValNum = parseInt(ageValue, 10);
+        const effGender = gender || selectedGender;
+        const extractedParams = extractAllLabParametersFromText(text, ageValNum, ageUnit, effGender);
+        const calculatedRatios = computeClinicalRatios(extractedParams, ageValNum, ageUnit, effGender);
+        const clinicalPatterns = detectClinicalPatterns(extractedParams, calculatedRatios);
+
         const combinedDiagnosis = diagnoses.join(' ');
         const combinedProblemText = [
           complaints.map((c) => c.text).join(', '),
-          combinedDiagnosis
+          combinedDiagnosis,
+          clinicalPatterns.map((p) => p.pattern).join(' ')
         ].filter(Boolean).join('. ');
         const recommendedLabTests = suggestLabTestsForProblems(combinedProblemText, bp, spo2, isPed);
 
-        return {
+        const baseObj = {
           patientName,
           ageValue,
           ageUnit,
-          gender: gender || selectedGender,
+          gender: effGender,
+          sampleDate,
           phone,
           bp,
           weight,
           pulse,
           spo2,
+          detectedPanels: Array.from(panelsSet),
+          parameters: extractedParams,
+          calculatedRatios,
+          clinicalPatterns,
+          problemFindings,
+          redFlags,
+          dietAndLifestyleAdvice: dietTips.join(' | '),
+          dietTipsList: dietTips,
           complaints,
           diagnosis: combinedDiagnosis,
           recommendedLabTests,
-          medicines: meds,
+          medicines: safeMeds,
         };
+        return enrichReportAnalysisResult(baseObj);
       }
 
-      function applyAnalyzedReportToForm(result, sourceLabel) {
+      function enrichReportAnalysisResult(raw) {
+        const res = { ...(raw || {}) };
+        const ageNum = parseInt(res.ageValue || '', 10);
+        const params = Array.isArray(res.parameters) ? res.parameters : [];
+        if (!Array.isArray(res.calculatedRatios) || !res.calculatedRatios.length) {
+          res.calculatedRatios = computeClinicalRatios(params, ageNum, res.ageUnit || 'Years', res.gender || selectedGender);
+        }
+        if (!Array.isArray(res.clinicalPatterns) || !res.clinicalPatterns.length) {
+          res.clinicalPatterns = detectClinicalPatterns(params, res.calculatedRatios);
+        }
+        const findings = Array.isArray(res.problemFindings) ? res.problemFindings : [];
+        const redFlags = Array.isArray(res.redFlags) ? res.redFlags : [];
+        const hasCrit = redFlags.length > 0
+          || findings.some((f) => /crit/i.test(f.severity || ''))
+          || params.some((p) => /crit/i.test(p.status || ''));
+        const hasHighLow = findings.some((f) => /high|low/i.test(f.severity || ''))
+          || params.some((p) => /high|low/i.test(p.status || ''));
+        const hasBorderline = findings.some((f) => /border|mod/i.test(f.severity || ''))
+          || params.some((p) => /border/i.test(p.status || ''));
+
+        if (!res.overallStatus) {
+          res.overallStatus = hasCrit ? 'Critical' : (hasHighLow ? 'High / Abnormal' : (hasBorderline ? 'Mild / Borderline' : 'All Normal'));
+        }
+        res.riskLevel = hasCrit ? 'critical' : (hasHighLow ? 'red' : (hasBorderline ? 'amber' : 'green'));
+
+        if (!Array.isArray(res.keyFindings) || !res.keyFindings.length) {
+          const kList = [];
+          findings.filter((f) => !/norm/i.test(f.severity || '')).slice(0, 4).forEach((f) => {
+            kList.push(`${f.title}${f.measuredValue ? ` (${f.measuredValue})` : ''} — ${f.severity}`);
+          });
+          if (!kList.length && params.length) {
+            params.filter((p) => !/norm/i.test(p.status || '')).slice(0, 4).forEach((p) => {
+              kList.push(`${p.testName}: ${p.observedValue} ${p.unit} (Ref: ${p.referenceRange}) [${p.status}]`);
+            });
+          }
+          if (!kList.length) kList.push('All screened laboratory parameters appear within standard limits.');
+          res.keyFindings = kList;
+        }
+
+        if (!Array.isArray(res.possibleCauses) || !res.possibleCauses.length) {
+          res.possibleCauses = findings
+            .map((f) => f.causes)
+            .filter(Boolean)
+            .slice(0, 4);
+          if (!res.possibleCauses.length) {
+            res.possibleCauses = ['Minor variations can reflect hydration, fasting status, recent viral illness, or ongoing medications; clinical correlation advised.'];
+          }
+        }
+
+        if (!Array.isArray(res.dietTipsList) || !res.dietTipsList.length) {
+          const rawDiet = String(res.dietAndLifestyleAdvice || '')
+            .split(/\s*\|\s*|\n+/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          res.dietTipsList = rawDiet.length
+            ? rawDiet
+            : [
+                'Eat balanced home-cooked Indian meals (dal, sabzi, whole grains, green leafy vegetables) and stay well hydrated (2.5–3 L water daily unless fluid-restricted).',
+                'Limit deep-fried foods, excess sugar, refined maida, and ultra-processed packaged snacks.'
+              ];
+        }
+        if (!res.dietAndLifestyleAdvice) {
+          res.dietAndLifestyleAdvice = res.dietTipsList.join(' | ');
+        }
+
+        const pView = res.patientSimpleView || {};
+        const hinglishFallback = res.hindiOverview || findings.map((f) => f.hindiExplanation).filter(Boolean).slice(0, 4).join(' ')
+          || 'Aapki lab report ka vishleshan poora ho gaya hai. Kripya doctor se report ki pushti aur aage ki salah lein.';
+        const hindiDevanagariFallback = /[\u0900-\u097F]/.test(pView.hindi || '')
+          ? pView.hindi
+          : (res.riskLevel === 'green'
+              ? 'आपकी जांच रिपोर्ट के मुख्य मानक सामान्य सीमा में हैं। संतुलित घर का खाना, पर्याप्त पानी और नियमित दिनचर्या बनाए रखें।'
+              : `आपकी रिपोर्ट में ${res.keyFindings.slice(0, 2).join('; ')} पाया गया है। कृपया नीचे दी गई आहार व जांच सलाह का पालन करें और योग्य डॉक्टर को दिखाएं।`);
+        const englishFallback = pView.english
+          || (res.riskLevel === 'green'
+              ? 'Your tested lab parameters are within expected reference limits. Maintain balanced nutrition, hydration, and routine follow-up.'
+              : `Your report highlights ${res.keyFindings.slice(0, 3).join('; ')}. Please review the follow-up test and diet suggestions below with your physician.`);
+
+        res.patientSimpleView = {
+          hindi: pView.hindi || hindiDevanagariFallback,
+          hinglish: pView.hinglish || hinglishFallback,
+          english: pView.english || englishFallback,
+        };
+        res.hindiOverview = res.hindiOverview || res.patientSimpleView.hinglish;
+        res.disclaimer = 'Clinical Disclaimer: This AI lab analysis is for clinical decision support & informational purposes only. It is NOT a standalone medical diagnosis and must be reviewed with a qualified doctor.';
+        return res;
+      }
+
+      function addSingleFindingToRx(finding) {
+        if (!finding || !finding.title) return;
+        const filled = complaintRows.filter((c) => c.text.trim());
+        if (!filled.some((c) => c.text.toLowerCase() === finding.title.toLowerCase())) {
+          filled.push(createEmptyComplaint(finding.title, finding.measuredValue || finding.severity || 'From Report'));
+        }
+        complaintRows = filled.length ? filled : [createEmptyComplaint()];
+        renderComplaints();
+
+        const diagEl = document.getElementById('rx-diagnosis');
+        const noteLine = `${finding.title}${finding.measuredValue ? ` (${finding.measuredValue})` : ''}: ${finding.clinicalMeaning || finding.causes || ''}`.trim();
+        if (diagEl && noteLine && !diagEl.value.includes(finding.title)) {
+          diagEl.value = diagEl.value.trim() ? `${diagEl.value.trim()}\n${noteLine}` : noteLine;
+        }
+        showToast(`Added "${finding.title}" to Rx`);
+      }
+
+      function attachCompleteReportSummaryToRx(result) {
+        if (!result) return;
+        const res = enrichReportAnalysisResult(result);
+        const lines = [];
+        if (res.clinicalPatterns?.length) {
+          lines.push(`Patterns: ${res.clinicalPatterns.map((p) => p.pattern).join('; ')}`);
+        }
+        if (res.keyFindings?.length) {
+          lines.push(`Lab Highlights: ${res.keyFindings.slice(0, 4).join(' | ')}`);
+        }
+        if (res.calculatedRatios?.length) {
+          lines.push(`Ratios: ${res.calculatedRatios.map((r) => `${r.name}: ${r.value}`).join(', ')}`);
+        }
+        const summaryBlock = lines.join('\n');
+        const diagEl = document.getElementById('rx-diagnosis');
+        if (diagEl && summaryBlock) {
+          if (!diagEl.value.includes('Lab Highlights:')) {
+            diagEl.value = diagEl.value.trim() ? `${diagEl.value.trim()}\n${summaryBlock}` : summaryBlock;
+          }
+        }
+        if (Array.isArray(res.recommendedLabTests) && res.recommendedLabTests.length) {
+          mergeLabTestsIntoForm(res.recommendedLabTests);
+          renderLabTests();
+        }
+        showToast('Attached complete lab summary & follow-up tests to Rx');
+      }
+
+      function buildWebReportWhatsAppText(result, lang = 'hinglish') {
+        const res = enrichReportAnalysisResult(result);
+        const clinic = loadClinic();
+        const ptLine = [
+          res.patientName || document.getElementById('patient-name')?.value.trim() || 'Patient',
+          res.ageValue ? `${res.ageValue} ${res.ageUnit || 'Yrs'}` : '',
+          res.gender || '',
+          res.sampleDate ? `Sample: ${res.sampleDate}` : ''
+        ].filter(Boolean).join(' · ');
+        const explanation = res.patientSimpleView?.[lang] || res.patientSimpleView?.hinglish || res.hindiOverview || '';
+        const abnParams = (res.parameters || []).filter((p) => !/norm/i.test(p.status || ''));
+        return [
+          `*${clinic.clinicName || 'MediRx Pro'} — Lab Report Summary*`,
+          clinic.doctorName ? `Reviewed by: ${clinic.doctorName}` : '',
+          `Patient: *${ptLine}*`,
+          `Status: *${res.overallStatus}*`,
+          '',
+          '*Key Findings:*',
+          ...(res.keyFindings || []).map((k) => `• ${k}`),
+          ...(abnParams.length ? ['', '*Abnormal Values:*', ...abnParams.slice(0, 8).map((p) => `• ${p.testName}: ${p.observedValue} ${p.unit || ''} (Ref: ${p.referenceRange || '-'}) [${p.status}]`)] : []),
+          ...(res.clinicalPatterns?.length ? ['', '*Clinical Pattern:*', ...res.clinicalPatterns.map((c) => `• ${c.pattern}`)] : []),
+          '',
+          `*Simple Summary (${lang === 'hindi' ? 'हिन्दी' : lang === 'english' ? 'English' : 'Hinglish'}):*`,
+          explanation,
+          ...(res.recommendedLabTests?.length ? ['', `*Follow-up Tests Suggested:* ${res.recommendedLabTests.join(', ')}`] : []),
+          ...(res.dietTipsList?.length ? ['', '*Diet & Lifestyle:*', ...res.dietTipsList.slice(0, 3).map((d) => `• ${d}`)] : []),
+          '',
+          '_Note: Informational clinical decision support only — please review with your doctor._',
+          '_Powered by MediRx Pro (medirxpro.in)_',
+        ].filter((v) => v !== null && v !== undefined).join('\n');
+      }
+
+      function printWebLabReportAnalysisPdf(result) {
+        if (!result) return;
+        const res = enrichReportAnalysisResult(result);
+        const clinic = loadClinic();
+        const ptName = res.patientName || document.getElementById('patient-name')?.value.trim() || 'Patient';
+        const ptAge = res.ageValue || document.getElementById('patient-age')?.value.trim() || '-';
+        const ptGender = res.gender || selectedGender || '-';
+        const params = Array.isArray(res.parameters) ? res.parameters : [];
+        const ratios = Array.isArray(res.calculatedRatios) ? res.calculatedRatios : [];
+        const patterns = Array.isArray(res.clinicalPatterns) ? res.clinicalPatterns : [];
+
+        const rowHtml = params.length
+          ? params.map((p) => {
+              const st = String(p.status || 'Normal');
+              const isCritOrHighLow = /crit|high|low/i.test(st);
+              const isAmber = /border|mod/i.test(st);
+              const rowCls = isCritOrHighLow
+                ? 'background:#fef2f2;color:#991b1b;font-weight:700;'
+                : isAmber
+                  ? 'background:#fffbeb;color:#92400e;font-weight:700;'
+                  : '';
+              return `<tr style="${rowCls}">
+                <td style="padding:7px 9px;border-bottom:1px solid #e2e8f0;">${esc(p.testName || '')}</td>
+                <td style="padding:7px 9px;border-bottom:1px solid #e2e8f0;">${esc(p.observedValue || '')}</td>
+                <td style="padding:7px 9px;border-bottom:1px solid #e2e8f0;">${esc(p.unit || '')}</td>
+                <td style="padding:7px 9px;border-bottom:1px solid #e2e8f0;">${esc(p.referenceRange || '')}</td>
+                <td style="padding:7px 9px;border-bottom:1px solid #e2e8f0;">${esc(st)}</td>
+              </tr>`;
+            }).join('')
+          : '<tr><td colspan="5" style="padding:10px;text-align:center;color:#64748b;">Structured parameters not extracted from scan; see clinical summary below.</td></tr>';
+
+        const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Lab Analysis - ${esc(ptName)}</title>
+        <style>
+          @page{size:A4;margin:14mm;}
+          body{font-family:Arial,sans-serif;color:#0f172a;font-size:12px;line-height:1.45;}
+          .hdr{border-bottom:2px solid #0f766e;padding-bottom:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:flex-start;}
+          .box{border:1px solid #cbd5e1;border-radius:8px;padding:10px;margin-bottom:10px;}
+          table{width:100%;border-collapse:collapse;margin-top:6px;}
+          th{background:#0f766e;color:#fff;text-align:left;padding:7px 9px;font-size:11px;}
+        </style></head><body>
+          <div class="hdr">
+            <div>
+              <div style="font-size:18px;font-weight:800;color:#0f766e;">${esc(clinic.clinicName || 'MediRx Pro Clinic')}</div>
+              <div style="font-size:12px;font-weight:700;">${esc(clinic.doctorName || '')} ${esc(clinic.qualification || '')}</div>
+              <div style="font-size:11px;color:#475569;">${esc(clinic.address || '')} ${clinic.phone ? `| Ph: ${esc(clinic.phone)}` : ''}</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13px;font-weight:800;">AI LAB REPORT ANALYSIS</div>
+              <div style="font-size:11px;color:#475569;">Date: ${esc(new Date().toLocaleDateString('en-IN'))}</div>
+            </div>
+          </div>
+          <div class="box" style="background:#f8fafc;">
+            <strong>Patient:</strong> ${esc(ptName)} &nbsp;|&nbsp; <strong>Age/Gender:</strong> ${esc(ptAge)} ${esc(res.ageUnit || 'Yrs')} / ${esc(ptGender)}
+            ${res.sampleDate ? ` &nbsp;|&nbsp; <strong>Sample Date:</strong> ${esc(res.sampleDate)}` : ''}
+            &nbsp;|&nbsp; <strong>Triage Status:</strong> <span style="color:#b91c1c;font-weight:800;">${esc(res.overallStatus || '')}</span>
+          </div>
+          <h3 style="margin:8px 0 4px;font-size:13px;">Extracted Lab Parameters</h3>
+          <table><thead><tr><th>Test Name</th><th>Observed</th><th>Unit</th><th>Reference Range</th><th>Status</th></tr></thead><tbody>${rowHtml}</tbody></table>
+          ${ratios.length ? `<div class="box" style="margin-top:10px;"><strong>Calculated Clinical Ratios &amp; eGFR:</strong><br/>${ratios.map((r) => `&bull; <strong>${esc(r.name)}:</strong> ${esc(r.value)} — ${esc(r.interpretation)}`).join('<br/>')}</div>` : ''}
+          ${patterns.length ? `<div class="box"><strong>Clinical Patterns Identified:</strong><br/>${patterns.map((p) => `&bull; <strong>${esc(p.pattern)}</strong> (${esc(p.evidence)}): ${esc(p.significance)}`).join('<br/>')}</div>` : ''}
+          <div class="box"><strong>1. Key Findings Summary:</strong><br/>${(res.keyFindings || []).map((k) => `&bull; ${esc(k)}`).join('<br/>')}</div>
+          <div class="box"><strong>2. Possible Causes (Non-diagnostic):</strong><br/>${(res.possibleCauses || []).map((c) => `&bull; ${esc(c)}`).join('<br/>')}</div>
+          <div class="box"><strong>3. Suggested Follow-Up Tests:</strong> ${esc((res.recommendedLabTests || []).join(', ') || 'Correlate clinically')}</div>
+          <div class="box"><strong>4. Diet &amp; Lifestyle Guidance:</strong><br/>${(res.dietTipsList || []).map((d) => `&bull; ${esc(d)}`).join('<br/>')}</div>
+          <div class="box" style="background:#f0fdfa;"><strong>Patient Explanation (हिन्दी / Simple View):</strong><br/>${esc(res.patientSimpleView?.hindi || '')}<br/><span style="color:#334155;">${esc(res.patientSimpleView?.hinglish || '')}</span></div>
+          <p style="font-size:10px;color:#64748b;margin-top:10px;">${esc(res.disclaimer || '')} — MediRx Pro (medirxpro.in)</p>
+        </body></html>`;
+        const w = window.open('', '_blank', 'width=900,height=720');
+        if (!w) {
+          showToast('Allow pop-ups to print Analysis PDF', 'error');
+          return;
+        }
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => { try { w.focus(); w.print(); } catch {} }, 350);
+      }
+
+      let reportBreakdownViewMode = 'doctor'; // 'doctor' | 'patient'
+      let reportBreakdownPatientLang = 'hindi'; // 'hindi' | 'hinglish' | 'english'
+      let reportTableAbnormalOnly = false;
+
+      function renderWebReportBreakdown(rawResult, sourceLabel) {
+        const box = document.getElementById('report-analysis-breakdown');
+        if (!box || !rawResult) return;
+        const result = enrichReportAnalysisResult(rawResult);
+        lastAnalyzedReportResult = result;
+
+        const findings = (Array.isArray(result.problemFindings) && result.problemFindings.length)
+          ? result.problemFindings
+          : (result.complaints || []).map((c) => ({
+              title: c.text || 'Clinical Finding',
+              system: 'Clinical Report',
+              measuredValue: c.duration || '',
+              severity: 'Borderline',
+              causes: '',
+              clinicalMeaning: '',
+              hindiExplanation: '',
+              precautions: '',
+            }));
+
+        const params = Array.isArray(result.parameters) ? result.parameters : [];
+        const ratios = Array.isArray(result.calculatedRatios) ? result.calculatedRatios : [];
+        const patterns = Array.isArray(result.clinicalPatterns) ? result.clinicalPatterns : [];
+        const panels = Array.isArray(result.detectedPanels) ? result.detectedPanels : [];
+        const redFlags = Array.isArray(result.redFlags) ? result.redFlags : [];
+
+        if (!findings.length && !params.length && !result.hindiOverview && !result.diagnosis) {
+          box.classList.add('hidden');
+          box.innerHTML = '';
+          return;
+        }
+
+        const bannerCfg = result.riskLevel === 'critical'
+          ? {
+              wrap: 'bg-rose-950 text-white border-b border-rose-900 animate-pulse',
+              pill: 'bg-rose-600 text-white',
+              title: 'CRITICAL ALERT — Immediate Medical Attention Required',
+              sub: 'Dangerously abnormal values detected. Escalate to physician / emergency care promptly.'
+            }
+          : result.riskLevel === 'red'
+            ? {
+                wrap: 'bg-rose-50 text-rose-950 border-b border-rose-200',
+                pill: 'bg-rose-600 text-white',
+                title: 'High / Abnormal — Needs Physician Review',
+                sub: 'Clinically significant findings present; correlate with history & confirmatory tests.'
+              }
+            : result.riskLevel === 'amber'
+              ? {
+                  wrap: 'bg-amber-50 text-amber-950 border-b border-amber-200',
+                  pill: 'bg-amber-600 text-white',
+                  title: 'Mild / Borderline — Monitor & Lifestyle',
+                  sub: 'Mildly out-of-range markers; dietary/lifestyle adjustments & routine follow-up advised.'
+                }
+              : {
+                  wrap: 'bg-emerald-50 text-emerald-950 border-b border-emerald-200',
+                  pill: 'bg-emerald-600 text-white',
+                  title: 'All Normal / Routine',
+                  sub: 'Key screened lab values are within expected reference limits.'
+                };
+
+        const severityBadge = (sev) => {
+          const s = String(sev || 'Normal');
+          if (/crit/i.test(s)) return { badge: 'bg-rose-950 text-white border-rose-900 font-extrabold', border: 'border-l-4 border-l-rose-700', row: 'bg-rose-50/90 text-rose-900 font-bold' };
+          if (/high/i.test(s)) return { badge: 'bg-rose-100 text-rose-800 border-rose-300', border: 'border-l-4 border-l-rose-500', row: 'bg-rose-50/60 text-rose-900 font-semibold' };
+          if (/low/i.test(s)) return { badge: 'bg-amber-100 text-amber-900 border-amber-300', border: 'border-l-4 border-l-amber-500', row: 'bg-amber-50/70 text-amber-900 font-semibold' };
+          if (/border|mod/i.test(s)) return { badge: 'bg-amber-100 text-amber-800 border-amber-300', border: 'border-l-4 border-l-amber-400', row: 'bg-amber-50/40 text-amber-900 font-medium' };
+          return { badge: 'bg-emerald-100 text-emerald-800 border-emerald-300', border: 'border-l-4 border-l-emerald-500', row: '' };
+        };
+
+        const filteredParams = reportTableAbnormalOnly ? params.filter((p) => !/norm/i.test(p.status || '')) : params;
+        const ptDemoParts = [
+          result.patientName || document.getElementById('patient-name')?.value.trim(),
+          result.ageValue ? `${result.ageValue} ${result.ageUnit || 'Yrs'}` : '',
+          result.gender || '',
+          result.sampleDate ? `Sample Date: ${result.sampleDate}` : '',
+        ].filter(Boolean);
+
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="px-4 py-3 ${bannerCfg.wrap} flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold ${bannerCfg.pill}">${esc(bannerCfg.title)}</span>
+                <span class="text-[10.5px] font-semibold opacity-80">via ${esc(sourceLabel)}</span>
+              </div>
+              <p class="text-[11px] mt-1 opacity-90">${esc(bannerCfg.sub)}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="inline-flex rounded-xl bg-white/90 p-0.5 border border-slate-200 shadow-xs">
+                <button type="button" id="btn-view-doctor"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${reportBreakdownViewMode === 'doctor' ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'}">
+                  Doctor Clinical View
+                </button>
+                <button type="button" id="btn-view-patient"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${reportBreakdownViewMode === 'patient' ? 'bg-tealx-600 text-white' : 'text-slate-700 hover:bg-slate-100'}">
+                  Patient Simple View
+                </button>
+              </div>
+              <button type="button" id="btn-toggle-report-breakdown"
+                class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white/95 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold transition">
+                Hide
+              </button>
+            </div>
+          </div>
+
+          <div id="report-breakdown-body" class="p-4 space-y-3.5">
+            ${ptDemoParts.length ? `
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11.5px] text-slate-800">
+                <div class="font-bold">${esc(ptDemoParts.join('  •  '))}</div>
+                ${panels.length ? `<div class="flex flex-wrap gap-1">${panels.map((p) => `<span class="px-2 py-0.5 rounded bg-tealx-50 border border-tealx-200 text-tealx-900 text-[10px] font-bold">${esc(p)}</span>`).join('')}</div>` : ''}
+              </div>
+            ` : ''}
+
+            ${redFlags.length ? `
+              <div class="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 space-y-1">
+                <div class="text-xs font-extrabold text-rose-900">&#9888;&#65039; Urgent Red Flag Alerts</div>
+                <ul class="list-disc list-inside text-[11.5px] text-rose-900 space-y-0.5">
+                  ${redFlags.map((rf) => `<li>${esc(rf)}</li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+
+            ${reportBreakdownViewMode === 'patient' ? `
+              <div class="rounded-xl border border-tealx-200 bg-tealx-50/50 p-3.5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-extrabold text-tealx-950">Patient-Friendly Report Explanation</div>
+                  <div class="inline-flex rounded-lg bg-white p-0.5 border border-tealx-200">
+                    ${[
+                      { id: 'hindi', label: 'हिन्दी (Hindi)' },
+                      { id: 'hinglish', label: 'Hinglish' },
+                      { id: 'english', label: 'English' },
+                    ].map((l) => `
+                      <button type="button" data-pt-lang="${l.id}"
+                        class="px-2.5 py-1 rounded-md text-[11px] font-bold transition ${reportBreakdownPatientLang === l.id ? 'bg-tealx-600 text-white' : 'text-slate-700 hover:bg-tealx-50'}">
+                        ${l.label}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+                <p class="text-[13px] leading-relaxed font-medium text-slate-900 bg-white rounded-xl border border-tealx-100 p-3">
+                  ${esc(result.patientSimpleView?.[reportBreakdownPatientLang] || result.hindiOverview || '')}
+                </p>
+                ${findings.length ? `
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    ${findings.map((f) => `
+                      <div class="rounded-xl bg-white border border-slate-200 p-2.5 space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-xs font-bold text-slate-900">${esc(f.title || '')}</span>
+                          <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${severityBadge(f.severity).badge}">${esc(f.severity || '')}</span>
+                        </div>
+                        <p class="text-[11.5px] text-slate-700">${esc(f.hindiExplanation || f.clinicalMeaning || '')}</p>
+                        ${f.precautions ? `<p class="text-[11px] text-emerald-800 font-medium">&#127811; ${esc(f.precautions)}</p>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            ` : `
+              ${patterns.length ? `
+                <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 px-3.5 py-2.5 space-y-1.5">
+                  <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-950">Cross-Parameter Clinical Patterns</div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    ${patterns.map((pt) => `
+                      <div class="rounded-lg bg-white border border-indigo-200/80 px-2.5 py-2">
+                        <div class="text-xs font-extrabold text-indigo-950">${esc(pt.pattern || '')}</div>
+                        ${pt.evidence ? `<div class="text-[10.5px] font-mono font-bold text-indigo-700 mt-0.5">${esc(pt.evidence)}</div>` : ''}
+                        ${pt.significance ? `<div class="text-[11px] text-slate-600 mt-0.5">${esc(pt.significance)}</div>` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${ratios.length ? `
+                <div class="space-y-1.5">
+                  <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Auto-Calculated Ratios &amp; eGFR</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                    ${ratios.map((rt) => {
+                      const st = severityBadge(rt.status);
+                      return `
+                        <div class="rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2">
+                          <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10.5px] font-bold text-slate-600">${esc(rt.name || '')}</span>
+                            <span class="px-1.5 py-0.5 rounded-full border text-[9.5px] font-extrabold ${st.badge}">${esc(rt.status || 'Normal')}</span>
+                          </div>
+                          <div class="text-sm font-extrabold text-slate-900 mt-0.5">${esc(rt.value || '')}</div>
+                          <div class="text-[10.5px] text-slate-600 leading-snug mt-0.5">${esc(rt.interpretation || '')}</div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${params.length ? `
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">Structured Lab Parameters Table (${filteredParams.length}/${params.length})</span>
+                    <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                      <input type="checkbox" id="chk-lab-abnormal-only" ${reportTableAbnormalOnly ? 'checked' : ''} class="rounded border-slate-300" />
+                      Abnormal Only
+                    </label>
+                  </div>
+                  <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-[11.5px]">
+                      <thead>
+                        <tr class="bg-slate-100 text-slate-700 text-[10.5px] uppercase tracking-wider">
+                          <th class="px-3 py-2 font-extrabold">Test Name</th>
+                          <th class="px-3 py-2 font-extrabold">Observed Value</th>
+                          <th class="px-3 py-2 font-extrabold">Unit</th>
+                          <th class="px-3 py-2 font-extrabold">Reference Range</th>
+                          <th class="px-3 py-2 font-extrabold">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        ${filteredParams.map((p) => {
+                          const st = severityBadge(p.status);
+                          return `
+                            <tr class="${st.row}">
+                              <td class="px-3 py-1.5">${esc(p.testName || '')}</td>
+                              <td class="px-3 py-1.5 font-mono font-bold">${esc(p.observedValue || '')}</td>
+                              <td class="px-3 py-1.5 text-slate-600">${esc(p.unit || '')}</td>
+                              <td class="px-3 py-1.5 text-slate-600">${esc(p.referenceRange || '')}</td>
+                              <td class="px-3 py-1.5"><span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${st.badge}">${esc(p.status || 'Normal')}</span></td>
+                            </tr>
+                          `;
+                        }).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ` : ''}
+
+              ${findings.length ? `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  ${findings.map((f, idx) => {
+                    const st = severityBadge(f.severity);
+                    return `
+                      <div class="rounded-xl border border-slate-200 ${st.border} bg-white p-3 space-y-1.5 flex flex-col justify-between">
+                        <div class="space-y-1">
+                          <div class="flex items-start justify-between gap-2">
+                            <div>
+                              <div class="text-xs font-extrabold text-slate-900">${esc(f.title || '')}</div>
+                              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                ${f.system ? `<span class="text-[10.5px] font-bold text-tealx-700">${esc(f.system)}</span>` : ''}
+                                ${f.measuredValue ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[10.5px] font-bold">${esc(f.measuredValue)}</span>` : ''}
+                              </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 ${st.badge}">${esc(f.severity || 'Borderline')}</span>
+                          </div>
+                          ${f.clinicalMeaning ? `<p class="text-[11px] text-slate-600"><strong class="text-slate-800">Clinical Impact:</strong> ${esc(f.clinicalMeaning)}</p>` : ''}
+                          ${f.causes ? `<p class="text-[11px] text-slate-700"><strong class="text-slate-900">Possible Causes:</strong> ${esc(f.causes)}</p>` : ''}
+                        </div>
+                        ${!/norm/i.test(f.severity || '') ? `
+                          <div class="pt-1 flex justify-end">
+                            <button type="button" data-add-finding-idx="${idx}"
+                              class="px-2 py-1 rounded-lg border border-tealx-200 bg-tealx-50 hover:bg-tealx-100 text-tealx-900 text-[10.5px] font-bold transition">
+                              + Add to Rx
+                            </button>
+                          </div>
+                        ` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            `}
+
+            <!-- 4 Structured Breakdown Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div class="rounded-xl border border-slate-200 bg-slate-50/75 p-3 space-y-1">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800">1. Key Findings Summary</div>
+                <ul class="list-disc list-inside text-[11.5px] text-slate-700 space-y-0.5">
+                  ${(result.keyFindings || []).slice(0, 4).map((k) => `<li>${esc(k)}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-slate-50/75 p-3 space-y-1">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-800">2. Possible Causes (Non-Diagnostic)</div>
+                <ul class="list-disc list-inside text-[11.5px] text-slate-700 space-y-0.5">
+                  ${(result.possibleCauses || []).slice(0, 4).map((c) => `<li>${esc(c)}</li>`).join('')}
+                </ul>
+              </div>
+              <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-3 space-y-1.5">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-900">3. Suggested Next Steps / Follow-up Tests</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${(result.recommendedLabTests || []).length
+                    ? result.recommendedLabTests.map((t) => `<span class="px-2 py-0.5 rounded-full bg-white border border-sky-200 text-sky-900 text-[10.5px] font-bold">${esc(t)}</span>`).join('')
+                    : `<span class="text-[11px] text-slate-600">Routine clinical follow-up as advised by doctor.</span>`}
+                </div>
+              </div>
+              <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 space-y-1">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-900">4. Diet &amp; Lifestyle Guidance (Indian Context)</div>
+                <ul class="list-disc list-inside text-[11.5px] text-emerald-950 space-y-0.5">
+                  ${(result.dietTipsList || []).slice(0, 4).map((d) => `<li>${esc(d)}</li>`).join('')}
+                </ul>
+              </div>
+            </div>
+
+            <!-- Medical Disclaimer -->
+            <div class="rounded-xl border border-slate-200 bg-slate-100/80 px-3 py-2 text-[10.5px] text-slate-600">
+              ${esc(result.disclaimer || '')}
+            </div>
+
+            <!-- Workflow Integration Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-attach-report-rx"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-tealx-600 hover:bg-tealx-700 text-white text-xs font-bold shadow-xs transition">
+                  Attach Summary to Rx
+                </button>
+                <button type="button" id="btn-whatsapp-report-summary"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+                  Share Patient Summary on WhatsApp
+                </button>
+                <button type="button" id="btn-print-report-analysis-pdf"
+                  class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs transition">
+                  Print / Export Analysis PDF
+                </button>
+              </div>
+              <button type="button" id="btn-reapply-report-rx"
+                class="px-3 py-2 rounded-xl border border-tealx-200 bg-white hover:bg-tealx-50 text-tealx-800 text-xs font-bold transition">
+                Re-Apply Full Rx
+              </button>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('btn-view-doctor')?.addEventListener('click', () => {
+          reportBreakdownViewMode = 'doctor';
+          renderWebReportBreakdown(result, sourceLabel);
+        });
+        document.getElementById('btn-view-patient')?.addEventListener('click', () => {
+          reportBreakdownViewMode = 'patient';
+          renderWebReportBreakdown(result, sourceLabel);
+        });
+        box.querySelectorAll('[data-pt-lang]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            reportBreakdownPatientLang = btn.getAttribute('data-pt-lang') || 'hindi';
+            renderWebReportBreakdown(result, sourceLabel);
+          });
+        });
+        document.getElementById('chk-lab-abnormal-only')?.addEventListener('change', (e) => {
+          reportTableAbnormalOnly = Boolean(e.target.checked);
+          renderWebReportBreakdown(result, sourceLabel);
+        });
+        document.getElementById('btn-toggle-report-breakdown')?.addEventListener('click', () => {
+          const bodyEl = document.getElementById('report-breakdown-body');
+          const toggleBtn = document.getElementById('btn-toggle-report-breakdown');
+          if (!bodyEl || !toggleBtn) return;
+          bodyEl.classList.toggle('hidden');
+          toggleBtn.textContent = bodyEl.classList.contains('hidden') ? 'Show Details' : 'Hide';
+        });
+        document.getElementById('btn-attach-report-rx')?.addEventListener('click', () => {
+          attachCompleteReportSummaryToRx(result);
+        });
+        document.getElementById('btn-reapply-report-rx')?.addEventListener('click', () => {
+          if (lastAnalyzedReportResult) applyAnalyzedReportToForm(lastAnalyzedReportResult, sourceLabel);
+        });
+        document.getElementById('btn-whatsapp-report-summary')?.addEventListener('click', () => {
+          const summaryMsg = buildWebReportWhatsAppText(result, reportBreakdownPatientLang === 'english' ? 'hinglish' : reportBreakdownPatientLang);
+          const phoneVal = (result.phone || document.getElementById('patient-phone')?.value || '').replace(/\D/g, '');
+          const waPhone = phoneVal.length === 10 ? `91${phoneVal}` : (phoneVal.length === 11 && phoneVal.startsWith('0') ? `91${phoneVal.slice(1)}` : (phoneVal.length >= 11 ? phoneVal : ''));
+          const url = waPhone
+            ? `https://wa.me/${waPhone}?text=${encodeURIComponent(summaryMsg)}`
+            : `https://wa.me/?text=${encodeURIComponent(summaryMsg)}`;
+          window.open(url, '_blank', 'noopener');
+        });
+        document.getElementById('btn-print-report-analysis-pdf')?.addEventListener('click', () => {
+          printWebLabReportAnalysisPdf(result);
+        });
+
+        box.querySelectorAll('[data-add-finding-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-add-finding-idx'));
+            if (findings[idx]) addSingleFindingToRx(findings[idx]);
+          });
+        });
+      }
+
+      async function analyzeRawReportTextToRx(rawText) {
+        const webKey = (localStorage.getItem(STORAGE_WEB_GEMINI_KEY) || '').trim();
+        if (webKey) {
+          try {
+            setReportStatus('loading', '<span>Analyzing pasted report text thoroughly with Gemini AI...</span>');
+            const aiResult = await analyzeReportTextWithGeminiWeb(rawText, webKey);
+            applyAnalyzedReportToForm(aiResult, 'Gemini AI Text Analysis');
+            return;
+          } catch (err) {
+            console.warn('Gemini text analysis fallback to deep offline analyzer:', err);
+          }
+        }
+        const parsed = parseReportTextToRx(rawText);
+        applyAnalyzedReportToForm(parsed, 'Deep Clinical Analyzer');
+      }
+
+      function applyAnalyzedReportToForm(rawResult, sourceLabel) {
+        const result = enrichReportAnalysisResult(rawResult);
         if (result.patientName) document.getElementById('patient-name').value = result.patientName;
         if (result.ageValue) document.getElementById('patient-age').value = result.ageValue;
         if (result.ageUnit === 'Months' || result.ageUnit === 'Years') {
@@ -9542,8 +11368,16 @@
         if (result.spo2) document.getElementById('vital-spo2').value = normalizeVitalInputValue('vital-spo2', result.spo2);
         syncAllVitalUnitHints();
 
-        if (Array.isArray(result.complaints) && result.complaints.length) {
-          complaintRows = result.complaints
+        const effectiveComplaints = (Array.isArray(result.complaints) && result.complaints.length)
+          ? result.complaints
+          : (Array.isArray(result.problemFindings)
+              ? result.problemFindings
+                  .filter((f) => f && f.title && !/norm/i.test(f.severity || ''))
+                  .map((f) => ({ text: f.title, duration: f.measuredValue || f.severity || 'From Report' }))
+              : []);
+
+        if (effectiveComplaints.length) {
+          complaintRows = effectiveComplaints
             .filter((c) => (c.text || '').trim())
             .map((c) => createEmptyComplaint(c.text.trim(), (c.duration || '').trim()));
           if (!complaintRows.length) complaintRows = [createEmptyComplaint()];
@@ -9568,7 +11402,7 @@
         }
 
         const fallbackProblemText = [
-          (result.complaints || []).map((c) => c.text || '').filter(Boolean).join(', '),
+          effectiveComplaints.map((c) => c.text || '').filter(Boolean).join(', '),
           result.diagnosis || ''
         ].filter(Boolean).join('. ');
         const labsToApply = (Array.isArray(result.recommendedLabTests) && result.recommendedLabTests.length)
@@ -9590,7 +11424,7 @@
         updateReturningPatientBanner();
 
         const namePart = result.patientName || 'Patient';
-        const cCount = (result.complaints || []).length;
+        const cCount = (result.problemFindings?.length || effectiveComplaints.length);
         const lCount = labsToApply.length;
         const mCount = (result.medicines || []).length;
         const labSnippet = lCount ? ` &middot; ${lCount} lab test(s)` : '';
@@ -9599,6 +11433,7 @@
           `<div class="flex items-center gap-2"><strong>Auto-filled (${esc(sourceLabel)}):</strong> ${esc(namePart)} &middot; ${cCount} problem(s)${labSnippet} &middot; ${mCount} medicine(s)</div>` +
           `<button type="button" onclick="document.getElementById('report-scan-status').classList.add('hidden')" class="underline font-bold shrink-0">Dismiss</button>`
         );
+        renderWebReportBreakdown(result, sourceLabel);
         showToast(`Auto-filled for ${namePart}`);
       }
 
@@ -9672,6 +11507,12 @@
                 ageUnit: document.getElementById('patient-age-unit').value,
                 gender: selectedGender,
                 phone: '', bp: '', weight: '', pulse: '', spo2: '',
+                overallStatus: 'Attention Needed',
+                detectedPanels: [],
+                problemFindings: [],
+                redFlags: [],
+                hindiOverview: '',
+                dietAndLifestyleAdvice: '',
                 complaints: [],
                 diagnosis: '',
                 medicines: [],
@@ -9684,11 +11525,29 @@
           for (const dItem of diseaseItems) {
             const preset = await detectDiseasePhotoHeuristics(dItem.file);
             if (!firstDiseasePreset) firstDiseasePreset = preset;
+            if (!merged.detectedPanels.includes('Visible Condition')) {
+              merged.detectedPanels.push('Visible Condition');
+            }
+            if (!merged.problemFindings.some((pf) => pf.title.toLowerCase().includes(preset.label.toLowerCase()))) {
+              merged.problemFindings.push({
+                title: preset.label,
+                system: 'Visible Condition',
+                measuredValue: 'From Disease Photo',
+                severity: 'High',
+                causes: preset.diagnosis,
+                clinicalMeaning: preset.diagnosis,
+                hindiExplanation: preset.hindiExplanation || preset.diagnosis,
+                precautions: preset.precautions || '',
+              });
+            }
             if (!merged.complaints.some((c) => c.text.toLowerCase().includes(preset.label.toLowerCase()))) {
               merged.complaints.push({ text: preset.label, duration: 'From Disease Photo' });
             }
             if (!merged.diagnosis.includes(preset.diagnosis)) {
               merged.diagnosis = merged.diagnosis ? `${merged.diagnosis} ${preset.diagnosis}` : preset.diagnosis;
+            }
+            if (preset.hindiExplanation && !merged.hindiOverview.includes(preset.hindiExplanation)) {
+              merged.hindiOverview = merged.hindiOverview ? `${merged.hindiOverview} ${preset.hindiExplanation}` : preset.hindiExplanation;
             }
             const list = (isPed && preset.pediatric.length) ? preset.pediatric : preset.adult;
             list.forEach((m) => {
@@ -9699,7 +11558,7 @@
             });
           }
 
-          if (!merged.complaints.length && !merged.medicines.length) {
+          if (!merged.complaints.length && !merged.medicines.length && !merged.problemFindings.length) {
             setReportStatus('error', `<span>Could not read clear text from uploaded file(s). Paste text below or add a Gemini key in Edit Clinic for Vision AI.</span>`);
             return;
           }
@@ -9715,7 +11574,7 @@
             isPed
           );
 
-          applyAnalyzedReportToForm(merged, diseaseItems.length ? 'Scanner + Disease Photo' : 'Multi-Report Scanner');
+          applyAnalyzedReportToForm(merged, diseaseItems.length ? 'Deep Scanner + Disease Photo' : 'Deep Report Analyzer');
           renderDiseasePhotoHelper(firstDiseasePreset ? firstDiseasePreset.id : null);
         } catch (err) {
           setReportStatus('error', `<span>${esc(err?.message || 'Report scan failed')}</span>`);
@@ -12444,6 +14303,11 @@
           addAndAnalyzeWebFiles(files, 'report');
           e.target.value = '';
         });
+        document.getElementById('input-report-camera')?.addEventListener('change', (e) => {
+          const files = e.target.files;
+          addAndAnalyzeWebFiles(files, 'report');
+          e.target.value = '';
+        });
         document.getElementById('input-disease-photo').addEventListener('change', (e) => {
           const files = e.target.files;
           addAndAnalyzeWebFiles(files, 'disease');
@@ -12464,14 +14328,66 @@
         document.getElementById('btn-close-report-text').addEventListener('click', () => {
           document.getElementById('report-text-panel').classList.add('hidden');
         });
-        document.getElementById('btn-analyze-raw-text').addEventListener('click', () => {
+        document.getElementById('btn-analyze-raw-text').addEventListener('click', async () => {
           const raw = document.getElementById('report-raw-text').value.trim();
           if (!raw) {
             showToast('Please paste report text first', 'error');
             return;
           }
-          const parsed = parseReportTextToRx(raw);
-          applyAnalyzedReportToForm(parsed, 'Text Analysis');
+          await analyzeRawReportTextToRx(raw);
+        });
+        document.getElementById('btn-analyze-manual-values')?.addEventListener('click', async () => {
+          const val = (id) => (document.getElementById(id)?.value || '').trim();
+          const lines = [];
+          const pName = val('man-lab-name') || val('patient-name');
+          const pAge = val('man-lab-age') || val('patient-age');
+          const pGen = val('man-lab-gender') || selectedGender || '';
+          const pDate = val('man-lab-date');
+          if (pName) lines.push(`Patient Name: ${pName}`);
+          if (pAge) lines.push(`Age: ${pAge} Yrs / ${pGen}`);
+          else if (pGen) lines.push(`Gender: ${pGen}`);
+          if (pDate) lines.push(`Sample Date: ${pDate}`);
+          const pairs = [
+            ['man-lab-hb', 'Hemoglobin', 'g/dL'],
+            ['man-lab-rbc', 'RBC', 'M/uL'],
+            ['man-lab-mcv', 'MCV', 'fL'],
+            ['man-lab-mch', 'MCH', 'pg'],
+            ['man-lab-wbc', 'WBC', '/cumm'],
+            ['man-lab-neut', 'Neutrophils', '%'],
+            ['man-lab-lymph', 'Lymphocytes', '%'],
+            ['man-lab-plt', 'Platelets', '/cumm'],
+            ['man-lab-bili', 'Total Bilirubin', 'mg/dL'],
+            ['man-lab-ast', 'SGOT', 'U/L'],
+            ['man-lab-alt', 'SGPT', 'U/L'],
+            ['man-lab-alb', 'Albumin', 'g/dL'],
+            ['man-lab-glob', 'Globulin', 'g/dL'],
+            ['man-lab-creat', 'Serum Creatinine', 'mg/dL'],
+            ['man-lab-urea', 'Blood Urea', 'mg/dL'],
+            ['man-lab-fbs', 'FBS', 'mg/dL'],
+            ['man-lab-ppbs', 'PPBS', 'mg/dL'],
+            ['man-lab-hba1c', 'HbA1c', '%'],
+            ['man-lab-tsh', 'TSH', 'mIU/L'],
+            ['man-lab-ft4', 'Free T4', 'ng/dL'],
+            ['man-lab-chol', 'Total Cholesterol', 'mg/dL'],
+            ['man-lab-ldl', 'LDL', 'mg/dL'],
+            ['man-lab-hdl', 'HDL', 'mg/dL'],
+            ['man-lab-tg', 'Triglycerides', 'mg/dL'],
+          ];
+          let paramCount = 0;
+          pairs.forEach(([id, label, unit]) => {
+            const v = val(id);
+            if (v) {
+              lines.push(`${label}: ${v} ${unit}`);
+              paramCount++;
+            }
+          });
+          if (!paramCount) {
+            showToast('Enter at least one lab parameter value first', 'error');
+            return;
+          }
+          const manualText = lines.join('\n');
+          document.getElementById('report-raw-text').value = manualText;
+          await analyzeRawReportTextToRx(manualText);
         });
 
         // Populate drug datalist & condition select
